@@ -2796,76 +2796,77 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
     #game.pod-mode .pod-utils .pod-chip { padding: 2px 8px; font-size: 0.72rem; }
     #game.pod-mode .pod-utils .pod-chip.meters { display: none; }
 
-    /* 2. Slim single-row #oppBar & #meBar on phones (pinned ⋯ menu, visible graveyard icon, zero off-screen clipping!) */
-    #game.open-board .pbar { padding: 3px 6px; gap: 3px 4px; }
-    #game.open-board .life { width: 34px; height: 34px; font-size: 0.96rem; border-width: 2px; }
-    #game.open-board.pod-mode #oppBar .life:not(.targetable) { display: none; }
-    #game.open-board #meBar .arena-av, #game.open-board #oppBar .arena-av { display: none; }
-    #game.open-board .pile-card { width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; transform: none; }
-    #game.open-board .pile-cnt { background: none; border: 0; padding: 0; font-size: 0.78rem; }
-    #game.open-board .pile-gy { min-width: 28px; min-height: 24px; padding: 0 5px; border-radius: 999px; background: color-mix(in srgb, var(--bg-inset) 72%, transparent); }
-    #game.open-board .pile-card .pile-ico { font-size: 0.76rem; opacity: 1; line-height: 1; }
-    #game.open-board .pile-card .pile-ico .asc-ico { width: 16px; height: 16px; }
-    #game.open-board .zones { gap: 4px; padding: 1px 5px; }
-    #game.open-board .zone-count { white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; font-size: 0.78rem; }
-    #game.open-board #oppBar .btn.small, #game.open-board #meBar .btn.small { padding: 2px 6px; font-size: 0.72rem; min-height: 26px; white-space: nowrap; flex: none; }
-    #game.open-board #oppBar .board-btn, #game.open-board #meBar .board-btn { display: none; }
-    #game.open-board #meBar .who, #game.open-board #oppBar .who { display: none; }
-    #game.open-board #oppBar .bar-left { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
-    #game.open-board #oppBar .bar-left::-webkit-scrollbar { display: none; }
-    #game.open-board #oppBar .bar-left > * { flex: none; white-space: nowrap; }
-    #game.open-board .board-sum.empty { display: none; }
-    #game.open-board #midBar .sc-full { display: none; }
-    #game.open-board #midBar .mid-controls { flex-wrap: wrap; justify-content: flex-start; gap: 4px; max-width: 100%; }
-    #game.open-board #midBar .mid-controls .prompt { flex: 1 1 100%; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
-    #game.open-board #midBar .mid-controls .btn { flex: none; white-space: nowrap; }
-    #game.open-board #midBar .stackbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; justify-content: flex-start; }
-    #game.open-board #midBar .stackbar::-webkit-scrollbar { display: none; }
-    #game.open-board #midBar .stack-item { flex: none; }
-    #game.open-board #midBar .hint { display: none; }
-    #game.open-board #meBar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: 4px; }
-    #game.open-board #meBar::-webkit-scrollbar { display: none; }
-    #game.open-board #meBar > *, #game.open-board #meBar .cmd-chip, #game.open-board #meBar .zones, #game.open-board #meBar .pool { flex: none; white-space: nowrap; }
-    #game.open-board #meBar .cmd-nm { max-width: 6ch; }
-    #game.open-board #meBar .gm-btn {
+    /* 2. Slim single-row #oppBar & #meBar on phones — applies to BOTH Open Board AND Classic Board! */
+    #game .pbar { padding: 3px 6px; gap: 3px 4px; }
+    #game .life { width: 34px; height: 34px; font-size: 0.96rem; border-width: 2px; border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    #game .life .lh { display: none; }
+    #game.pod-mode #oppBar .life:not(.targetable) { display: none; }
+    #game #meBar .arena-av, #game #oppBar .arena-av { display: none; }
+    #game .pile-card { width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; transform: none; }
+    #game .pile-cnt { background: none; border: 0; padding: 0; font-size: 0.78rem; }
+    #game .pile-gy { min-width: 28px; min-height: 24px; padding: 0 5px; border-radius: 999px; background: color-mix(in srgb, var(--bg-inset) 72%, transparent); }
+    #game .pile-card .pile-ico { font-size: 0.76rem; opacity: 1; line-height: 1; }
+    #game .pile-card .pile-ico .asc-ico { width: 16px; height: 16px; }
+    #game .zones { gap: 4px; padding: 1px 5px; }
+    #game .zone-count { white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; font-size: 0.78rem; }
+    #game #oppBar .btn.small, #game #meBar .btn.small { padding: 2px 6px; font-size: 0.72rem; min-height: 26px; white-space: nowrap; flex: none; }
+    #game #oppBar .board-btn, #game #meBar .board-btn { display: none; }
+    #game #meBar .who, #game #oppBar .who { display: none; }
+    #game #oppBar .bar-left { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+    #game #oppBar .bar-left::-webkit-scrollbar { display: none; }
+    #game #oppBar .bar-left > * { flex: none; white-space: nowrap; }
+    #game .board-sum.empty { display: none; }
+    #game #midBar .sc-full { display: none; }
+    #game #midBar .mid-controls { flex-wrap: wrap; justify-content: flex-start; gap: 4px; max-width: 100%; }
+    #game #midBar .mid-controls .prompt { flex: 1 1 100%; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+    #game #midBar .mid-controls .btn { flex: none; white-space: nowrap; }
+    #game #midBar .stackbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; justify-content: flex-start; }
+    #game #midBar .stackbar::-webkit-scrollbar { display: none; }
+    #game #midBar .stack-item { flex: none; }
+    #game #midBar .hint { display: none; }
+    #game #midBar .phase-strip { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding: 2px 6px; font-size: 0.72rem; }
+    #game #midBar .phase-strip::-webkit-scrollbar { display: none; }
+    #game #meBar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: 4px; }
+    #game #meBar::-webkit-scrollbar { display: none; }
+    #game #meBar > *, #game #meBar .bar-center, #game #meBar .bar-left, #game #meBar .bar-right, #game #meBar .cmd-chip, #game #meBar .zones, #game #meBar .pool { flex: none; white-space: nowrap; }
+    #game #meBar .cmd-nm { max-width: 6ch; }
+    #game #meBar .gm-btn {
         position: sticky; right: 0; z-index: 4; margin-left: auto;
         min-width: 36px; min-height: 30px; padding: 2px 8px;
         background: var(--bg-panel);
         border-color: color-mix(in srgb, var(--gold) 45%, var(--border));
         box-shadow: -10px 0 12px var(--bg-canvas); }
-    #game.open-board.pod-mode #oppBar .bar-left, #game.open-board.pod-mode #oppBar .bar-right { font-size: 0.76rem; }
+    #game.pod-mode #oppBar .bar-left, #game.pod-mode #oppBar .bar-right { font-size: 0.76rem; }
 
     /* 3. Clean mobile battlefields: in-flow .board-sum (zero creature overlap!) + crisp compact tiles */
-    #game.open-board .side { padding: 2px 6px; gap: 2px; overflow-y: auto; margin: 0; }
-    #game.open-board .lane.creatures.compact { padding: 2px 2px; }
-    #game.open-board .lane.compact .perm .pt { font-size: 0.66rem; padding: 0 4px; }
-    #game.open-board .lane.compact .perm .chips { gap: 1px; }
-    #game.open-board .lane.compact .perm .chip { font-size: 0.64rem; padding: 0 3px; }
-    #game.open-board .lane.compact .perm .blocklabel { font-size: 0.62rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-    #game.open-board .board-sum { position: static; align-self: flex-start; margin: 0 0 2px; font-size: 0.66rem; padding: 0 6px; }
-    #game.open-board .opp-side .board-sum { order: 2; margin: 2px 0 0; }
-    #game.open-board .lane:not(.compact) .perm.pile { margin-left: 5px; }
-    #game.open-board .lane:not(.compact) .pile-n { font-size: 0.64rem; padding: 0 4px; top: -4px; left: -3px; }
+    #game .side { padding: 2px 6px; gap: 2px; overflow-y: auto; margin: 0; }
+    #game .lane.creatures.compact { padding: 2px 2px; }
+    #game .lane.compact .perm .pt { font-size: 0.66rem; padding: 0 4px; }
+    #game .lane.compact .perm .chips { gap: 1px; }
+    #game .lane.compact .perm .chip { font-size: 0.64rem; padding: 0 3px; }
+    #game .lane.compact .perm .blocklabel { font-size: 0.62rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+    #game .board-sum { position: static; align-self: flex-start; margin: 0 0 2px; font-size: 0.66rem; padding: 0 6px; }
+    #game .opp-side .board-sum { order: 2; margin: 2px 0 0; }
+    #game .lane:not(.compact) .perm.pile { margin-left: 5px; }
+    #game .lane:not(.compact) .pile-n { font-size: 0.64rem; padding: 0 4px; top: -4px; left: -3px; }
 
     /* 4. Zero-overlap peekable phone hand + sleek compact thumb-friendly #midBar */
     #game .phone-hand-toggle.phone-only { margin: 1px auto 0; padding: 1px 12px; font-size: 0.7rem; }
     #game .dock .hand { scrollbar-width: none; }
     #game .dock .hand::-webkit-scrollbar { display: none; }
-    #game:not(.phone-hand-open) .dock .hand { height: 68px; max-height: 68px; padding: 3px 8px 0; overflow-y: hidden; }
-    #game:not(.phone-hand-open) .dock .hand .hc { height: 62px; overflow: hidden; border-radius: 6px; }
+    #game:not(.phone-hand-open) .dock .hand { height: 64px; max-height: 64px; padding: 3px 8px 0; overflow-y: hidden; }
+    #game:not(.phone-hand-open) .dock .hand .hc { height: 58px; overflow: hidden; border-radius: 6px; }
     #game.phone-hand-open .dock .hand { height: auto; max-height: none; padding: 4px 8px 6px; }
     #game.phone-hand-open .dock .hand .hc { height: auto; overflow: visible; }
-    #game.open-board .dock .hand .hc img, #game.open-board .dock .hand .hc .noimg { transform: none !important; transition: none; }
-    #game.open-board #midBar { padding: 3px 8px calc(5px + env(safe-area-inset-bottom)); gap: 3px; }
-    #game.open-board #midBar .phase-strip.rail { padding: 2px 6px; font-size: 0.72rem; }
-    #game.open-board #midBar .mid-controls { gap: 4px; }
-    #game.open-board #midBar .mid-controls .btn { min-height: 34px; padding: 4px 9px; font-size: 0.76rem; }
-    #game.open-board #midBar .stackbar { gap: 4px; }
-    #game.open-board #midBar .stack-item { padding: 2px 6px 2px 2px; font-size: 0.74rem; max-width: 184px; }
-    #game.open-board #midBar .stack-item img { width: 24px; }
-    #game.open-board #midBar .turn-btn { min-height: 44px; min-width: 86px; padding: 4px 10px; font-size: 0.82rem; }
-    #game.open-board #midBar .combat-pill { max-width: 100%; white-space: normal; line-height: 1.25; font-size: 0.66rem; padding: 2px 7px; }
-    #game.open-board #midBar .prompt { font-size: 0.76rem; line-height: 1.25; }
+    #game .dock .hand .hc img, #game .dock .hand .hc .noimg { transform: none !important; transition: none; }
+    #game #midBar { padding: 3px 8px calc(5px + env(safe-area-inset-bottom)); gap: 3px; }
+    #game #midBar .mid-controls .btn { min-height: 32px; padding: 4px 9px; font-size: 0.76rem; }
+    #game #midBar .stackbar { gap: 4px; }
+    #game #midBar .stack-item { padding: 2px 6px 2px 2px; font-size: 0.74rem; max-width: 184px; }
+    #game #midBar .stack-item img { width: 24px; }
+    #game #midBar .turn-btn { min-height: 40px; min-width: 82px; padding: 4px 10px; font-size: 0.82rem; }
+    #game #midBar .combat-pill { max-width: 100%; white-space: normal; line-height: 1.25; font-size: 0.66rem; padding: 2px 7px; }
+    #game #midBar .prompt { font-size: 0.76rem; line-height: 1.25; }
 
     /* 5. Compact non-blocking opponent speech bubbles & mobile-friendly Locker modal */
     .talk-layer { top: 44px; right: 6px; width: min(250px, calc(100vw - 12px)); gap: 4px; }
@@ -2881,21 +2882,22 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
     .looks > .row:last-child, .locker > .row:last-child { position: sticky; bottom: 0; background: var(--bg-panel); padding: 8px 0 2px; border-top: 1px solid var(--border-subtle); z-index: 4; }
 }
 
-/* Base Galaxy S26 / short browser-viewport phones (e.g. 360x580 usable web area inside mobile browser chrome) */
+/* Base Galaxy S26 / short browser-viewport phones (e.g. 360x580 usable web area inside mobile browser chrome) — BOTH Open & Classic Board! */
 @media (max-width: 600px) and (max-height: 700px) {
     #game.pod-mode .pod-strip { gap: 3px; }
     #game.pod-mode .pod-chip.seat { padding: 2px 5px; gap: 1px 4px; }
     #game.pod-mode .seat-av { width: 18px; height: 18px; }
     #game.pod-mode .seat-life { font-size: 0.8rem; }
     #game.pod-mode .pod-utils .pod-chip { padding: 1px 6px; font-size: 0.66rem; }
-    #game.open-board .pbar { padding: 2px 5px; gap: 2px 4px; }
-    #game.open-board .life { width: 30px; height: 30px; font-size: 0.88rem; }
-    #game:not(.phone-hand-open) .dock .hand { height: 52px; max-height: 52px; padding: 2px 6px 0; }
-    #game:not(.phone-hand-open) .dock .hand .hc { height: 48px; }
-    #game.open-board #midBar { padding: 2px 6px calc(3px + env(safe-area-inset-bottom)); gap: 2px; }
-    #game.open-board #midBar .phase-strip.rail { padding: 1px 4px; font-size: 0.66rem; }
-    #game.open-board #midBar .mid-controls .btn { min-height: 30px; padding: 3px 8px; font-size: 0.74rem; }
-    #game.open-board #midBar .turn-btn { min-height: 36px; min-width: 78px; padding: 3px 8px; font-size: 0.78rem; }
+    #game .pbar { padding: 2px 5px; gap: 2px 4px; }
+    #game .life { width: 30px; height: 30px; font-size: 0.88rem; }
+    #game:not(.phone-hand-open) .dock .hand { height: 50px; max-height: 50px; padding: 2px 6px 0; }
+    #game:not(.phone-hand-open) .dock .hand .hc { height: 46px; }
+    #game.phone-hand-open .dock .hand .hc { width: 70px; }
+    #game #midBar { padding: 2px 6px calc(3px + env(safe-area-inset-bottom)); gap: 2px; }
+    #game #midBar .phase-strip { padding: 1px 4px; font-size: 0.66rem; }
+    #game #midBar .mid-controls .btn { min-height: 30px; padding: 3px 8px; font-size: 0.74rem; }
+    #game #midBar .turn-btn { min-height: 36px; min-width: 78px; padding: 3px 8px; font-size: 0.78rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
