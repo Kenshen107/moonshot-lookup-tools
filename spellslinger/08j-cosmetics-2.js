@@ -9,8 +9,12 @@
 // ---- Painted themes ----
 const PAINTED_THEMES = [
     { key: 'gilded', id: 'theme-gilded', dir: 'gilded-sanctum', icon: '🏛️', name: 'Gilded Sanctum', note: 'Navy stone, brushed gold and a glowing crystal.', frame: 'own', rarity: 'epic' },
-    { key: 'emberforge', id: 'theme-emberforge', dir: 'emberforge', icon: '⚒️', name: 'Emberforge', note: 'A dwarven forge: copper, coals and sparks.', frame: 'autumn', rarity: 'epic' },
-    { key: 'tidecrown', id: 'theme-tidecrown', dir: 'tidecrown', icon: '🌊', name: 'Tidecrown', note: 'A sunken palace under deep blue water.', frame: 'winter', rarity: 'epic' }
+    { key: 'emberforge', id: 'theme-emberforge', dir: 'emberforge', icon: '⚒️', name: 'Emberforge', note: 'A dwarven forge: copper, coals and sparks.', frame: 'own', rarity: 'epic' },
+    { key: 'tidecrown', id: 'theme-tidecrown', dir: 'tidecrown', icon: '🌊', name: 'Tidecrown', note: 'A sunken palace under deep blue water.', frame: 'own', rarity: 'epic' },
+    { key: 'gravelantern', id: 'theme-gravelantern', dir: 'grave-lantern', icon: '🏮', name: 'Grave Lantern', note: 'A gothic crypt: violet shadows and emerald-amber spirit lanterns.', frame: 'own', rarity: 'epic' },
+    { key: 'verdanthollow', id: 'theme-verdanthollow', dir: 'verdant-hollow', icon: '🌿', name: 'Verdant Hollow', note: 'A mossy forest glade with golden sunbeams.', frame: 'own', rarity: 'epic' },
+    { key: 'dawnspire', id: 'theme-dawnspire', dir: 'dawnspire', icon: '🌅', name: 'Dawnspire', note: 'An alabaster and gold terrace at sunrise, with twilight-blue shadows.', frame: 'own', rarity: 'epic' },
+    { key: 'frostveil', id: 'theme-frostveil', dir: 'frostveil', icon: '❄️', name: 'Frostveil', note: 'A glacial cavern under a sapphire and silver aurora.', frame: 'own', rarity: 'epic' }
 ];
 const themeArtUrl = (dir, file) => { try { return new URL(`spellslinger/art/themes/${dir}/${file}`, document.baseURI).href; } catch (e) { return `spellslinger/art/themes/${dir}/${file}`; } };
 PAINTED_THEMES.forEach(t => {
@@ -29,11 +33,15 @@ function lookOwned(key) { const l = spLookInfo(key); return !l.painted || cosOwn
             root.style.setProperty('--theme-bg', `url('${themeArtUrl(t.dir, 'bg.jpg')}')`);
             root.style.setProperty('--theme-bg-phone', `url('${themeArtUrl(t.dir, 'bg-phone.jpg')}')`);
             root.style.setProperty('--theme-banner', `url('${themeArtUrl(t.dir, 'banner.jpg')}')`);
+            // the theme's own UI kit (shown only while frames are on, see styles.css): panel fill, button and title divider
+            root.style.setProperty('--theme-fill', `url('${themeArtUrl(t.dir, 'fill.png')}')`);
+            root.style.setProperty('--theme-button', `url('${themeArtUrl(t.dir, 'button.png')}')`);
+            root.style.setProperty('--theme-divider', `url('${themeArtUrl(t.dir, 'divider.png')}')`);
             if (t.frame === 'own') { root.style.setProperty('--sp-frame', `url('${themeArtUrl(t.dir, 'frame.png')}')`); root.style.setProperty('--sp-frame-slice', '24'); root.style.setProperty('--sp-frame-w', '16px'); }
             else { root.style.removeProperty('--sp-frame-slice'); root.style.removeProperty('--sp-frame-w'); }
         } else {
             root.removeAttribute('data-theme-art');
-            ['--theme-bg', '--theme-bg-phone', '--theme-banner', '--sp-frame-slice', '--sp-frame-w'].forEach(k => root.style.removeProperty(k));
+            ['--theme-bg', '--theme-bg-phone', '--theme-banner', '--theme-fill', '--theme-button', '--theme-divider', '--sp-frame-slice', '--sp-frame-w'].forEach(k => root.style.removeProperty(k));
         }
     };
     const baseSet = setLook;

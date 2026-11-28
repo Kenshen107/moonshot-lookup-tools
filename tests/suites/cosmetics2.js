@@ -41,6 +41,25 @@ const { launch, openTestPage, formatChecks, printResults, writeOut, ROOT } = req
             ok('Gilded Sanctum uses its own frame', /gilded-sanctum\/frame\.png/.test(document.documentElement.style.getPropertyValue('--sp-frame')));
             setLook('classic');
             ok('back to Classic clears the art', !document.documentElement.hasAttribute('data-theme-art'));
+            // all seven painted themes (Batch 5, 2026-11-28): tokens with readable white-on-brand text, painted art, the UI kit while frames are on
+            ok('there are 7 painted themes and still 7 free looks', PAINTED_THEMES.length === 7 && SP_LOOKS.filter(l => !l.painted).length === 7 && SP_LOOKS.length === 14, [PAINTED_THEMES.length, SP_LOOKS.length]);
+            const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            for (const t of PAINTED_THEMES) {
+                if (!cosOwns(t.id)) cosState().owned.push(t.id);
+                setLook(t.key, true); await wait(30);
+                const root = document.documentElement, brand = getComputedStyle(root).getPropertyValue('--brand').trim();
+                ok(`${t.name}: on, with its own colors and painted background`, root.getAttribute('data-theme') === t.key && root.getAttribute('data-theme-art') === t.key && /themes\//.test(getComputedStyle(document.body).backgroundImage), [spLook.name]);
+                ok(`${t.name}: white on --brand is at least 5:1`, (1.05) / (lum(brand) + 0.05) >= 5, brand);
+                ok(`${t.name}: the theme's own frame, fill, button and divider are set`, ['--sp-frame', '--theme-fill', '--theme-button', '--theme-divider'].every(k => new RegExp(`themes/${t.dir}/`).test(root.style.getPropertyValue(k))), root.style.cssText.slice(0, 200));
+            }
+            setLook('gravelantern', true); showModal('<h2>Check</h2><button class="btn primary">Go</button>'); await wait(60);
+            const box = document.querySelector('#modalHost .box');
+            ok('with frames on, the modal shows the theme frame, fill and a title divider', /frame\.png/.test(getComputedStyle(box).borderImageSource) && /fill\.png/.test(getComputedStyle(box).backgroundImage) && /divider\.png/.test(getComputedStyle(box.querySelector('h2'), '::after').backgroundImage), [getComputedStyle(box).borderImageSource.slice(0, 80)]);
+            ok('the primary button uses the theme button art', /button\.png/.test(getComputedStyle(box.querySelector('.btn.primary')).backgroundImage));
+            setLook('gravelantern', false); await wait(60);
+            ok('with frames off, no fill or divider is drawn', !/fill\.png/.test(getComputedStyle(box).backgroundImage) && getComputedStyle(box.querySelector('h2'), '::after').content === 'none');
+            closeModal(); setLook('classic', true); await wait(30);
+            ok('Classic still has no panel frame', getComputedStyle(document.querySelector('.panel')).borderImageSource === 'none');
             // props
             cosState().owned.push('life-d20', 'hourglass'); cosEquip('life-d20'); cosEquip('hourglass'); closeModal(); renderGame(); await wait(300);
             const game = document.getElementById('game');
