@@ -148,7 +148,7 @@ function sideHTML(P) {
     const lane = (list, extra = '', min = 2) => `<div class="lane ${extra}">${groupPerms(list, min).map(g => permWrapHTML(g[0], g.length)).join('')}</div>`;
     const power = creatures.reduce((a, o) => a + Math.max(0, pow(o)), 0);
     const untapped = lands.filter(o => !o.tapped).length;
-    const front = `<div class="row-front"><button type="button" class="board-sum" onclick="boardOverview(${P.i})" title="Creatures and their total power: tap to see the whole board">${creatures.length ? `⚔️ ${creatures.length} · power ${power}` : 'No creatures'}</button>${creatures.length ? lane(creatures, 'creatures', 3) : ''}</div>`;
+    const front = `<div class="row-front"><button type="button" class="board-sum${creatures.length ? '' : ' empty'}" onclick="boardOverview(${P.i})" title="Creatures and their total power: tap to see the whole board">${creatures.length ? `⚔️ ${creatures.length} · power ${power}` : 'No creatures'}</button>${creatures.length ? lane(creatures, 'creatures', 3) : ''}</div>`;
     const back = `<div class="row-back"><div class="back-lands" title="Lands: ${lands.length}, ${untapped} untapped">${lane(lands, 'lands')}</div>${other.length ? `<div class="back-other">${lane(other, 'stack')}</div>` : ''}</div>`;
     return you(P) ? front + back : back + front;
 }
@@ -312,7 +312,7 @@ function barHTML(P) {
             <span class="cmd-zone">${cmd}</span>
         </span>
         <span class="bar-right">
-            <button type="button" class="btn small" onclick="boardOverview(${P.i})" title="See every permanent on this side in one place">👁 Board</button>
+            <button type="button" class="btn small board-btn" onclick="boardOverview(${P.i})" title="See every permanent on this side in one place">👁 Board</button>
             ${P !== me() ? `<span class="note deckname">${styleOf(P) ? `${styleOf(P).emoji} ${esc(styleOf(P).name)} · ` : ''}${esc(P.deckName)}${P.source ? ` · ${esc(P.source)}` : ''}</span>` : `<button type="button" class="btn small phone-only gm-btn" onclick="gameMenu()" aria-label="Game menu: log, life tracker, mana mode, concede">⋯</button>`}
             <button type="button" class="btn small desk-only bar-more" onclick="barMenu(${P.i})" title="Life and counters tracker${P === me() ? ', concede' : ''}" aria-label="More for ${esc(P.name)}">⋯</button>
         </span>`;
@@ -596,7 +596,7 @@ function midControlsHTML() {
     if (G.active === G.view && !G.busy) {
         const hint = nextStepHint();
         const hintHTML = hint ? `<span class="hint">${esc(hint)}</span>` : '';
-        if (G.phase === 'main1') return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ Through combat to Main 2</button>`;
+        if (G.phase === 'main1') return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
         if (G.phase === 'afterBlocks') return `<span class="prompt">Blocks are set. Cast a trick now, or:</span><button class="btn primary act-atk" onclick="dealDamage()">${uiIco('phase-damage', '💥', 18)} Deal damage</button>`;
         if (G.phase === 'main2') return hintHTML || '<span class="hint">Second main phase: cast anything else, then end your turn.</span>';
     }
