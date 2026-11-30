@@ -1593,7 +1593,7 @@ async function castSpell(P, o, presetTarget) {
     if (gyCast) {
         const gc = Rx(o).gyCast;
         P.life -= gc.life;
-        const d = P.hand.slice().sort((a, b) => aiKeepValue(P, a) - aiKeepValue(P, b))[0];
+        const d = P.hand.length ? await chooseDiscard(P, o.card.name) : null; // the player chooses; the computer discards its least useful card
         if (d) { pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; noteDiscard(P, 1); }
         log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${gc.life} life${d ? ` and ${you(P) ? 'discard' : 'discards'} ${d.card.name}` : ''} to cast ${o.card.name} from the graveyard.`);
         if (gc.exile) o.exileAfter = true; // jump-start

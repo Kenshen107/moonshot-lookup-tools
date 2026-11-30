@@ -28,6 +28,8 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             { window.__DISCARD_UI = true; const bs = makeObj(C['Big Score'], B.i); B.hand.length = 0; B.hand.push(bs); ['Island', 'Mountain', 'Forest'].forEach(n => B.hand.push(makeObj(C[n], B.i)));
               asked = 0; want = 'Mountain'; await payAddCost(B, bs);
               ok('Big Score: you choose the card to discard as an additional cost', asked === 1 && B.gy.some(o => o.card.name === 'Mountain') && B.hand.length === 3, 'asked ' + asked); }
+            { fill(); asked = 0; want = 'Mountain'; await CMD.sl_ringLoot(B, {}, null, src);
+              ok('the Ring loot: you draw, then choose the card to discard', asked === 1 && B.gy.some(o => o.card.name === 'Mountain') && B.hand.length === 3, 'asked ' + asked); }
             pickCard = real;
         } catch (e) { out.push(['threw: ' + e.message, false, String(e.stack).slice(0, 300)]); }
         return out;
