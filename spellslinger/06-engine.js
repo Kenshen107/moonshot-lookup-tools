@@ -3018,7 +3018,10 @@ async function applyEffect(P, e, t, src) {
         case 'loseSelf': P.life -= e.n; log(`${P.name} ${you(P) ? 'lose' : 'loses'} ${e.n} life.`); break;
         case 'drain': O.life -= e.n; G.lastLost = e.n; log(`${O.name} ${you(O) ? 'lose' : 'loses'} ${e.n} life.`); break;
         case 'discard':
-            for (let k = 0; k < e.n && O.hand.length; k++) { const d = O.hand.splice(rand(O.hand.length), 1)[0]; O.gy.push(d); d.discardTurn = G.turn; discardByOpp(d, P); log(`${O.name} ${you(O) ? 'discard' : 'discards'} ${d.card.name} (at random).`); }
+            for (let k = 0; k < e.n && O.hand.length; k++) { // the discarding player chooses, unless the card says "at random"
+                const d = e.random ? O.hand[rand(O.hand.length)] : await chooseDiscard(O, name);
+                pull(O.hand, d); O.gy.push(d); d.discardTurn = G.turn; discardByOpp(d, P); log(`${O.name} ${you(O) ? 'discard' : 'discards'} ${d.card.name}${e.random ? ' (at random)' : ''}.`);
+            }
             break;
         case 'mill': doMill(O, e.n); break;
         case 'pump':
@@ -3232,7 +3235,7 @@ async function applyEffect(P, e, t, src) {
         case 'activeDraws': drawCards(G.players[G.active], e.n); break;
         case 'enduring': { const X = G.players[src.owner]; if (!X.gy.includes(src)) break; pull(X.gy, src); resetObj(src); src.enchOnly = true; X.bf.push(src); log(`${src.card.name} returns to the battlefield as an enchantment (it's not a creature).`); fire('enters', { o: src }); break; }
         case 'loseAll': G.players.forEach(X => { X.life -= e.n; }); log(`Each player loses ${e.n} life.`); break;
-        case 'discardAll': G.players.forEach(X => { for (let k = 0; k < e.n && X.hand.length; k++) { const d = X.hand.splice(rand(X.hand.length), 1)[0]; X.gy.push(d); d.discardTurn = G.turn; log(`${X.name} ${you(X) ? 'discard' : 'discards'} ${d.card.name} (at random).`); } }); break;
+        case 'discardAll': for (const X of G.players) { for (let k = 0; k < e.n && X.hand.length; k++) { const d = e.random ? X.hand[rand(X.hand.length)] : await chooseDiscard(X, name); pull(X.hand, d); X.gy.push(d); d.discardTurn = G.turn; log(`${X.name} ${you(X) ? 'discard' : 'discards'} ${d.card.name}${e.random ? ' (at random)' : ''}.`); } } break;
         case 'artToken': if (e.forLastCtrl) { await applyEffect(G.lastPower ? G.lastPower.P : O, { ...e, forLastCtrl: false }, null, src); break; } if (e.n <= 0) break;
             if (!e.doubled && (tokenMult(P) > 1 || (e.kind === 'treasure' && P.bf.some(a => Rx(a).extraTreasure)))) { await applyEffect(P, { ...e, n: e.n * tokenMult(P) + (e.kind === 'treasure' ? P.bf.filter(a => Rx(a).extraTreasure && !lostAbilities(a)).length : 0), doubled: true }, t, src); break; }
             { const mf = ['clue', 'food', 'treasure'].includes(e.kind) && !e.mf ? P.bf.filter(a => Rx(a).manufactor && !lostAbilities(a)).length : 0; if (mf) { for (const k2 of ['clue', 'food', 'treasure']) await applyEffect(P, { ...e, kind: k2, n: e.n * 3 ** (mf - 1), mf: true, doubled: true }, t, src); break; } }
