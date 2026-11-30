@@ -450,7 +450,7 @@
         const slv = cosItem(s.sleeve) || COSMETICS[0];
         const comp = cosItem(s.companion);
         const look = (() => { try { return JSON.parse(localStorage.getItem('spLook') || '{}').name || 'classic'; } catch (e) { return 'classic'; } })();
-        const matKey = (() => { try { return localStorage.getItem('arenaMat') || 'auto'; } catch (e) { return 'auto'; } })();
+        const matKey = (() => { try { return localStorage.getItem('spArenaMat') || 'auto'; } catch (e) { return 'auto'; } })();
         const matObj = typeof ARENA_MATS !== 'undefined' ? (ARENA_MATS.find(m => m.id === matKey) || ARENA_MATS[0]) : null;
         const bgStyle = matObj && matObj.img ? `background-image: linear-gradient(color-mix(in srgb, var(--bg-canvas) 45%, transparent), color-mix(in srgb, var(--bg-canvas) 65%, transparent)), url('${matObj.img}');` : '';
         const slvHTML = slv && slv.img ? `<img class="lp-sleeve" src="${slv.img}" alt="${esc(slv.name)}">` : `<span class="lp-sleeve lp-css" style="background:${slv && slv.css ? slv.css : 'var(--bg-inset)'}"></span>`;
