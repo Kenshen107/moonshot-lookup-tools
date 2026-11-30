@@ -10,7 +10,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
         const out = []; const ok = (l, c, d) => out.push([l, !!c, d]);
         try {
             const raw = await (await fetch('/__cards.json')).json(); const C = {};
-            const names = ['Island', 'Mountain', 'Forest', 'Tyrox, Saurid Tyrant'];
+            const names = ['Island', 'Mountain', 'Forest', 'Big Score', 'Tyrox, Saurid Tyrant'];
             raw.forEach(c => { if (names.includes(c.name) && !C[c.name] && c.type_line) { const sc = slimCard(c); CARDS.set(sc.id, sc); C[c.name] = sc; } });
             const mk = () => ({ name: 'T', format: 'commander', commander: C['Tyrox, Saurid Tyrant'], entries: [{ card: C['Island'], n: 98 }], source: 'test' });
             await newGame(mk(), mk()); T.clear(); G.turn = 9; G.firstTurn = false; G.busy = false; G.hotseat = null; G.view = 0; G.active = 0; G.phase = 'main1';
@@ -25,6 +25,9 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             ok('"at random": the person is not asked', asked === 0 && B.hand.length === 2);
             asked = 0; fill(); await applyEffect(A, { t: 'discardAll', n: 1 }, null, src);
             ok('"each player discards a card": the person chooses', asked === 1 && B.gy.some(o => o.card.name === 'Forest'));
+            { window.__DISCARD_UI = true; const bs = makeObj(C['Big Score'], B.i); B.hand.length = 0; B.hand.push(bs); ['Island', 'Mountain', 'Forest'].forEach(n => B.hand.push(makeObj(C[n], B.i)));
+              asked = 0; want = 'Mountain'; await payAddCost(B, bs);
+              ok('Big Score: you choose the card to discard as an additional cost', asked === 1 && B.gy.some(o => o.card.name === 'Mountain') && B.hand.length === 3, 'asked ' + asked); }
             pickCard = real;
         } catch (e) { out.push(['threw: ' + e.message, false, String(e.stack).slice(0, 300)]); }
         return out;
