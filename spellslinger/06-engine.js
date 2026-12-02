@@ -1106,7 +1106,7 @@ async function payAddCost(P, o) {
     }
     const a = Rx(o).addCost;
     if (!a) { if (P.gy.includes(o) && Rx(o).flashbackLife) { P.life -= Rx(o).flashbackLife; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${Rx(o).flashbackLife} life (flashback).`); } return; }
-    if (a.lifeX) { const x = await chooseLifeX(P, o); o.xVal = x; P.life -= x; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${x} life (X = ${x}).`); return; }
+    if (a.lifeX) { const x = o.preLifeX !== undefined ? o.preLifeX : await chooseLifeX(P, o); delete o.preLifeX; o.xVal = x; P.life -= x; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${x} life (X = ${x}).`); return; }
     if (a.sacX || a.sacMany) { // Immoral Bargain (sacrifice X creatures), Plumb the Forbidden (sacrifice any number; copy it for each)
         const pool = P.bf.filter(isCreature).sort((x, y) => (x.token ? -5 : 0) + permValue(x) - ((y.token ? -5 : 0) + permValue(y)));
         let n;

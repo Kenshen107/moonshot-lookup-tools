@@ -262,16 +262,25 @@ Object.assign(PRE_CMD, {
         if (fs.length <= 1) return fs.slice();
         return (await pickPlayers(P, `${src.card.name}: choose up to ${n} target opponent${n > 1 ? 's' : ''}`, fs, [])).slice(0, n);
     },
-    // Fire Covenant: any number of target creatures (the damage is divided when X is known, as it resolves)
+    // Fire Covenant: X is announced first (CR 601.2b), then the targets and how the damage is divided (601.2c-d); the life is paid with the other costs
     async pr_covenant(P, src) {
+        delete src.preLifeX;
+        if (!(Rx(src).addCost && Rx(src).addCost.lifeX)) return undefined; // Infernal Harvest, Nahiri's Sacrifice: X is paid another way
+        const max = Math.max(0, P.life - 1);
+        if (max < 1) return false;
+        const x = await askNumber(P, `${src.card.name}: pay how much life (X)?`, 1, max, Math.min(3, max), { card: src.card, ok: 'Choose X' });
+        if (!(x >= 1 && x <= max)) return false;
         const out = [];
-        for (let k = 0; k < 40; k++) {
-            const pool = allPerms().filter(x => isCreature(x) && slLegal(P, x) && !out.includes(x));
+        for (let k = 0; k < Math.min(x, 40); k++) {
+            const pool = allPerms().filter(c => isCreature(c) && slLegal(P, c) && !out.includes(c));
             if (!pool.length) break;
-            const c = await slAsk(P, pool, `${src.card.name}: choose target creature ${out.length + 1} (skip to stop)`, false);
+            const c = await slAsk(P, pool, `${src.card.name}: choose target creature ${out.length + 1} of at most ${x} (skip to stop)`, k === 0);
             if (!c) break; out.push(c);
         }
-        return out;
+        if (!out.length) return false;
+        const amts = await splitDamage(P, x, out.map(o => ({ o })), 'Damage');
+        src.preLifeX = x;
+        return { x, targets: out, amts };
     }
 });
 Object.assign(CMD_SCORE, { pr_covenant: () => 6 });
@@ -281,7 +290,11 @@ Object.assign(CMD, {
         const X = Math.max(0, e.n | 0); if (X <= 0) return;
         const pre = slPre('pr_covenant');
         let tg;
-        if (pre && Array.isArray(pre.v)) tg = pre.v.filter(x => onBf(x.uid) && isCreature(x)).map(o => ({ o }));
+        if (pre && pre.v && pre.v.targets) {
+            const ok = pre.v.targets.map((o, i) => ({ o, a: pre.v.amts[i] })).filter(r => onBf(r.o.uid) && isCreature(r.o));
+            for (const r of ok) { damage(r.o, r.a, src); log(`${src.card.name} deals ${r.a} damage to ${r.o.card.name}.`); }
+            sba(); return;
+        }
         else {
             const de = { t: 'dmg', n: X, target: 'creature', div: 99 }, valid = validTargets(P, de, src);
             if (!valid.length) return;
