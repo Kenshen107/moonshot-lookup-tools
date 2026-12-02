@@ -2264,6 +2264,10 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
 .arw-line { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 10 6; animation: arenaArrowFlow 0.7s linear infinite; }
 .arw-glow.spell, .arw-line.spell { stroke: var(--brand-light); }
 .arw-glow.attack, .arw-line.attack { stroke: var(--mythic); }
+.arw-glow.attack.mass { stroke-width: 14; opacity: 0.42; }
+.arw-line.attack.mass { stroke-width: 5.5; }
+.arw-badge rect { fill: rgba(20, 12, 10, 0.9); stroke: var(--mythic); stroke-width: 2; }
+.arw-badge text { fill: #fff6e8; font: 700 13px/1 system-ui, sans-serif; }
 .arw-glow.block, .arw-line.block { stroke: var(--mana-U); }
 .arw-glow.target-lock, .arw-line.target-lock { stroke: var(--gold); opacity: 0.95; }
 .arw-head.spell { fill: var(--brand-light); }

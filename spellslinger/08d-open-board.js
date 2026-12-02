@@ -38,13 +38,16 @@ function boardToggleHTML(reopen) {
                 || (m.type === 'block' && ((o.owner === G.view && isCreature(o) && !o.tapped) || (o.owner !== G.view && G.attackers.includes(o.uid))))
                 || (m.type === 'pay' && o.owner === G.view && helpsPay(me(), o))
             );
+            const isBlocked = !!(G.blocks && G.blocks[o.uid] && G.blocks[o.uid].length);
+            const isAtk = G.attackers.includes(o.uid);
             const plain = !mCanPick && !o.attachedTo && !allPerms().some(a => a.attachedTo === o.uid) && !o.dmg && !o.tp && !o.tq && !o.tkw.length
-                && !G.attackers.includes(o.uid) && !Object.values(G.blocks).some(bs => bs.includes(o.uid)) && !o.isCommander;
+                && !isBlocked && !Object.values(G.blocks).some(bs => bs.includes(o.uid)) && !o.isCommander;
             if (!plain) { out.push([o]); return; }
             const land = Rx(o).kind === 'land' && !isCreature(o);
             // Lands by name (every Forest is one pile, whatever the printing); tokens by name and stats; other cards by card
             const ident = land ? `land|${o.card.name}` : o.token ? `${o.card.name}|${o.card.power}|${o.card.toughness}|${o.card.type}|${(o.card.colors || []).join('')}|${o.card.text || ''}` : o.card.id;
-            const key = `${ident}|${o.counters || 0}|${JSON.stringify(o.ctr || {})}|${o.tapped}|${isCreature(o) && o.sick && !has(o, 'haste')}|${land ? '' : o.token}`;
+            const atkKey = isAtk ? `atk:${o.atkTo ?? ''}:${o.attackPW ?? ''}` : '';
+            const key = `${ident}|${o.counters || 0}|${JSON.stringify(o.ctr || {})}|${o.tapped}|${isCreature(o) && o.sick && !has(o, 'haste')}|${land ? '' : o.token}|${atkKey}`;
             if (byKey.has(key)) byKey.get(key).push(o);
             else { const g = [o]; byKey.set(key, g); out.push(g); }
         });
