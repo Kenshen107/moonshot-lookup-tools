@@ -18,14 +18,13 @@
 1 Chromatic Orrery
 1 Circle of Power
 1 Combat Calligrapher
+1 Command Chair
 1 Command Tower
 1 Cut of the Profits
 1 Damnable Pact
-1 Deliver from Chaos
 1 Dimir Machinations
 1 Eiganjo Uprising
 1 Endless Foot Assault
-1 Entrapment Maneuver
 1 Exotic Orchard
 1 Fire Covenant
 1 Genesis Chamber
@@ -43,18 +42,17 @@
 1 Krenko, Tin Street Kingpin
 1 Luxury Suite
 1 M'Ress, Crew Coordinator
-7 Mountain
+8 Mountain
 1 Nasty End
 1 Nomad Outpost
 1 Ob Nixilis, the Adversary
 1 Otharri, Suns' Glory
 1 Plague of Vermin
-7 Plains
+8 Plains
 1 Reanimate
 1 Reflecting Pool
 1 Rise of the Dark Realms
 1 Rise of the Deathbringer
-1 Rite of Ascension
 1 Royal Talon Fighter Jet
 1 Rugged Prairie
 1 Sacred Foundry
@@ -68,10 +66,10 @@
 1 Sulfurous Springs
 8 Swamp
 1 Tempt with Vengeance
+1 The Eternity Elevator
 1 The Guardian of Forever
 1 The Queen of Dale
 1 The Sentry, Golden Guardian
-1 Tribute to Horobi // Echo of Death's Wail
 1 Turbulent Crater
 1 Turbulent Moor
 1 Turbulent Steppe
