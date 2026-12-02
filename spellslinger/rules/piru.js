@@ -16,7 +16,7 @@ clx('Choose any number of target opponents. Create X 1/1 white Human Soldier cre
 // Entrapment Maneuver
 clx('Target player sacrifices an attacking creature of their choice. You create X 1/1 white Soldier creature tokens, where X is that creature\'s toughness.', R => { R.spell = [cmd('pr_entrap', { target: 'player', oppOnly: true, good: false })]; });
 // Fire Covenant
-clx('~ deals X damage divided as you choose among any number of target creatures.', R => { R.spell = [{ t: 'dmg', n: 97, target: 'creature', div: 99 }]; });
+clx('~ deals X damage divided as you choose among any number of target creatures.', R => { R.spell = [cmd('pr_covenant', { n: 97 })]; });
 // Germinate Recruits
 clx('Create X 2/2 colorless Wizard Soldier creature tokens named Cadet, where X is the amount of life you gained this turn.', R => { R.spell = [cmd('pr_cadets')]; });
 // Goblin Spymaster

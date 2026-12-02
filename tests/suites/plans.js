@@ -2,7 +2,7 @@
 // the engine, engine pieces score higher, plans can be turned off, the engine creature stays home. Cards come from the offline card file.
 'use strict';
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut } = require('../lib/harness');
-const NAMES = ['Mountain', 'Plains', 'Island', 'Swamp', 'Forest', 'Grizzly Bears', 'Mutavault', 'Firdoch Core', 'Doc Samson, Super Psychiatrist', 'Staff of Domination', 'Umbral Mantle', 'Hardened Scales',
+const NAMES = ['Mountain', 'Piru, the Volatile', 'Plains', 'Island', 'Swamp', 'Forest', 'Grizzly Bears', 'Mutavault', 'Firdoch Core', 'Doc Samson, Super Psychiatrist', 'Staff of Domination', 'Umbral Mantle', 'Hardened Scales',
     'Hydra Broodmaster', 'Maturation Chamber', 'Aetheric Amplifier', 'Dal R\'El, Augment Orphan', 'Sol Ring', 'Kalonian Hydra', 'Hill Giant', 'Super-Skrull', 'Urianger Augurelt', 'Serra Angel', 'Surestrike Trident'];
 (async () => {
     const h = await launch({ profileDir: undefined });
@@ -87,6 +87,10 @@ const NAMES = ['Mountain', 'Plains', 'Island', 'Swamp', 'Forest', 'Grizzly Bears
               const [A2] = await fresh(); const u2 = put(A2, 'Urianger Augurelt'); u2.isCommander = true; A2.planKey = undefined; lands(A2, 'Plains', 3); for (let i = 0; i < 12; i++) A2.library.push(makeObj(have('Forest'), A2.i));
               const lib0 = A2.library.length; await aiMain(A2); await settle2();
               ok('Urianger: with nothing waiting he uses Draw Arcanum', u2.tapped && A2.exile.some(c => c.slUri === u2.uid) && A2.library.length === lib0 - 1, [u2.tapped, A2.exile.length, lib0 - A2.library.length]); }
+            // Piru: he waits for a wide board (his lifelink then lifts the life total), but comes down when life is low or the game is long
+            { const [A, B] = await fresh(); lands(A, 'Mountain', 3); lands(A, 'Plains', 3); lands(A, 'Swamp', 3); const pr = makeObj(have('Piru, the Volatile'), A.i); pr.isCommander = true; A.hand.push(pr); A.planKey = undefined; planOf(A); G.turn = 6; A.life = 40;
+              const s1 = aiScoreBase(A, pr, null); for (let i = 0; i < 4; i++) put(A, 'Grizzly Bears'); A.planReadyKey = undefined; const s2 = aiScoreBase(A, pr, null); A.bf.filter(x => x.card.name === 'Grizzly Bears').slice(1).forEach(x => A.bf.splice(A.bf.indexOf(x), 1)); A.life = 8; const s3 = aiScoreBase(A, pr, null);
+              ok('Piru plan: held on a thin board, cast with a wide board or when life is low', s1 === 0 && s2 > 0 && s3 > 0, [s1, s2, s3]); }
             { const [A, B] = await fresh(); const x = put(A, 'Grizzly Bears'); A.planKey = undefined; ok('a deck with no plan is untouched', planOf(A) === null); }
         } catch (e) { out.push(['suite threw: ' + e.message, false, e.stack && e.stack.split('\n').slice(0, 3)]); }
         return out;
