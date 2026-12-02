@@ -1628,7 +1628,7 @@ async function castSpell(P, o, presetTarget) {
     if (Rx(o).casualty && Rx(o).kind !== 'creature') {
         const cs = P.bf.filter(x => isCreature(x) && pow(x) >= Rx(o).casualty);
         const sac = cs.length ? (P.isAI ? cs.slice().sort((a, b) => creatureValue(a) - creatureValue(b))[0] : (await askYes(P, `Casualty ${Rx(o).casualty}: sacrifice a creature with power ${Rx(o).casualty} or more to copy ${o.card.name}?`, { card: o.card }) ? await pickCard(P, cs, `${o.card.name}: sacrifice a creature (casualty)`, { required: true }) : null)) : null;
-        if (sac && (!P.isAI || creatureValue(sac) <= 2 || sac.token)) { fire('sacrificed', { o: sac }); dieOrLeave(sac, 'gy'); G.stack.push({ id: stackSeq++, kind: 'trigger', o, P, target: null, effects: withX(spellEffects(o), item.x), name: `${o.card.name} (casualty copy)`, copy: true }); log(`Casualty: ${sac.card.name} is sacrificed and ${o.card.name} is copied.`); }
+        if (sac && (!P.isAI || creatureValue(sac) <= 2 || sac.token)) { const casX = pow(sac); fire('sacrificed', { o: sac }); dieOrLeave(sac, 'gy'); G.stack.push({ id: stackSeq++, kind: 'trigger', o, P, target: null, effects: Rx(o).prCasX ? [{ t: 'cmd', id: 'pr_obCopy', x: casX }] : withX(spellEffects(o), item.x), name: `${o.card.name} (casualty copy)`, copy: true }); log(`Casualty: ${sac.card.name} is sacrificed and ${o.card.name} is copied.`); }
     }
     // Storm (702.40): a copy for each spell cast before it this turn
     if (Rx(o).kw.has('storm') && G.castThisTurn > 1) {
@@ -4612,7 +4612,7 @@ async function endTurn(P) {
     if (!skipEnd) P.bf.filter(o => o.impending && o.ctr.time > 0).forEach(o => { o.ctr.time--; log(`${o.card.name} loses a time counter (${o.ctr.time} left).`); });
     if (!skipEnd) { fire('end'); await settle(); if (G.over) return; await endStepWindow(P); if (G.over) return; }
     if (!skipEnd) allPerms().filter(o => o.dashTurn === G.turn).forEach(o => { o.dashTurn = 0; log(`${o.card.name} returns to its owner's hand (dash).`); leaveBattlefield(o, 'hand'); });
-    if (!skipEnd) allPerms().filter(o => o.sacAtEnd === G.turn).forEach(o => { log(`${o.card.name} is sacrificed at the end of the turn.`); dieOrLeave(o, 'gy'); });
+    if (!skipEnd) allPerms().filter(o => o.sacAtEnd === G.turn && !(o.token && G.active === o.owner && hasType(o, 'Warrior') && G.players[o.owner].bf.some(a => Rx(a).prWarriorKeep && !lostAbilities(a)))).forEach(o => { log(`${o.card.name} is sacrificed at the end of the turn.`); dieOrLeave(o, 'gy'); });
     if (typeof runEndQueue === 'function' && !skipEnd) await runEndQueue(); // delayed "next end step" abilities wait for a real end step
     // Magic 2010: Stone Giant's flier is destroyed; Protean Hydra gets its counters back
     allPerms().filter(o => o.destroyAtEnd === G.turn).forEach(o => { delete o.destroyAtEnd; destroy(o, 'is destroyed (Stone Giant)'); });
