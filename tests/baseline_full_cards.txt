@@ -265,6 +265,7 @@ Akoum Stonewaker
 Akoum Warrior // Akoum Teeth
 Akrasan Squire
 Akroan Crusader
+Akroan Horse
 Akroan Jailer
 Akroan Line Breaker
 Akroan Mastiff
@@ -837,6 +838,7 @@ Atarka Pummeler
 Atarka, World Render
 Atemsis, All-Seeing
 Athreos, God of Passage
+Athreos, Shroud-Veiled
 Atla Palani, Nest Tender
 Atlantean Cavalry
 Atlantean Skirmisher
@@ -1295,6 +1297,7 @@ Beneath the Sands
 Benevolent Ancestor
 Benevolent Bodyguard
 Benevolent Hydra
+Benevolent Offering
 Benjamin Sisko, Besieged
 Bennie Bracks, Zoologist
 Benthic Anomaly
@@ -2089,6 +2092,7 @@ Call of the Nightwing
 Call of the Wild
 Call the Bloodline
 Call the Cavalry
+Call the Coppercoats
 Call the Gatewatch
 Call the Mountain Chocobo
 Call the Scions
@@ -4243,6 +4247,7 @@ Eidolon of Inspiration
 Eidolon of Philosophy
 Eidolon of Rhetoric
 Eiganjo Dynastorian // Replenish
+Eiganjo Uprising
 Eiganjo, Seat of the Empire
 Eightfold Maze
 Eivor, Battle-Ready
@@ -4516,6 +4521,7 @@ Entomb
 Entomber Exarch
 Entrancing Lyre
 Entrancing Melody
+Entrapment Maneuver
 Entreat the Angels
 Entropic Eidolon
 Envelop
@@ -5081,6 +5087,7 @@ Firdoch Core
 Fire // Ice
 Fire Ambush
 Fire Bowman
+Fire Covenant
 Fire Diamond
 Fire Dragon
 Fire Drake
@@ -5701,6 +5708,7 @@ Geothermal Crevice
 Geralf's Messenger
 Geralf's Mindcrusher
 Geralf, Visionary Stitcher
+Germinate Recruits
 Germinating Wurm
 Germination Practicum
 Gerrard's Battle Cry
@@ -6056,6 +6064,7 @@ Goblin Sledder
 Goblin Smuggler
 Goblin Spelunkers
 Goblin Spy
+Goblin Spymaster
 Goblin Striker
 Goblin Surprise
 Goblin Surveyor
@@ -7613,6 +7622,7 @@ Jubilation
 Judge Magister Gabranth
 Judge's Familiar
 Judgment Bolt
+Judith, Carnage Connoisseur
 Judith, the Scourge Diva
 Jugan Defends the Temple // Remnant of the Rising Star
 Jugan, the Rising Star
@@ -7680,6 +7690,7 @@ Kamahl, Fist of Krosa
 Kamahl, Heart of Krosa
 Kamahl, Pit Fighter
 Kambal, Consul of Allocation
+Kambal, Profiteering Mayor
 Kamber, the Plunderer
 Kami of Ancient Law
 Kami of Empty Graves
@@ -9958,6 +9969,7 @@ Oathsworn Giant
 Ob Nixilis's Cruelty
 Ob Nixilis, Captive Kingpin
 Ob Nixilis, Unshackled
+Ob Nixilis, the Adversary
 Ob Nixilis, the Ascended
 Ob Nixilis, the Fallen
 Obelisk of Alara
@@ -10640,6 +10652,7 @@ Plague Spitter
 Plague Stinger
 Plague Wind
 Plague Witch
+Plague of Vermin
 Plaguebearer
 Plaguecrafter
 Plagued Rusalka
@@ -11714,6 +11727,7 @@ Rise from the Grave
 Rise of Eagles
 Rise of the Ants
 Rise of the Dark Realms
+Rise of the Deathbringer
 Rise of the Eldrazi
 Rise of the Varmints
 Rise of the Witch-king
@@ -13129,6 +13143,7 @@ Slate Street Ruffian
 Slate of Ancestry
 Slaughter Cry
 Slaughter Drone
+Slaughter Specialist
 Slaughter the Strong
 Slaughterhorn
 Slaughterhouse Bouncer
@@ -14003,6 +14018,7 @@ Study Break
 Study Hall
 Study the Classics
 Stuffed Bear
+Stuffy Doll
 Stump Stomp // Burnwillow Clearing
 Stun
 Stun Sniper
@@ -14757,6 +14773,7 @@ The Philosopher
 The Promise of Kahless
 The Protector
 The Prydwen, Steel Flagship
+The Queen of Dale
 The Raven Man
 The Reaper, King No More
 The Reaver Cleaver
@@ -15313,6 +15330,7 @@ Tri-Sentinel, Act of Vengeance
 Triangle of War
 Tribal Flames
 Tribble Cluster
+Tribute to Horobi // Echo of Death's Wail
 Tribute to the World Tree
 Triceraton Regenta
 Tricks of the Trade
@@ -16884,6 +16902,7 @@ Yellow Scarves General
 Yellow Scarves Troops
 Yellowjacket, Heartless Marauder
 Yennett, Cryptic Sovereign
+Yes Man, Personal Securitron
 Yeva's Forcemage
 Yeva, Nature's Herald
 Yidris, Maelstrom Wielder
@@ -17040,6 +17059,7 @@ Zurgo Bellstriker
 Zurgo Helmsmasher
 Zurgo Stormrender
 Zurgo's Vanguard
+Zurgo, Thunder's Decree
 Zuri, Warrior of Wakanda
 Éomer, King of Rohan
 Éowyn, Fearless Knight
