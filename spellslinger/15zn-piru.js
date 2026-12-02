@@ -287,8 +287,10 @@ Object.assign(CMD_SCORE, { pr_covenant: () => 6 });
 Object.assign(CMD, {
     // Fire Covenant: X damage divided among target creatures (X = life paid)
     async pr_covenant(P, e, t, src) {
-        const X = Math.max(0, e.n | 0); if (X <= 0) return;
-        const pre = slPre('pr_covenant');
+        const pre0 = slPre('pr_covenant');
+        // e.n is the reader's X placeholder (97) here, never a real amount: X is what was paid as the spell was cast
+        const X = Math.max(0, e.n === 97 ? (pre0 && pre0.v ? pre0.v.x : (src.xVal | 0)) : (e.n | 0)); if (X <= 0) return;
+        const pre = pre0;
         let tg;
         if (pre && pre.v && pre.v.targets) {
             const ok = pre.v.targets.map((o, i) => ({ o, a: pre.v.amts[i] })).filter(r => onBf(r.o.uid) && isCreature(r.o));
