@@ -473,7 +473,7 @@ TRIG_FN.sl_level3 = (o, ctx) => ctx.o === o && ctx.lvl === 3;
             // Initiative: a creature that deals combat damage to the player with the initiative steals it
             if (ev === 'hitPlayer' && ctx && ctx.src && ctx.hit && G.initiative !== undefined && G.initiative !== null) ctx.hit.forEach(X => { if (X && X.life !== undefined && X.i === G.initiative && ctx.src.owner !== X.i && !G.players[ctx.src.owner].out) { slTakeInitiative(G.players[ctx.src.owner], ctx.src); } });
             // The Ring: level 2 loots when the ring-bearer attacks; level 4 drains
-            if (ev === 'attacks' && ctx && ctx.list) ctx.list.forEach(x => { const R0 = G.players[x.owner].slRing; if (R0 && R0.bearer === x.uid && R0.level >= 2) { const X = G.players[x.owner]; drawCards(X, 1); if (X.hand.length) { const d = X.hand.slice().sort((a, b) => aiKeepValue(X, a) - aiKeepValue(X, b))[0]; pull(X.hand, d); X.gy.push(d); d.discardTurn = G.turn; noteDiscard(X, 1); log(`${X.name} draw${you(X) ? '' : 's'} a card and discard${you(X) ? '' : 's'} ${d.card.name} (the Ring).`); } } });
+            if (ev === 'attacks' && ctx && ctx.list) ctx.list.forEach(x => { const R0 = G.players[x.owner].slRing; if (R0 && R0.bearer === x.uid && R0.level >= 2) { const X = G.players[x.owner]; if (!(X.isAI || AUTOPLAY)) { (G.trigQ = G.trigQ || []).push({ P: X, o: x, effects: [{ t: 'cmd', id: 'sl_ringLoot' }] }); return; } drawCards(X, 1); if (X.hand.length) { const d = X.hand.slice().sort((a, b) => aiKeepValue(X, a) - aiKeepValue(X, b))[0]; pull(X.hand, d); X.gy.push(d); d.discardTurn = G.turn; noteDiscard(X, 1); log(`${X.name} draw${you(X) ? '' : 's'} a card and discard${you(X) ? '' : 's'} ${d.card.name} (the Ring).`); } } });
             if (ev === 'hitPlayer' && ctx && ctx.src) { const R0 = G.players[ctx.src.owner].slRing; if (R0 && R0.bearer === ctx.src.uid && R0.level >= 4) { const X = G.players[ctx.src.owner]; foes(X).forEach(F => { F.life -= 3; log(`${F.name} loses 3 life (the Ring).`); }); } }
             if (ev === 'blocked' && ctx && ctx.o) { const R0 = G.players[ctx.o.owner].slRing; if (R0 && R0.bearer === ctx.o.uid && R0.level >= 3) (G.blocks[ctx.o.uid] || []).map(onBf).filter(Boolean).forEach(b => { b.sacEndCombat = true; }); }
         } catch (err) { /* never break a game for a side effect */ }
@@ -755,4 +755,15 @@ async function slCollectEvidence(P, n, src) {
 Object.assign(CMD, {
     // G.F. Cerberus: copy the spell you just cast; you may choose new targets
     async sl_cerberusCopy(P, e, t, src) { const it = G.stack.slice().reverse().find(x => x.kind === 'spell' && x.o === G.lastCast); if (it) await copySpellItem(P, it, { retarget: true }); }
+});
+
+// The Ring's loot (level 2): a person chooses the card to discard, as a trigger on the stack
+Object.assign(CMD, {
+    async sl_ringLoot(P, e, t, src) {
+        drawCards(P, 1);
+        if (!P.hand.length) return;
+        const d = await chooseDiscard(P, 'The Ring');
+        pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; noteDiscard(P, 1);
+        log(`${P.name} ${you(P) ? 'draw' : 'draws'} a card and ${you(P) ? 'discard' : 'discards'} ${d.card.name} (the Ring).`);
+    }
 });

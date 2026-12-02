@@ -5,7 +5,7 @@ registerRules({
     effects: [
         [/^(destroy|exile) target (white|blue|black|red|green) or (white|blue|black|red|green) (permanent|creature)$/i, m => ({ t: m[1].toLowerCase(), target: 'perm', filter: `${m[2]} or ${m[3]} ${m[4]}`.toLowerCase() })],
         [/^counter target (white|blue|black|red|green) or (white|blue|black|red|green) spell$/i, m => ({ t: 'counter', target: 'spell', filter: `${m[1]} or ${m[2]}`.toLowerCase() })],
-        [/^each player draws (\w+) cards, then discards (\w+) cards at random$/i, m => [{ t: 'drawAll', n: num(m[1]) }, { t: 'discardAll', n: num(m[2]) }]],
+        [/^each player draws (\w+) cards, then discards (\w+) cards at random$/i, m => [{ t: 'drawAll', n: num(m[1]) }, { t: 'discardAll', n: num(m[2]), random: true }]],
         [/^put target creature on top of its owner's library$/i, () => ({ t: 'topdeck', target: 'perm', filter: 'creature' })],
         [/^~ deals 97 damage divided evenly, rounded down, among any number of targets$/i, () => ({ t: 'dmg', n: 97, target: 'any' })], // Fireball, played with one target
         [/^the next (\w+) damage that a source of your choice would deal to you and\/or permanents you control this turn is dealt to any target instead$/i, m => ({ t: 'harmsWay', n: num(m[1]), target: 'any' })],

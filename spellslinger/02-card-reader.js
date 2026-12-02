@@ -199,7 +199,7 @@ const EFFECTS = [
     [/^return it to its owner's hand$/, () => ({ t: 'selfBounce' })],
     [/^(?:you )?untap all lands you control$/, () => ({ t: 'untapLands' })],
     [/^tap all (creatures your opponents control|creatures you don't control|creatures target opponent controls|creatures)$/, m => ({ t: 'tapAll', who: m[1] === 'creatures' ? 'all' : 'opp' })],
-    [/^(?:target player|target opponent|each opponent|that player) discards (\w+) cards? at random$/, m => ({ t: 'discard', n: num(m[1]) })],
+    [/^(?:target player|target opponent|each opponent|that player) discards (\w+) cards? at random$/, m => ({ t: 'discard', n: num(m[1]), random: true })],
     [/^§pick (\S+)$/, m => ({ t: 'discardPick', what: m[1].replace(/_/g, ' ') })],
     [/^(?:those creatures|that creature|it|they) (?:don't|doesn't) untap during (?:its|their) (?:controller's|controllers') next untap step$/, () => ({ t: 'freezeLast' })],
     [/^target creature you control gains protection from the color of your choice until end of turn$/, () => ({ t: 'protChoice', target: 'creature', good: true, mine: true })]
