@@ -20,11 +20,16 @@ TRIG_FN.pr_myTokenMade = (o, ctx) => !!ctx.P && ctx.P.i === o.owner;
     // Judith: a spell with deathtouch and lifelink
     const dm = damage;
     damage = function (target, n, src) {
+        const isP = target && target.life !== undefined;
+        const before = target ? (isP ? target.life : target.dmg) : 0;
         const r = dm.apply(this, arguments);
         try {
-            if (src && src.prDtLl === G.turn && n > 0 && src.owner !== undefined) {
-                gainLifeFor(G.players[src.owner], n);
-                if (target && target.uid !== undefined && onBf(target.uid) && isCreature(target) && !has(target, 'indestructible')) destroy(target, src);
+            if (src && src.prDtLl === G.turn && n > 0 && src.owner !== undefined && target) {
+                const dealt = isP ? before - target.life : target.dmg - before;
+                if (dealt > 0) {
+                    gainLifeFor(G.players[src.owner], dealt);
+                    if (!isP && target.uid !== undefined && onBf(target.uid) && isCreature(target) && !has(target, 'indestructible')) destroy(target, src);
+                }
             }
         } catch (e) { /* never let a watcher stop the game */ }
         return r;
@@ -74,7 +79,8 @@ Object.assign(CMD, {
     async pr_coin(P, e, t, src) {
         const pool = allPerms().filter(x => isCreature(x) && x !== src && !x.token && !has(x, 'hexproof') && !has(x, 'shroud'));
         if (!pool.length) return;
-        const tgt = P.isAI || AUTOPLAY
+        const pre = slPre('pr_coin');
+        const tgt = pre && pre.v && pool.includes(pre.v) ? pre.v : P.isAI || AUTOPLAY
             ? pool.slice().sort((a, b) => ((a.owner === P.i ? 0 : 3) + creatureValue(a)) - ((b.owner === P.i ? 0 : 3) + creatureValue(b)))[pool.some(x => x.owner !== P.i) ? pool.length - 1 : pool.length - 1]
             : await pickCard(P, pool, `${src.card.name}: put a coin counter on`, { required: true });
         const x = tgt || pool[0];
@@ -99,7 +105,9 @@ Object.assign(CMD, {
         const n = 1 + (src.kickN || 0), fs = foes(P);
         if (!fs.length) return;
         let chosen;
-        if (P.isAI || AUTOPLAY || fs.length === 1) chosen = fs.slice().sort((a, b) => b.bf.filter(isCreature).length - a.bf.filter(isCreature).length).slice(0, n);
+        const pre = slPre('pr_coppercoats');
+        if (pre && Array.isArray(pre.v)) chosen = pre.v.filter(F => fs.includes(F)).slice(0, n);
+        else if (P.isAI || AUTOPLAY || fs.length === 1) chosen = fs.slice().sort((a, b) => b.bf.filter(isCreature).length - a.bf.filter(isCreature).length).slice(0, n);
         else chosen = (await pickPlayers(P, `${src.card.name}: choose up to ${n} opponents`, fs, [])).slice(0, n);
         const x = chosen.reduce((s, F) => s + F.bf.filter(isCreature).length, 0);
         if (x > 0) await applyEffect(P, { t: 'token', n: x, p: 1, q: 1, name: 'white Human Soldier', kw: [] }, null, src);
@@ -241,5 +249,48 @@ Object.assign(CMD, {
         const n = src.ctr && src.ctr.quest || 0; if (n <= 0) return;
         const X = G.players[src.realOwner ?? src.owner]; if (!X || X.out) return;
         await applyEffect(X, { t: 'token', n, p: 1, q: 1, name: 'white Soldier', kw: [], tapped: true }, null, src);
+    }
+});
+
+// ---- targets chosen as the spell is cast or the ability goes on the stack (CR 601.2c), for a person ----
+Object.assign(PRE_CMD, {
+    // Athreos: another target creature
+    async pr_coin(P, src) { const pool = allPerms().filter(x => isCreature(x) && x !== src && slLegal(P, x)); return pool.length ? await slAsk(P, pool, `${src.card.name}: choose another target creature for the coin counter`, true) : null; },
+    // Call the Coppercoats: one opponent, and one more for each {1}{W} paid
+    async pr_coppercoats(P, src) {
+        const fs = foes(P), n = 1 + (src.kickN || 0);
+        if (fs.length <= 1) return fs.slice();
+        return (await pickPlayers(P, `${src.card.name}: choose up to ${n} target opponent${n > 1 ? 's' : ''}`, fs, [])).slice(0, n);
+    },
+    // Fire Covenant: any number of target creatures (the damage is divided when X is known, as it resolves)
+    async pr_covenant(P, src) {
+        const out = [];
+        for (let k = 0; k < 40; k++) {
+            const pool = allPerms().filter(x => isCreature(x) && slLegal(P, x) && !out.includes(x));
+            if (!pool.length) break;
+            const c = await slAsk(P, pool, `${src.card.name}: choose target creature ${out.length + 1} (skip to stop)`, false);
+            if (!c) break; out.push(c);
+        }
+        return out;
+    }
+});
+Object.assign(CMD_SCORE, { pr_covenant: () => 6 });
+Object.assign(CMD, {
+    // Fire Covenant: X damage divided among target creatures (X = life paid)
+    async pr_covenant(P, e, t, src) {
+        const X = Math.max(0, e.n | 0); if (X <= 0) return;
+        const pre = slPre('pr_covenant');
+        let tg;
+        if (pre && Array.isArray(pre.v)) tg = pre.v.filter(x => onBf(x.uid) && isCreature(x)).map(o => ({ o }));
+        else {
+            const de = { t: 'dmg', n: X, target: 'creature', div: 99 }, valid = validTargets(P, de, src);
+            if (!valid.length) return;
+            tg = await divideTargets(P, de, valid[0], src);
+        }
+        tg = tg.slice(0, X);
+        if (!tg.length) { log(`${src.card.name}: no target.`); return; }
+        const amts = await splitDamage(P, X, tg, 'Damage');
+        for (let i = 0; i < tg.length; i++) if (amts[i] > 0 && tg[i].o && onBf(tg[i].o.uid)) { damage(tg[i].o, amts[i], src); log(`${src.card.name} deals ${amts[i]} damage to ${tg[i].o.card.name}.`); }
+        sba();
     }
 });
