@@ -187,6 +187,21 @@ const DECK_PLANS = {
         engine: ['Glint-Horn Buccaneer', 'Magmakin Artillerist', 'Marauding Mako', 'Scrounging Skyray', 'Cool but Rude', 'Sphinx\'s Tutelage', 'Teferi\'s Tutelage', 'Hobgoblin, Mantled Marauder', 'Misty Knight, Hero for Hire', 'Ivora, Insatiable Heir', 'Ashling, Rekindled'],
         payoff: ['Underworld Breach', 'Memory Deluge', 'Rush of Inspiration', 'Flame Blitz', 'Kazuul\'s Fury', 'Skycrash'], payoffNeed: 2, cmdr: 5,
     },
+    // Piru (owner, 2026-12-02): make as many creatures as possible, THEN cast Piru for a huge life gain (lifelink) to fluff the life total so opponents can't race you; his death
+    // deals 7 to every nonlegendary creature, so he only comes down once the board is wide (or the player is in trouble). The win is "whenever you gain life, target opponent loses that much".
+    'Piru, the Volatile': {
+        win: 'Go wide with tokens, then cast Piru and lifelink for a huge life total that opponents have to chew through; Sanguine Bond and Vito turn every point of life gained into life lost for an opponent, and Kambal drains for each token.',
+        forceStyle: 'midrange', tune: { quiet: 0 },
+        engine: ['Sanguine Bond', 'Vito, Thorn of the Dusk Rose', 'Kambal, Profiteering Mayor', 'Krenko, Tin Street Kingpin', 'Adeline, Resplendent Cathar', 'Rise of the Dark Realms', 'Genesis Chamber', 'Goblin Spymaster', 'Brash Taunter', 'The Queen of Dale', 'Judith, Carnage Connoisseur', 'Combat Calligrapher', 'Sol Ring', 'Arcane Signet', 'Command Chair'],
+        payoff: ['Benevolent Offering', 'Call the Coppercoats', 'Germinate Recruits', 'Endless Foot Assault', 'Join the Collective', 'Cut of the Profits', 'Plague of Vermin', 'Grand Crescendo'], payoffNeed: 2, mana: 7, cmdr: 8,
+        protect: ['Kambal, Profiteering Mayor', 'Vito, Thorn of the Dusk Rose'],
+        // Piru waits for a wide board and enough mana to keep paying {R}{W}{B} each upkeep; he is cast anyway late, or when life is low (his lifelink is the defense)
+        gate(P) {
+            const creatures = P.bf.filter(isCreature).length, srcs = manaSources(P).length;
+            if (P.life <= 15 || G.turn >= 14) return true;
+            return creatures >= 4 && srcs >= 6;
+        },
+    },
     'Astarion, the Decadent': {
         win: 'Drain: gain or drain once, then Astarion doubles it at end step. Gray Merchant, Exsanguinate and Blood Tribute with a board of lifelinkers finish.',
         style: 'midrange',
@@ -411,6 +426,7 @@ function planReady(P, pl) {
         const pl = planOf(P); if (!pl || !o || !o.card) return s;
         const n = o.card.name;
         if (pl.hold && pl.hold.includes(n) && P.stormGoTurn !== G.turn) { plPol('stormHeld'); return 0; } // a storm finisher waits for the storm planner (Jadzi)
+        if (pl.gate && o.isCommander && s > 0 && pl.gate(P, o) === false) { plPol('gateHeld'); return 0; } // the commander waits for its setup (Piru: a wide board first)
         if (pl.engineSet.has(n)) { if (s <= 0 && ['artifact', 'enchantment', 'creature'].includes(Rx(o).kind)) s = 4; if (s > 0) { s += 5; plPol('engineScore'); } }
         else if (pl.payoffSet.has(n) && s > 0) { if (planReady(P, pl)) s += 4; else { s = s * 0.6; plPol('payoffHeld'); } }
         if (s > 0 && pl.cmdr && o.isCommander) s += pl.cmdr;
