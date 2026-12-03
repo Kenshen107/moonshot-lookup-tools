@@ -51,7 +51,34 @@
 
     let W = 0, H = 0, S = 1, OX = 0, OY = 0, raf = 0, timer = 0, lastDraw = 0, flare = 0;
     const st = { mat: '', birds: [], nextBird: 0, fish: [], jelly: null, wisps: [], bubbles: [], ash: [], cracks: [], fireballs: [], nextFire: 0,
-                 vines: [], flies: [], glyphs: [], dust: [], clouds: [] };
+                 vines: [], flies: [], glyphs: [], dust: [], clouds: [],
+                 // Living Sanctum rigged state (parts-mech.png + parts-vfx.png, 2x2 512px grids)
+                 astroAng: 0, innerAng: 0, astroVel: 0, seals: [], arcs: [], awaken: 0 };
+
+    // Optional painterly Sanctum parts (loaded once; graceful fallback to vector drawing if absent)
+    const SART = { mech: new Image(), vfx: new Image(), mechOk: false, vfxOk: false };
+    SART.mech.onload = () => { if (SART.mech.naturalWidth) { SART.mechOk = true; window._sanctumPartsReady = true; if (typeof window._sanctumSyncProps === 'function') window._sanctumSyncProps(); } };
+    SART.vfx.onload = () => {
+        if (SART.vfx.naturalWidth) {
+            SART.vfxOk = true;
+            // Hide legacy pink layer-lights overlay on sanctum once painterly flames are live
+            const ml = document.getElementById('matLayer');
+            if (ml && (game()?.dataset.mat || 'sanctum') === 'sanctum') ml.classList.add('sanctum-vfx-live');
+        }
+    };
+    SART.mech.src = 'spellslinger/art/mats/sanctum/parts-mech.png';
+    SART.vfx.src = 'spellslinger/art/mats/sanctum/parts-vfx.png';
+
+    function drawCell(img, col, row, cx, cy, size, rot, alpha) {
+        if (!img || !img.naturalWidth) return;
+        const cw = img.naturalWidth / 2, ch = img.naturalHeight / 2;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.translate(cx, cy);
+        if (rot) ctx.rotate(rot);
+        ctx.drawImage(img, col * cw, row * ch, cw, ch, -size / 2, -size / 2, size, size);
+        ctx.restore();
+    }
 
     const ix = x => OX + x * S, iy = y => OY + y * S;
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -98,10 +125,10 @@
     }
 
     // ---------------- layers every mat shares (positions come from the painted picture) ----------------
-    function lanterns(t, tint) {
+    function lanterns(t, tint, mat) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         LANTERNS.forEach(([x, y], i) => {
-            const f = flick(t, i) + flare * 0.5, cx = ix(x), cy = iy(y), r = 64 * S * (0.9 + f * 0.35);
+            const f = flick(t, i) + flare * 0.5 + st.awaken * 0.4, cx = ix(x), cy = iy(y), r = 64 * S * (0.9 + f * 0.35);
             let g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
             g.addColorStop(0, rgba(tint.core, 0.55 * f)); g.addColorStop(0.35, rgba(tint.flame, 0.28 * f)); g.addColorStop(1, rgba(tint.flame, 0));
             ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
@@ -110,9 +137,17 @@
             g = ctx.createRadialGradient(cx, cy, 10, cx, cy, R);
             g.addColorStop(0, rgba(tint.flame, 0.09 * f)); g.addColorStop(1, rgba(tint.flame, 0));
             ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
-            // a flame tongue that leans and jumps
-            ctx.fillStyle = rgba(tint.core, 0.3 * f);
-            ctx.beginPath(); ctx.ellipse(cx + Math.sin(t * 0.009 + i) * 2 * S, cy - 4 * S, 5 * S, 11 * S * f, Math.sin(t * 0.007 + i * 3) * 0.25, 0, 7); ctx.fill();
+            if (mat === 'sanctum' && SART.vfxOk) {
+                // Dual-layered painterly flame plume from parts-vfx.png cell (0,0)
+                const lean = Math.sin(t * 0.006 + i * 1.9) * 0.14;
+                const sz = (78 + 18 * f) * S;
+                drawCell(SART.vfx, 0, 0, cx + lean * 8 * S, cy - 10 * S, sz, lean, 0.72 * Math.min(1.2, f));
+                drawCell(SART.vfx, 0, 0, cx - lean * 5 * S, cy - 14 * S, sz * 0.68, -lean * 1.2, 0.55 * Math.min(1.2, f));
+            } else {
+                // a flame tongue that leans and jumps
+                ctx.fillStyle = rgba(tint.core, 0.3 * f);
+                ctx.beginPath(); ctx.ellipse(cx + Math.sin(t * 0.009 + i) * 2 * S, cy - 4 * S, 5 * S, 11 * S * f, Math.sin(t * 0.007 + i * 3) * 0.25, 0, 7); ctx.fill();
+            }
         });
         ctx.restore();
     }
@@ -146,14 +181,64 @@
 
     // ---------------- per mat actors ----------------
     function sanctum(t, dt, tint) {
+        // Advance inlaid celestial astrolabe rings & decay reaction velocity
+        st.astroVel *= Math.pow(0.22, dt);
+        st.awaken = Math.max(0, st.awaken - dt * 0.45);
+        st.astroAng += dt * (0.045 + st.astroVel * 0.85 + st.awaken * 0.65);
+        st.innerAng -= dt * (0.075 + st.astroVel * 1.4 + st.awaken * 1.1);
+
+        // Inlaid rotating Astrolabe rings over base.jpg's central gold circles (parts-mech.png cells (0,0) & (1,0))
+        if (SART.mechOk && CIRCLES.length) {
+            const [cx0, cy0, r0] = CIRCLES[0];
+            const outerR = CIRCLES[1] ? CIRCLES[1][2] : r0 * 1.6;
+            const cx = ix(cx0), cy = iy(cy0);
+            const boost = Math.min(0.45, flare * 0.16 + st.awaken * 0.28);
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            drawCell(SART.mech, 0, 0, cx, cy, outerR * 2.05 * S, st.astroAng, 0.24 + boost);
+            drawCell(SART.mech, 1, 0, cx, cy, r0 * 1.65 * S, st.innerAng, 0.22 + boost * 1.15);
+            ctx.restore();
+        }
+
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         for (const d of st.dust) {
             d.y -= d.v * dt; d.x += Math.sin(t * 0.0006 + d.ph) * 6 * dt;
             if (d.y < -6) { d.y = H + 6; d.x = rnd(0, W); }
             const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 0.003 + d.ph * 3), 4);
-            ctx.fillStyle = rgba(tint.core, 0.12 + 0.55 * tw);
-            const s = d.r * (1 + tw);
-            ctx.fillRect(d.x - s * 0.15, d.y - s, s * 0.3, s * 2); ctx.fillRect(d.x - s, d.y - s * 0.15, s * 2, s * 0.3); // a four-point twinkle
+            if (SART.vfxOk && tw > 0.25) {
+                drawCell(SART.vfx, 0, 1, d.x, d.y, (14 + d.r * 9) * (0.6 + tw * 0.7), d.ph, 0.2 + 0.55 * tw);
+            } else {
+                ctx.fillStyle = rgba(tint.core, 0.12 + 0.55 * tw);
+                const s = d.r * (1 + tw);
+                ctx.fillRect(d.x - s * 0.15, d.y - s, s * 0.3, s * 2); ctx.fillRect(d.x - s, d.y - s * 0.15, s * 2, s * 0.3); // a four-point twinkle
+            }
+        }
+        // Interactive & spell-cast Rune Seals (parts-vfx.png cell (1,0))
+        for (let i = st.seals.length - 1; i >= 0; i--) {
+            const sl = st.seals[i];
+            sl.life += dt / sl.dur;
+            if (sl.life >= 1) { st.seals.splice(i, 1); continue; }
+            const p = sl.life, a = Math.sin(p * Math.PI) * sl.alpha;
+            const sz = sl.size * (0.65 + 0.55 * Math.sin(p * Math.PI * 0.5));
+            if (SART.vfxOk) {
+                drawCell(SART.vfx, 1, 0, sl.x, sl.y, sz, sl.rot + p * 1.4, a);
+            } else {
+                ctx.strokeStyle = rgba(tint.rune, a * 0.55); ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.arc(sl.x, sl.y, sz * 0.36, 0, 7); ctx.stroke();
+            }
+        }
+        // Reaction shockwaves & turn-handoff / Awakening energy arcs (parts-vfx.png cell (1,1))
+        for (let i = st.arcs.length - 1; i >= 0; i--) {
+            const ar = st.arcs[i];
+            ar.life += dt / ar.dur;
+            if (ar.life >= 1) { st.arcs.splice(i, 1); continue; }
+            const p = ar.life, a = Math.sin(p * Math.PI) * ar.alpha;
+            if (SART.vfxOk) {
+                drawCell(SART.vfx, 1, 1, ar.x, ar.y, ar.size * (0.7 + p * 0.65), ar.rot + p * ar.spin, a);
+            } else {
+                ctx.strokeStyle = rgba(tint.sweep, a * 0.5); ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.size * (0.25 + p * 0.3), ar.rot, ar.rot + 1.4); ctx.stroke();
+            }
         }
         // a glyph drifts up now and then, glows, and fades
         if (Math.random() < dt * 0.45 && st.glyphs.length < 7) st.glyphs.push({ x: rnd(0.12, 0.88) * W, y: rnd(0.55, 0.95) * H, life: 0, ch: 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗ'[Math.floor(Math.random() * 20)] });
@@ -324,16 +409,58 @@
         flare = Math.max(0, flare - dt * 1.6);
         ctx.clearRect(0, 0, W, H);
         const tint = TINT[mat] || TINT.sanctum;
-        lanterns(t, tint);
+        lanterns(t, tint, mat);
         if (mat === 'sanctum') { runes(t, tint); circles(t, tint); } // only the Sanctum picture has runes and gold circles to light up
         (ACTORS[mat] || sanctum)(t, dt, tint, performance.now());
         raf = requestAnimationFrame(frame);
     }
     function wake() { if (!raf && !timer && ctx) raf = requestAnimationFrame(frame); }
 
-    // hits, healing and turn changes flare the lanterns and runes (08g calls arenaMatPulse)
+    window.sanctumSeal = function (x, y, power = 1) {
+        if (reduced() || isAuto()) return;
+        st.seals.push({ x, y, size: 150 * power * Math.max(0.75, S), rot: Math.random() * 6.28, life: 0, dur: 1.35, alpha: 0.72 });
+        if (st.seals.length > 8) st.seals.shift();
+        wake();
+    };
+    window.sanctumAwaken = function () {
+        if (reduced() || isAuto()) return;
+        layout();
+        st.awaken = 1.6; st.astroVel = Math.min(3.5, st.astroVel + 2.4); flare = 1.4;
+        const cx = CIRCLES[0] ? ix(CIRCLES[0][0]) : W * 0.5, cy = CIRCLES[0] ? iy(CIRCLES[0][1]) : H * 0.5;
+        st.seals.push({ x: cx, y: cy, size: Math.min(W, H) * 0.62, rot: 0, life: 0, dur: 2.2, alpha: 0.85 });
+        for (let k = 0; k < 4; k++) {
+            st.arcs.push({ x: cx, y: cy, size: Math.min(W, H) * 0.55, rot: k * (Math.PI / 2), spin: 2.2, life: 0, dur: 1.5, alpha: 0.8 });
+        }
+        wake();
+    };
+
+    // hits, healing, spell casts, turns and victories flare the Sanctum astrolabe, lanterns and runes
     const basePulse = window.arenaMatPulse;
-    window.arenaMatPulse = function (kind) { flare = Math.min(1.4, flare + (kind === 'hit' ? 1 : 0.6)); wake(); if (basePulse) return basePulse.apply(this, arguments); };
+    window.arenaMatPulse = function (kind) {
+        flare = Math.min(1.4, flare + (kind === 'hit' || kind === 'win' ? 1.1 : 0.6));
+        if ((game()?.dataset.mat || 'sanctum') === 'sanctum' && !reduced() && !isAuto()) {
+            layout();
+            const cx = CIRCLES[0] ? ix(CIRCLES[0][0]) : W * 0.5, cy = CIRCLES[0] ? iy(CIRCLES[0][1]) : H * 0.5;
+            if (kind === 'cast') {
+                st.astroVel = Math.min(2.6, st.astroVel + 1.15);
+                st.seals.push({ x: cx, y: cy, size: 220 * S, rot: st.astroAng, life: 0, dur: 1.15, alpha: 0.55 });
+            } else if (kind === 'hit') {
+                st.astroVel = -1.6;
+                st.arcs.push({ x: cx, y: cy, size: 320 * S, rot: Math.random() * 6.28, spin: 1.4, life: 0, dur: 0.9, alpha: 0.72 });
+            } else if (kind === 'heal') {
+                st.astroVel = Math.min(2.0, st.astroVel + 0.85);
+            } else if (kind === 'turn') {
+                st.astroVel = Math.min(2.2, st.astroVel + 0.95);
+                st.arcs.push({ x: cx, y: cy, size: 380 * S, rot: st.astroAng, spin: 3.1, life: 0, dur: 1.1, alpha: 0.6 });
+            } else if (kind === 'win') {
+                window.sanctumAwaken();
+            }
+            if (st.seals.length > 8) st.seals.shift();
+            if (st.arcs.length > 10) st.arcs.shift();
+        }
+        wake();
+        if (basePulse) return basePulse.apply(this, arguments);
+    };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
     const baseWake = window._arenaWakeMotes;
     window._arenaWakeMotes = function () { if (baseWake) baseWake.apply(this, arguments); wake(); };

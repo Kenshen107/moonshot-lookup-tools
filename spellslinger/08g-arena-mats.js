@@ -70,6 +70,13 @@ function activeArenaMat() {
     let raf = 0, lastT = 0, pulseEnergy = 0;
 
     // 4 interactive corner props tucked cleanly into outer desktop margins
+    const sanctumHitTimes = [0, 0, 0, 0];
+    const SANCTUM_TOYS = [
+        { cls: 'st-brazier', title: 'Arcane Brazier — click to stoke the flame!', html: '<span class="st-layer st-mech-brazier"></span><span class="st-layer st-vfx-flame"></span>' },
+        { cls: 'st-brazier', title: 'Arcane Brazier — click to stoke the flame!', html: '<span class="st-layer st-mech-brazier"></span><span class="st-layer st-vfx-flame"></span>' },
+        { cls: 'st-orrery',  title: 'Celestial Orrery — click to spin the rings!', html: '<span class="st-layer st-mech-outer"></span><span class="st-layer st-mech-inner"></span>' },
+        { cls: 'st-obelisk', title: 'Runic Obelisk — click to resonate!',          html: '<span class="st-layer st-mech-obelisk"></span>' }
+    ];
     function ensureProps() {
         const g = $('game');
         if (!g) return null;
@@ -86,24 +93,51 @@ function activeArenaMat() {
                 if (!btn) return;
                 const r = btn.getBoundingClientRect();
                 const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+                const idx = Number(btn.dataset.propI) || 0;
                 const lvl = Math.min(3, (Number(btn.dataset.charge) || 0) + 1);
                 btn.dataset.charge = String(lvl);
                 btn.classList.remove('prop-fired');
                 void btn.offsetWidth;
                 btn.classList.add('prop-fired');
                 clearTimeout(btn._cool);
-                btn._cool = setTimeout(() => { btn.dataset.charge = '0'; btn.classList.remove('prop-fired'); }, 1800);
+                btn._cool = setTimeout(() => { btn.dataset.charge = '0'; btn.classList.remove('prop-fired'); }, 2400);
                 spawnInteraction(cx, cy, 1.15 + lvl * 0.35);
+                if (currentMat === 'sanctum') {
+                    const now = performance.now();
+                    sanctumHitTimes[idx] = now;
+                    if (typeof window.sanctumSeal === 'function') window.sanctumSeal(cx, cy, 0.75 + lvl * 0.2);
+                    // 4-toy Easter egg: activating all 4 toys within 4s triggers Sanctum Awakening
+                    if (sanctumHitTimes.every(t => t && now - t < 4000)) {
+                        sanctumHitTimes.fill(0);
+                        if (typeof window.sanctumAwaken === 'function') window.sanctumAwaken();
+                        if (typeof SFX !== 'undefined' && SFX && typeof SFX.sparkle === 'function') SFX.sparkle();
+                    }
+                }
             });
             g.insertBefore(host, g.firstChild ? g.firstChild.nextSibling : null);
         }
         const info = arenaMatInfo(currentMat);
-        host.querySelectorAll('.arena-prop').forEach(b => {
-            if (b.textContent !== info.prop) b.textContent = info.prop;
-            b.title = `${info.propName} — click to interact!`;
+        const useSanctumToys = currentMat === 'sanctum' && !!window._sanctumPartsReady;
+        host.querySelectorAll('.arena-prop').forEach((b, i) => {
+            if (useSanctumToys && SANCTUM_TOYS[i]) {
+                const toy = SANCTUM_TOYS[i];
+                if (!b.classList.contains('sanctum-toy')) {
+                    b.classList.add('sanctum-toy', toy.cls);
+                    b.innerHTML = toy.html;
+                }
+                b.title = toy.title;
+            } else {
+                if (b.classList.contains('sanctum-toy')) {
+                    b.classList.remove('sanctum-toy', 'st-brazier', 'st-orrery', 'st-obelisk');
+                    b.innerHTML = '';
+                }
+                if (b.textContent !== info.prop) b.textContent = info.prop;
+                b.title = `${info.propName} — click to interact!`;
+            }
         });
         return host;
     }
+    window._sanctumSyncProps = ensureProps;
 
     function applyMatDOM() {
         const g = $('game');
@@ -145,6 +179,7 @@ function activeArenaMat() {
         // Never fire when clicking any interactive UI, card, button, drawer, or modal
         if (e.target.closest('button, a, input, select, summary, details, .perm, .hc, .stack-item, .pod-chip, .life, .sheet, .modal, .talk-bubble, .act-banner, #uiLabBar')) return;
         spawnInteraction(e.clientX, e.clientY, 1);
+        if (currentMat === 'sanctum' && typeof window.sanctumSeal === 'function') window.sanctumSeal(e.clientX, e.clientY, 0.9);
     }, { passive: true });
 
     function matPalette(mat) {

@@ -118,6 +118,7 @@
         g.classList.add(cls);
         setTimeout(() => g.classList.remove(cls), 700);
         showTurnToast();
+        if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse('turn');
     }
 
     // Keyboard shortcuts during a live game (desktop): 1/2/3 focus pod seats, Space skips action banner

@@ -2907,7 +2907,7 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
 @media (prefers-reduced-motion: reduce) {
     .arena-motes, .arena-life { display: none !important; }
     #game.open-board #midBar .stackbar .stack-item.top { animation: none !important; }
-    .arena-prop { animation: none !important; transition: none !important; }
+    .arena-prop, .arena-prop .st-layer { animation: none !important; transition: none !important; }
 }
 
 /* =====================================================================
@@ -2965,10 +2965,45 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
         35% { transform: scale(1.34) rotate(-8deg); box-shadow: 0 0 32px 6px var(--gold); }
         70% { transform: scale(0.95) rotate(4deg); }
         100% { transform: scale(1); } }
-    #game.open-board .prop-tl { left: 10px; top: 22%; }
-    #game.open-board .prop-tr { right: 10px; top: 22%; }
-    #game.open-board .prop-bl { left: 10px; top: 66%; }
-    #game.open-board .prop-br { right: 10px; top: 66%; }
+    #game.open-board .prop-tl { left: 10px; top: 24%; }
+    #game.open-board .prop-tr { right: 10px; top: 24%; }
+    #game.open-board .prop-bl { left: 10px; top: 56%; }
+    #game.open-board .prop-br { right: 10px; top: 56%; }
+    /* Living Sanctum rigged margin toys (parts-mech.png + parts-vfx.png, 2x2 grids) */
+    #matLayer.sanctum-vfx-live { display: none !important; }
+    #game.open-board .arena-prop.sanctum-toy {
+        width: 48px; height: 48px; background: transparent; border-color: transparent;
+        box-shadow: none; opacity: 0.92; overflow: visible;
+    }
+    #game.open-board .arena-prop.sanctum-toy:hover {
+        transform: scale(1.14); border-color: transparent; box-shadow: none;
+        filter: drop-shadow(0 0 12px rgba(232, 194, 90, 0.75));
+    }
+    #game.open-board .sanctum-toy .st-layer {
+        position: absolute; inset: 0; pointer-events: none;
+        background-repeat: no-repeat; background-size: 200% 200%;
+    }
+    #game.open-board .st-mech-outer   { background-image: url('art/mats/sanctum/parts-mech.png'); background-position: 0% 0%; animation: sanctumSpinCW 28s linear infinite; }
+    #game.open-board .st-mech-inner   { background-image: url('art/mats/sanctum/parts-mech.png'); background-position: 100% 0%; animation: sanctumSpinCCW 16s linear infinite; }
+    #game.open-board .st-mech-brazier { background-image: url('art/mats/sanctum/parts-mech.png'); background-position: 0% 100%; }
+    #game.open-board .st-mech-obelisk { background-image: url('art/mats/sanctum/parts-mech.png'); background-position: 100% 100%; animation: sanctumBob 3.6s ease-in-out infinite; }
+    #game.open-board .st-vfx-flame    { background-image: url('art/mats/sanctum/parts-vfx.png');  background-position: 0% 0%; mix-blend-mode: screen; transform: translateY(-18%) scale(0.85); animation: sanctumFlame 1.8s ease-in-out infinite; }
+    #game.open-board .sanctum-toy[data-charge="1"] .st-vfx-flame { transform: translateY(-22%) scale(1.05); filter: brightness(1.18); }
+    #game.open-board .sanctum-toy[data-charge="2"] .st-vfx-flame { transform: translateY(-26%) scale(1.22); filter: brightness(1.35) saturate(1.25); }
+    #game.open-board .sanctum-toy[data-charge="3"] .st-vfx-flame { transform: translateY(-30%) scale(1.38); filter: brightness(1.55) hue-rotate(155deg); }
+    #game.open-board .st-orrery[data-charge="1"] .st-mech-outer { animation-duration: 9s; }
+    #game.open-board .st-orrery[data-charge="2"] .st-mech-outer { animation-duration: 3.5s; }
+    #game.open-board .st-orrery[data-charge="3"] .st-mech-outer { animation-duration: 1.4s; filter: drop-shadow(0 0 10px rgba(90, 232, 224, 0.9)); }
+    #game.open-board .st-orrery[data-charge="1"] .st-mech-inner { animation-duration: 5s; }
+    #game.open-board .st-orrery[data-charge="2"] .st-mech-inner { animation-duration: 2s; }
+    #game.open-board .st-orrery[data-charge="3"] .st-mech-inner { animation-duration: 0.9s; }
+    #game.open-board .st-obelisk[data-charge="1"] .st-mech-obelisk { filter: drop-shadow(0 0 8px rgba(90, 232, 224, 0.7)); }
+    #game.open-board .st-obelisk[data-charge="2"] .st-mech-obelisk { filter: drop-shadow(0 0 14px rgba(90, 232, 224, 0.95)); }
+    #game.open-board .st-obelisk[data-charge="3"] .st-mech-obelisk { filter: drop-shadow(0 0 20px #5ae8e0) brightness(1.3); }
+    @keyframes sanctumSpinCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes sanctumSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes sanctumBob     { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    @keyframes sanctumFlame   { 0%, 100% { opacity: 0.82; } 50% { opacity: 1; } }
 }
 
 /* Battlefield Picker in 🎨 Looks modal + compact Mat selector in ⚙️ gear menu */

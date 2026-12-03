@@ -140,8 +140,10 @@
             else if (anyHeal) SFX.heal();
             if (G.over && !TRACK.over) {
                 TRACK.over = true;
-                if (window.lastResult && window.lastResult.winner === 0) SFX.victory();
-                else if (window.lastResult && window.lastResult.winner !== null) SFX.defeat();
+                if (window.lastResult && window.lastResult.winner === 0) {
+                    SFX.victory();
+                    if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse('win');
+                } else if (window.lastResult && window.lastResult.winner !== null) SFX.defeat();
             }
         }
         TRACK.life = curLife;
