@@ -181,22 +181,22 @@
 
     // ---------------- per mat actors ----------------
     function sanctum(t, dt, tint) {
-        // Advance inlaid celestial astrolabe rings & decay reaction velocity
-        st.astroVel *= Math.pow(0.22, dt);
+        // Advance inlaid celestial astrolabe rings & decay reaction velocity (calm, subtle etched rotation)
+        st.astroVel *= Math.pow(0.28, dt);
         st.awaken = Math.max(0, st.awaken - dt * 0.45);
-        st.astroAng += dt * (0.045 + st.astroVel * 0.85 + st.awaken * 0.65);
-        st.innerAng -= dt * (0.075 + st.astroVel * 1.4 + st.awaken * 1.1);
+        st.astroAng += dt * (0.018 + st.astroVel * 0.42 + st.awaken * 0.35);
+        st.innerAng -= dt * (0.028 + st.astroVel * 0.65 + st.awaken * 0.55);
 
         // Inlaid rotating Astrolabe rings over base.jpg's central gold circles (parts-mech.png cells (0,0) & (1,0))
         if (SART.mechOk && CIRCLES.length) {
             const [cx0, cy0, r0] = CIRCLES[0];
             const outerR = CIRCLES[1] ? CIRCLES[1][2] : r0 * 1.6;
             const cx = ix(cx0), cy = iy(cy0);
-            const boost = Math.min(0.45, flare * 0.16 + st.awaken * 0.28);
+            const boost = Math.min(0.20, flare * 0.08 + st.awaken * 0.14);
             ctx.save();
             ctx.globalCompositeOperation = 'screen';
-            drawCell(SART.mech, 0, 0, cx, cy, outerR * 2.05 * S, st.astroAng, 0.24 + boost);
-            drawCell(SART.mech, 1, 0, cx, cy, r0 * 1.65 * S, st.innerAng, 0.22 + boost * 1.15);
+            drawCell(SART.mech, 0, 0, cx, cy, outerR * 2.05 * S, st.astroAng, 0.13 + boost);
+            drawCell(SART.mech, 1, 0, cx, cy, r0 * 1.65 * S, st.innerAng, 0.11 + boost * 1.1);
             ctx.restore();
         }
 

@@ -1,13 +1,15 @@
 // =====================================================================
 // Digimon-Style Digital Card Materialization (2026-12-05, owner's request)
-// Single, crisp ~560ms card-entry animation:
-//   1. 0–130ms:   Digital corruption — rectangular pixel blocks slide up/down
-//                 into the card's exact footprint with brief RGB cyan/magenta split.
-//   2. 130–300ms: Exponential block-in assembly — blocks snap onto the frame
-//                 and resolve into fine scanlines as the card art reveals.
-//   3. 300–390ms: Lock-in flash — crisp white-cyan border pop + tiny square
-//                 data-bit pixels drifting off the edges.
-//   4. 360–560ms: Clean 45° diagonal glossy shine sweep across the loaded card.
+// Smooth, non-janky ~740ms card-entry animation rendered cleanly on a
+// single fixed overlay canvas (#cardMatCanvas) so P/T shields, counters,
+// and badges are never clipped and re-renders mid-animation never stutter:
+//   1. 0–220ms:   Digital corruption — rectangular pixel blocks glide smoothly
+//                 up & down into the card's exact footprint with gentle RGB split.
+//   2. 220–420ms: Exponential block-in assembly — blocks settle onto the frame
+//                 and thin out as the card smoothly fades into focus.
+//   3. 420–540ms: Lock-in glow — soft white-cyan border pulse + tiny square
+//                 data-bit pixels drifting off the card edges.
+//   4. 440–740ms: Silky 45° diagonal glossy shine sweep clipped to the card rect.
 // Zero gameplay/engine mutation; auto-skipped in reduced-motion / tests / lab.
 // =====================================================================
 'use strict';
@@ -60,13 +62,12 @@
             const ac = SFX._ac || (SFX._ac = new AC());
             if (ac.state === 'suspended') ac.resume();
             const now = ac.currentTime;
-            // Short two-step digital data lock-in chirp (subtle, never annoying)
-            [[540, 0, 0.06], [880, 0.055, 0.09]].forEach(([f, off, dur]) => {
+            [[520, 0, 0.07], [840, 0.065, 0.11]].forEach(([f, off, dur]) => {
                 const o = ac.createOscillator(), g = ac.createGain();
-                o.type = 'square';
+                o.type = 'triangle';
                 o.frequency.setValueAtTime(f, now + off);
-                o.frequency.exponentialRampToValueAtTime(f * 1.18, now + off + dur);
-                g.gain.setValueAtTime(0.018, now + off);
+                o.frequency.exponentialRampToValueAtTime(f * 1.14, now + off + dur);
+                g.gain.setValueAtTime(0.016, now + off);
                 g.gain.exponentialRampToValueAtTime(0.0005, now + off + dur);
                 o.connect(g); g.connect(ac.destination);
                 o.start(now + off); o.stop(now + off + dur);
@@ -76,20 +77,19 @@
 
     function spawnBlocks(w, h) {
         const blocks = [];
-        const count = 24;
+        const count = 20;
         for (let i = 0; i < count; i++) {
-            // Mix of chunky digital rectangles and horizontal glitch strips
             const wide = i % 3 === 0;
-            const bw = wide ? w * (0.28 + Math.random() * 0.44) : w * (0.1 + Math.random() * 0.16);
-            const bh = wide ? Math.max(3, h * (0.04 + Math.random() * 0.06)) : Math.max(5, h * (0.08 + Math.random() * 0.14));
+            const bw = wide ? w * (0.26 + Math.random() * 0.42) : w * (0.1 + Math.random() * 0.15);
+            const bh = wide ? Math.max(3, h * (0.04 + Math.random() * 0.055)) : Math.max(5, h * (0.07 + Math.random() * 0.12));
             const tx = Math.random() * Math.max(2, w - bw);
             const ty = Math.random() * Math.max(2, h - bh);
-            const dir = (i % 2 === 0 ? -1 : 1); // half slide down from top, half slide up from bottom
-            const travel = (26 + Math.random() * 44) * dir;
+            const dir = (i % 2 === 0 ? -1 : 1);
+            const travel = (22 + Math.random() * 34) * dir;
             blocks.push({
                 tx, ty, bw, bh, travel,
-                jitterX: (Math.random() - 0.5) * 14,
-                delay: Math.random() * 0.14,
+                jitterX: (Math.random() - 0.5) * 9,
+                delay: Math.random() * 0.16,
                 tone: i % 4 === 0 ? 'split' : i % 2 === 0 ? 'alt' : 'main',
                 hollow: i % 5 === 0
             });
@@ -99,19 +99,30 @@
 
     function spawnBits(w, h) {
         const bits = [];
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < 8; i++) {
             const side = i % 4;
             const x = side === 0 ? Math.random() * w : side === 1 ? w : side === 2 ? Math.random() * w : 0;
             const y = side === 0 ? 0 : side === 1 ? Math.random() * h : side === 2 ? h : Math.random() * h;
             bits.push({
                 x, y,
-                vx: (x - w * 0.5) * 0.45 + (Math.random() - 0.5) * 24,
-                vy: -(22 + Math.random() * 38),
-                sz: 3 + Math.random() * 3.5,
+                vx: (x - w * 0.5) * 0.35 + (Math.random() - 0.5) * 18,
+                vy: -(16 + Math.random() * 28),
+                sz: 2.8 + Math.random() * 2.8,
                 alt: i % 2 === 0
             });
         }
         return bits;
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rr, y);
+        c.arcTo(x + w, y, x + w, y + h, rr);
+        c.arcTo(x + w, y + h, x, y + h, rr);
+        c.arcTo(x, y + h, x, y, rr);
+        c.arcTo(x, y, x + w, y, rr);
+        c.closePath();
     }
 
     window.playCardMaterialize = function (el, cardObj) {
@@ -121,31 +132,27 @@
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) return;
 
-        // Cap simultaneous animations so mass token plays stay 60fps
+        // Avoid double-animating the same card uid if renderGame fires twice quickly
+        const uid = el.dataset.uid || el.dataset.stackId || null;
+        if (uid && active.some(a => a.uid === uid && (performance.now() - a.t0) < 260)) return;
         if (active.length >= 6) active.shift();
 
         const pal = paletteFor(cardObj);
-        // Apply brief card reveal & delayed diagonal shine classes
-        el.classList.remove('card-mat-enter', 'card-mat-shine');
+        // Smooth opacity-only card reveal (zero transform/scaleY jitter, zero overflow:hidden badge clipping!)
+        el.classList.remove('card-mat-enter');
         void el.offsetWidth;
         el.classList.add('card-mat-enter');
         clearTimeout(el._matT1);
-        clearTimeout(el._matT2);
-        el._matT1 = setTimeout(() => {
-            if (!el.isConnected) return;
-            el.classList.remove('card-mat-enter');
-            el.classList.add('card-mat-shine');
-        }, 300);
-        el._matT2 = setTimeout(() => {
-            if (el.isConnected) el.classList.remove('card-mat-shine');
-        }, 640);
+        el._matT1 = setTimeout(() => { if (el.isConnected) el.classList.remove('card-mat-enter'); }, 440);
 
         active.push({
             el,
+            uid,
+            isStack: !!el.dataset.stackId,
             rect: { left: r.left, top: r.top, width: r.width, height: r.height },
             pal,
             t0: performance.now(),
-            dur: 560,
+            dur: 740,
             blocks: spawnBlocks(r.width, r.height),
             bits: spawnBits(r.width, r.height)
         });
@@ -170,7 +177,10 @@
             const elapsed = now - it.t0;
             if (elapsed >= it.dur) { active.splice(i, 1); continue; }
 
-            // Track live rect if element is still connected (handles slight row reflows)
+            // Re-acquire DOM element by uid if renderGame replaced it mid-animation
+            if ((!it.el || !it.el.isConnected) && it.uid) {
+                it.el = document.querySelector(it.isStack ? `#game [data-stack-id="${it.uid}"]` : `#game .perm[data-uid="${it.uid}"]`);
+            }
             if (it.el && it.el.isConnected) {
                 const nr = it.el.getBoundingClientRect();
                 if (nr.width && nr.height) it.rect = { left: nr.left, top: nr.top, width: nr.width, height: nr.height };
@@ -181,52 +191,50 @@
             ctx.save();
             ctx.translate(left, top);
 
-            // Beat 1 & 2 (0..310ms -> p 0..0.55): Digital corruption & vertical block-in assembly
-            if (p < 0.58) {
-                const bp = Math.min(1, p / 0.54);
-                const ease = 1 - Math.pow(1 - bp, 3); // sharp exponential snap-in
-                const glitchAmp = bp < 0.38 ? 1 : Math.max(0, 1 - (bp - 0.38) / 0.62);
+            // Beat 1 & 2 (0..430ms -> p 0..0.58): Smooth digital block slide & corruption assembly
+            if (p < 0.60) {
+                const bp = Math.min(1, p / 0.56);
+                const glitchAmp = bp < 0.35 ? 1 : Math.max(0, 1 - (bp - 0.35) / 0.65);
 
-                // Subtle corrupted wireframe card silhouette
+                // Crisp wireframe frame
                 ctx.strokeStyle = it.pal.alt;
-                ctx.globalAlpha = 0.55 * (1 - bp * 0.55);
-                ctx.lineWidth = 1.5;
-                ctx.strokeRect(1, 1, width - 2, height - 2);
+                ctx.globalAlpha = 0.45 * (1 - bp * 0.55);
+                ctx.lineWidth = 1.4;
+                roundRectPath(ctx, 1, 1, width - 2, height - 2, 7);
+                ctx.stroke();
 
-                // Horizontal CRT glitch scanline tears
+                // Gentle horizontal scanlines
                 if (glitchAmp > 0.15) {
-                    const tearY = ((elapsed * 0.42) % height);
+                    const tearY = ((elapsed * 0.24) % height);
                     ctx.fillStyle = it.pal.alt;
-                    ctx.globalAlpha = 0.38 * glitchAmp;
-                    ctx.fillRect(-4, tearY, width + 8, 2.5);
+                    ctx.globalAlpha = 0.32 * glitchAmp;
+                    ctx.fillRect(-3, tearY, width + 6, 2);
                     ctx.fillStyle = it.pal.split;
-                    ctx.globalAlpha = 0.28 * glitchAmp;
-                    ctx.fillRect(-2, (tearY + height * 0.45) % height, width + 4, 2);
+                    ctx.globalAlpha = 0.22 * glitchAmp;
+                    ctx.fillRect(-2, (tearY + height * 0.48) % height, width + 4, 1.5);
                 }
 
-                // Rectangular pixel blocks sliding up/down into place
+                // Rectangular pixel blocks gliding up/down smoothly into place
                 for (const b of it.blocks) {
                     const lp = Math.max(0, Math.min(1, (bp - b.delay) / (1 - b.delay)));
                     const le = 1 - Math.pow(1 - lp, 3);
                     const y = b.ty + b.travel * (1 - le);
-                    const jx = glitchAmp > 0.2 ? b.jitterX * glitchAmp * Math.sin(elapsed * 0.065 + b.ty) : 0;
+                    const jx = glitchAmp > 0.2 ? b.jitterX * glitchAmp * Math.sin(elapsed * 0.032 + b.ty) : 0;
                     const x = b.tx + jx;
-                    // Shrink thickness slightly right before lock-in so card slices cleanly through
-                    const bh = b.bh * (1 - Math.max(0, (lp - 0.65) / 0.35) * 0.72);
-                    const alpha = (0.88 - lp * 0.42) * (1 - Math.max(0, (p - 0.46) / 0.12));
+                    const bh = b.bh * (1 - Math.max(0, (lp - 0.62) / 0.38) * 0.72);
+                    const alpha = (0.82 - lp * 0.40) * (1 - Math.max(0, (p - 0.48) / 0.12));
                     if (alpha <= 0.02 || bh < 0.8) continue;
 
-                    // Brief RGB chromatic aberration ghost on early corruption frames
-                    if (glitchAmp > 0.35) {
+                    if (glitchAmp > 0.32) {
                         ctx.fillStyle = it.pal.split;
-                        ctx.globalAlpha = alpha * 0.48;
-                        ctx.fillRect(x + 3.5 * glitchAmp, y, b.bw, bh);
+                        ctx.globalAlpha = alpha * 0.42;
+                        ctx.fillRect(x + 2.8 * glitchAmp, y, b.bw, bh);
                     }
                     const col = b.tone === 'split' ? it.pal.split : b.tone === 'alt' ? it.pal.alt : it.pal.main;
                     ctx.globalAlpha = alpha;
                     if (b.hollow) {
                         ctx.strokeStyle = col;
-                        ctx.lineWidth = 1.4;
+                        ctx.lineWidth = 1.3;
                         ctx.strokeRect(x, y, b.bw, bh);
                     } else {
                         ctx.fillStyle = col;
@@ -235,34 +243,56 @@
                 }
             }
 
-            // Beat 3 (290..410ms -> p 0.52..0.74): Crisp lock-in white-cyan border flash
-            if (p >= 0.50 && p <= 0.76) {
-                const fp = (p - 0.50) / 0.26;
+            // Beat 3 (390..570ms -> p 0.52..0.77): Soft white-cyan lock-in glow
+            if (p >= 0.52 && p <= 0.77) {
+                const fp = (p - 0.52) / 0.25;
                 const fa = Math.sin(fp * Math.PI);
+                ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
+                roundRectPath(ctx, 0, 0, width, height, 8);
                 ctx.strokeStyle = '#ffffff';
-                ctx.globalAlpha = fa * 0.92;
-                ctx.lineWidth = 2.6;
-                ctx.strokeRect(-1, -1, width + 2, height + 2);
+                ctx.globalAlpha = fa * 0.75;
+                ctx.lineWidth = 2.2;
+                ctx.stroke();
                 ctx.strokeStyle = it.pal.main;
-                ctx.globalAlpha = fa * 0.65;
-                ctx.lineWidth = 6;
-                ctx.strokeRect(-2, -2, width + 4, height + 4);
-                ctx.fillStyle = '#ffffff';
-                ctx.globalAlpha = fa * 0.22;
-                ctx.fillRect(0, 0, width, height);
+                ctx.globalAlpha = fa * 0.5;
+                ctx.lineWidth = 5;
+                ctx.stroke();
+                ctx.restore();
             }
 
-            // Beat 3–4 (300..560ms -> p 0.54..1.0): Crisp square data-bit pixels drifting off edges
-            if (p >= 0.52) {
-                const dp = (p - 0.52) / 0.48;
-                const dtSec = dp * 0.28;
+            // Beat 4 (420..740ms -> p 0.57..1.0): Silky 45° diagonal glossy shine clipped cleanly to the card rect
+            if (p >= 0.57) {
+                const sp = (p - 0.57) / 0.43; // 0..1
+                const se = 1 - Math.pow(1 - sp, 2.2);
+                const sweepX = -width * 0.75 + (width * 2.5) * se;
+                ctx.save();
+                roundRectPath(ctx, 1, 1, width - 2, height - 2, 7);
+                ctx.clip();
+                ctx.globalCompositeOperation = 'lighter';
+                const bandW = Math.max(26, width * 0.42);
+                const grad = ctx.createLinearGradient(sweepX - bandW, 0, sweepX + bandW, height * 0.55);
+                grad.addColorStop(0, 'rgba(255,255,255,0)');
+                grad.addColorStop(0.38, 'rgba(255,255,255,0.08)');
+                grad.addColorStop(0.5, 'rgba(255,255,255,0.58)');
+                grad.addColorStop(0.62, 'rgba(120,245,255,0.22)');
+                grad.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = grad;
+                ctx.globalAlpha = Math.sin(sp * Math.PI);
+                ctx.fillRect(0, 0, width, height);
+                ctx.restore();
+            }
+
+            // Beat 3–4 (400..740ms -> p 0.54..1.0): Crisp square data-bit pixels drifting off edges
+            if (p >= 0.54) {
+                const dp = (p - 0.54) / 0.46;
+                const dtSec = dp * 0.34;
                 for (const bit of it.bits) {
                     const bx = bit.x + bit.vx * dtSec;
                     const by = bit.y + bit.vy * dtSec;
-                    const s = bit.sz * (1 - dp * 0.55);
+                    const s = bit.sz * (1 - dp * 0.5);
                     ctx.fillStyle = bit.alt ? it.pal.alt : it.pal.main;
-                    ctx.globalAlpha = (1 - dp) * 0.9;
+                    ctx.globalAlpha = (1 - dp) * 0.8;
                     ctx.fillRect(bx - s / 2, by - s / 2, s, s);
                 }
             }
@@ -273,7 +303,6 @@
         if (active.length) raf = requestAnimationFrame(step);
     }
 
-    // One-call live test helper (for UI Lab button & console)
     window.testCardMaterialize = function () {
         const list = [...document.querySelectorAll('#meSide .perm[data-uid], #oppSide .perm[data-uid]')];
         if (!list.length) return false;
