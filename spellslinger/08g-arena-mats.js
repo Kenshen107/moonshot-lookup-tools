@@ -238,7 +238,7 @@ function activeArenaMat() {
             case 'island':   return { a: '#5ce1ff', b: '#9ff0ff', c: '#2986cc', glow: 'rgba(72, 198, 255, 0.22)' };
             case 'swamp':    return { a: '#c07bff', b: '#52e09b', c: '#7d3fb8', glow: 'rgba(164, 92, 232, 0.22)' };
             case 'mountain': return { a: '#ff7b33', b: '#ffd166', c: '#e63928', glow: 'rgba(255, 92, 36, 0.24)' };
-            case 'forest':   return { a: '#9ef06c', b: '#ffe875', c: '#2db362', glow: 'rgba(92, 224, 114, 0.20)' };
+            case 'forest':   return { a: '#e8d482', b: '#fff4c8', c: '#7fa862', glow: 'rgba(232, 212, 130, 0.16)' };
             default:         return { a: gold,      b: brand,     c: gold,      glow: 'rgba(232, 194, 90, 0.16)' };
         }
     }
@@ -257,20 +257,20 @@ function activeArenaMat() {
         }
         flashes.push({ x, y, r: 46 * power, life: 1, col: pal.a });
         // Theme-flavored burst particles
-        const count = Math.round((currentMat === 'mountain' ? 18 : currentMat === 'forest' ? 14 : 12) * power);
+        const count = Math.round((currentMat === 'mountain' ? 18 : currentMat === 'forest' ? 8 : 12) * power);
         for (let i = 0; i < count; i++) {
             const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
-            const spd = (36 + Math.random() * 88) * power;
+            const spd = (currentMat === 'forest' ? (22 + Math.random() * 48) : (36 + Math.random() * 88)) * power;
             bursts.push({
                 x, y,
                 vx: Math.cos(ang) * spd,
-                vy: Math.sin(ang) * spd - (currentMat === 'mountain' || currentMat === 'swamp' ? 38 : 12),
-                g: currentMat === 'mountain' ? 120 : currentMat === 'plains' ? -18 : currentMat === 'forest' ? 16 : 24,
-                r: 1.6 + Math.random() * 2.6,
+                vy: Math.sin(ang) * spd - (currentMat === 'mountain' || currentMat === 'swamp' ? 38 : currentMat === 'forest' ? 14 : 12),
+                g: currentMat === 'mountain' ? 120 : currentMat === 'plains' ? -18 : currentMat === 'forest' ? -6 : 24,
+                r: currentMat === 'forest' ? (1.0 + Math.random() * 1.1) : (1.6 + Math.random() * 2.6),
                 life: 1,
                 decay: 0.9 + Math.random() * 0.65,
                 col: i % 3 === 0 ? pal.b : pal.a,
-                kind: currentMat === 'forest' && i % 3 === 0 ? 'leaf' : currentMat === 'plains' && i % 4 === 0 ? 'feather' : 'dot',
+                kind: currentMat === 'plains' && i % 4 === 0 ? 'feather' : 'dot',
                 rot: Math.random() * Math.PI * 2,
                 vrot: (Math.random() - 0.5) * 5
             });
@@ -282,7 +282,8 @@ function activeArenaMat() {
 
     function seed(w, h) {
         pts = [];
-        const n = currentMat === 'forest' ? 34 : currentMat === 'mountain' ? 36 : currentMat === 'swamp' ? 28 : 30;
+        // Forest atmosphere (sunbeams, corner fireflies, dust motes) is owned entirely by 08h-arena-life.js
+        const n = currentMat === 'forest' ? 0 : currentMat === 'mountain' ? 36 : currentMat === 'swamp' ? 28 : 30;
         for (let i = 0; i < n; i++) {
             pts.push({
                 x: Math.random() * w,
@@ -346,21 +347,6 @@ function activeArenaMat() {
                 ctx.fillStyle = g;
                 ctx.beginPath(); ctx.arc(cx, cy, Math.min(w, h) * 0.26, 0, Math.PI * 2); ctx.fill();
             });
-            ctx.restore();
-        } else if (currentMat === 'forest') {
-            // Dappled emerald canopy light shafts
-            ctx.save();
-            for (let i = 0; i < 3; i++) {
-                const bx = w * (0.2 + i * 0.3) + Math.sin(t * 0.0004 + i * 2) * 26;
-                const g = ctx.createLinearGradient(bx, 0, bx + 90, h * 0.85);
-                g.addColorStop(0, `rgba(158, 240, 108, ${(0.065 + 0.025 * Math.sin(t * 0.001 + i)) * pulse})`);
-                g.addColorStop(1, 'rgba(45, 179, 98, 0)');
-                ctx.fillStyle = g;
-                ctx.beginPath();
-                ctx.moveTo(bx - 30, 0); ctx.lineTo(bx + 36, 0);
-                ctx.lineTo(bx + 150, h); ctx.lineTo(bx + 45, h);
-                ctx.closePath(); ctx.fill();
-            }
             ctx.restore();
         }
     }
