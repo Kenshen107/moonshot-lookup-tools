@@ -2946,10 +2946,32 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
         var(--mat-img, url('art/mats/forest/base.jpg')) center / cover no-repeat,
         var(--bg-canvas); }
 
-/* 4 Clickable Interactive Corner Ornaments (desktop >= 900px outer margins, never covering cards or HUD) */
-.arena-props { display: none; }
+/* Floating corner sticker buttons removed per owner feedback (2026-12-05): interactivity lives directly in the painted board & card entry VFX */
+.arena-props { display: none !important; }
+#game[data-mat="sanctum"].sanctum-vfx-live #matLayer { display: none !important; }
+/* Card-entry & spell-cast painted VFX overlay (#cardEntryVfx) */
+.card-vfx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 54; overflow: hidden; }
+.card-vfx-burst {
+    position: fixed; pointer-events: none; transform: translate(-50%, -50%) scale(0.35);
+    background-repeat: no-repeat; background-size: 200% 200%;
+    mix-blend-mode: screen; opacity: 0; will-change: transform, opacity;
+    animation: cardVfxPop 0.68s cubic-bezier(.16, .88, .32, 1) forwards;
+}
+.card-vfx-burst.mythic { animation-duration: 0.92s; }
+.card-vfx-burst.slash  { animation: cardVfxSlash 0.48s cubic-bezier(.12, .9, .28, 1) forwards; }
+@keyframes cardVfxPop {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.32) rotate(-14deg); }
+    24%  { opacity: 0.96; transform: translate(-50%, -50%) scale(1.06) rotate(4deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.42) rotate(22deg); }
+}
+@keyframes cardVfxSlash {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.45) rotate(-18deg); }
+    22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(0deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.32) rotate(8deg); }
+}
+@media (prefers-reduced-motion: reduce) { .card-vfx-layer { display: none !important; } }
 @media (min-width: 900px) {
-    #game.open-board .arena-props { display: block; position: fixed; inset: 0; pointer-events: none; z-index: 6; }
+    #game.open-board .arena-props { display: none !important; }
     #game.open-board .arena-prop {
         position: fixed; pointer-events: auto; width: 34px; height: 34px; border-radius: 50%; padding: 0;
         display: grid; place-items: center; font-size: 1rem; line-height: 1; cursor: pointer;
