@@ -146,6 +146,7 @@
         el._matT1 = setTimeout(() => { if (el.isConnected) el.classList.remove('card-mat-enter'); }, 440);
 
         active.push({
+            mode: 'in',
             el,
             uid,
             isStack: !!el.dataset.stackId,
@@ -157,6 +158,43 @@
             bits: spawnBits(r.width, r.height)
         });
         if (active.length === 1) playChirp();
+        if (!raf) raf = requestAnimationFrame(step);
+    };
+
+    // Hand De-Rez: crisp ~380ms upward digital dissolve when a card leaves your hand to be played/cast
+    window.playCardDerez = function (rect, cardObj) {
+        if (!rect || !rect.width || !rect.height || reduced() || isAuto()) return;
+        const c = ensureCanvas();
+        if (!c) return;
+        if (active.length >= 8) active.shift();
+        const pal = paletteFor(cardObj);
+        const blocks = [];
+        for (let i = 0; i < 16; i++) {
+            const wide = i % 3 === 0;
+            const bw = wide ? rect.width * (0.28 + Math.random() * 0.42) : rect.width * (0.1 + Math.random() * 0.16);
+            const bh = wide ? Math.max(3, rect.height * (0.04 + Math.random() * 0.05)) : Math.max(5, rect.height * (0.07 + Math.random() * 0.1));
+            blocks.push({
+                tx: Math.random() * Math.max(2, rect.width - bw),
+                ty: Math.random() * Math.max(2, rect.height - bh),
+                bw, bh,
+                lift: -(28 + Math.random() * 54), // lifts upward out of hand toward the battlefield!
+                driftX: (Math.random() - 0.5) * 16,
+                delay: Math.random() * 0.18,
+                tone: i % 4 === 0 ? 'split' : i % 2 === 0 ? 'alt' : 'main',
+                hollow: i % 5 === 0
+            });
+        }
+        active.push({
+            mode: 'out',
+            el: null,
+            uid: null,
+            rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+            pal,
+            t0: performance.now(),
+            dur: 380,
+            blocks,
+            bits: spawnBits(rect.width, rect.height)
+        });
         if (!raf) raf = requestAnimationFrame(step);
     };
 
@@ -190,6 +228,37 @@
 
             ctx.save();
             ctx.translate(left, top);
+
+            // Hand De-Rez mode: crisp upward digital dissolve out of hand toward the battlefield
+            if (it.mode === 'out') {
+                // Fading cyan wireframe card outline
+                ctx.strokeStyle = it.pal.alt;
+                ctx.globalAlpha = (1 - p) * 0.55;
+                ctx.lineWidth = 1.5;
+                roundRectPath(ctx, 1, 1 - p * 10, width - 2, height - 2, 7);
+                ctx.stroke();
+
+                // Pixel blocks breaking apart & lifting upward
+                for (const b of it.blocks) {
+                    const lp = Math.max(0, Math.min(1, (p - b.delay) / (1 - b.delay)));
+                    const ease = lp * lp; // accelerates upward as it dissolves
+                    const x = b.tx + b.driftX * ease;
+                    const y = b.ty + b.lift * ease;
+                    const alpha = (1 - lp) * 0.85;
+                    if (alpha <= 0.02) continue;
+                    const col = b.tone === 'split' ? it.pal.split : b.tone === 'alt' ? it.pal.alt : it.pal.main;
+                    ctx.globalAlpha = alpha;
+                    if (b.hollow) {
+                        ctx.strokeStyle = col; ctx.lineWidth = 1.3;
+                        ctx.strokeRect(x, y, b.bw * (1 - lp * 0.3), b.bh * (1 - lp * 0.3));
+                    } else {
+                        ctx.fillStyle = col;
+                        ctx.fillRect(x, y, b.bw * (1 - lp * 0.3), b.bh * (1 - lp * 0.3));
+                    }
+                }
+                ctx.restore();
+                continue;
+            }
 
             // Beat 1 & 2 (0..430ms -> p 0..0.58): Smooth digital block slide & corruption assembly
             if (p < 0.60) {

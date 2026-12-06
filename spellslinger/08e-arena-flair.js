@@ -55,7 +55,7 @@
     }
 
     // 3. Battle table feedback hooked cleanly around renderGame()
-    const FX = { game: null, life: {}, perms: new Set(), piles: {}, hand: new Set(), stack: new Set(), turnKey: '', seeded: false };
+    const FX = { game: null, life: {}, perms: new Set(), piles: {}, hand: new Set(), handInfo: {}, stack: new Set(), turnKey: '', seeded: false };
 
     // Painted MTG Arena-style Card-Entry, Spell-Cast & Combat-Impact VFX (spellslinger/art/fx2/entry-wubr.png + entry-gcm.png)
     const VFX_MAP = {
@@ -196,6 +196,7 @@
             FX.perms = new Set();
             FX.piles = {};
             FX.hand = new Set();
+            FX.handInfo = {};
             FX.stack = new Set();
             FX.turnKey = `${G.turn}|${G.active}`;
             FX.seeded = false;
@@ -246,30 +247,43 @@
         FX.perms = curPerms;
         FX.piles = curPiles;
 
-        // Newly cast spells / abilities hitting the stack
+        // Newly cast spells / abilities hitting the stack (subtle board pulse only — no detached stack blocks on the right)
         const curStack = new Set();
         document.querySelectorAll('#game [data-stack-id]').forEach(el => {
             const sid = el.dataset.stackId;
             curStack.add(sid);
             if (FX.seeded && !FX.stack.has(sid) && !reduced()) {
-                const it = (G.stack || []).find(x => String(x.id) === String(sid));
-                if (typeof window.playCardMaterialize === 'function') window.playCardMaterialize(el, it && it.o);
                 if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse('cast');
             }
         });
         FX.stack = curStack;
 
-        // Newly drawn hand cards
-        const curHand = new Set();
+        // Newly drawn hand cards + digital de-rez for cards just played/cast out of hand
+        const curHand = new Set(), curHandInfo = {};
+        const myHandList = (me() && me().hand) || [];
         document.querySelectorAll('#hand .hc[data-uid]').forEach(el => {
             const uid = el.dataset.uid;
             curHand.add(uid);
+            const r = el.getBoundingClientRect();
+            const obj = myHandList.find(x => String(x.uid) === String(uid)) || null;
+            if (r.width && r.height) curHandInfo[uid] = { rect: { left: r.left, top: r.top, width: r.width, height: r.height }, obj };
             if (FX.seeded && !FX.hand.has(uid) && !reduced()) {
                 el.classList.add('just-drawn');
                 setTimeout(() => el.classList.remove('just-drawn'), 400);
             }
         });
+        if (FX.seeded && !reduced() && typeof window.playCardDerez === 'function') {
+            const leftHand = [...FX.hand].filter(uid => !curHand.has(uid));
+            // Skip bulk mulligan/wheel resets; play crisp de-rez when 1-2 cards are played/cast from hand
+            if (leftHand.length >= 1 && leftHand.length <= 2) {
+                leftHand.forEach(uid => {
+                    const prev = FX.handInfo[uid];
+                    if (prev && prev.rect) window.playCardDerez(prev.rect, prev.obj);
+                });
+            }
+        }
         FX.hand = curHand;
+        FX.handInfo = curHandInfo;
         FX.seeded = true;
         drawArenaArrows();
     }
