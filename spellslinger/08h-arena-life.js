@@ -53,7 +53,7 @@
     const mouse = { x: -9999, y: -9999 };
     document.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
     const st = { mat: '', birds: [], nextBird: 0, fish: [], jelly: null, wisps: [], bubbles: [], ash: [], cracks: [], fireballs: [], nextFire: 0,
-                 vines: [], flies: [], pollen: [], glyphs: [], dust: [], clouds: [],
+                 vines: [], creepers: [], leaves: [], wind: { cur: 14, gust: 0, nextGust: 0 }, flies: [], pollen: [], glyphs: [], dust: [], clouds: [],
                  // Living Sanctum rigged state (parts-mech.png + parts-vfx.png, 2x2 512px grids)
                  astroAng: 0, innerAng: 0, astroVel: 0, seals: [], arcs: [], beams: [], awaken: 0 };
 
@@ -118,8 +118,13 @@
             for (let i = 0; i < 26; i++) st.ash.push({ x: rnd(0, W), y: rnd(0, H), v: rnd(8, 22), sw: rnd(0, 6.3), r: rnd(1, 2.4) });
         }
         if (mat === 'forest') {
-            st.pollen = [];
-            for (let i = 0; i < 6; i++) st.vines.push({ x: (i < 3 ? 0.03 + i * 0.045 : 0.97 - (i - 3) * 0.045) * W, len: rnd(0.18, 0.34) * H, ph: rnd(0, 6.3), leaves: Math.round(rnd(4, 7)) });
+            st.pollen = []; st.creepers = []; st.leaves = [];
+            st.wind = { cur: 16, gust: 0, nextGust: performance.now() + rnd(4000, 8000) };
+            for (let i = 0; i < 6; i++) st.vines.push({ x: (i < 3 ? 0.03 + i * 0.045 : 0.97 - (i - 3) * 0.045) * W, len: rnd(0.18, 0.34) * H, ph: rnd(0, 6.3), leaves: Math.round(rnd(5, 8)) });
+            // Seed 5 creeping vines staggered across lifecycle stages (growing -> blooming -> withering)
+            for (let i = 0; i < 5; i++) st.creepers.push(makeCreeper(i, rnd(0, 14)));
+            // Seed 12 3D tumbling forest leaves drifting in the wind
+            for (let i = 0; i < 12; i++) st.leaves.push(makeLeaf(rnd(0, W), rnd(0, H), i % 4 === 0 ? 1 : 0));
             for (let i = 0; i < 5; i++) st.flies.push({
                 x: rnd(0.08, 0.92) * W, y: rnd(0.14, 0.86) * H, a: rnd(0, 6.3),
                 sp: rnd(24, 42), baseSp: rnd(24, 42), flap: rnd(0, 6.3),
@@ -394,18 +399,181 @@
         }
         ctx.restore();
     }
-    function forest(t, dt, tint) {
+    function makeCreeper(slot, ageOffset = 0) {
+        // Sprout from left/right outer margins so creeping tendrils frame the tabletop gracefully
+        const left = (slot % 2 === 0);
+        const y0 = rnd(0.14, 0.84) * H, x0 = left ? -6 : W + 6;
+        const dir = left ? 1 : -1;
+        const pts = [[x0, y0]];
+        let cx = x0, cy = y0, ang = dir > 0 ? rnd(-0.45, 0.45) : Math.PI + rnd(-0.45, 0.45);
+        const segs = 9;
+        const stepLen = rnd(14, 22) * Math.max(0.8, S);
+        for (let i = 0; i < segs; i++) {
+            ang += rnd(-0.38, 0.38);
+            cx += Math.cos(ang) * stepLen;
+            cy += Math.sin(ang) * stepLen;
+            pts.push([cx, cy]);
+        }
+        return { slot, pts, age: ageOffset, growDur: rnd(5, 7.5), bloomDur: rnd(6, 9.5), witherDur: rnd(4.5, 6), shed: 0, ph: rnd(0, 6.3) };
+    }
+    function makeLeaf(x, y, autumn = 0) {
+        return {
+            x, y, z: rnd(0.25, 0.95),
+            vx: rnd(12, 26), vy: rnd(8, 20),
+            rot: rnd(0, 6.3), vrot: rnd(-1.8, 1.8),
+            flip: rnd(0, 6.3), vflip: rnd(1.8, 3.6),
+            sz: rnd(7, 12.5), autumn, ph: rnd(0, 6.3)
+        };
+    }
+    function drawPointedLeaf(c, len, wid, fill, vein) {
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.quadraticCurveTo(len * 0.45, -wid, len, 0);
+        c.quadraticCurveTo(len * 0.45, wid, 0, 0);
+        c.closePath();
+        c.fillStyle = fill;
+        c.fill();
+        if (vein) {
+            c.strokeStyle = vein; c.lineWidth = 0.7;
+            c.beginPath(); c.moveTo(1, 0); c.lineTo(len * 0.85, 0); c.stroke();
+        }
+    }
+
+    function forest(t, dt, tint, now) {
         ctx.save(); ctx.lineCap = 'round';
+        // 1. Shared living wind field (calm breeze + periodic gusts + combat/turn shockwave gusts)
+        if (!st.wind) st.wind = { cur: 16, gust: 0, nextGust: now + 5000 };
+        if (now > st.wind.nextGust) {
+            st.wind.gust = Math.min(1.5, st.wind.gust + rnd(0.65, 1.15));
+            st.wind.nextGust = now + rnd(7000, 14000);
+        }
+        st.wind.gust = Math.max(0, st.wind.gust - dt * 0.36);
+        const wTarget = 14 + Math.sin(t * 0.00045) * 8 + st.wind.gust * 46;
+        st.wind.cur += (wTarget - st.wind.cur) * Math.min(1, dt * 2.5);
+        const windForce = st.wind.cur;
+
+        // 2. Hanging canopy vines swaying dynamically with the shared wind + real pointed veined leaves
         for (const v of st.vines) {
-            const sw = Math.sin(t * 0.0008 + v.ph) * 16, sw2 = Math.sin(t * 0.0011 + v.ph * 2) * 9;
-            ctx.strokeStyle = 'rgba(40,110,60,0.5)'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(v.x, -4); ctx.bezierCurveTo(v.x + sw, v.len * 0.35, v.x - sw2, v.len * 0.7, v.x + sw * 0.6, v.len); ctx.stroke();
+            const windPush = (windForce - 12) * 0.55;
+            const sw = Math.sin(t * 0.0009 + v.ph) * (14 + st.wind.gust * 14) + windPush;
+            const sw2 = Math.sin(t * 0.0012 + v.ph * 2) * (8 + st.wind.gust * 8) - windPush * 0.4;
+            ctx.strokeStyle = 'rgba(38, 108, 56, 0.55)'; ctx.lineWidth = 2.8;
+            ctx.beginPath(); ctx.moveTo(v.x, -4); ctx.bezierCurveTo(v.x + sw, v.len * 0.35, v.x - sw2, v.len * 0.7, v.x + sw * 0.7, v.len); ctx.stroke();
             for (let k = 1; k <= v.leaves; k++) {
-                const u = k / (v.leaves + 1), px = v.x + sw * u * (1 - u) * 2.2 + (u > 0.6 ? sw * 0.3 : 0), py = v.len * u;
-                ctx.save(); ctx.translate(px, py); ctx.rotate((k % 2 ? 1 : -1) * (0.7 + Math.sin(t * 0.0012 + k + v.ph) * 0.25));
-                ctx.fillStyle = k % 2 ? 'rgba(90,190,100,0.5)' : 'rgba(60,160,90,0.5)';
-                ctx.beginPath(); ctx.ellipse(8, 0, 9, 3.6, 0, 0, 7); ctx.fill(); ctx.restore();
+                const u = k / (v.leaves + 1), px = v.x + sw * u * (1 - u) * 2.2 + (u > 0.6 ? sw * 0.35 : 0), py = v.len * u;
+                ctx.save(); ctx.translate(px, py);
+                ctx.rotate((k % 2 ? 1 : -1) * (0.65 + Math.sin(t * 0.0014 + k + v.ph) * (0.22 + st.wind.gust * 0.28)) + windPush * 0.012);
+                drawPointedLeaf(ctx, 15, 5.2, k % 2 ? 'rgba(84, 186, 92, 0.58)' : 'rgba(54, 148, 76, 0.54)', 'rgba(180, 238, 145, 0.35)');
+                ctx.restore();
             }
+        }
+
+        // 3. Growing, blooming & withering creeping vines around the board edges
+        for (let ci = 0; ci < st.creepers.length; ci++) {
+            const cr = st.creepers[ci];
+            cr.age += dt;
+            const totalLife = cr.growDur + cr.bloomDur + cr.witherDur;
+            if (cr.age >= totalLife) { st.creepers[ci] = makeCreeper(cr.slot, 0); continue; }
+            const growP = Math.min(1, cr.age / cr.growDur);
+            const bloomP = cr.age > cr.growDur ? Math.min(1, (cr.age - cr.growDur) / 1.4) : 0;
+            const witherP = cr.age > (cr.growDur + cr.bloomDur) ? (cr.age - cr.growDur - cr.bloomDur) / cr.witherDur : 0;
+            const fadeOut = witherP > 0.55 ? 1 - (witherP - 0.55) / 0.45 : 1;
+
+            // Interpolate vine & leaf color smoothly from lush emerald -> warm autumn gold -> russet amber as it withers
+            const mix = (a, b, u) => Math.round(a + (b - a) * u);
+            const stemCol = `rgba(${mix(44, 138, witherP)},${mix(132, 86, witherP)},${mix(62, 42, witherP)},${(0.62 * fadeOut).toFixed(2)})`;
+            const leafCol = `rgba(${mix(86, 214, witherP)},${mix(196, 142, witherP)},${mix(94, 52, witherP)},${(0.68 * fadeOut).toFixed(2)})`;
+            const veinCol = `rgba(${mix(190, 255, witherP)},${mix(245, 210, witherP)},${mix(150, 120, witherP)},${(0.38 * fadeOut).toFixed(2)})`;
+
+            // Draw creeping stem up to current grow progress
+            const maxSeg = growP * (cr.pts.length - 1);
+            const fullSegs = Math.floor(maxSeg), frac = maxSeg - fullSegs;
+            ctx.strokeStyle = stemCol; ctx.lineWidth = 2.4 * (1 - witherP * 0.35);
+            ctx.beginPath();
+            ctx.moveTo(cr.pts[0][0], cr.pts[0][1]);
+            let tipX = cr.pts[0][0], tipY = cr.pts[0][1];
+            for (let i = 1; i <= fullSegs; i++) {
+                const sw = Math.sin(t * 0.0012 + cr.ph + i * 0.7) * (2.5 + st.wind.gust * 4) * (i / cr.pts.length);
+                tipX = cr.pts[i][0] + sw; tipY = cr.pts[i][1] + sw * 0.4;
+                ctx.lineTo(tipX, tipY);
+            }
+            if (fullSegs < cr.pts.length - 1 && frac > 0) {
+                const a = cr.pts[fullSegs], b = cr.pts[fullSegs + 1];
+                tipX = a[0] + (b[0] - a[0]) * frac; tipY = a[1] + (b[1] - a[1]) * frac;
+                ctx.lineTo(tipX, tipY);
+            }
+            ctx.stroke();
+
+            // Unfurl pointed veined leaves along each reached node
+            for (let i = 1; i <= fullSegs; i++) {
+                const nodeP = Math.min(1, (maxSeg - i + 0.6) / 1.2);
+                const px = cr.pts[i][0], py = cr.pts[i][1];
+                const prev = cr.pts[i - 1];
+                const baseAng = Math.atan2(py - prev[1], px - prev[0]);
+                const side = i % 2 ? 1 : -1;
+                const lsz = (11 + (i % 3) * 2.5) * nodeP * (1 - witherP * 0.3);
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(baseAng + side * (0.78 + Math.sin(t * 0.0015 + i + cr.ph) * (0.14 + st.wind.gust * 0.25)));
+                drawPointedLeaf(ctx, lsz, lsz * 0.36, leafCol, veinCol);
+                ctx.restore();
+            }
+
+            // Blooming 5-petal glowing sunbloom blossom at the vine tip!
+            if (bloomP > 0.05 && witherP < 0.7) {
+                const bScale = bloomP * (1 - witherP / 0.7);
+                const br = 5.5 * bScale;
+                ctx.save();
+                ctx.translate(tipX, tipY);
+                ctx.rotate(Math.sin(t * 0.001 + cr.ph) * 0.25);
+                for (let p = 0; p < 5; p++) {
+                    ctx.rotate((Math.PI * 2) / 5);
+                    ctx.fillStyle = `rgba(255, ${mix(242, 190, witherP)}, ${mix(170, 95, witherP)}, ${(0.75 * bScale).toFixed(2)})`;
+                    ctx.beginPath(); ctx.ellipse(br * 0.85, 0, br * 0.72, br * 0.36, 0, 0, 7); ctx.fill();
+                }
+                ctx.fillStyle = `rgba(255, 200, 60, ${(0.9 * bScale).toFixed(2)})`;
+                ctx.beginPath(); ctx.arc(0, 0, br * 0.38, 0, 7); ctx.fill();
+                ctx.restore();
+            }
+
+            // Shed autumn leaves into the blowing wind stream as the vine withers!
+            if (witherP > 0.2 && cr.shed < 3 && Math.random() < dt * (0.9 + st.wind.gust * 2.5) && st.leaves.length < 22) {
+                cr.shed++;
+                const pick = cr.pts[Math.max(1, Math.floor(Math.random() * cr.pts.length))];
+                st.leaves.push(makeLeaf(pick[0], pick[1], 1));
+            }
+        }
+
+        // 4. 3D tumbling veined leaves blowing across the forest floor
+        for (let i = st.leaves.length - 1; i >= 0; i--) {
+            const lf = st.leaves[i];
+            lf.x += (lf.vx + windForce * (0.9 + lf.z * 0.7)) * dt;
+            lf.y += (lf.vy + Math.sin(t * 0.0016 + lf.ph) * 14 - st.wind.gust * 8) * dt;
+            lf.rot += (lf.vrot + st.wind.gust * 1.4) * dt;
+            lf.flip += (lf.vflip + st.wind.gust * 2.0) * dt;
+            if (lf.x > W + 30 || lf.y > H + 30) {
+                if (st.leaves.length > 12) { st.leaves.splice(i, 1); continue; }
+                lf.x = rnd(-24, W * 0.35); lf.y = rnd(-24, H * 0.65); lf.autumn = Math.random() < 0.22 ? 1 : 0;
+            }
+            const cosF = Math.cos(lf.flip);
+            const scaleY = (cosF >= 0 ? 1 : -1) * Math.max(0.18, Math.abs(cosF));
+            const topSide = cosF >= 0;
+            const fill = lf.autumn
+                ? (topSide ? 'rgba(226, 152, 54, 0.72)' : 'rgba(156, 92, 36, 0.62)')
+                : (topSide ? 'rgba(128, 224, 108, 0.66)' : 'rgba(54, 134, 68, 0.56)');
+            const vein = lf.autumn ? 'rgba(255, 224, 145, 0.4)' : 'rgba(210, 250, 170, 0.38)';
+            // Soft drifting ground shadow
+            ctx.save();
+            ctx.translate(lf.x + lf.z * 12, lf.y + lf.z * 16);
+            ctx.rotate(lf.rot); ctx.scale(1, scaleY);
+            drawPointedLeaf(ctx, lf.sz, lf.sz * 0.4, 'rgba(6, 14, 8, 0.16)', null);
+            ctx.restore();
+            // 3D tumbling leaf
+            ctx.save();
+            ctx.translate(lf.x, lf.y);
+            ctx.rotate(lf.rot); ctx.scale(1, scaleY);
+            drawPointedLeaf(ctx, lf.sz, lf.sz * 0.42, fill, vein);
+            ctx.restore();
         }
         // Upgraded storybook-fantasy butterflies: 4-wing Bézier anatomy, 3 color morphs, floating ground shadows, flutter-glide rhythm, cursor scatter & pollen dust
         const MORPHS = [
@@ -565,7 +733,12 @@
     const basePulse = window.arenaMatPulse;
     window.arenaMatPulse = function (kind) {
         flare = Math.min(1.4, flare + (kind === 'hit' || kind === 'win' ? 1.1 : 0.6));
-        if ((game()?.dataset.mat || 'sanctum') === 'sanctum' && !reduced() && !isAuto()) {
+        const curMat = game()?.dataset.mat || 'sanctum';
+        if (curMat === 'forest' && !reduced() && !isAuto()) {
+            if (kind === 'hit' || kind === 'turn') st.wind.gust = Math.min(1.8, (st.wind.gust || 0) + (kind === 'hit' ? 1.25 : 0.55));
+            if (kind === 'heal') st.creepers.forEach(cr => { if (cr.age < cr.growDur) cr.age = Math.min(cr.growDur, cr.age + 2.5); });
+        }
+        if (curMat === 'sanctum' && !reduced() && !isAuto()) {
             layout();
             const cx = CIRCLES[0] ? ix(CIRCLES[0][0]) : W * 0.5, cy = CIRCLES[0] ? iy(CIRCLES[0][1]) : H * 0.5;
             if (kind === 'cast') {
