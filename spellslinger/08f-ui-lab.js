@@ -529,6 +529,7 @@ window.__UI_LAB = (function () {
                     <button type="button" data-lab-act="dmg1">Dmg 1</button>
                     <button type="button" data-lab-act="sick">Toggle Sick</button>
                     <button type="button" data-lab-act="goblins5">+5 Goblins</button>
+                    <button type="button" id="uiLabMatBtn">✨ Materialize</button>
                     <button type="button" data-lab-act="nextPhase">Next Phase</button>
                     <button type="button" data-lab-act="clearMode">Clear Mode</button>
                     <button type="button" data-lab-act="endTurn">End Turn</button>
@@ -550,6 +551,7 @@ window.__UI_LAB = (function () {
                 else if (b.dataset.labLook !== undefined && typeof setLook === 'function') { setLook(b.dataset.labLook); syncPanelState(); }
                 else if (b.dataset.labMat && typeof setArenaMat === 'function') { setArenaMat(b.dataset.labMat); syncPanelState(); }
                 else if (b.dataset.labBoard && typeof setBoardStyle === 'function') setBoardStyle(openBoard() ? 'classic' : 'open');
+                else if (b.id === 'uiLabMatBtn' && typeof window.testCardMaterialize === 'function') window.testCardMaterialize();
                 else if (b.id === 'uiLabAuditBtn') runAuditUI();
             });
             document.body.appendChild(bar);

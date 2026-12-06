@@ -55,7 +55,7 @@
     }
 
     // 3. Battle table feedback hooked cleanly around renderGame()
-    const FX = { game: null, life: {}, perms: new Set(), hand: new Set(), stack: new Set(), turnKey: '', seeded: false };
+    const FX = { game: null, life: {}, perms: new Set(), piles: {}, hand: new Set(), stack: new Set(), turnKey: '', seeded: false };
 
     // Painted MTG Arena-style Card-Entry, Spell-Cast & Combat-Impact VFX (spellslinger/art/fx2/entry-wubr.png + entry-gcm.png)
     const VFX_MAP = {
@@ -194,7 +194,9 @@
             FX.game = G;
             FX.life = {};
             FX.perms = new Set();
+            FX.piles = {};
             FX.hand = new Set();
+            FX.stack = new Set();
             FX.turnKey = `${G.turn}|${G.active}`;
             FX.seeded = false;
             // In Open Board on desktop, start the Game Log cleanly collapsed into a floating drawer button so the playmat stays full-bleed
@@ -219,25 +221,30 @@
         }
         FX.turnKey = tk;
 
-        // Newly entered battlefield permanents (color-matched painterly summoning bursts!)
-        const curPerms = new Set();
+        // Newly entered battlefield permanents (and piled copies whose ×N count just grew!)
+        const curPerms = new Set(), curPiles = {};
         let entryVfxCount = 0;
         document.querySelectorAll('#meSide .perm[data-uid], #oppSide .perm[data-uid]').forEach(el => {
             const uid = el.dataset.uid;
+            const pileBadge = el.querySelector('.pile-n');
+            const pileN = pileBadge ? (parseInt(pileBadge.textContent.replace(/\D/g, ''), 10) || 1) : 1;
             curPerms.add(uid);
-            if (FX.seeded && !FX.perms.has(uid) && !reduced()) {
-                el.classList.add('just-entered');
-                setTimeout(() => el.classList.remove('just-entered'), 450);
-                if (entryVfxCount < 4) {
+            curPiles[uid] = pileN;
+            const isNew = !FX.perms.has(uid);
+            const pileGrew = FX.perms.has(uid) && pileN > (FX.piles[uid] || 1);
+            if (FX.seeded && (isNew || pileGrew) && !reduced()) {
+                if (entryVfxCount < 6 && typeof window.playCardMaterialize === 'function') {
                     const obj = typeof onBf === 'function' ? onBf(Number(uid)) : null;
-                    const kind = vfxKindFor(obj);
-                    spawnCardVfx(el, kind, 1);
-                    if (kind === 'mythic' && typeof window.arenaMatPulse === 'function') window.arenaMatPulse('cast');
+                    window.playCardMaterialize(el, obj);
                     entryVfxCount++;
+                } else {
+                    el.classList.add('just-entered');
+                    setTimeout(() => el.classList.remove('just-entered'), 450);
                 }
             }
         });
         FX.perms = curPerms;
+        FX.piles = curPiles;
 
         // Newly cast spells / abilities hitting the stack
         const curStack = new Set();
@@ -246,8 +253,7 @@
             curStack.add(sid);
             if (FX.seeded && !FX.stack.has(sid) && !reduced()) {
                 const it = (G.stack || []).find(x => String(x.id) === String(sid));
-                const kind = vfxKindFor(it && it.o);
-                spawnCardVfx(el, kind, 0.95);
+                if (typeof window.playCardMaterialize === 'function') window.playCardMaterialize(el, it && it.o);
                 if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse('cast');
             }
         });

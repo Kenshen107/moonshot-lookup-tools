@@ -1,0 +1,285 @@
+// =====================================================================
+// Digimon-Style Digital Card Materialization (2026-12-05, owner's request)
+// Single, crisp ~560ms card-entry animation:
+//   1. 0–130ms:   Digital corruption — rectangular pixel blocks slide up/down
+//                 into the card's exact footprint with brief RGB cyan/magenta split.
+//   2. 130–300ms: Exponential block-in assembly — blocks snap onto the frame
+//                 and resolve into fine scanlines as the card art reveals.
+//   3. 300–390ms: Lock-in flash — crisp white-cyan border pop + tiny square
+//                 data-bit pixels drifting off the edges.
+//   4. 360–560ms: Clean 45° diagonal glossy shine sweep across the loaded card.
+// Zero gameplay/engine mutation; auto-skipped in reduced-motion / tests / lab.
+// =====================================================================
+'use strict';
+
+(function initCardMaterialize() {
+    const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isAuto = () => !window.__MAT_FORCE && ((typeof AUTOPLAY !== 'undefined' && AUTOPLAY) || !!window.__TEST || !!window.__LAB);
+
+    let cv = null, ctx = null, raf = 0;
+    const active = [];
+
+    const PALETTES = {
+        W: { main: '#fff3c4', alt: '#38f6ff', split: '#ffcf5c' },
+        U: { main: '#38f6ff', alt: '#7ab8ff', split: '#ff3c9e' },
+        B: { main: '#c46bff', alt: '#38f6ff', split: '#4df2b8' },
+        R: { main: '#ff7b3b', alt: '#38f6ff', split: '#ffd24d' },
+        G: { main: '#4ff08d', alt: '#38f6ff', split: '#e8d85a' },
+        M: { main: '#ffd86b', alt: '#38f6ff', split: '#ff4fa3' },
+        C: { main: '#38f6ff', alt: '#d9f4ff', split: '#ff3c9e' }
+    };
+
+    function paletteFor(cardObj) {
+        const cols = (cardObj && cardObj.card && cardObj.card.colors) || [];
+        if (cardObj && (cardObj.isCommander || cols.length >= 2)) return PALETTES.M;
+        if (cols.length === 1 && PALETTES[cols[0]]) return PALETTES[cols[0]];
+        return PALETTES.C;
+    }
+
+    function ensureCanvas() {
+        if (cv && cv.isConnected) return ctx;
+        const g = document.getElementById('game');
+        if (!g) return null;
+        cv = document.getElementById('cardMatCanvas');
+        if (!cv) {
+            cv = document.createElement('canvas');
+            cv.id = 'cardMatCanvas';
+            cv.className = 'card-mat-canvas';
+            cv.setAttribute('aria-hidden', 'true');
+            g.appendChild(cv);
+        }
+        ctx = cv.getContext ? cv.getContext('2d') : null;
+        return ctx;
+    }
+
+    function playChirp() {
+        try {
+            if (typeof SFX === 'undefined' || !SFX || !SFX.enabled) return;
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            const ac = SFX._ac || (SFX._ac = new AC());
+            if (ac.state === 'suspended') ac.resume();
+            const now = ac.currentTime;
+            // Short two-step digital data lock-in chirp (subtle, never annoying)
+            [[540, 0, 0.06], [880, 0.055, 0.09]].forEach(([f, off, dur]) => {
+                const o = ac.createOscillator(), g = ac.createGain();
+                o.type = 'square';
+                o.frequency.setValueAtTime(f, now + off);
+                o.frequency.exponentialRampToValueAtTime(f * 1.18, now + off + dur);
+                g.gain.setValueAtTime(0.018, now + off);
+                g.gain.exponentialRampToValueAtTime(0.0005, now + off + dur);
+                o.connect(g); g.connect(ac.destination);
+                o.start(now + off); o.stop(now + off + dur);
+            });
+        } catch (e) { /* audio optional */ }
+    }
+
+    function spawnBlocks(w, h) {
+        const blocks = [];
+        const count = 24;
+        for (let i = 0; i < count; i++) {
+            // Mix of chunky digital rectangles and horizontal glitch strips
+            const wide = i % 3 === 0;
+            const bw = wide ? w * (0.28 + Math.random() * 0.44) : w * (0.1 + Math.random() * 0.16);
+            const bh = wide ? Math.max(3, h * (0.04 + Math.random() * 0.06)) : Math.max(5, h * (0.08 + Math.random() * 0.14));
+            const tx = Math.random() * Math.max(2, w - bw);
+            const ty = Math.random() * Math.max(2, h - bh);
+            const dir = (i % 2 === 0 ? -1 : 1); // half slide down from top, half slide up from bottom
+            const travel = (26 + Math.random() * 44) * dir;
+            blocks.push({
+                tx, ty, bw, bh, travel,
+                jitterX: (Math.random() - 0.5) * 14,
+                delay: Math.random() * 0.14,
+                tone: i % 4 === 0 ? 'split' : i % 2 === 0 ? 'alt' : 'main',
+                hollow: i % 5 === 0
+            });
+        }
+        return blocks;
+    }
+
+    function spawnBits(w, h) {
+        const bits = [];
+        for (let i = 0; i < 10; i++) {
+            const side = i % 4;
+            const x = side === 0 ? Math.random() * w : side === 1 ? w : side === 2 ? Math.random() * w : 0;
+            const y = side === 0 ? 0 : side === 1 ? Math.random() * h : side === 2 ? h : Math.random() * h;
+            bits.push({
+                x, y,
+                vx: (x - w * 0.5) * 0.45 + (Math.random() - 0.5) * 24,
+                vy: -(22 + Math.random() * 38),
+                sz: 3 + Math.random() * 3.5,
+                alt: i % 2 === 0
+            });
+        }
+        return bits;
+    }
+
+    window.playCardMaterialize = function (el, cardObj) {
+        if (!el || reduced() || isAuto()) return;
+        const c = ensureCanvas();
+        if (!c) return;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+
+        // Cap simultaneous animations so mass token plays stay 60fps
+        if (active.length >= 6) active.shift();
+
+        const pal = paletteFor(cardObj);
+        // Apply brief card reveal & delayed diagonal shine classes
+        el.classList.remove('card-mat-enter', 'card-mat-shine');
+        void el.offsetWidth;
+        el.classList.add('card-mat-enter');
+        clearTimeout(el._matT1);
+        clearTimeout(el._matT2);
+        el._matT1 = setTimeout(() => {
+            if (!el.isConnected) return;
+            el.classList.remove('card-mat-enter');
+            el.classList.add('card-mat-shine');
+        }, 300);
+        el._matT2 = setTimeout(() => {
+            if (el.isConnected) el.classList.remove('card-mat-shine');
+        }, 640);
+
+        active.push({
+            el,
+            rect: { left: r.left, top: r.top, width: r.width, height: r.height },
+            pal,
+            t0: performance.now(),
+            dur: 560,
+            blocks: spawnBlocks(r.width, r.height),
+            bits: spawnBits(r.width, r.height)
+        });
+        if (active.length === 1) playChirp();
+        if (!raf) raf = requestAnimationFrame(step);
+    };
+
+    function step(now) {
+        raf = 0;
+        if (!active.length || !cv || !ctx) {
+            if (ctx && cv) ctx.clearRect(0, 0, cv.width, cv.height);
+            return;
+        }
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+
+        for (let i = active.length - 1; i >= 0; i--) {
+            const it = active[i];
+            const elapsed = now - it.t0;
+            if (elapsed >= it.dur) { active.splice(i, 1); continue; }
+
+            // Track live rect if element is still connected (handles slight row reflows)
+            if (it.el && it.el.isConnected) {
+                const nr = it.el.getBoundingClientRect();
+                if (nr.width && nr.height) it.rect = { left: nr.left, top: nr.top, width: nr.width, height: nr.height };
+            }
+            const { left, top, width, height } = it.rect;
+            const p = elapsed / it.dur; // 0..1
+
+            ctx.save();
+            ctx.translate(left, top);
+
+            // Beat 1 & 2 (0..310ms -> p 0..0.55): Digital corruption & vertical block-in assembly
+            if (p < 0.58) {
+                const bp = Math.min(1, p / 0.54);
+                const ease = 1 - Math.pow(1 - bp, 3); // sharp exponential snap-in
+                const glitchAmp = bp < 0.38 ? 1 : Math.max(0, 1 - (bp - 0.38) / 0.62);
+
+                // Subtle corrupted wireframe card silhouette
+                ctx.strokeStyle = it.pal.alt;
+                ctx.globalAlpha = 0.55 * (1 - bp * 0.55);
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(1, 1, width - 2, height - 2);
+
+                // Horizontal CRT glitch scanline tears
+                if (glitchAmp > 0.15) {
+                    const tearY = ((elapsed * 0.42) % height);
+                    ctx.fillStyle = it.pal.alt;
+                    ctx.globalAlpha = 0.38 * glitchAmp;
+                    ctx.fillRect(-4, tearY, width + 8, 2.5);
+                    ctx.fillStyle = it.pal.split;
+                    ctx.globalAlpha = 0.28 * glitchAmp;
+                    ctx.fillRect(-2, (tearY + height * 0.45) % height, width + 4, 2);
+                }
+
+                // Rectangular pixel blocks sliding up/down into place
+                for (const b of it.blocks) {
+                    const lp = Math.max(0, Math.min(1, (bp - b.delay) / (1 - b.delay)));
+                    const le = 1 - Math.pow(1 - lp, 3);
+                    const y = b.ty + b.travel * (1 - le);
+                    const jx = glitchAmp > 0.2 ? b.jitterX * glitchAmp * Math.sin(elapsed * 0.065 + b.ty) : 0;
+                    const x = b.tx + jx;
+                    // Shrink thickness slightly right before lock-in so card slices cleanly through
+                    const bh = b.bh * (1 - Math.max(0, (lp - 0.65) / 0.35) * 0.72);
+                    const alpha = (0.88 - lp * 0.42) * (1 - Math.max(0, (p - 0.46) / 0.12));
+                    if (alpha <= 0.02 || bh < 0.8) continue;
+
+                    // Brief RGB chromatic aberration ghost on early corruption frames
+                    if (glitchAmp > 0.35) {
+                        ctx.fillStyle = it.pal.split;
+                        ctx.globalAlpha = alpha * 0.48;
+                        ctx.fillRect(x + 3.5 * glitchAmp, y, b.bw, bh);
+                    }
+                    const col = b.tone === 'split' ? it.pal.split : b.tone === 'alt' ? it.pal.alt : it.pal.main;
+                    ctx.globalAlpha = alpha;
+                    if (b.hollow) {
+                        ctx.strokeStyle = col;
+                        ctx.lineWidth = 1.4;
+                        ctx.strokeRect(x, y, b.bw, bh);
+                    } else {
+                        ctx.fillStyle = col;
+                        ctx.fillRect(x, y, b.bw, bh);
+                    }
+                }
+            }
+
+            // Beat 3 (290..410ms -> p 0.52..0.74): Crisp lock-in white-cyan border flash
+            if (p >= 0.50 && p <= 0.76) {
+                const fp = (p - 0.50) / 0.26;
+                const fa = Math.sin(fp * Math.PI);
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = '#ffffff';
+                ctx.globalAlpha = fa * 0.92;
+                ctx.lineWidth = 2.6;
+                ctx.strokeRect(-1, -1, width + 2, height + 2);
+                ctx.strokeStyle = it.pal.main;
+                ctx.globalAlpha = fa * 0.65;
+                ctx.lineWidth = 6;
+                ctx.strokeRect(-2, -2, width + 4, height + 4);
+                ctx.fillStyle = '#ffffff';
+                ctx.globalAlpha = fa * 0.22;
+                ctx.fillRect(0, 0, width, height);
+            }
+
+            // Beat 3–4 (300..560ms -> p 0.54..1.0): Crisp square data-bit pixels drifting off edges
+            if (p >= 0.52) {
+                const dp = (p - 0.52) / 0.48;
+                const dtSec = dp * 0.28;
+                for (const bit of it.bits) {
+                    const bx = bit.x + bit.vx * dtSec;
+                    const by = bit.y + bit.vy * dtSec;
+                    const s = bit.sz * (1 - dp * 0.55);
+                    ctx.fillStyle = bit.alt ? it.pal.alt : it.pal.main;
+                    ctx.globalAlpha = (1 - dp) * 0.9;
+                    ctx.fillRect(bx - s / 2, by - s / 2, s, s);
+                }
+            }
+
+            ctx.restore();
+        }
+
+        if (active.length) raf = requestAnimationFrame(step);
+    }
+
+    // One-call live test helper (for UI Lab button & console)
+    window.testCardMaterialize = function () {
+        const list = [...document.querySelectorAll('#meSide .perm[data-uid], #oppSide .perm[data-uid]')];
+        if (!list.length) return false;
+        const pick = list[Math.floor(Math.random() * Math.min(list.length, 6))];
+        const obj = typeof onBf === 'function' ? onBf(Number(pick.dataset.uid)) : null;
+        window.playCardMaterialize(pick, obj);
+        return true;
+    };
+})();
