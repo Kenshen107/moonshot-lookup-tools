@@ -62,8 +62,8 @@
         if (SART.vfx.naturalWidth) {
             SART.vfxOk = true;
             // Hide legacy pink layer-lights overlay on sanctum once painterly flames are live
-            const ml = document.getElementById('matLayer');
-            if (ml && (game()?.dataset.mat || 'sanctum') === 'sanctum') ml.classList.add('sanctum-vfx-live');
+            const g = game();
+            if (g) g.classList.add('sanctum-vfx-live');
         }
     };
     SART.mech.src = 'spellslinger/art/mats/sanctum/parts-mech.png';

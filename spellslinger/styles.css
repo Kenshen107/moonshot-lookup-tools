@@ -2970,7 +2970,7 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
     #game.open-board .prop-bl { left: 10px; top: 56%; }
     #game.open-board .prop-br { right: 10px; top: 56%; }
     /* Living Sanctum rigged margin toys (parts-mech.png + parts-vfx.png, 2x2 grids) */
-    #matLayer.sanctum-vfx-live { display: none !important; }
+    #game[data-mat="sanctum"].sanctum-vfx-live #matLayer { display: none !important; }
     #game.open-board .arena-prop.sanctum-toy {
         width: 48px; height: 48px; background: transparent; border-color: transparent;
         box-shadow: none; opacity: 0.92; overflow: visible;
