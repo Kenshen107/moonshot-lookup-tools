@@ -53,7 +53,7 @@
     const st = { mat: '', birds: [], nextBird: 0, fish: [], jelly: null, wisps: [], bubbles: [], ash: [], cracks: [], fireballs: [], nextFire: 0,
                  vines: [], flies: [], glyphs: [], dust: [], clouds: [],
                  // Living Sanctum rigged state (parts-mech.png + parts-vfx.png, 2x2 512px grids)
-                 astroAng: 0, innerAng: 0, astroVel: 0, seals: [], arcs: [], awaken: 0 };
+                 astroAng: 0, innerAng: 0, astroVel: 0, seals: [], arcs: [], beams: [], awaken: 0 };
 
     // Optional painterly Sanctum parts (loaded once; graceful fallback to vector drawing if absent)
     const SART = { mech: new Image(), vfx: new Image(), mechOk: false, vfxOk: false };
@@ -240,6 +240,24 @@
                 ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.size * (0.25 + p * 0.3), ar.rot, ar.rot + 1.4); ctx.stroke();
             }
         }
+        // Sanctum Awakening corner-to-center convergence beams
+        for (let i = st.beams.length - 1; i >= 0; i--) {
+            const bm = st.beams[i];
+            bm.life += dt / bm.dur;
+            if (bm.life >= 1) { st.beams.splice(i, 1); continue; }
+            const p = bm.life, a = Math.sin(p * Math.PI) * 0.85;
+            const gr = ctx.createLinearGradient(bm.x1, bm.y1, bm.x2, bm.y2);
+            gr.addColorStop(0, rgba(tint.rune, a));
+            gr.addColorStop(0.5, rgba(tint.core, a));
+            gr.addColorStop(1, rgba(tint.sweep, a * 0.9));
+            ctx.strokeStyle = gr;
+            ctx.lineWidth = (5 + Math.sin(p * Math.PI) * 5) * S;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+            ctx.strokeStyle = rgba([255, 255, 255], a * 0.7);
+            ctx.lineWidth = 1.8 * S;
+            ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+        }
         // a glyph drifts up now and then, glows, and fades
         if (Math.random() < dt * 0.45 && st.glyphs.length < 7) st.glyphs.push({ x: rnd(0.12, 0.88) * W, y: rnd(0.55, 0.95) * H, life: 0, ch: 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗ'[Math.floor(Math.random() * 20)] });
         ctx.font = `${Math.round(22 * S)}px serif`; ctx.textAlign = 'center';
@@ -422,15 +440,17 @@
         if (st.seals.length > 8) st.seals.shift();
         wake();
     };
-    window.sanctumAwaken = function () {
+    window.sanctumAwaken = function (origins) {
         if (reduced() || isAuto()) return;
         layout();
-        st.awaken = 1.6; st.astroVel = Math.min(3.5, st.astroVel + 2.4); flare = 1.4;
+        st.awaken = 1.8; st.astroVel = Math.min(3.8, st.astroVel + 2.8); flare = 1.5;
         const cx = CIRCLES[0] ? ix(CIRCLES[0][0]) : W * 0.5, cy = CIRCLES[0] ? iy(CIRCLES[0][1]) : H * 0.5;
-        st.seals.push({ x: cx, y: cy, size: Math.min(W, H) * 0.62, rot: 0, life: 0, dur: 2.2, alpha: 0.85 });
+        st.seals.push({ x: cx, y: cy, size: Math.min(W, H) * 0.64, rot: 0, life: 0, dur: 2.4, alpha: 0.88 });
         for (let k = 0; k < 4; k++) {
-            st.arcs.push({ x: cx, y: cy, size: Math.min(W, H) * 0.55, rot: k * (Math.PI / 2), spin: 2.2, life: 0, dur: 1.5, alpha: 0.8 });
+            st.arcs.push({ x: cx, y: cy, size: Math.min(W, H) * 0.56, rot: k * (Math.PI / 2), spin: 2.4, life: 0, dur: 1.6, alpha: 0.85 });
         }
+        const pts4 = Array.isArray(origins) && origins.length ? origins : LANTERNS.map(([x, y]) => ({ x: ix(x), y: iy(y) }));
+        pts4.forEach(pt => st.beams.push({ x1: pt.x, y1: pt.y, x2: cx, y2: cy, life: 0, dur: 1.25 }));
         wake();
     };
 

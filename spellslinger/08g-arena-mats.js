@@ -72,11 +72,30 @@ function activeArenaMat() {
     // 4 interactive corner props tucked cleanly into outer desktop margins
     const sanctumHitTimes = [0, 0, 0, 0];
     const SANCTUM_TOYS = [
-        { cls: 'st-brazier', title: 'Arcane Brazier — click to stoke the flame!', html: '<span class="st-layer st-mech-brazier"></span><span class="st-layer st-vfx-flame"></span>' },
-        { cls: 'st-brazier', title: 'Arcane Brazier — click to stoke the flame!', html: '<span class="st-layer st-mech-brazier"></span><span class="st-layer st-vfx-flame"></span>' },
-        { cls: 'st-orrery',  title: 'Celestial Orrery — click to spin the rings!', html: '<span class="st-layer st-mech-outer"></span><span class="st-layer st-mech-inner"></span>' },
-        { cls: 'st-obelisk', title: 'Runic Obelisk — click to resonate!',          html: '<span class="st-layer st-mech-obelisk"></span>' }
+        { cls: 'st-brazier', title: 'Arcane Brazier — click to stoke (3 tiers: Gold → Blazing → Arcane Fire)!', html: '<span class="st-glow st-glow-fire"></span><span class="st-layer st-mech-brazier"></span><span class="st-layer st-vfx-flame"></span><span class="st-layer st-vfx-flame st-vfx-flame-core"></span>' },
+        { cls: 'st-brazier', title: 'Arcane Brazier — click to stoke (3 tiers: Gold → Blazing → Arcane Fire)!', html: '<span class="st-glow st-glow-fire"></span><span class="st-layer st-mech-brazier"></span><span class="st-layer st-vfx-flame"></span><span class="st-layer st-vfx-flame st-vfx-flame-core"></span>' },
+        { cls: 'st-orrery',  title: 'Celestial Orrery — click to spin with momentum!', html: '<span class="st-glow st-glow-cyan"></span><span class="st-layer st-mech-outer"></span><span class="st-layer st-mech-inner"></span>' },
+        { cls: 'st-obelisk', title: 'Runic Obelisk — click to levitate & chime!', html: '<span class="st-glow st-glow-cyan"></span><span class="st-obelisk-shadow"></span><span class="st-layer st-mech-obelisk"></span>' }
     ];
+    // Pentatonic Web Audio chime for Sanctum toys (respects SFX mute, zero external files)
+    function sanctumTone(freq, dur = 0.22, type = 'triangle', gain = 0.06) {
+        try {
+            if (typeof SFX === 'undefined' || !SFX || !SFX.enabled || typeof AudioContext === 'undefined') return;
+            const ac = SFX._ac || (SFX._ac = new (window.AudioContext || window.webkitAudioContext)());
+            if (ac.state === 'suspended') ac.resume();
+            const o = ac.createOscillator(), g = ac.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, ac.currentTime);
+            o.frequency.exponentialRampToValueAtTime(freq * 1.015, ac.currentTime + dur);
+            g.gain.setValueAtTime(gain, ac.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.0008, ac.currentTime + dur);
+            o.connect(g); g.connect(ac.destination);
+            o.start(); o.stop(ac.currentTime + dur);
+        } catch (e) { /* audio optional */ }
+    }
+    // Physics-driven Orrery spin state
+    const orrery = { outer: 0, inner: 0, vel: 0 };
+    let sanctumEmberAcc = 0;
+
     function ensureProps() {
         const g = $('game');
         if (!g) return null;
@@ -100,16 +119,44 @@ function activeArenaMat() {
                 void btn.offsetWidth;
                 btn.classList.add('prop-fired');
                 clearTimeout(btn._cool);
-                btn._cool = setTimeout(() => { btn.dataset.charge = '0'; btn.classList.remove('prop-fired'); }, 2400);
+                const holdMs = currentMat === 'sanctum' ? 6000 : 1800;
+                btn._cool = setTimeout(() => { btn.dataset.charge = '0'; btn.classList.remove('prop-fired'); }, holdMs);
                 spawnInteraction(cx, cy, 1.15 + lvl * 0.35);
                 if (currentMat === 'sanctum') {
                     const now = performance.now();
                     sanctumHitTimes[idx] = now;
-                    if (typeof window.sanctumSeal === 'function') window.sanctumSeal(cx, cy, 0.75 + lvl * 0.2);
-                    // 4-toy Easter egg: activating all 4 toys within 4s triggers Sanctum Awakening
-                    if (sanctumHitTimes.every(t => t && now - t < 4000)) {
+                    // Distinct tactile feedback per toy
+                    if (idx === 0 || idx === 1) {
+                        // Brazier stoke: rising ember fountain + warm fire crackle chime
+                        sanctumTone(220 + lvl * 75, 0.2, 'sawtooth', 0.032);
+                        sanctumTone(440 + lvl * 110, 0.28, 'sine', 0.04);
+                        for (let k = 0; k < 6 + lvl * 4; k++) {
+                            bursts.push({
+                                x: cx + (Math.random() - 0.5) * 18, y: cy - 6,
+                                vx: (Math.random() - 0.5) * 44, vy: -(55 + Math.random() * 85 + lvl * 22),
+                                g: -12, r: 1.5 + Math.random() * 2.4, life: 1, decay: 0.9 + Math.random() * 0.6,
+                                col: lvl === 3 ? '#5ae8e0' : (k % 2 ? '#ffd97d' : '#ff9a3c'), kind: 'dot', rot: 0, vrot: 0
+                            });
+                        }
+                    } else if (idx === 2) {
+                        // Celestial Orrery: smooth angular velocity impulse + brass chime
+                        orrery.vel = Math.min(18, orrery.vel + 4.8 + lvl * 1.4);
+                        sanctumTone(330 + lvl * 90, 0.3, 'triangle', 0.05);
+                    } else if (idx === 3) {
+                        // Runic Obelisk: climbing pentatonic bell + rune pulse
+                        const notes = [523.25, 587.33, 659.25, 783.99];
+                        sanctumTone(notes[lvl] || 659.25, 0.42, 'sine', 0.055);
+                        if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse('cast');
+                    }
+                    if (typeof window.sanctumSeal === 'function') window.sanctumSeal(cx, cy, 0.65 + lvl * 0.22);
+                    // 4-toy Easter egg: activating all 4 toys within 6s triggers Sanctum Awakening with corner-to-center beams!
+                    if (sanctumHitTimes.every(t => t && now - t < 6000)) {
                         sanctumHitTimes.fill(0);
-                        if (typeof window.sanctumAwaken === 'function') window.sanctumAwaken();
+                        const pts4 = [...host.querySelectorAll('.arena-prop')].map(el => {
+                            const b = el.getBoundingClientRect();
+                            return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+                        });
+                        if (typeof window.sanctumAwaken === 'function') window.sanctumAwaken(pts4);
                         if (typeof SFX !== 'undefined' && SFX && typeof SFX.sparkle === 'function') SFX.sparkle();
                     }
                 }
@@ -329,6 +376,43 @@ function activeArenaMat() {
         const dt = lastT ? Math.min(0.06, (t - lastT) / 1000) : 0.016;
         lastT = t;
         pulseEnergy = Math.max(0, pulseEnergy - dt * 1.4);
+
+        // Living Sanctum continuous physics: momentum-driven Orrery + rising Brazier embers
+        if (currentMat === 'sanctum' && window._sanctumPartsReady) {
+            const propsHost = $('arenaProps');
+            if (propsHost) {
+                orrery.vel *= Math.pow(0.42, dt);
+                orrery.outer = (orrery.outer + (14 + orrery.vel * 52) * dt) % 360;
+                orrery.inner = (orrery.inner - (24 + orrery.vel * 88) * dt) % 360;
+                const oEl = propsHost.querySelector('.st-orrery');
+                if (oEl) {
+                    const outL = oEl.querySelector('.st-mech-outer'), inL = oEl.querySelector('.st-mech-inner');
+                    if (outL) outL.style.transform = `rotate(${orrery.outer.toFixed(1)}deg)`;
+                    if (inL) inL.style.transform = `rotate(${orrery.inner.toFixed(1)}deg)`;
+                }
+                sanctumEmberAcc += dt;
+                if (sanctumEmberAcc >= 0.22) {
+                    sanctumEmberAcc = 0;
+                    propsHost.querySelectorAll('.st-brazier').forEach(br => {
+                        const rect = br.getBoundingClientRect();
+                        if (!rect.width) return;
+                        const ch = Number(br.dataset.charge) || 0;
+                        const n = 1 + (ch >= 2 ? 1 : 0);
+                        for (let k = 0; k < n; k++) {
+                            bursts.push({
+                                x: rect.left + rect.width * (0.35 + Math.random() * 0.3),
+                                y: rect.top + rect.height * 0.28,
+                                vx: (Math.random() - 0.5) * 16,
+                                vy: -(22 + Math.random() * 32 + ch * 14),
+                                g: -4, r: 1.1 + Math.random() * 1.6, life: 0.9, decay: 0.75 + Math.random() * 0.5,
+                                col: ch === 3 ? '#5ae8e0' : (Math.random() < 0.5 ? '#ffd97d' : '#ff9a3c'),
+                                kind: 'dot', rot: 0, vrot: 0
+                            });
+                        }
+                    });
+                }
+            }
+        }
 
         const pal = matPalette(currentMat);
         ctx.clearRect(0, 0, w, h);
