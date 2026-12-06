@@ -57,54 +57,6 @@
     // 3. Battle table feedback hooked cleanly around renderGame()
     const FX = { game: null, life: {}, perms: new Set(), piles: {}, hand: new Set(), handInfo: {}, stack: new Set(), turnKey: '', seeded: false };
 
-    // Painted MTG Arena-style Card-Entry, Spell-Cast & Combat-Impact VFX (spellslinger/art/fx2/entry-wubr.png + entry-gcm.png)
-    const VFX_MAP = {
-        W:      { img: 'spellslinger/art/fx2/entry-wubr.png', pos: '0% 0%',     cls: '' },
-        U:      { img: 'spellslinger/art/fx2/entry-wubr.png', pos: '100% 0%',   cls: '' },
-        B:      { img: 'spellslinger/art/fx2/entry-wubr.png', pos: '0% 100%',   cls: '' },
-        R:      { img: 'spellslinger/art/fx2/entry-wubr.png', pos: '100% 100%', cls: '' },
-        G:      { img: 'spellslinger/art/fx2/entry-gcm.png',  pos: '0% 0%',     cls: '' },
-        C:      { img: 'spellslinger/art/fx2/entry-gcm.png',  pos: '100% 0%',   cls: '' },
-        mythic: { img: 'spellslinger/art/fx2/entry-gcm.png',  pos: '0% 100%',   cls: 'mythic' },
-        slash:  { img: 'spellslinger/art/fx2/entry-gcm.png',  pos: '100% 100%', cls: 'slash' }
-    };
-    function vfxKindFor(o) {
-        if (!o || !o.card) return 'C';
-        const cols = o.card.colors || [];
-        const isLeg = /\bLegendary\b/.test(o.card.type || '');
-        if (o.isCommander || (isLeg && (o.card.cmc || 0) >= 4) || cols.length >= 2) return 'mythic';
-        if (cols.length === 1 && VFX_MAP[cols[0]]) return cols[0];
-        return 'C';
-    }
-    function spawnCardVfx(el, kind, scale = 1) {
-        if (!el || reduced() || isAuto()) return;
-        const spec = VFX_MAP[kind] || VFX_MAP.C;
-        const r = el.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        let layer = $('cardVfxLayer');
-        if (!layer) {
-            layer = document.createElement('div');
-            layer.id = 'cardVfxLayer';
-            layer.className = 'card-vfx-layer';
-            layer.setAttribute('aria-hidden', 'true');
-            const g = $('game');
-            if (g) g.appendChild(layer); else return;
-        }
-        if (layer.childElementCount >= 10) layer.firstElementChild.remove();
-        const sz = Math.round(Math.max(r.width, r.height) * (kind === 'mythic' ? 2.15 : kind === 'slash' ? 1.85 : 1.75) * scale);
-        const node = document.createElement('div');
-        node.className = 'card-vfx-burst' + (spec.cls ? ' ' + spec.cls : '');
-        node.style.left = (r.left + r.width / 2).toFixed(1) + 'px';
-        node.style.top  = (r.top + r.height / 2).toFixed(1) + 'px';
-        node.style.width = sz + 'px';
-        node.style.height = sz + 'px';
-        node.style.backgroundImage = `url('${spec.img}')`;
-        node.style.backgroundPosition = spec.pos;
-        layer.appendChild(node);
-        setTimeout(() => node.remove(), kind === 'mythic' ? 980 : kind === 'slash' ? 540 : 740);
-    }
-    window.spawnCardVfx = spawnCardVfx;
-
     function spawnDelta(anchorEl, diff) {
         if (!anchorEl || !diff || reduced()) return;
         const r = anchorEl.getBoundingClientRect();
@@ -130,7 +82,6 @@
         el.classList.add(cls);
         spawnDelta(el, diff);
         setTimeout(() => el.classList.remove(cls), 600);
-        if (diff < 0) spawnCardVfx(el, 'slash', 1.15);
         if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse(diff < 0 ? 'hit' : 'heal');
     }
 
