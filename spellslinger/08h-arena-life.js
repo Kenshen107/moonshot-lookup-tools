@@ -50,8 +50,10 @@
     const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a))})`;
 
     let W = 0, H = 0, S = 1, OX = 0, OY = 0, raf = 0, timer = 0, lastDraw = 0, flare = 0;
+    const mouse = { x: -9999, y: -9999 };
+    document.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
     const st = { mat: '', birds: [], nextBird: 0, fish: [], jelly: null, wisps: [], bubbles: [], ash: [], cracks: [], fireballs: [], nextFire: 0,
-                 vines: [], flies: [], glyphs: [], dust: [], clouds: [],
+                 vines: [], flies: [], pollen: [], glyphs: [], dust: [], clouds: [],
                  // Living Sanctum rigged state (parts-mech.png + parts-vfx.png, 2x2 512px grids)
                  astroAng: 0, innerAng: 0, astroVel: 0, seals: [], arcs: [], beams: [], awaken: 0 };
 
@@ -116,8 +118,13 @@
             for (let i = 0; i < 26; i++) st.ash.push({ x: rnd(0, W), y: rnd(0, H), v: rnd(8, 22), sw: rnd(0, 6.3), r: rnd(1, 2.4) });
         }
         if (mat === 'forest') {
+            st.pollen = [];
             for (let i = 0; i < 6; i++) st.vines.push({ x: (i < 3 ? 0.03 + i * 0.045 : 0.97 - (i - 3) * 0.045) * W, len: rnd(0.18, 0.34) * H, ph: rnd(0, 6.3), leaves: Math.round(rnd(4, 7)) });
-            for (let i = 0; i < 4; i++) st.flies.push({ x: rnd(0, W), y: rnd(0.15, 0.85) * H, a: rnd(0, 6.3), sp: rnd(22, 40), flap: rnd(0, 6.3), hue: i % 2 });
+            for (let i = 0; i < 5; i++) st.flies.push({
+                x: rnd(0.08, 0.92) * W, y: rnd(0.14, 0.86) * H, a: rnd(0, 6.3),
+                sp: rnd(24, 42), baseSp: rnd(24, 42), flap: rnd(0, 6.3),
+                z: rnd(0.35, 0.85), glide: rnd(0, 2.5), morph: i % 3, sz: rnd(0.88, 1.24), panic: 0
+            });
         }
         if (mat === 'sanctum') {
             for (let i = 0; i < 34; i++) st.dust.push({ x: rnd(0, W), y: rnd(0, H), v: rnd(4, 12), ph: rnd(0, 6.3), r: rnd(0.8, 2) });
@@ -400,14 +407,114 @@
                 ctx.beginPath(); ctx.ellipse(8, 0, 9, 3.6, 0, 0, 7); ctx.fill(); ctx.restore();
             }
         }
+        // Upgraded storybook-fantasy butterflies: 4-wing Bézier anatomy, 3 color morphs, floating ground shadows, flutter-glide rhythm, cursor scatter & pollen dust
+        const MORPHS = [
+            { inner: '#ffe07d', outer: '#e87a24', rim: 'rgba(38,20,10,0.82)', dot: 'rgba(255,248,220,0.9)', glow: [255, 200, 90] },  // Monarch Gold
+            { inner: '#8ef5ff', outer: '#2a78e8', rim: 'rgba(14,22,48,0.82)', dot: 'rgba(230,252,255,0.92)', glow: [110, 225, 255] }, // Morpho Azure
+            { inner: '#f4ffb0', outer: '#43b864', rim: 'rgba(16,38,22,0.8)',  dot: 'rgba(255,252,215,0.88)', glow: [155, 240, 120] }  // Emerald Swallowtail
+        ];
+        const drawWingPair = (c, open, sz, pal, shadow) => {
+            const sx = (0.18 + 0.82 * open) * sz;
+            for (const dir of [-1, 1]) {
+                c.save();
+                c.scale(dir * sx, sz);
+                // Swept upper forewing
+                c.beginPath();
+                c.moveTo(0, -1);
+                c.bezierCurveTo(5, -11, 14, -10, 13, -1.5);
+                c.bezierCurveTo(12, 2.5, 5, 3, 0, 1.5);
+                c.closePath();
+                // Rounded lower hindwing
+                c.moveTo(0, 1);
+                c.bezierCurveTo(7, 1.5, 11, 7.5, 6.5, 10.5);
+                c.bezierCurveTo(3, 12, 0.5, 7, 0, 3);
+                c.closePath();
+                if (shadow) {
+                    c.fillStyle = 'rgba(6, 12, 8, 0.24)';
+                    c.fill();
+                } else {
+                    const g = c.createRadialGradient(3, -1, 1, 7, 0, 13);
+                    g.addColorStop(0, pal.inner);
+                    g.addColorStop(0.75, pal.outer);
+                    g.addColorStop(1, pal.rim);
+                    c.fillStyle = g;
+                    c.fill();
+                    c.strokeStyle = pal.rim;
+                    c.lineWidth = 0.85;
+                    c.stroke();
+                    // Tiny luminous wingtip spots
+                    c.fillStyle = pal.dot;
+                    c.beginPath(); c.arc(9.5, -5.2, 1.05, 0, 7); c.arc(7.5, 6.5, 0.85, 0, 7); c.fill();
+                }
+                c.restore();
+            }
+        };
+
+        // Fading golden pollen dust left behind by wingbeats
+        for (let i = st.pollen.length - 1; i >= 0; i--) {
+            const p = st.pollen[i];
+            p.life += dt / 1.1; p.x += p.vx * dt; p.y += p.vy * dt;
+            if (p.life >= 1) { st.pollen.splice(i, 1); continue; }
+            ctx.fillStyle = rgba(p.col, (1 - p.life) * 0.55);
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - p.life * 0.5), 0, 7); ctx.fill();
+        }
+
         for (const b of st.flies) {
-            b.a += Math.sin(t * 0.0009 + b.sp) * dt * 2; b.x += Math.cos(b.a) * b.sp * dt; b.y += Math.sin(b.a) * b.sp * dt * 0.7 - 4 * dt; b.flap += dt * 14;
-            if (b.x < -20) b.x = W + 20; if (b.x > W + 20) b.x = -20; if (b.y < -20) b.y = H + 20; if (b.y > H + 20) b.y = -20;
-            const sp = Math.abs(Math.sin(b.flap)), col = b.hue ? [255, 220, 90] : [150, 220, 255];
-            ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a + Math.PI / 2); ctx.fillStyle = rgba(col, 0.55);
-            ctx.beginPath(); ctx.ellipse(-4 * sp - 1, 0, 4 * sp + 0.6, 6, -0.3, 0, 7); ctx.fill();
-            ctx.beginPath(); ctx.ellipse(4 * sp + 1, 0, 4 * sp + 0.6, 6, 0.3, 0, 7); ctx.fill();
-            ctx.fillStyle = 'rgba(30,24,16,0.7)'; ctx.fillRect(-0.6, -4, 1.2, 8); ctx.restore();
+            const pal = MORPHS[b.morph % MORPHS.length];
+            // Gentle scatter when cursor drifts nearby
+            const dx = b.x - mouse.x, dy = b.y - mouse.y, dist = Math.hypot(dx, dy);
+            if (dist < 95 && dist > 1) {
+                const away = Math.atan2(dy, dx);
+                b.a += Math.sin(away - b.a) * dt * 7;
+                b.panic = Math.min(1, b.panic + dt * 4);
+                if (Math.random() < dt * 10 && st.pollen.length < 28) {
+                    st.pollen.push({ x: b.x, y: b.y, vx: rnd(-12, 12), vy: rnd(-8, 12), r: rnd(1.2, 2.2), life: 0, col: pal.glow });
+                }
+            } else {
+                b.panic = Math.max(0, b.panic - dt * 1.4);
+            }
+            // Flutter-and-glide rhythm
+            b.glide -= dt;
+            if (b.glide < -0.65) b.glide = rnd(0.8, 2.1);
+            const gliding = b.glide < 0 && b.panic < 0.2;
+            const flapRate = gliding ? 2.5 : (14 + b.panic * 14);
+            b.flap += dt * flapRate;
+            const open = gliding ? (0.78 + 0.16 * Math.sin(b.flap)) : (0.15 + 0.85 * Math.abs(Math.sin(b.flap)));
+            // Bob height z slightly with wingbeats
+            b.z = Math.max(0.25, Math.min(1, b.z + ((gliding ? -0.18 : 0.22 * Math.sin(b.flap * 2)) + b.panic * 0.35) * dt));
+            const curSp = (b.baseSp * (gliding ? 0.72 : 1) + b.panic * 68);
+            b.a += Math.sin(t * 0.0008 + b.baseSp) * dt * (gliding ? 0.8 : 2.1);
+            b.x += Math.cos(b.a) * curSp * dt;
+            b.y += Math.sin(b.a) * curSp * dt * 0.75 - (gliding ? -3 : 4) * dt;
+            if (b.x < -28) b.x = W + 28; if (b.x > W + 28) b.x = -28;
+            if (b.y < -28) b.y = H + 28; if (b.y > H + 28) b.y = -28;
+            if (!gliding && Math.random() < dt * 1.4 && st.pollen.length < 28) {
+                st.pollen.push({ x: b.x, y: b.y, vx: rnd(-6, 6), vy: rnd(2, 10), r: rnd(1, 1.8), life: 0, col: pal.glow });
+            }
+
+            const drawSz = b.sz * (0.85 + b.z * 0.32);
+            const rot = b.a + Math.PI / 2;
+            // 1. Soft floating ground shadow on the forest floor
+            ctx.save();
+            ctx.translate(b.x + b.z * 14, b.y + b.z * 18);
+            ctx.rotate(rot);
+            drawWingPair(ctx, open, drawSz * 0.92, pal, true);
+            ctx.restore();
+
+            // 2. Detailed 4-wing butterfly + body + curved antennae
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(rot);
+            drawWingPair(ctx, open, drawSz, pal, false);
+            ctx.fillStyle = 'rgba(28, 20, 14, 0.88)';
+            ctx.beginPath(); ctx.ellipse(0, 0.5, 1.3 * drawSz, 5.2 * drawSz, 0, 0, 7); ctx.fill();
+            ctx.strokeStyle = 'rgba(35, 25, 18, 0.75)';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(-0.4 * drawSz, -4 * drawSz); ctx.quadraticCurveTo(-2.5 * drawSz, -8 * drawSz, -3.5 * drawSz, -8.5 * drawSz);
+            ctx.moveTo(0.4 * drawSz, -4 * drawSz);  ctx.quadraticCurveTo(2.5 * drawSz, -8 * drawSz, 3.5 * drawSz, -8.5 * drawSz);
+            ctx.stroke();
+            ctx.restore();
         }
         ctx.restore();
     }
