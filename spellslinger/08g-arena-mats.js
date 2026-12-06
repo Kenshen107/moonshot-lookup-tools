@@ -256,23 +256,23 @@ function activeArenaMat() {
             });
         }
         flashes.push({ x, y, r: 46 * power, life: 1, col: pal.a });
-        // Theme-flavored burst particles
-        const count = Math.round((currentMat === 'mountain' ? 18 : currentMat === 'forest' ? 8 : 12) * power);
+        // Theme-flavored burst particles (subtle soft sparks on empty-mat click; 08h owns ambient atmosphere)
+        const count = Math.round((currentMat === 'mountain' ? 10 : 8) * power);
         for (let i = 0; i < count; i++) {
             const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
-            const spd = (currentMat === 'forest' ? (22 + Math.random() * 48) : (36 + Math.random() * 88)) * power;
+            const spd = (24 + Math.random() * 52) * power;
             bursts.push({
                 x, y,
                 vx: Math.cos(ang) * spd,
-                vy: Math.sin(ang) * spd - (currentMat === 'mountain' || currentMat === 'swamp' ? 38 : currentMat === 'forest' ? 14 : 12),
-                g: currentMat === 'mountain' ? 120 : currentMat === 'plains' ? -18 : currentMat === 'forest' ? -6 : 24,
-                r: currentMat === 'forest' ? (1.0 + Math.random() * 1.1) : (1.6 + Math.random() * 2.6),
+                vy: Math.sin(ang) * spd - (currentMat === 'mountain' || currentMat === 'swamp' ? 22 : 12),
+                g: currentMat === 'mountain' ? 60 : currentMat === 'swamp' ? 12 : -8,
+                r: 1.0 + Math.random() * 1.1,
                 life: 1,
-                decay: 0.9 + Math.random() * 0.65,
+                decay: 0.95 + Math.random() * 0.6,
                 col: i % 3 === 0 ? pal.b : pal.a,
-                kind: currentMat === 'plains' && i % 4 === 0 ? 'feather' : 'dot',
-                rot: Math.random() * Math.PI * 2,
-                vrot: (Math.random() - 0.5) * 5
+                kind: 'dot',
+                rot: 0,
+                vrot: 0
             });
         }
         if (bursts.length > 140) bursts.splice(0, bursts.length - 140);
@@ -281,74 +281,12 @@ function activeArenaMat() {
     }
 
     function seed(w, h) {
+        // Ambient atmosphere on all 6 mats is owned by 08h-arena-life.js (no flat bullseye motes here)
         pts = [];
-        // Forest atmosphere (sunbeams, corner fireflies, dust motes) is owned entirely by 08h-arena-life.js
-        const n = currentMat === 'forest' ? 0 : currentMat === 'mountain' ? 36 : currentMat === 'swamp' ? 28 : 30;
-        for (let i = 0; i < n; i++) {
-            pts.push({
-                x: Math.random() * w,
-                y: Math.random() * h,
-                r: currentMat === 'swamp' && i < 8 ? (28 + Math.random() * 44) : (1.2 + Math.random() * 2.6),
-                vx: currentMat === 'island' ? (10 + Math.random() * 14) : currentMat === 'plains' ? (6 + Math.random() * 8) : (Math.random() - 0.5) * 14,
-                vy: currentMat === 'mountain' ? -(18 + Math.random() * 26)
-                  : currentMat === 'plains' ? (7 + Math.random() * 10)
-                  : currentMat === 'forest' ? (Math.random() - 0.5) * 12
-                  : -(6 + Math.random() * 12),
-                ph: Math.random() * Math.PI * 2,
-                alt: i % 3 === 0,
-                mist: currentMat === 'swamp' && i < 8,
-                leaf: currentMat === 'forest' && i < 10
-            });
-        }
     }
 
     function drawAmbientBackdrop(w, h, t, pal) {
-        const pulse = 1 + pulseEnergy * 0.6;
-        if (currentMat === 'plains') {
-            // Gently swaying diagonal golden sunbeams
-            ctx.save();
-            for (let i = 0; i < 4; i++) {
-                const bx = w * (0.14 + i * 0.24) + Math.sin(t * 0.00035 + i * 1.3) * 34;
-                const grad = ctx.createLinearGradient(bx, 0, bx + 120, h * 0.88);
-                grad.addColorStop(0, `rgba(255, 232, 154, ${(0.08 + 0.03 * Math.sin(t * 0.0009 + i)) * pulse})`);
-                grad.addColorStop(1, 'rgba(255, 232, 154, 0)');
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.moveTo(bx - 38, 0); ctx.lineTo(bx + 44, 0);
-                ctx.lineTo(bx + 190, h); ctx.lineTo(bx + 60, h);
-                ctx.closePath(); ctx.fill();
-            }
-            ctx.restore();
-        } else if (currentMat === 'island') {
-            // Undulating ocean current ribbons & caustic shimmer
-            ctx.save();
-            ctx.lineWidth = 2;
-            for (let i = 0; i < 5; i++) {
-                const baseY = h * (0.16 + i * 0.17);
-                ctx.strokeStyle = i % 2 === 0 ? `rgba(92, 225, 255, ${0.09 * pulse})` : `rgba(159, 240, 255, ${0.06 * pulse})`;
-                ctx.beginPath();
-                for (let x = 0; x <= w; x += 36) {
-                    const y = baseY + Math.sin(x * 0.006 + t * 0.0011 + i * 1.4) * 14 + Math.cos(x * 0.011 - t * 0.0007) * 6;
-                    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-                }
-                ctx.stroke();
-            }
-            ctx.restore();
-        } else if (currentMat === 'mountain') {
-            // Pulsing lava fissures glowing along outer basalt corners
-            ctx.save();
-            const glowA = (0.12 + 0.06 * Math.sin(t * 0.0018)) * pulse;
-            const corners = [[0, h * 0.35], [w, h * 0.35], [0, h * 0.72], [w, h * 0.72]];
-            corners.forEach(([cx, cy], i) => {
-                const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.min(w, h) * 0.26);
-                g.addColorStop(0, `rgba(255, 96, 30, ${glowA})`);
-                g.addColorStop(0.55, `rgba(220, 42, 18, ${glowA * 0.4})`);
-                g.addColorStop(1, 'rgba(220, 42, 18, 0)');
-                ctx.fillStyle = g;
-                ctx.beginPath(); ctx.arc(cx, cy, Math.min(w, h) * 0.26, 0, Math.PI * 2); ctx.fill();
-            });
-            ctx.restore();
-        }
+        // Handled per-mat by 08h-arena-life.js using base-aligned painted lighting & atmospheric gobos
     }
 
     function tick(t) {

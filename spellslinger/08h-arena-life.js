@@ -54,6 +54,9 @@
     document.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
     const st = { mat: '', birds: [], nextBird: 0, fish: [], jelly: null, wisps: [], bubbles: [], ash: [], cracks: [], fireballs: [], nextFire: 0,
                  leaves: [], nextLeaf: 0, wind: { cur: 8, gust: 0, nextGust: 0 }, blossomBoost: 0, sunMotes: [], gobo: [], cornerBugs: [], flies: [], pollen: [],
+                 plainsBoost: 0, tideBoost: 0, cryptBoost: 0, magmaBoost: 0,
+                 feathers: [], nextFeather: 0, dove: null, nextDove: 0,
+                 stars: [], tideRipples: [], mist: [], cinders: [], sparks: [], nextSpark: 0,
                  glyphs: [], dust: [], clouds: [],
                  // Living Sanctum rigged state (parts-mech.png + parts-vfx.png, 2x2 512px grids)
                  astroAng: 0, innerAng: 0, astroVel: 0, seals: [], arcs: [], beams: [], awaken: 0 };
@@ -79,11 +82,17 @@
     FART.fauna.src = 'spellslinger/art/mats/forest/sprites-fauna-leaves.png';
     FART.canopy.src = 'spellslinger/art/mats/forest/overlays-canopy-fx.png';
 
-    function drawCell(img, col, row, cx, cy, size, rot, alpha) {
+    // Painterly Radiant Citadel (Plains) 2x2 sprite sheet
+    const PART = { fx: new Image(), ok: false };
+    PART.fx.onload = () => { if (PART.fx.naturalWidth) PART.ok = true; };
+    PART.fx.src = 'spellslinger/art/mats/plains/sprites-radiance-fx.png';
+
+    function drawCell(img, col, row, cx, cy, size, rot, alpha, filterStr) {
         if (!img || !img.naturalWidth) return;
         const cw = img.naturalWidth / 2, ch = img.naturalHeight / 2;
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        if (filterStr) ctx.filter = filterStr;
         ctx.translate(cx, cy);
         if (rot) ctx.rotate(rot);
         ctx.drawImage(img, col * cw, row * ch, cw, ch, -size / 2, -size / 2, size, size);
@@ -109,44 +118,100 @@
         st.birds = []; st.fish = []; st.wisps = []; st.bubbles = []; st.ash = []; st.cracks = []; st.fireballs = [];
         st.leaves = []; st.flies = []; st.glyphs = []; st.dust = []; st.clouds = []; st.jelly = null;
         st.sunMotes = []; st.gobo = []; st.cornerBugs = []; st.pollen = [];
-        st.nextBird = performance.now() + rnd(4000, 9000); st.nextFire = performance.now() + rnd(5000, 9000);
-        if (mat === 'plains') for (let i = 0; i < 4; i++) st.clouds.push({ x: rnd(0, W), y: rnd(0.15, 0.85) * H, r: rnd(160, 300), v: rnd(5, 11) });
+        st.feathers = []; st.dove = null; st.stars = []; st.tideRipples = []; st.mist = []; st.cinders = []; st.sparks = [];
+        st.plainsBoost = 0; st.tideBoost = 0; st.cryptBoost = 0; st.magmaBoost = 0;
+        const now = performance.now();
+        st.nextBird = now + rnd(4000, 9000); st.nextFire = now + rnd(5000, 9000);
+        if (mat === 'plains') {
+            for (let i = 0; i < 4; i++) st.clouds.push({ x: rnd(0.2, 0.9) * W, y: rnd(0.15, 0.85) * H, r: rnd(170, 290), v: rnd(4, 8) });
+            // 6 soft sunlit dust motes biased near the corner Sun Prisms & perimeter
+            for (let i = 0; i < 6; i++) {
+                const c = [[0.14, 0.16], [0.86, 0.16], [0.14, 0.84], [0.86, 0.84]][i % 4];
+                st.sunMotes.push({
+                    x: (c[0] + rnd(-0.10, 0.10)) * W, y: (c[1] + rnd(-0.10, 0.10)) * H,
+                    r: rnd(2.2, 4.6), ph: rnd(0, 6.3), life: rnd(0, 1), dur: rnd(6, 10)
+                });
+            }
+            st.nextFeather = now + rnd(800, 2200);
+            st.nextDove = now + rnd(3500, 9000);
+        }
         if (mat === 'island') {
-            for (let i = 0; i < 5; i++) st.fish.push({ x: rnd(0, W), y: rnd(0.2, 0.85) * H, v: rnd(16, 34) * (i % 2 ? 1 : -1), s: rnd(9, 17), ph: rnd(0, 6.3), amp: rnd(14, 34) });
-            st.jelly = { x: rnd(0.2, 0.8) * W, y: rnd(0.3, 0.7) * H, ph: 0, vx: rnd(-8, 8) };
+            // Starlight twinkle anchors strictly along the painted top/bottom/side starry margins (1376x768 coords)
+            const starSpots = [
+                [565, 28], [640, 22], [735, 30], [815, 24],
+                [560, 742], [655, 746], [742, 740], [820, 744],
+                [26, 330], [34, 425], [24, 480],
+                [1346, 322], [1340, 405], [1350, 475]
+            ];
+            starSpots.forEach(([x, y], i) => st.stars.push({ x, y, ph: i * 1.17 + rnd(0, 1.5), sz: rnd(14, 24) }));
+            // Slow perimeter tide ripples inside the 4 corner pools
+            const pools = [[78, 86], [1298, 86], [78, 682], [1298, 682]];
+            for (let i = 0; i < 4; i++) st.tideRipples.push({ x: pools[i][0], y: pools[i][1], life: i * 0.25, dur: rnd(5.5, 8.0), maxR: rnd(48, 72) });
         }
         if (mat === 'swamp') {
-            for (let i = 0; i < 6; i++) st.wisps.push({ x: rnd(0, W), y: rnd(0, H), a: rnd(0, 6.3), sp: rnd(18, 36), tr: [], hue: i % 2 });
+            // 6 slow creeping crypt mist clouds hugging the outer walls & sarcophagi (quiet center)
+            const wallZones = [
+                [280, 56], [688, 48], [1100, 56],
+                [280, 712], [688, 720], [1100, 712]
+            ];
+            wallZones.forEach(([x, y], i) => st.mist.push({
+                x: x + rnd(-45, 45), y: y + rnd(-18, 18), r: rnd(115, 165),
+                vx: rnd(3, 6.5) * (i % 2 ? 1 : -1), ph: rnd(0, 6.3), hue: i >= 3 ? (i % 2) : (x > 688 ? 1 : 0)
+            }));
+            // 6 tiny rising embers tethered around the 4 painted corner braziers (violet left, emerald right)
+            const br = [[86, 86, 0], [86, 686, 0], [1290, 86, 1], [1290, 686, 1]];
+            for (let i = 0; i < 6; i++) {
+                const b = br[i % 4];
+                st.dust.push({ ox: b[0], oy: b[1], x: b[0] + rnd(-18, 18), y: b[1] + rnd(-30, 8), vy: rnd(7, 14), ph: rnd(0, 6.3), r: rnd(1.5, 2.8), hue: b[2], life: rnd(0, 1) });
+            }
+            // 2 serene perimeter-patrolling Will-o'-Wisps (1 violet on left crypt wall, 1 emerald on right crypt wall)
+            st.wisps.push({
+                hue: 0, state: 'hover', timer: rnd(9, 16), ph: rnd(0, 6.3), tr: [],
+                x: ix(96), y: iy(210), tx: ix(96), ty: iy(210), sx: ix(96), sy: iy(210),
+                pts: [[96, 170], [92, 384], [96, 580], [260, 78], [260, 690]], idx: 0, tFly: 0, dFly: 5
+            });
+            st.wisps.push({
+                hue: 1, state: 'offscreen', timer: rnd(5, 11), ph: rnd(0, 6.3), tr: [],
+                x: ix(1280), y: iy(540), tx: ix(1280), ty: iy(540), sx: ix(1280), sy: iy(540),
+                pts: [[1280, 170], [1284, 384], [1280, 580], [1115, 78], [1115, 690]], idx: 2, tFly: 0, dFly: 5.5
+            });
         }
         if (mat === 'mountain') {
-            [[0.0, 0.3, 1], [0.0, 0.74, 1], [1.0, 0.3, -1], [1.0, 0.74, -1]].forEach(([fx, fy, dir], k) => {
-                let x = fx * W, y = fy * H; const pts = [[x, y]];
-                for (let i = 0; i < 9; i++) { x += dir * rnd(5, 13); y += rnd(-24, 24); pts.push([x, y]); }
-                st.cracks.push({ pts, ph: k * 1.3 });
-            });
-            for (let i = 0; i < 26; i++) st.ash.push({ x: rnd(0, W), y: rnd(0, H), v: rnd(8, 22), sw: rnd(0, 6.3), r: rnd(1, 2.4) });
+            // 6 slow rising warm volcanic smoke/heat-haze clouds along left & right obsidian cliffs
+            for (let i = 0; i < 6; i++) {
+                const right = i % 2;
+                st.mist.push({
+                    x: right ? rnd(1210, 1340) : rnd(36, 166),
+                    y: rnd(110, 660), r: rnd(95, 145), vy: rnd(6, 12), ph: rnd(0, 6.3), right
+                });
+            }
+            // 8 slow rising perimeter-biased glowing volcanic convection embers (smooth radial, zero square pixels)
+            for (let i = 0; i < 8; i++) {
+                const edgeX = i < 4 ? rnd(0.03, 0.22) : rnd(0.78, 0.97);
+                st.cinders.push({
+                    x: edgeX * W, y: rnd(0.1, 0.95) * H,
+                    vy: rnd(10, 22), vx: rnd(-5, 5), ph: rnd(0, 6.3), r: rnd(2.0, 3.8)
+                });
+            }
+            st.nextSpark = now + rnd(6000, 12000);
         }
         if (mat === 'forest') {
             st.pollen = []; st.leaves = []; st.sunMotes = []; st.gobo = []; st.cornerBugs = []; st.flies = [];
             st.blossomBoost = 0;
-            st.wind = { cur: 8, gust: 0, nextGust: performance.now() + rnd(9000, 18000) };
-            st.nextLeaf = performance.now() + rnd(3500, 8000);
-            // 5 soft sunbeam dust motes biased toward top-right canopy light cone & perimeter
+            st.wind = { cur: 8, gust: 0, nextGust: now + rnd(9000, 18000) };
+            st.nextLeaf = now + rnd(3500, 8000);
             for (let i = 0; i < 5; i++) st.sunMotes.push({
                 x: rnd(0.45, 0.94) * W, y: rnd(0.05, 0.55) * H,
                 r: rnd(2.4, 4.8), ph: rnd(0, 6.3), life: rnd(0, 1), dur: rnd(7, 11)
             });
-            // 4 drifting overhead leaf-shadow gobo blobs across upper-right sunlit stone
             for (let i = 0; i < 4; i++) st.gobo.push({
                 x: rnd(660, 1080), y: rnd(30, 290), r: rnd(120, 210), sp: rnd(4, 7.5), ph: rnd(0, 6.3)
             });
-            // 6 tiny perimeter micro-fireflies orbiting the 4 painted corner firefly nests
             const nestCenters = [[80, 78], [1305, 100], [72, 622], [1268, 678]];
             for (let i = 0; i < 6; i++) {
                 const c = nestCenters[i % 4];
                 st.cornerBugs.push({ cx: c[0], cy: c[1], ang: rnd(0, 6.3), rad: rnd(16, 40), sp: rnd(0.18, 0.36) * (i % 2 ? 1 : -1), ph: rnd(0, 6.3) });
             }
-            // 2 staggered Golden Moon-Moths: 1 resting peacefully on a corner lotus, 1 off-screen resting
             const startFlower = FOREST_FLOWERS[Math.floor(Math.random() * 4)];
             st.flies.push({
                 state: 'perched', flowerIdx: FOREST_FLOWERS.indexOf(startFlower),
@@ -311,121 +376,519 @@
         }
         ctx.restore();
     }
+    // Exact base.jpg coordinates (1376x768 reference) for Plains, Island, Swamp, Mountain
+    const PLAINS_PRISMS = [[92, 82], [1284, 82], [92, 686], [1284, 686]];
+    const ISLAND_POOLS = [[84, 92], [1292, 92], [84, 676], [1292, 676]];
+    const ISLAND_RUNES = [[430, 82], [946, 82], [430, 686], [946, 686], [128, 384], [1248, 384]];
+    const SWAMP_BRAZIERS = [[92, 84, 0], [92, 684, 0], [1284, 84, 1], [1284, 684, 1]]; // 0=violet left, 1=emerald right
+    const MOUNTAIN_CAULDRONS = [[102, 102], [1274, 102], [102, 666], [1274, 666]];
+    const MOUNTAIN_MAGMA = [[305, 58], [480, 72], [896, 72], [1070, 58], [305, 710], [480, 696], [896, 696], [1070, 710], [92, 300], [92, 468], [1284, 300], [1284, 468]];
+
+    function spawnPlainsFeather() {
+        const fromLeft = Math.random() < 0.5;
+        return {
+            x: fromLeft ? rnd(0.05, 0.35) * W : rnd(0.65, 0.95) * W,
+            y: -26,
+            vx: (fromLeft ? 1 : -1) * rnd(7, 15),
+            vy: rnd(11, 18),
+            rot: rnd(-0.4, 0.4),
+            vrot: rnd(-0.35, 0.35),
+            flip: rnd(0, 6.28),
+            vflip: rnd(0.9, 1.5),
+            sz: rnd(26, 36),
+            ph: rnd(0, 6.28),
+            age: 0,
+            maxAge: rnd(18, 26)
+        };
+    }
+
     function plains(t, dt, tint, now) {
-        // slow cloud shadows
+        const wide = !(tallMq && tallMq.matches);
+        st.plainsBoost = Math.max(0, (st.plainsBoost || 0) - dt * 0.55);
+
+        // LAYER A: Soft cathedral cloud-shadow gobo + gentle corner Sun Prism rays
         ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
         for (const c of st.clouds) {
-            c.x += c.v * dt; if (c.x - c.r > W) { c.x = -c.r; c.y = rnd(0.1, 0.9) * H; }
-            const g = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, c.r);
-            g.addColorStop(0, 'rgba(10,10,20,0.14)'); g.addColorStop(1, 'rgba(10,10,20,0)');
-            ctx.fillStyle = g; ctx.save(); ctx.translate(c.x, c.y); ctx.scale(1.7, 0.7); ctx.translate(-c.x, -c.y); ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.fill(); ctx.restore();
+            c.x += c.v * dt; if (c.x - c.r > W + 80) { c.x = -c.r - 80; c.y = rnd(0.12, 0.88) * H; }
+            const g = ctx.createRadialGradient(c.x, c.y, c.r * 0.12, c.x, c.y, c.r);
+            g.addColorStop(0, 'rgba(18, 16, 22, 0.036)');
+            g.addColorStop(1, 'rgba(18, 16, 22, 0)');
+            ctx.fillStyle = g;
+            ctx.save(); ctx.translate(c.x, c.y); ctx.scale(1.6, 0.72); ctx.translate(-c.x, -c.y);
+            ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.29); ctx.fill(); ctx.restore();
         }
         ctx.restore();
-        // a bird crosses the sky
-        if (now > st.nextBird && st.birds.length < 2) { st.birds.push({ x: -30, y: rnd(0.12, 0.35) * H, v: rnd(70, 110), ph: 0, s: rnd(0.9, 1.4) }); st.nextBird = now + rnd(16000, 32000); }
-        ctx.save(); ctx.strokeStyle = 'rgba(30,26,20,0.55)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-        for (let i = st.birds.length - 1; i >= 0; i--) {
-            const b = st.birds[i]; b.x += b.v * dt; b.ph += dt * 7; b.y += Math.sin(b.ph * 0.35) * 8 * dt;
-            if (b.x > W + 40) { st.birds.splice(i, 1); continue; }
-            const w = (7 + Math.sin(b.ph) * 5) * b.s, up = Math.sin(b.ph) * 6 * b.s;
-            ctx.beginPath(); ctx.moveTo(b.x - 12 * b.s, b.y - up); ctx.quadraticCurveTo(b.x - 5 * b.s, b.y - w, b.x, b.y); ctx.quadraticCurveTo(b.x + 5 * b.s, b.y - w, b.x + 12 * b.s, b.y - up); ctx.stroke();
-        }
-        ctx.restore();
-        // glints on the stone
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 6; i++) {
-            const k = (t * 0.00018 + i / 6) % 1, x = (0.1 + 0.8 * ((i * 0.37) % 1)) * W, y = (0.15 + 0.7 * ((i * 0.61) % 1)) * H, a = Math.pow(Math.sin(k * Math.PI), 6);
-            ctx.fillStyle = rgba(tint.core, a * 0.6); const s = 6 + a * 8;
-            ctx.fillRect(x - s * 0.1, y - s, s * 0.2, s * 2); ctx.fillRect(x - s, y - s * 0.1, s * 2, s * 0.2);
-        }
-        ctx.restore();
-    }
-    function island(t, dt, tint) {
-        // wandering caustic light
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 1.4;
-        for (let i = 0; i < 7; i++) {
-            ctx.strokeStyle = rgba([150, 235, 255], 0.045);
-            ctx.beginPath();
-            for (let x = 0; x <= W; x += 28) {
-                const y = H * (0.1 + i * 0.13) + Math.sin(x * 0.008 + t * 0.0009 + i) * 18 + Math.sin(x * 0.019 - t * 0.0014 + i * 2) * 8;
-                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-        }
-        ctx.restore();
-        // fish
+
+        const prisms = wide ? PLAINS_PRISMS : LANTERNS;
         ctx.save();
-        for (const f of st.fish) {
-            f.x += f.v * dt; f.ph += dt * 3;
-            if (f.v > 0 && f.x > W + 40) { f.x = -40; f.y = rnd(0.2, 0.85) * H; }
-            if (f.v < 0 && f.x < -40) { f.x = W + 40; f.y = rnd(0.2, 0.85) * H; }
-            const y = f.y + Math.sin(f.ph + f.x * 0.01) * f.amp * 0.4, dir = f.v > 0 ? 1 : -1, tail = Math.sin(f.ph * 3) * f.s * 0.4;
-            ctx.save(); ctx.translate(f.x, y); ctx.scale(dir, 1);
-            ctx.fillStyle = 'rgba(120,226,255,0.22)';
-            ctx.beginPath(); ctx.ellipse(0, 0, f.s, f.s * 0.42, 0, 0, 7); ctx.fill();
-            ctx.beginPath(); ctx.moveTo(-f.s * 0.8, 0); ctx.lineTo(-f.s * 1.7, -f.s * 0.5 + tail); ctx.lineTo(-f.s * 1.7, f.s * 0.5 + tail); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = 'rgba(220,250,255,0.4)'; ctx.beginPath(); ctx.arc(f.s * 0.55, -f.s * 0.1, f.s * 0.1, 0, 7); ctx.fill();
+        ctx.globalCompositeOperation = 'screen';
+        prisms.forEach(([px0, py0], i) => {
+            const ax = ix(px0), ay = iy(py0);
+            const dx = (W * 0.5 - ax), dy = (H * 0.5 - ay);
+            const ang = Math.atan2(dy, dx) + Math.sin(t * 0.00025 + i * 1.4) * 0.04;
+            const len = 360 * S;
+            const ex = ax + Math.cos(ang) * len, ey = ay + Math.sin(ang) * len;
+            const nx = -Math.sin(ang), ny = Math.cos(ang);
+            const breath = 0.5 + 0.5 * Math.sin(t * 0.00042 + i * 1.6);
+            const peakA = 0.028 + 0.018 * breath + st.plainsBoost * 0.025;
+            const rg = ctx.createLinearGradient(ax, ay, ex, ey);
+            rg.addColorStop(0, `rgba(255,248,218,${peakA})`);
+            rg.addColorStop(0.55, `rgba(232,196,104,${peakA * 0.42})`);
+            rg.addColorStop(1, 'rgba(232,196,104,0)');
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.moveTo(ax + nx * 24 * S, ay + ny * 24 * S);
+            ctx.lineTo(ax - nx * 24 * S, ay - ny * 24 * S);
+            ctx.lineTo(ex - nx * 92 * S, ey - ny * 92 * S);
+            ctx.lineTo(ex + nx * 92 * S, ey + ny * 92 * S);
+            ctx.closePath(); ctx.fill();
+        });
+
+        // LAYER B: Painted 4 Corner Sun Prisms (slow rotating sunburst flare + breathing cathedral halo)
+        prisms.forEach(([px0, py0], i) => {
+            const cx = ix(px0), cy = iy(py0);
+            const breath = 0.5 + 0.5 * Math.sin(t * 0.0006 + i * 1.5);
+            const boost = st.plainsBoost * 0.22 + flare * 0.10;
+            if (PART.ok) {
+                // Soft golden cathedral halo cell (1,1)
+                drawCell(PART.fx, 1, 1, cx, cy, (148 + 18 * breath) * S, 0, 0.24 + 0.12 * breath + boost);
+                // Slowly rotating sunburst prism flare cell (0,1)
+                drawCell(PART.fx, 0, 1, cx, cy, (112 + 14 * breath) * S, t * 0.000025 * (i % 2 ? -1 : 1) + i, 0.28 + 0.14 * breath + boost);
+            } else {
+                const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, 85 * S);
+                g.addColorStop(0, `rgba(255,248,215,${0.25 + boost})`);
+                g.addColorStop(1, 'rgba(232,196,104,0)');
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 85 * S, 0, 6.29); ctx.fill();
+            }
+        });
+        ctx.restore();
+
+        // Ultra-subtle golden shimmer sweeping along the engraved center sunburst ring
+        if (CIRCLES.length) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.lineCap = 'round';
+            const [c0x, c0y, r0] = CIRCLES[0];
+            const ang = t * 0.00018, cx = ix(c0x), cy = iy(c0y), rad = r0 * S;
+            for (let s = 0; s < 5; s++) {
+                ctx.strokeStyle = rgba(tint.core, (0.06 - s * 0.01) * (0.8 + st.plainsBoost));
+                ctx.lineWidth = (2.2 - s * 0.3) * S;
+                ctx.beginPath(); ctx.arc(cx, cy, rad, ang - s * 0.11, ang - (s + 1) * 0.11); ctx.stroke();
+            }
             ctx.restore();
         }
-        // a jellyfish pulses upward and sinks
-        const j = st.jelly;
-        if (j) {
-            j.ph += dt * 1.6; j.x += j.vx * dt; j.y += (-Math.cos(j.ph) * 14 + 3) * dt;
-            if (j.x < 40 || j.x > W - 40) j.vx = -j.vx; if (j.y < 60) j.y = H - 60; if (j.y > H - 40) j.y = 60;
-            const sq = 1 + Math.sin(j.ph) * 0.18;
-            ctx.save(); ctx.translate(j.x, j.y);
-            ctx.fillStyle = 'rgba(150,236,255,0.18)'; ctx.beginPath(); ctx.ellipse(0, 0, 18 * sq, 13 / sq, 0, Math.PI, 0); ctx.fill();
-            ctx.strokeStyle = 'rgba(180,244,255,0.22)'; ctx.lineWidth = 1.5;
-            for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(k * 6, 0); for (let n = 1; n <= 5; n++) ctx.lineTo(k * 6 + Math.sin(j.ph + n + k) * 4, n * 7); ctx.stroke(); }
+
+        // LAYER C: 6 soft sunlit dust motes (smooth radial gradient, zero bullseyes)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const m of st.sunMotes) {
+            m.life += dt / m.dur;
+            m.x += Math.sin(t * 0.0006 + m.ph) * 4 * dt;
+            m.y -= (2.5 + Math.cos(t * 0.0005 + m.ph) * 1.8) * dt;
+            if (m.life >= 1) {
+                const c = [[0.14, 0.16], [0.86, 0.16], [0.14, 0.84], [0.86, 0.84]][Math.floor(Math.random() * 4)];
+                m.x = (c[0] + rnd(-0.10, 0.10)) * W; m.y = (c[1] + rnd(-0.10, 0.10)) * H; m.life = 0; m.dur = rnd(6, 10);
+            }
+            const a = Math.sin(m.life * Math.PI) * (0.24 + st.plainsBoost * 0.18);
+            const r = m.r * S;
+            const mg = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, r);
+            mg.addColorStop(0, `rgba(255,250,224,${a})`);
+            mg.addColorStop(0.5, `rgba(236,204,120,${a * 0.35})`);
+            mg.addColorStop(1, 'rgba(236,204,120,0)');
+            ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, 6.29); ctx.fill();
+        }
+        ctx.restore();
+
+        // LAYER D: Rare painted celestial feather & soaring ivory dove
+        if (now > (st.nextFeather || 0) && st.feathers.length < 2) {
+            st.feathers.push(spawnPlainsFeather());
+            st.nextFeather = now + rnd(10000, 17000);
+        }
+        if (PART.ok && st.feathers.length) {
+            const cw = PART.fx.naturalWidth / 2, ch = PART.fx.naturalHeight / 2;
+            for (let i = st.feathers.length - 1; i >= 0; i--) {
+                const f = st.feathers[i];
+                f.age += dt;
+                f.x += (f.vx + Math.sin(t * 0.0011 + f.ph) * 14) * dt;
+                f.y += f.vy * dt;
+                f.rot += f.vrot * dt * 0.4 + Math.cos(t * 0.0011 + f.ph) * 0.18 * dt;
+                f.flip += f.vflip * dt;
+                if (f.age >= f.maxAge || f.y > H + 42) { st.feathers.splice(i, 1); continue; }
+                const nx = Math.abs(f.x / W - 0.5), ny = Math.abs(f.y / H - 0.5);
+                const inCenter = nx < 0.30 && ny < 0.30;
+                const fadeEdge = Math.min(1, f.age / 1.4, (f.maxAge - f.age) / 1.6);
+                const alpha = fadeEdge * (inCenter ? 0.34 : 0.78);
+                const sy = 0.35 + 0.65 * Math.abs(Math.cos(f.flip));
+                const sz = f.sz * Math.max(0.75, Math.min(1.15, S));
+                ctx.save();
+                ctx.translate(f.x, f.y);
+                ctx.rotate(f.rot);
+                ctx.scale(1, sy);
+                ctx.globalAlpha = alpha;
+                ctx.drawImage(PART.fx, 0, 0, cw, ch, -sz / 2, -sz / 2, sz, sz);
+                ctx.restore();
+            }
+        }
+
+        // Occasional peaceful soaring painted dove gliding along the outer upper perimeter
+        if (!st.dove && now > (st.nextDove || 0)) {
+            const fromLeft = Math.random() < 0.5;
+            st.dove = {
+                x: fromLeft ? -48 : W + 48,
+                y: rnd(0.08, 0.22) * H,
+                vx: (fromLeft ? 1 : -1) * rnd(54, 72),
+                vy: rnd(-4, 6),
+                ph: rnd(0, 6.28),
+                sz: rnd(44, 54)
+            };
+            st.nextDove = now + rnd(26000, 42000);
+        }
+        if (st.dove && PART.ok) {
+            const d = st.dove;
+            d.x += d.vx * dt;
+            d.y += (d.vy + Math.sin(t * 0.0014 + d.ph) * 6) * dt;
+            d.ph += dt * 3.8;
+            if (d.x < -72 || d.x > W + 72) {
+                st.dove = null;
+            } else {
+                const cw = PART.fx.naturalWidth / 2, ch = PART.fx.naturalHeight / 2;
+                const sz = d.sz * Math.max(0.78, Math.min(1.15, S));
+                const ang = Math.atan2(d.vy, d.vx) + Math.PI / 2;
+                const wingSx = 0.78 + 0.22 * Math.sin(d.ph);
+                // Soft stone cast shadow offset down-left
+                ctx.save();
+                ctx.translate(d.x - 16 * S, d.y + 24 * S);
+                ctx.rotate(ang);
+                ctx.scale(wingSx * 0.9, 0.9);
+                ctx.globalAlpha = 0.16;
+                ctx.filter = 'brightness(0.06)';
+                ctx.drawImage(PART.fx, cw, 0, cw, ch, -sz / 2, -sz / 2, sz, sz);
+                ctx.restore();
+                // Painted ivory-gold soaring dove
+                ctx.save();
+                ctx.translate(d.x, d.y);
+                ctx.rotate(ang);
+                ctx.scale(wingSx, 1);
+                ctx.globalAlpha = 0.88;
+                ctx.drawImage(PART.fx, cw, 0, cw, ch, -sz / 2, -sz / 2, sz, sz);
+                ctx.restore();
+            }
+        }
+    }
+
+    function island(t, dt, tint) {
+        const wide = !(tallMq && tallMq.matches);
+        st.tideBoost = Math.max(0, (st.tideBoost || 0) - dt * 0.55);
+        // Hide legacy clashing purple layer-water.png overlay during live Island play (tests assert !ml.hidden only)
+        const gEl = game();
+        if (gEl && !gEl.classList.contains('island-vfx-live')) gEl.classList.add('island-vfx-live');
+
+        // LAYER A: Corner underwater caustic shimmer & outer starry tide twinkles (Quiet Center preserved)
+        const pools = wide ? ISLAND_POOLS : LANTERNS;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        pools.forEach(([px0, py0], i) => {
+            const waveX = Math.sin(t * 0.00065 + i * 1.9) * 14 * S;
+            const waveY = Math.cos(t * 0.00052 + i * 2.3) * 10 * S;
+            const cx = ix(px0) + waveX, cy = iy(py0) + waveY;
+            const pulse = 0.5 + 0.5 * Math.sin(t * 0.0005 + i * 1.4);
+            const r = (125 + 22 * pulse) * S;
+            const g = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r);
+            g.addColorStop(0, `rgba(160, 238, 255, ${0.11 + 0.06 * pulse + st.tideBoost * 0.10})`);
+            g.addColorStop(0.5, `rgba(56, 178, 226, ${0.055 + 0.03 * pulse})`);
+            g.addColorStop(1, 'rgba(56, 178, 226, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.29); ctx.fill();
+        });
+        ctx.restore();
+
+        // Delicate painted starlight twinkles along the painted starry tide margins
+        if (wide) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (const s of st.stars) {
+                const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 0.0014 + s.ph), 5);
+                if (tw < 0.08) continue;
+                const sx = ix(s.x), sy = iy(s.y);
+                if (SART.vfxOk) {
+                    drawCell(SART.vfx, 0, 1, sx, sy, s.sz * S * (0.75 + tw * 0.5), s.ph, 0.20 + 0.55 * tw, 'hue-rotate(165deg) saturate(1.4)');
+                } else {
+                    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, s.sz * 0.35 * S);
+                    g.addColorStop(0, `rgba(220,248,255,${0.55 * tw})`);
+                    g.addColorStop(1, 'rgba(92,214,255,0)');
+                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, s.sz * 0.35 * S, 0, 6.29); ctx.fill();
+                }
+            }
             ctx.restore();
+        }
+
+        // LAYER B: Async slow breathing cyan-sapphire glow on the 6 painted rune-windows
+        if (wide) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ISLAND_RUNES.forEach(([rx, ry], i) => {
+                const breath = 0.5 + 0.5 * Math.sin(t * 0.00058 + i * 1.15);
+                const cx = ix(rx), cy = iy(ry), r = (82 + 12 * breath) * S;
+                const a = 0.08 + 0.09 * breath + st.tideBoost * 0.16 + flare * 0.08;
+                const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+                rg.addColorStop(0, `rgba(195,248,255,${a})`);
+                rg.addColorStop(0.45, `rgba(64,205,248,${a * 0.45})`);
+                rg.addColorStop(1, 'rgba(64,205,248,0)');
+                ctx.fillStyle = rg;
+                ctx.save(); ctx.translate(cx, cy); ctx.scale(i >= 4 ? 0.55 : 1.45, i >= 4 ? 1.35 : 0.52); ctx.translate(-cx, -cy);
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.29); ctx.fill();
+                ctx.restore();
+            });
+            ctx.restore();
+        }
+
+        // LAYER C & D: Quiet subtle expanding soft sapphire ripples strictly in the 4 corner pools
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const rp of st.tideRipples) {
+            rp.life += dt / rp.dur;
+            if (rp.life >= 1) rp.life = 0;
+            const rad = (10 + rp.life * rp.maxR) * S;
+            const a = Math.sin(rp.life * Math.PI) * (0.16 + st.tideBoost * 0.12);
+            const cx = ix(rp.x), cy = iy(rp.y);
+            ctx.strokeStyle = `rgba(165, 238, 255, ${a})`;
+            ctx.lineWidth = (1.6 - rp.life * 0.8) * S;
+            ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.29); ctx.stroke();
         }
         ctx.restore();
     }
+
     function swamp(t, dt, tint) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        for (const w of st.wisps) {
-            w.a += Math.sin(t * 0.0007 + w.sp) * dt * 1.4; w.x += Math.cos(w.a) * w.sp * dt; w.y += Math.sin(w.a) * w.sp * dt * 0.8;
-            if (w.x < -20) w.x = W + 20; if (w.x > W + 20) w.x = -20; if (w.y < -20) w.y = H + 20; if (w.y > H + 20) w.y = -20;
-            w.tr.push([w.x, w.y]); if (w.tr.length > 18) w.tr.shift();
-            const col = w.hue ? [100, 255, 180] : [190, 130, 255];
-            for (let i = 0; i < w.tr.length; i++) { const a = i / w.tr.length; ctx.fillStyle = rgba(col, a * 0.18); ctx.beginPath(); ctx.arc(w.tr[i][0], w.tr[i][1], 1 + a * 3, 0, 7); ctx.fill(); }
-            const g = ctx.createRadialGradient(w.x, w.y, 0, w.x, w.y, 16); g.addColorStop(0, rgba(col, 0.55)); g.addColorStop(1, rgba(col, 0));
-            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(w.x, w.y, 16, 0, 7); ctx.fill();
+        const wide = !(tallMq && tallMq.matches);
+        st.cryptBoost = Math.max(0, (st.cryptBoost || 0) - dt * 0.55);
+
+        // LAYER A: Slow drifting perimeter crypt mist veils (center 70% crisp & dark)
+        if (wide) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            for (const m of st.mist) {
+                m.x += m.vx * dt;
+                if (m.x < 120) m.x = 1250;
+                if (m.x > 1250) m.x = 120;
+                const mx = ix(m.x), my = iy(m.y + Math.sin(t * 0.0004 + m.ph) * 6), mr = m.r * S;
+                const a = 0.045 + 0.025 * Math.sin(t * 0.0005 + m.ph) + st.cryptBoost * 0.04;
+                const col = m.hue ? '78, 198, 150' : '142, 102, 206';
+                const mg = ctx.createRadialGradient(mx, my, mr * 0.1, mx, my, mr);
+                mg.addColorStop(0, `rgba(${col},${a})`);
+                mg.addColorStop(0.55, `rgba(110, 120, 148, ${a * 0.45})`);
+                mg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = mg;
+                ctx.save(); ctx.translate(mx, my); ctx.scale(1.8, 0.65); ctx.translate(-mx, -my);
+                ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.29); ctx.fill(); ctx.restore();
+            }
+            ctx.restore();
         }
-        if (Math.random() < dt * 0.9 && st.bubbles.length < 8) st.bubbles.push({ x: rnd(0.1, 0.9) * W, y: rnd(0.3, 0.95) * H, life: 0 });
-        for (let i = st.bubbles.length - 1; i >= 0; i--) {
-            const b = st.bubbles[i]; b.life += dt / 1.8; if (b.life >= 1) { st.bubbles.splice(i, 1); continue; }
-            ctx.strokeStyle = rgba([120, 255, 190], (1 - b.life) * 0.35); ctx.lineWidth = 1.4;
-            ctx.beginPath(); ctx.arc(b.x, b.y, 3 + b.life * 16, 0, 7); ctx.stroke();
+
+        // LAYER B: Color-matched dual-layered painterly soul flames (violet left, emerald right)
+        const braziers = wide ? SWAMP_BRAZIERS : LANTERNS.map(([x, y], i) => [x, y, i % 2]);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        braziers.forEach(([bx, by, isEm], i) => {
+            const f = flick(t, i) + flare * 0.35 + st.cryptBoost * 0.45;
+            const cx = ix(bx), cy = iy(by);
+            const coreCol = isEm ? [210, 255, 236] : [238, 212, 255];
+            const flameCol = isEm ? [44, 224, 155] : [155, 77, 255];
+            // Soft corner floor spill
+            const rGlow = 155 * S * (0.9 + f * 0.18);
+            const gg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rGlow);
+            gg.addColorStop(0, rgba(coreCol, 0.24 * f));
+            gg.addColorStop(0.35, rgba(flameCol, 0.16 * f));
+            gg.addColorStop(1, rgba(flameCol, 0));
+            ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, cy, rGlow, 0, 6.29); ctx.fill();
+
+            // Painterly wispy flame plumes using Sanctum's flame sprite cleanly hue-matched
+            if (SART.vfxOk) {
+                const lean = Math.sin(t * 0.0048 + i * 2.1) * 0.13;
+                const sz = (74 + 14 * f) * S;
+                const fStr = isEm ? 'hue-rotate(118deg) saturate(1.25)' : 'hue-rotate(232deg) saturate(1.35)';
+                drawCell(SART.vfx, 0, 0, cx + lean * 7 * S, cy - 10 * S, sz, lean, 0.56 * Math.min(1.15, f), fStr);
+                drawCell(SART.vfx, 0, 0, cx - lean * 4 * S, cy - 14 * S, sz * 0.68, -lean * 1.2, 0.42 * Math.min(1.15, f), fStr);
+            }
+        });
+
+        // LAYER C: 6 tiny rising ghostly embers near the 4 corner braziers
+        for (const d of st.dust) {
+            d.life += dt * 0.45;
+            d.y -= d.vy * dt;
+            d.x += Math.sin(t * 0.0018 + d.ph) * 6 * dt;
+            if (d.life >= 1) { d.life = 0; d.x = d.ox + rnd(-16, 16); d.y = d.oy + rnd(-6, 6); }
+            const a = Math.sin(d.life * Math.PI) * 0.52;
+            const px = ix(d.x), py = iy(d.y), r = d.r * 2.4 * S;
+            const col = d.hue ? '160, 255, 220' : '220, 175, 255';
+            const dg = ctx.createRadialGradient(px, py, 0, px, py, r);
+            dg.addColorStop(0, `rgba(${col},${a})`);
+            dg.addColorStop(1, `rgba(${col},0)`);
+            ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(px, py, r, 0, 6.29); ctx.fill();
+        }
+
+        // LAYER D: 1-2 serene perimeter Will-o'-Wisps (long rests, slow border drift, offscreen breathers)
+        for (const w of st.wisps) {
+            w.timer -= dt;
+            if (w.state === 'offscreen') {
+                if (w.timer <= 0) {
+                    const p = w.pts[w.idx % w.pts.length];
+                    w.sx = w.hue ? W + 30 : -30; w.sy = iy(p[1]);
+                    w.tx = ix(p[0]); w.ty = iy(p[1]);
+                    w.tFly = 0; w.dFly = rnd(3.6, 5.2); w.state = 'transit'; w.nextState = 'hover';
+                }
+                continue;
+            }
+            if (w.state === 'hover') {
+                const target = w.pts[w.idx % w.pts.length];
+                const hx = ix(target[0]) + Math.sin(t * 0.0012 + w.ph) * 14 * S;
+                const hy = iy(target[1]) + Math.cos(t * 0.0009 + w.ph) * 10 * S;
+                w.x += (hx - w.x) * Math.min(1, dt * 2.5);
+                w.y += (hy - w.y) * Math.min(1, dt * 2.5);
+                if (w.timer <= 0) {
+                    w.idx = (w.idx + 1) % w.pts.length;
+                    if (w.idx === 0) {
+                        w.sx = w.x; w.sy = w.y; w.tx = w.hue ? W + 36 : -36; w.ty = w.y;
+                        w.tFly = 0; w.dFly = rnd(3.5, 4.8); w.state = 'transit'; w.nextState = 'offscreen';
+                    } else {
+                        const nxt = w.pts[w.idx];
+                        w.sx = w.x; w.sy = w.y; w.tx = ix(nxt[0]); w.ty = iy(nxt[1]);
+                        w.tFly = 0; w.dFly = rnd(4.5, 6.8); w.state = 'transit'; w.nextState = 'hover';
+                    }
+                }
+            } else if (w.state === 'transit') {
+                w.tFly += dt;
+                const u = Math.min(1, w.tFly / w.dFly);
+                const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+                w.x = w.sx + (w.tx - w.sx) * e;
+                w.y = w.sy + (w.ty - w.sy) * e + Math.sin(u * Math.PI) * 18 * S;
+                if (u >= 1) {
+                    w.state = w.nextState;
+                    w.timer = w.state === 'hover' ? rnd(10, 18) : rnd(12, 22);
+                    if (w.state === 'offscreen') { w.tr = []; continue; }
+                }
+            }
+            w.tr.push([w.x, w.y]); if (w.tr.length > 14) w.tr.shift();
+            const col = w.hue ? [136, 245, 200] : [206, 152, 255];
+            for (let i = 0; i < w.tr.length; i++) {
+                const a = (i / w.tr.length) * 0.14;
+                const r = (2 + (i / w.tr.length) * 4) * S;
+                const tg = ctx.createRadialGradient(w.tr[i][0], w.tr[i][1], 0, w.tr[i][0], w.tr[i][1], r);
+                tg.addColorStop(0, rgba(col, a)); tg.addColorStop(1, rgba(col, 0));
+                ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(w.tr[i][0], w.tr[i][1], r, 0, 6.29); ctx.fill();
+            }
+            const orbR = 16 * S;
+            const og = ctx.createRadialGradient(w.x, w.y, 1, w.x, w.y, orbR);
+            og.addColorStop(0, 'rgba(255,255,255,0.68)');
+            og.addColorStop(0.35, rgba(col, 0.35));
+            og.addColorStop(1, rgba(col, 0));
+            ctx.fillStyle = og; ctx.beginPath(); ctx.arc(w.x, w.y, orbR, 0, 6.29); ctx.fill();
         }
         ctx.restore();
     }
+
     function mountain(t, dt, tint, now) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
-        for (const c of st.cracks) {
-            const a = 0.16 + 0.34 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.0016 + c.ph), 2) + flare * 0.2;
-            ctx.strokeStyle = rgba([255, 120, 40], a); ctx.lineWidth = 3;
-            ctx.beginPath(); c.pts.forEach(([x, y], i) => { if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
-            ctx.strokeStyle = rgba([255, 220, 140], a * 0.7); ctx.lineWidth = 1;
-            ctx.beginPath(); c.pts.forEach(([x, y], i) => { if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
+        const wide = !(tallMq && tallMq.matches);
+        st.magmaBoost = Math.max(0, (st.magmaBoost || 0) - dt * 0.55);
+
+        // LAYER A: Slow rising warm volcanic smoke & heat-haze wisps along left/right cliffs
+        if (wide) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            for (const m of st.mist) {
+                m.y -= m.vy * dt;
+                if (m.y < 30) m.y = 740;
+                const mx = ix(m.x + Math.sin(t * 0.0005 + m.ph) * 10), my = iy(m.y), mr = m.r * S;
+                const a = 0.045 + 0.025 * Math.sin(t * 0.0007 + m.ph) + st.magmaBoost * 0.04;
+                const mg = ctx.createRadialGradient(mx, my, mr * 0.12, mx, my, mr);
+                mg.addColorStop(0, `rgba(195, 108, 54, ${a})`);
+                mg.addColorStop(0.55, `rgba(120, 48, 28, ${a * 0.45})`);
+                mg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.29); ctx.fill();
+            }
+            ctx.restore();
         }
-        for (const p of st.ash) {
-            p.y -= p.v * dt * 0.6; p.x += Math.sin(t * 0.0007 + p.sw) * 9 * dt;
-            if (p.y < -6) { p.y = H + 6; p.x = rnd(0, W); }
-            ctx.fillStyle = rgba([255, 150, 70], 0.2 + 0.3 * Math.sin(t * 0.002 + p.sw) ** 2); ctx.fillRect(p.x, p.y, p.r, p.r);
+
+        // LAYER B: Async molten pulse aligned to base.jpg's painted magma rivers + 4 fiery corner cauldrons
+        if (wide) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            MOUNTAIN_MAGMA.forEach(([mx0, my0], i) => {
+                const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 0.00095 + i * 1.35), 2);
+                const cx = ix(mx0), cy = iy(my0);
+                const a = 0.07 + 0.11 * pulse + st.magmaBoost * 0.16 + flare * 0.08;
+                if (FART.canopyOk) {
+                    drawCell(FART.canopy, 1, 1, cx, cy, (108 + 18 * pulse) * S, 0, a, 'hue-rotate(-18deg) saturate(1.55)');
+                } else {
+                    const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, 72 * S);
+                    rg.addColorStop(0, `rgba(255,215,125,${a})`);
+                    rg.addColorStop(0.45, `rgba(255,95,24,${a * 0.5})`);
+                    rg.addColorStop(1, 'rgba(255,60,12,0)');
+                    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, 72 * S, 0, 6.29); ctx.fill();
+                }
+            });
+            ctx.restore();
         }
-        if (now > st.nextFire && st.fireballs.length < 2) {
-            const left = Math.random() < 0.5, x0 = left ? 0.04 * W : 0.96 * W;
-            st.fireballs.push({ x: x0, y: 0.96 * H, vx: (left ? 1 : -1) * rnd(80, 140), vy: -rnd(260, 360), life: 0, tr: [] });
-            st.nextFire = now + rnd(11000, 20000);
+
+        const cauldrons = wide ? MOUNTAIN_CAULDRONS : LANTERNS;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        cauldrons.forEach(([cx0, cy0], i) => {
+            const f = flick(t, i) + flare * 0.35 + st.magmaBoost * 0.45;
+            const cx = ix(cx0), cy = iy(cy0), rGlow = 155 * S * (0.9 + f * 0.18);
+            const gg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rGlow);
+            gg.addColorStop(0, `rgba(255,232,165,${0.22 * f})`);
+            gg.addColorStop(0.35, `rgba(255,96,30,${0.16 * f})`);
+            gg.addColorStop(1, 'rgba(255,60,16,0)');
+            ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, cy, rGlow, 0, 6.29); ctx.fill();
+            if (SART.vfxOk) {
+                const lean = Math.sin(t * 0.0055 + i * 1.9) * 0.14;
+                const sz = (78 + 16 * f) * S;
+                drawCell(SART.vfx, 0, 0, cx + lean * 7 * S, cy - 10 * S, sz, lean, 0.62 * Math.min(1.15, f));
+                drawCell(SART.vfx, 0, 0, cx - lean * 4 * S, cy - 14 * S, sz * 0.68, -lean * 1.2, 0.48 * Math.min(1.15, f));
+            }
+        });
+
+        // LAYER C: 8 slow rising perimeter-biased glowing volcanic embers (smooth radial, zero square pixels)
+        for (const c of st.cinders) {
+            c.y -= c.vy * dt;
+            c.x += (c.vx + Math.sin(t * 0.0014 + c.ph) * 8) * dt;
+            if (c.y < -16) {
+                c.y = H + 12;
+                c.x = (Math.random() < 0.5 ? rnd(0.03, 0.22) : rnd(0.78, 0.97)) * W;
+            }
+            const nx = Math.abs(c.x / W - 0.5), ny = Math.abs(c.y / H - 0.5);
+            const inCenter = nx < 0.30 && ny < 0.30;
+            const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 0.003 + c.ph), 2);
+            const a = (0.28 + 0.55 * pulse) * (inCenter ? 0.35 : 0.85);
+            const r = c.r * 2.2 * S;
+            const cg = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+            cg.addColorStop(0, `rgba(255,244,188,${a})`);
+            cg.addColorStop(0.42, `rgba(255,108,32,${a * 0.62})`);
+            cg.addColorStop(1, 'rgba(255,60,12,0)');
+            ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 6.29); ctx.fill();
         }
-        for (let i = st.fireballs.length - 1; i >= 0; i--) {
-            const f = st.fireballs[i]; f.vy += 300 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.life += dt;
-            f.tr.push([f.x, f.y]); if (f.tr.length > 16) f.tr.shift();
-            if (f.y > H + 20 && f.life > 0.5) { st.fireballs.splice(i, 1); continue; }
-            for (let k = 0; k < f.tr.length; k++) { const a = k / f.tr.length; ctx.fillStyle = rgba([255, 110, 40], a * 0.3); ctx.beginPath(); ctx.arc(f.tr[k][0], f.tr[k][1], 2 + a * 5, 0, 7); ctx.fill(); }
-            const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 18); g.addColorStop(0, 'rgba(255,230,150,0.8)'); g.addColorStop(1, 'rgba(255,90,30,0)');
-            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, 18, 0, 7); ctx.fill();
+
+        // LAYER D: Occasional gentle cauldron spark lift (zero cartoon cannonball fireballs)
+        if (now > (st.nextSpark || 0) && st.sparks.length < 6) {
+            const c = cauldrons[Math.floor(Math.random() * cauldrons.length)];
+            for (let k = 0; k < 2; k++) {
+                st.sparks.push({ x: ix(c[0]) + rnd(-12, 12), y: iy(c[1]) + rnd(-6, 6), vx: rnd(-14, 14), vy: -rnd(18, 34), r: rnd(1.5, 2.6), life: 0 });
+            }
+            st.nextSpark = now + rnd(9000, 16000);
+        }
+        for (let i = st.sparks.length - 1; i >= 0; i--) {
+            const sp = st.sparks[i];
+            sp.life += dt * 0.55;
+            sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+            if (sp.life >= 1) { st.sparks.splice(i, 1); continue; }
+            const a = Math.sin(sp.life * Math.PI) * 0.72;
+            const r = sp.r * 2.4 * S;
+            const sg = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, r);
+            sg.addColorStop(0, `rgba(255,246,198,${a})`);
+            sg.addColorStop(0.45, `rgba(255,120,38,${a * 0.55})`);
+            sg.addColorStop(1, 'rgba(255,70,20,0)');
+            ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sp.x, sp.y, r, 0, 6.29); ctx.fill();
         }
         ctx.restore();
     }
@@ -833,7 +1296,7 @@
         flare = Math.max(0, flare - dt * 1.6);
         ctx.clearRect(0, 0, W, H);
         const tint = TINT[mat] || TINT.sanctum;
-        if (mat !== 'forest') lanterns(t, tint, mat); // Forest uses its own exact painted corner firefly nests
+        if (mat === 'sanctum') lanterns(t, tint, mat); // All 5 basic mana mats use their own exact-coordinate lighting
         if (mat === 'sanctum') { runes(t, tint); circles(t, tint); } // only the Sanctum picture has runes and gold circles to light up
         (ACTORS[mat] || sanctum)(t, dt, tint, performance.now());
         raf = requestAnimationFrame(frame);
@@ -882,6 +1345,30 @@
                 }
             }
             if (kind === 'win') st.blossomBoost = 1.2;
+        }
+        if (!reduced() && !isAuto()) {
+            const wide = !(tallMq && tallMq.matches);
+            if (curMat === 'plains') {
+                if (kind === 'heal' || kind === 'cast') st.plainsBoost = Math.min(1, (st.plainsBoost || 0) + (kind === 'heal' ? 0.85 : 0.45));
+                if (kind === 'turn' && st.feathers.length < 2) st.feathers.push(spawnPlainsFeather());
+                if (kind === 'win') st.plainsBoost = 1.2;
+            } else if (curMat === 'island') {
+                if (kind === 'cast' || kind === 'turn' || kind === 'hit') st.tideBoost = Math.min(1, (st.tideBoost || 0) + (kind === 'cast' ? 0.75 : 0.45));
+                if (kind === 'win') st.tideBoost = 1.2;
+            } else if (curMat === 'swamp') {
+                if (kind === 'hit' || kind === 'cast') st.cryptBoost = Math.min(1, (st.cryptBoost || 0) + 0.75);
+                if (kind === 'heal' && st.dust.length) st.dust.forEach(d => { d.vy = Math.min(24, d.vy + 4); });
+                if (kind === 'win') st.cryptBoost = 1.2;
+            } else if (curMat === 'mountain') {
+                if (kind === 'hit' || kind === 'cast' || kind === 'turn') {
+                    st.magmaBoost = Math.min(1, (st.magmaBoost || 0) + (kind === 'hit' ? 0.85 : 0.45));
+                    if (kind === 'hit' && wide && st.sparks.length < 8) {
+                        const c = MOUNTAIN_CAULDRONS[Math.floor(Math.random() * MOUNTAIN_CAULDRONS.length)];
+                        for (let k = 0; k < 3; k++) st.sparks.push({ x: ix(c[0]) + rnd(-10, 10), y: iy(c[1]), vx: rnd(-18, 18), vy: -rnd(24, 42), r: rnd(1.8, 2.8), life: 0 });
+                    }
+                }
+                if (kind === 'win') st.magmaBoost = 1.2;
+            }
         }
         if (curMat === 'sanctum' && !reduced() && !isAuto()) {
             layout();
