@@ -81,6 +81,7 @@ def plan(mode, only, changed):
         steps += [suite(n, 'decks') for n in DECKS]
         steps.append({'name': 'coverage', 'cmd': ['coverage.js'], 'limit': 900, 'group': 'heavy'})
         steps.append({'name': 'rules snapshot', 'cmd': ['rules-snapshot.js'], 'limit': 900, 'group': 'heavy'})
+        steps.append(suite('ruleexamples', 'heavy'))  # rule pack examples + no new shadowed rule pairs (reads the whole card file)
         if have_cards:
             steps += check_steps()  # the standard check for every deck
     if mode == 'full':

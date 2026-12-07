@@ -19,6 +19,11 @@ registerRules({
             () => ({ t: 'cmd', id: 'ag1_exileArtCreat', target: 'perm', filter: 'artifact or creature', theirs: true })]
     ],
     triggers: [],
+    examples: [
+        { s: 'Learn.', kind: 'effect', expect: { t: 'cmd', id: 'ag1_learn' } },
+        { s: 'Incubate 3.', kind: 'effect', expect: { t: 'cmd', id: 'ag1_incubate', n: 3 } },
+        { s: 'Exile target artifact or creature an opponent controls until ~ leaves the battlefield.', kind: 'effect', expect: { t: 'cmd', id: 'ag1_exileArtCreat' } }
+    ],
     lines: [
         // 2. Phantom damage prevention (alone: 7)
         ctx => {
