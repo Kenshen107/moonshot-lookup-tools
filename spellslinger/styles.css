@@ -3121,6 +3121,9 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
 
 /* ===== Table companions (08i-companion.js) ===== */
 .comp-stage { position: relative; width: 100%; aspect-ratio: calc(var(--cw) / var(--ch)); cursor: pointer; touch-action: manipulation; }
+.comp-shadow { position: absolute; left: 50%; bottom: 2%; width: 66%; height: 14%; transform: translateX(-50%); border-radius: 50%; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(6, 8, 12, 0.56) 0%, rgba(6, 8, 12, 0.24) 55%, rgba(6, 8, 12, 0) 78%);
+    opacity: 0.52; transition: opacity 0.08s linear; }
 .comp-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .comp-part { position: absolute; user-select: none; pointer-events: none; will-change: transform; overflow: visible; }
 .comp-stage.comp-missing { display: none; }

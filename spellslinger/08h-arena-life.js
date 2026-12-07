@@ -56,7 +56,7 @@
                  leaves: [], nextLeaf: 0, wind: { cur: 8, gust: 0, nextGust: 0 }, blossomBoost: 0, sunMotes: [], gobo: [], cornerBugs: [], flies: [], pollen: [],
                  plainsBoost: 0, tideBoost: 0, cryptBoost: 0, magmaBoost: 0,
                  feathers: [], nextFeather: 0, dove: null, nextDove: 0,
-                 stars: [], tideRipples: [], mist: [], cinders: [], sparks: [], nextSpark: 0,
+                 stars: [], tideRipples: [], tapRipples: [], mist: [], cinders: [], sparks: [], nextSpark: 0,
                  glyphs: [], dust: [], clouds: [],
                  // Living Sanctum rigged state (parts-mech.png + parts-vfx.png, 2x2 512px grids)
                  astroAng: 0, innerAng: 0, astroVel: 0, seals: [], arcs: [], beams: [], awaken: 0 };
@@ -118,7 +118,7 @@
         st.birds = []; st.fish = []; st.wisps = []; st.bubbles = []; st.ash = []; st.cracks = []; st.fireballs = [];
         st.leaves = []; st.flies = []; st.glyphs = []; st.dust = []; st.clouds = []; st.jelly = null;
         st.sunMotes = []; st.gobo = []; st.cornerBugs = []; st.pollen = [];
-        st.feathers = []; st.dove = null; st.stars = []; st.tideRipples = []; st.mist = []; st.cinders = []; st.sparks = [];
+        st.feathers = []; st.dove = null; st.stars = []; st.tideRipples = []; st.tapRipples = []; st.mist = []; st.cinders = []; st.sparks = [];
         st.plainsBoost = 0; st.tideBoost = 0; st.cryptBoost = 0; st.magmaBoost = 0;
         const now = performance.now();
         st.nextBird = now + rnd(4000, 9000); st.nextFire = now + rnd(5000, 9000);
@@ -603,58 +603,72 @@
         });
         ctx.restore();
 
-        // Delicate painted starlight twinkles along the painted starry tide margins
-        if (wide) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            for (const s of st.stars) {
-                const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 0.0014 + s.ph), 5);
-                if (tw < 0.08) continue;
-                const sx = ix(s.x), sy = iy(s.y);
-                if (SART.vfxOk) {
-                    drawCell(SART.vfx, 0, 1, sx, sy, s.sz * S * (0.75 + tw * 0.5), s.ph, 0.20 + 0.55 * tw, 'hue-rotate(165deg) saturate(1.4)');
-                } else {
-                    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, s.sz * 0.35 * S);
-                    g.addColorStop(0, `rgba(220,248,255,${0.55 * tw})`);
-                    g.addColorStop(1, 'rgba(92,214,255,0)');
-                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, s.sz * 0.35 * S, 0, 6.29); ctx.fill();
-                }
-            }
-            ctx.restore();
-        }
-
-        // LAYER B: Async slow breathing cyan-sapphire glow on the 6 painted rune-windows
-        if (wide) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'screen';
-            ISLAND_RUNES.forEach(([rx, ry], i) => {
-                const breath = 0.5 + 0.5 * Math.sin(t * 0.00058 + i * 1.15);
-                const cx = ix(rx), cy = iy(ry), r = (82 + 12 * breath) * S;
-                const a = 0.08 + 0.09 * breath + st.tideBoost * 0.16 + flare * 0.08;
-                const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
-                rg.addColorStop(0, `rgba(195,248,255,${a})`);
-                rg.addColorStop(0.45, `rgba(64,205,248,${a * 0.45})`);
-                rg.addColorStop(1, 'rgba(64,205,248,0)');
-                ctx.fillStyle = rg;
-                ctx.save(); ctx.translate(cx, cy); ctx.scale(i >= 4 ? 0.55 : 1.45, i >= 4 ? 1.35 : 0.52); ctx.translate(-cx, -cy);
-                ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.29); ctx.fill();
-                ctx.restore();
-            });
-            ctx.restore();
-        }
-
-        // LAYER C & D: Quiet subtle expanding soft sapphire ripples strictly in the 4 corner pools
+        // Delicate painted starlight twinkles along top/bottom/side starry margins (wide + portrait)
+        const starAnchors = wide ? st.stars : [
+            { x: 240, y: 42, ph: 0.4, sz: 22 }, { x: 540, y: 34, ph: 1.9, sz: 26 }, { x: 840, y: 42, ph: 3.1, sz: 22 },
+            { x: 240, y: 1878, ph: 2.2, sz: 22 }, { x: 540, y: 1886, ph: 4.0, sz: 26 }, { x: 840, y: 1878, ph: 5.3, sz: 22 }
+        ];
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        for (const rp of st.tideRipples) {
+        for (const s of starAnchors) {
+            const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 0.0014 + s.ph), 5);
+            if (tw < 0.08) continue;
+            const sx = ix(s.x), sy = iy(s.y);
+            if (SART.vfxOk) {
+                drawCell(SART.vfx, 0, 1, sx, sy, s.sz * S * (0.75 + tw * 0.5), s.ph, 0.20 + 0.55 * tw, 'hue-rotate(165deg) saturate(1.4)');
+            } else {
+                const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, s.sz * 0.35 * S);
+                g.addColorStop(0, `rgba(220,248,255,${0.55 * tw})`);
+                g.addColorStop(1, 'rgba(92,214,255,0)');
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, s.sz * 0.35 * S, 0, 6.29); ctx.fill();
+            }
+        }
+        ctx.restore();
+
+        // LAYER B: Async slow breathing cyan-sapphire glow on painted rune arches / portrait top-bottom margins
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const archSpots = wide ? ISLAND_RUNES : [[540, 96], [540, 1824]];
+        archSpots.forEach(([rx, ry], i) => {
+            const breath = 0.5 + 0.5 * Math.sin(t * 0.00058 + i * 1.15);
+            const cx = ix(rx), cy = iy(ry), r = (wide ? 82 + 12 * breath : 120 + 18 * breath) * S;
+            const a = 0.08 + 0.09 * breath + st.tideBoost * 0.16 + flare * 0.08;
+            const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+            rg.addColorStop(0, `rgba(195,248,255,${a})`);
+            rg.addColorStop(0.45, `rgba(64,205,248,${a * 0.45})`);
+            rg.addColorStop(1, 'rgba(64,205,248,0)');
+            ctx.fillStyle = rg;
+            ctx.save(); ctx.translate(cx, cy); ctx.scale(wide && i >= 4 ? 0.55 : 1.45, wide && i >= 4 ? 1.35 : 0.52); ctx.translate(-cx, -cy);
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.29); ctx.fill();
+            ctx.restore();
+        });
+        ctx.restore();
+
+        // LAYER C & D: Quiet subtle expanding soft sapphire ripples strictly in the 4 corner pools + tap ripples
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const rpPools = wide ? st.tideRipples : st.tideRipples.map((rp, idx) => ({ ...rp, x: LANTERNS[idx % 4][0], y: LANTERNS[idx % 4][1] }));
+        for (let idx = 0; idx < st.tideRipples.length; idx++) {
+            const rp = st.tideRipples[idx];
             rp.life += dt / rp.dur;
             if (rp.life >= 1) rp.life = 0;
+            const anchor = wide ? rp : { x: LANTERNS[idx % 4][0], y: LANTERNS[idx % 4][1] };
             const rad = (10 + rp.life * rp.maxR) * S;
             const a = Math.sin(rp.life * Math.PI) * (0.16 + st.tideBoost * 0.12);
-            const cx = ix(rp.x), cy = iy(rp.y);
             ctx.strokeStyle = `rgba(165, 238, 255, ${a})`;
             ctx.lineWidth = (1.6 - rp.life * 0.8) * S;
-            ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.29); ctx.stroke();
+            ctx.beginPath(); ctx.arc(ix(anchor.x), iy(anchor.y), rad, 0, 6.29); ctx.stroke();
+        }
+        for (let i = st.tapRipples.length - 1; i >= 0; i--) {
+            const tr = st.tapRipples[i];
+            tr.life += dt / tr.dur;
+            if (tr.life >= 1) { st.tapRipples.splice(i, 1); continue; }
+            const e = 1 - Math.pow(1 - tr.life, 2);
+            const rad = 10 + e * tr.maxR;
+            const a = (1 - tr.life) * 0.34;
+            ctx.strokeStyle = `rgba(195, 248, 255, ${a})`;
+            ctx.lineWidth = (2.0 - tr.life * 1.1);
+            ctx.beginPath(); ctx.arc(tr.x, tr.y, rad, 0, 6.29); ctx.stroke();
         }
         ctx.restore();
     }
@@ -663,29 +677,35 @@
         const wide = !(tallMq && tallMq.matches);
         st.cryptBoost = Math.max(0, (st.cryptBoost || 0) - dt * 0.55);
 
-        // LAYER A: Slow drifting perimeter crypt mist veils (center 70% crisp & dark)
-        if (wide) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'screen';
-            for (const m of st.mist) {
+        // LAYER A: Slow drifting perimeter crypt mist veils (wide & portrait top/bottom ledges)
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const mistList = wide ? st.mist : [
+            { x: 300 + Math.sin(t * 0.00025) * 90, y: 76, r: 190, ph: 0.5, hue: 0 },
+            { x: 780 - Math.sin(t * 0.00025) * 90, y: 82, r: 190, ph: 2.0, hue: 1 },
+            { x: 300 - Math.sin(t * 0.00022) * 90, y: 1844, r: 190, ph: 1.4, hue: 0 },
+            { x: 780 + Math.sin(t * 0.00022) * 90, y: 1838, r: 190, ph: 3.1, hue: 1 }
+        ];
+        for (const m of mistList) {
+            if (wide) {
                 m.x += m.vx * dt;
                 if (m.x < 120) m.x = 1250;
                 if (m.x > 1250) m.x = 120;
-                const mx = ix(m.x), my = iy(m.y + Math.sin(t * 0.0004 + m.ph) * 6), mr = m.r * S;
-                const a = 0.045 + 0.025 * Math.sin(t * 0.0005 + m.ph) + st.cryptBoost * 0.04;
-                const col = m.hue ? '78, 198, 150' : '142, 102, 206';
-                const mg = ctx.createRadialGradient(mx, my, mr * 0.1, mx, my, mr);
-                mg.addColorStop(0, `rgba(${col},${a})`);
-                mg.addColorStop(0.55, `rgba(110, 120, 148, ${a * 0.45})`);
-                mg.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = mg;
-                ctx.save(); ctx.translate(mx, my); ctx.scale(1.8, 0.65); ctx.translate(-mx, -my);
-                ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.29); ctx.fill(); ctx.restore();
             }
-            ctx.restore();
+            const mx = ix(m.x), my = iy(m.y + Math.sin(t * 0.0004 + m.ph) * 6), mr = m.r * S;
+            const a = 0.045 + 0.025 * Math.sin(t * 0.0005 + m.ph) + st.cryptBoost * 0.04;
+            const col = m.hue ? '78, 198, 150' : '142, 102, 206';
+            const mg = ctx.createRadialGradient(mx, my, mr * 0.1, mx, my, mr);
+            mg.addColorStop(0, `rgba(${col},${a})`);
+            mg.addColorStop(0.55, `rgba(110, 120, 148, ${a * 0.45})`);
+            mg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = mg;
+            ctx.save(); ctx.translate(mx, my); ctx.scale(1.8, 0.65); ctx.translate(-mx, -my);
+            ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.29); ctx.fill(); ctx.restore();
         }
+        ctx.restore();
 
-        // LAYER B: Color-matched dual-layered painterly soul flames (violet left, emerald right)
+        // LAYER B: Color-matched dual-layered painterly soul flames (violet left, emerald right; TALL order is TL,TR,BL,BR so i%2 matches!)
         const braziers = wide ? SWAMP_BRAZIERS : LANTERNS.map(([x, y], i) => [x, y, i % 2]);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -784,6 +804,18 @@
             og.addColorStop(1, rgba(col, 0));
             ctx.fillStyle = og; ctx.beginPath(); ctx.arc(w.x, w.y, orbR, 0, 6.29); ctx.fill();
         }
+        // Interactive brazier tap sparks (hue 0=violet, 1=emerald)
+        for (let i = st.sparks.length - 1; i >= 0; i--) {
+            const sp = st.sparks[i];
+            sp.life += dt * 0.72; sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+            if (sp.life >= 1) { st.sparks.splice(i, 1); continue; }
+            const a = Math.sin(sp.life * Math.PI) * 0.72;
+            const col = sp.hue ? '160, 255, 220' : '220, 175, 255';
+            const r = sp.r * 2.5 * S;
+            const sg = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, r);
+            sg.addColorStop(0, `rgba(${col},${a})`); sg.addColorStop(1, `rgba(${col},0)`);
+            ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sp.x, sp.y, r, 0, 6.29); ctx.fill();
+        }
         ctx.restore();
     }
 
@@ -791,44 +823,44 @@
         const wide = !(tallMq && tallMq.matches);
         st.magmaBoost = Math.max(0, (st.magmaBoost || 0) - dt * 0.55);
 
-        // LAYER A: Slow rising warm volcanic smoke & heat-haze wisps along left/right cliffs
-        if (wide) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'screen';
-            for (const m of st.mist) {
-                m.y -= m.vy * dt;
-                if (m.y < 30) m.y = 740;
-                const mx = ix(m.x + Math.sin(t * 0.0005 + m.ph) * 10), my = iy(m.y), mr = m.r * S;
-                const a = 0.045 + 0.025 * Math.sin(t * 0.0007 + m.ph) + st.magmaBoost * 0.04;
-                const mg = ctx.createRadialGradient(mx, my, mr * 0.12, mx, my, mr);
-                mg.addColorStop(0, `rgba(195, 108, 54, ${a})`);
-                mg.addColorStop(0.55, `rgba(120, 48, 28, ${a * 0.45})`);
-                mg.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.29); ctx.fill();
-            }
-            ctx.restore();
+        // LAYER A: Slow rising warm volcanic smoke & heat-haze wisps along cliffs (wide) or top/bottom borders (portrait)
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const mSmoke = wide ? st.mist : [
+            { x: 180, y: 120, r: 150, vy: 0, ph: 0.4 }, { x: 900, y: 120, r: 150, vy: 0, ph: 1.8 },
+            { x: 180, y: 1800, r: 150, vy: 0, ph: 2.6 }, { x: 900, y: 1800, r: 150, vy: 0, ph: 4.1 }
+        ];
+        for (const m of mSmoke) {
+            if (wide) { m.y -= m.vy * dt; if (m.y < 30) m.y = 740; }
+            const mx = ix(m.x + Math.sin(t * 0.0005 + m.ph) * 10), my = iy(m.y), mr = m.r * S;
+            const a = 0.045 + 0.025 * Math.sin(t * 0.0007 + m.ph) + st.magmaBoost * 0.04;
+            const mg = ctx.createRadialGradient(mx, my, mr * 0.12, mx, my, mr);
+            mg.addColorStop(0, `rgba(195, 108, 54, ${a})`);
+            mg.addColorStop(0.55, `rgba(120, 48, 28, ${a * 0.45})`);
+            mg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.29); ctx.fill();
         }
+        ctx.restore();
 
-        // LAYER B: Async molten pulse aligned to base.jpg's painted magma rivers + 4 fiery corner cauldrons
-        if (wide) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'screen';
-            MOUNTAIN_MAGMA.forEach(([mx0, my0], i) => {
-                const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 0.00095 + i * 1.35), 2);
-                const cx = ix(mx0), cy = iy(my0);
-                const a = 0.07 + 0.11 * pulse + st.magmaBoost * 0.16 + flare * 0.08;
-                if (FART.canopyOk) {
-                    drawCell(FART.canopy, 1, 1, cx, cy, (108 + 18 * pulse) * S, 0, a, 'hue-rotate(-18deg) saturate(1.55)');
-                } else {
-                    const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, 72 * S);
-                    rg.addColorStop(0, `rgba(255,215,125,${a})`);
-                    rg.addColorStop(0.45, `rgba(255,95,24,${a * 0.5})`);
-                    rg.addColorStop(1, 'rgba(255,60,12,0)');
-                    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, 72 * S, 0, 6.29); ctx.fill();
-                }
-            });
-            ctx.restore();
-        }
+        // LAYER B: Async molten pulse aligned to painted magma rivers (wide & portrait top/bottom channels)
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const magmaSpots = wide ? MOUNTAIN_MAGMA : [[360, 72], [720, 72], [360, 1848], [720, 1848]];
+        magmaSpots.forEach(([mx0, my0], i) => {
+            const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 0.00095 + i * 1.35), 2);
+            const cx = ix(mx0), cy = iy(my0);
+            const a = 0.07 + 0.11 * pulse + st.magmaBoost * 0.16 + flare * 0.08;
+            if (FART.canopyOk) {
+                drawCell(FART.canopy, 1, 1, cx, cy, (wide ? 108 : 165 + 22 * pulse) * S, 0, a, 'hue-rotate(-18deg) saturate(1.55)');
+            } else {
+                const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, 72 * S);
+                rg.addColorStop(0, `rgba(255,215,125,${a})`);
+                rg.addColorStop(0.45, `rgba(255,95,24,${a * 0.5})`);
+                rg.addColorStop(1, 'rgba(255,60,12,0)');
+                ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, 72 * S, 0, 6.29); ctx.fill();
+            }
+        });
+        ctx.restore();
 
         const cauldrons = wide ? MOUNTAIN_CAULDRONS : LANTERNS;
         ctx.save();
@@ -1150,6 +1182,25 @@
             // LAYER C: Subtle Perimeter Fern Frond Sway (tucked under roots)
             // =================================================================
             for (const f of FOREST_FERNS) drawPaintedFern(f, t);
+        } else {
+            // Portrait (base-phone.jpg 1080x1920): subtle corner amber firefly & lotus warmth + delicate edge ferns
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            LANTERNS.forEach(([fx, fy], i) => {
+                const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 0.0012 + i * 1.73), 3);
+                const a = 0.14 + 0.36 * pulse + flare * 0.16 + st.blossomBoost * 0.18;
+                const cx = ix(fx), cy = iy(fy), r = (34 + 14 * pulse) * S;
+                const fg = ctx.createRadialGradient(cx, cy, 1, cx, cy, r);
+                fg.addColorStop(0, `rgba(255,244,194,${a})`);
+                fg.addColorStop(0.42, `rgba(232,168,64,${a * 0.45})`);
+                fg.addColorStop(1, 'rgba(232,168,64,0)');
+                ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.29); ctx.fill();
+            });
+            ctx.restore();
+            [
+                { col: 0, x: -24,  y: 420, size: 195, baseAng:  0.14, dir:  1, ph: 0.4, rx: 0.07, ry: 0.90 },
+                { col: 1, x: 1104, y: 420, size: 195, baseAng: -0.14, dir: -1, ph: 1.7, rx: 0.93, ry: 0.90 }
+            ].forEach(f => drawPaintedFern(f, t));
         }
 
         // =====================================================================
@@ -1302,6 +1353,64 @@
         raf = requestAnimationFrame(frame);
     }
     function wake() { if (!raf && !timer && ctx) raf = requestAnimationFrame(frame); }
+
+    window.arenaMatTap = function (x, y) {
+        if (reduced() || isAuto()) return;
+        layout();
+        const mat = game()?.dataset.mat || 'sanctum';
+        const wide = !(tallMq && tallMq.matches);
+        if (mat === 'sanctum') {
+            window.sanctumSeal(x, y, 0.9);
+            if (CIRCLES.length) {
+                const c0 = CIRCLES[0], maxR = (CIRCLES[1] ? CIRCLES[1][2] : c0[2] * 1.6) * S * 1.1;
+                if (Math.hypot(x - ix(c0[0]), y - iy(c0[1])) < maxR) st.astroVel = Math.min(2.4, st.astroVel + 1.15);
+            }
+        } else if (mat === 'plains') {
+            const prisms = wide ? PLAINS_PRISMS : LANTERNS;
+            const near = prisms.some(([px, py]) => Math.hypot(x - ix(px), y - iy(py)) < 135 * S);
+            st.plainsBoost = Math.min(1, (st.plainsBoost || 0) + (near ? 0.78 : 0.28));
+            if (near && st.feathers.length < 3) {
+                const f = spawnPlainsFeather(); f.x = x; f.y = Math.max(10, y - 10); st.feathers.push(f);
+            }
+        } else if (mat === 'island') {
+            st.tapRipples.push({ x, y, life: 0, dur: 1.45, maxR: 88 * Math.max(0.75, S) });
+            if (st.tapRipples.length > 6) st.tapRipples.shift();
+            const anchors = wide ? [...ISLAND_POOLS, ...ISLAND_RUNES] : LANTERNS;
+            const near = anchors.some(([ax, ay]) => Math.hypot(x - ix(ax), y - iy(ay)) < 140 * S);
+            st.tideBoost = Math.min(1, (st.tideBoost || 0) + (near ? 0.74 : 0.25));
+        } else if (mat === 'swamp') {
+            const braziers = wide ? SWAMP_BRAZIERS : LANTERNS.map(([lx, ly], i) => [lx, ly, i % 2]);
+            const hit = braziers.find(([bx, by]) => Math.hypot(x - ix(bx), y - iy(by)) < 140 * S);
+            st.cryptBoost = Math.min(1, (st.cryptBoost || 0) + (hit ? 0.78 : 0.25));
+            const hue = hit ? hit[2] : (x > W * 0.5 ? 1 : 0);
+            for (let k = 0; k < (hit ? 5 : 2); k++) {
+                if (st.sparks.length < 18) st.sparks.push({ x: x + rnd(-12, 12), y: y + rnd(-6, 6), vx: rnd(-14, 14), vy: -rnd(18, 36), r: rnd(1.5, 2.5), hue, life: 0 });
+            }
+            for (const w of st.wisps) {
+                if (w.state === 'hover' && Math.hypot(x - w.x, y - w.y) < 110 * S) w.timer = 0;
+            }
+        } else if (mat === 'mountain') {
+            const pts = wide ? [...MOUNTAIN_CAULDRONS, ...MOUNTAIN_MAGMA] : LANTERNS;
+            const near = pts.some(([mx, my]) => Math.hypot(x - ix(mx), y - iy(my)) < 140 * S);
+            st.magmaBoost = Math.min(1, (st.magmaBoost || 0) + (near ? 0.78 : 0.28));
+            for (let k = 0; k < (near ? 5 : 3); k++) {
+                if (st.sparks.length < 18) st.sparks.push({ x: x + rnd(-14, 14), y: y + rnd(-6, 6), vx: rnd(-18, 18), vy: -rnd(24, 48), r: rnd(1.6, 2.7), life: 0 });
+            }
+        } else if (mat === 'forest') {
+            const perches = wide ? FOREST_FLOWERS : LANTERNS;
+            const fi = perches.findIndex(([fx, fy]) => Math.hypot(x - ix(fx), y - iy(fy)) < 105 * S);
+            if (fi >= 0) {
+                st.blossomBoost = Math.min(1, (st.blossomBoost || 0) + 0.68);
+                for (let k = 0; k < 3; k++) {
+                    if (st.pollen.length < 14) st.pollen.push({ x: ix(perches[fi][0]) + rnd(-10, 10), y: iy(perches[fi][1]) + rnd(-6, 6), vx: rnd(-6, 6), vy: -rnd(10, 18), r: rnd(1.1, 1.8), life: 0 });
+                }
+                for (const b of st.flies) if (b.state === 'perched' && b.flowerIdx === fi) b.timer = 0;
+            } else {
+                st.wind.gust = Math.min(0.9, (st.wind.gust || 0) + 0.35);
+            }
+        }
+        wake();
+    };
 
     window.sanctumSeal = function (x, y, power = 1) {
         if (reduced() || isAuto()) return;

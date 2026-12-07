@@ -226,7 +226,7 @@ function activeArenaMat() {
         // Never fire when clicking any interactive UI, card, button, drawer, or modal
         if (e.target.closest('button, a, input, select, summary, details, .perm, .hc, .stack-item, .pod-chip, .life, .sheet, .modal, .talk-bubble, .act-banner, #uiLabBar')) return;
         spawnInteraction(e.clientX, e.clientY, 1);
-        if (currentMat === 'sanctum' && typeof window.sanctumSeal === 'function') window.sanctumSeal(e.clientX, e.clientY, 0.9);
+        if (typeof window.arenaMatTap === 'function') window.arenaMatTap(e.clientX, e.clientY);
     }, { passive: true });
 
     function matPalette(mat) {

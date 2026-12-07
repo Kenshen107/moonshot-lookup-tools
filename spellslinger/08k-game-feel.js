@@ -49,6 +49,33 @@
             if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pat);
         } catch (e) { /* unsupported */ }
     }
+    let noiseBuf = null;
+    function noise(dur = 0.04, freq = 1200, q = 1.2, vol = 0.05, delay = 0, filterType = 'bandpass') {
+        const c = ctx();
+        if (!c) return;
+        try {
+            if (!noiseBuf || noiseBuf.sampleRate !== c.sampleRate) {
+                const len = Math.floor(c.sampleRate * 0.25);
+                noiseBuf = c.createBuffer(1, len, c.sampleRate);
+                const ch = noiseBuf.getChannelData(0);
+                for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+            }
+            const t0 = c.currentTime + delay;
+            const src = c.createBufferSource();
+            src.buffer = noiseBuf;
+            const flt = c.createBiquadFilter();
+            flt.type = filterType;
+            flt.frequency.setValueAtTime(freq, t0);
+            flt.Q.setValueAtTime(q, t0);
+            const g = c.createGain();
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(vol, t0 + 0.005);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            src.connect(flt); flt.connect(g); g.connect(c.destination);
+            src.start(t0); src.stop(t0 + dur + 0.01);
+        } catch (e) { /* audio blocked */ }
+    }
+    const CAST_ROOT = { W: 523.25, U: 587.33, B: 349.23, R: 440, G: 392 };
     const PITCH_STEPS = [1, 1.12, 1.26, 1.33, 1.5, 1.68, 1.89, 2.0];
     let streakN = 0, streakAt = 0;
     function streakMult() {
@@ -58,14 +85,54 @@
         return PITCH_STEPS[streakN];
     }
     const SFX = {
-        snap() { const m = streakMult(); tone(420 * m, 0.055, 'triangle', 0.06, 180 * m); vibe(10); },
-        tap() { tone(520, 0.04, 'sine', 0.04, 680); vibe(8); },
-        cast() { const m = streakMult(); tone(392 * m, 0.14, 'triangle', 0.07, 587 * m); tone(587 * m, 0.18, 'sine', 0.05, 880 * m, 0.05); vibe(14); },
-        hit() { const m = streakMult(); tone(140 * Math.min(1.35, m), 0.16, 'sawtooth', 0.09, 48); vibe(32); },
-        heal() { tone(440, 0.14, 'sine', 0.06, 554); tone(554, 0.18, 'sine', 0.05, 659, 0.06); },
+        get enabled() { return sfxOn; },
+        get _ac() { return ctx(); },
+        snap() {
+            const m = streakMult();
+            noise(0.028, 1450 * Math.min(1.25, m), 1.4, 0.045, 0, 'bandpass');
+            tone(210 * Math.min(1.3, m), 0.055, 'triangle', 0.045, 105 * Math.min(1.3, m));
+            vibe(10);
+        },
+        tap() {
+            tone(620, 0.045, 'sine', 0.036, 740);
+            tone(1240, 0.035, 'sine', 0.015, 1480);
+            vibe(8);
+        },
+        cast(colors) {
+            const m = streakMult();
+            const root = (Array.isArray(colors) && colors.length === 1 && CAST_ROOT[colors[0]]) || 440;
+            const r = root * Math.min(1.35, m);
+            tone(r, 0.14, 'triangle', 0.055, r * 1.12);
+            tone(r * 1.5, 0.18, 'sine', 0.045, r * 1.56, 0.024);
+            tone(r * 2, 0.16, 'sine', 0.022, r * 2.04, 0.048);
+            vibe(14);
+        },
+        hit() {
+            const m = streakMult();
+            tone(135 * Math.min(1.25, m), 0.15, 'sine', 0.11, 42);
+            noise(0.085, 340, 0.9, 0.065, 0, 'lowpass');
+            vibe(32);
+        },
+        heal() {
+            [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, 0.17, i === 0 ? 'triangle' : 'sine', 0.042 - i * 0.005, f * 1.01, i * 0.045));
+        },
+        dissolve(kind) {
+            if (kind === 'exile') {
+                tone(660, 0.22, 'sine', 0.045, 1320);
+                tone(990, 0.20, 'sine', 0.025, 1980, 0.04);
+                noise(0.14, 2400, 1.2, 0.028, 0.02, 'highpass');
+            } else {
+                tone(260, 0.18, 'triangle', 0.048, 92);
+                noise(0.16, 420, 0.8, 0.045, 0, 'lowpass');
+            }
+        },
+        turnStart() {
+            tone(523.25, 0.30, 'sine', 0.028, 526);
+            tone(1046.5, 0.22, 'sine', 0.010, 1052, 0.015);
+        },
         sparkle() { const m = streakMult(); [659, 880, 1175, 1568].forEach((f, i) => tone(f * Math.min(1.25, m), 0.16, 'sine', 0.055, f * 1.04, i * 0.055)); vibe([16, 30, 22]); },
-        victory() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', 0.075, null, i * 0.09)); vibe([20, 40, 25, 40, 40]); },
-        defeat() { [330, 294, 247, 196].forEach((f, i) => tone(f, 0.24, 'sawtooth', 0.05, null, i * 0.11)); vibe(45); }
+        victory() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.24, 'triangle', 0.068, null, i * 0.09)); vibe([20, 40, 25, 40, 40]); },
+        defeat() { [293.66, 261.63, 220, 174.61].forEach((f, i) => tone(f, 0.26, 'triangle', 0.05, null, i * 0.11)); vibe(45); }
     };
     window.SFX = SFX;
     function syncSfxBtn() {
@@ -163,7 +230,12 @@
     }
     if (typeof window.humanCast === 'function') {
         const origCast = window.humanCast;
-        window.humanCast = function () { SFX.cast(); clearUndoMana(); return origCast.apply(this, arguments); };
+        window.humanCast = function () {
+            const obj = typeof findObj === 'function' ? findObj(arguments[0]) : null;
+            SFX.cast(obj && obj.card && obj.card.colors);
+            clearUndoMana();
+            return origCast.apply(this, arguments);
+        };
     }
     if (typeof window.humanPlayLand === 'function') {
         const origLand = window.humanPlayLand;
