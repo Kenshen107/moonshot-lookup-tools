@@ -198,6 +198,47 @@
         if (!raf) raf = requestAnimationFrame(step);
     };
 
+    // Permanent Death / Exile Dissolve: crisp 460ms reverse-dissolve when a card leaves the battlefield
+    window.playCardDissolve = function (rect, cardObj, kind = 'gy') {
+        if (!rect || !rect.width || !rect.height || reduced() || isAuto()) return;
+        const c = ensureCanvas();
+        if (!c) return;
+        if (active.length >= 8) active.shift();
+        const isExile = kind === 'exile';
+        const basePal = paletteFor(cardObj);
+        const pal = isExile
+            ? { main: '#fff8e2', alt: '#e8d4ff', split: '#a0e8ff' }
+            : { main: basePal.main, alt: '#ff6a4d', split: '#ffb076' };
+        const blocks = [];
+        for (let i = 0; i < 18; i++) {
+            const wide = i % 3 === 0;
+            const bw = wide ? rect.width * (0.24 + Math.random() * 0.36) : rect.width * (0.09 + Math.random() * 0.14);
+            const bh = wide ? Math.max(3, rect.height * (0.035 + Math.random() * 0.045)) : Math.max(5, rect.height * (0.06 + Math.random() * 0.09));
+            blocks.push({
+                tx: Math.random() * Math.max(2, rect.width - bw),
+                ty: Math.random() * Math.max(2, rect.height - bh),
+                bw, bh,
+                lift: isExile ? -(34 + Math.random() * 34) : (22 + Math.random() * 34),
+                driftX: (Math.random() - 0.5) * 18,
+                delay: Math.random() * 0.18,
+                tone: i % 4 === 0 ? 'split' : i % 2 === 0 ? 'alt' : 'main',
+                hollow: i % 5 === 0
+            });
+        }
+        active.push({
+            mode: isExile ? 'exile' : 'gy',
+            el: null,
+            uid: null,
+            rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+            pal,
+            t0: performance.now(),
+            dur: 460,
+            blocks,
+            bits: spawnBits(rect.width, rect.height)
+        });
+        if (!raf) raf = requestAnimationFrame(step);
+    };
+
     function step(now) {
         raf = 0;
         if (!active.length || !cv || !ctx) {
@@ -229,19 +270,36 @@
             ctx.save();
             ctx.translate(left, top);
 
-            // Hand De-Rez mode: crisp upward digital dissolve out of hand toward the battlefield
-            if (it.mode === 'out') {
-                // Fading cyan wireframe card outline
+            // Hand De-Rez & Battlefield Dissolve modes ('out', 'gy', 'exile')
+            if (it.mode === 'out' || it.mode === 'gy' || it.mode === 'exile') {
+                const dy = it.mode === 'gy' ? p * 8 : -p * 10;
                 ctx.strokeStyle = it.pal.alt;
-                ctx.globalAlpha = (1 - p) * 0.55;
+                ctx.globalAlpha = (1 - p) * (it.mode === 'gy' ? 0.45 : 0.6);
                 ctx.lineWidth = 1.5;
-                roundRectPath(ctx, 1, 1 - p * 10, width - 2, height - 2, 7);
+                roundRectPath(ctx, 1, 1 + dy, width - 2, height - 2, 7);
                 ctx.stroke();
 
-                // Pixel blocks breaking apart & lifting upward
+                // Exile beam: slender vertical light flash down card center
+                if (it.mode === 'exile' && p < 0.72) {
+                    const ep = p / 0.72;
+                    const ea = Math.sin(ep * Math.PI);
+                    const beamW = (6 + 10 * (1 - ep));
+                    const grad = ctx.createLinearGradient(width * 0.5 - beamW, 0, width * 0.5 + beamW, 0);
+                    grad.addColorStop(0, 'rgba(255,255,255,0)');
+                    grad.addColorStop(0.5, 'rgba(255,248,220,0.85)');
+                    grad.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.globalAlpha = ea * 0.85;
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(width * 0.5 - beamW, -16 * ep, beamW * 2, height + 32 * ep);
+                    ctx.restore();
+                }
+
+                // Pixel / ember blocks drifting apart
                 for (const b of it.blocks) {
                     const lp = Math.max(0, Math.min(1, (p - b.delay) / (1 - b.delay)));
-                    const ease = lp * lp; // accelerates upward as it dissolves
+                    const ease = lp * lp;
                     const x = b.tx + b.driftX * ease;
                     const y = b.ty + b.lift * ease;
                     const alpha = (1 - lp) * 0.85;

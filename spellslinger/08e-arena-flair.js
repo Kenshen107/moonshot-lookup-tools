@@ -55,7 +55,7 @@
     }
 
     // 3. Battle table feedback hooked cleanly around renderGame()
-    const FX = { game: null, life: {}, perms: new Set(), piles: {}, hand: new Set(), handInfo: {}, stack: new Set(), turnKey: '', seeded: false };
+    const FX = { game: null, life: {}, perms: new Set(), permInfo: {}, piles: {}, hand: new Set(), handInfo: {}, stack: new Set(), turnKey: '', seeded: false };
 
     function spawnDelta(anchorEl, diff) {
         if (!anchorEl || !diff || reduced()) return;
@@ -118,6 +118,7 @@
         g.classList.add(cls);
         setTimeout(() => g.classList.remove(cls), 700);
         showTurnToast();
+        if (mine && typeof SFX !== 'undefined' && SFX && typeof SFX.turnStart === 'function') SFX.turnStart();
         if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse('turn');
     }
 
@@ -145,6 +146,7 @@
             FX.game = G;
             FX.life = {};
             FX.perms = new Set();
+            FX.permInfo = {};
             FX.piles = {};
             FX.hand = new Set();
             FX.handInfo = {};
@@ -174,19 +176,21 @@
         FX.turnKey = tk;
 
         // Newly entered battlefield permanents (and piled copies whose ×N count just grew!)
-        const curPerms = new Set(), curPiles = {};
+        const curPerms = new Set(), curPermInfo = {}, curPiles = {};
         let entryVfxCount = 0;
         document.querySelectorAll('#meSide .perm[data-uid], #oppSide .perm[data-uid]').forEach(el => {
             const uid = el.dataset.uid;
             const pileBadge = el.querySelector('.pile-n');
             const pileN = pileBadge ? (parseInt(pileBadge.textContent.replace(/\D/g, ''), 10) || 1) : 1;
+            const obj = typeof onBf === 'function' ? onBf(Number(uid)) : null;
+            const rect = el.getBoundingClientRect();
+            if (rect.width && rect.height) curPermInfo[uid] = { rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, obj };
             curPerms.add(uid);
             curPiles[uid] = pileN;
             const isNew = !FX.perms.has(uid);
             const pileGrew = FX.perms.has(uid) && pileN > (FX.piles[uid] || 1);
             if (FX.seeded && (isNew || pileGrew) && !reduced()) {
                 if (entryVfxCount < 6 && typeof window.playCardMaterialize === 'function') {
-                    const obj = typeof onBf === 'function' ? onBf(Number(uid)) : null;
                     window.playCardMaterialize(el, obj);
                     entryVfxCount++;
                 } else {
@@ -195,7 +199,27 @@
                 }
             }
         });
+        if (FX.seeded && !reduced() && typeof window.playCardDissolve === 'function') {
+            const leftBf = [...FX.perms].filter(uid => !curPerms.has(uid));
+            if (leftBf.length >= 1 && leftBf.length <= 6) {
+                let soundPlayed = false;
+                leftBf.forEach(uid => {
+                    const prev = FX.permInfo[uid];
+                    if (!prev || !prev.rect) return;
+                    const inExile = G.players.some(P => (P.exile || []).some(o => String(o.uid) === String(uid)));
+                    const inGy = !inExile && G.players.some(P => (P.gy || []).some(o => String(o.uid) === String(uid)));
+                    if (!inExile && !inGy) return;
+                    const kind = inExile ? 'exile' : 'gy';
+                    window.playCardDissolve(prev.rect, prev.obj, kind);
+                    if (!soundPlayed && typeof SFX !== 'undefined' && SFX && typeof SFX.dissolve === 'function') {
+                        SFX.dissolve(kind);
+                        soundPlayed = true;
+                    }
+                });
+            }
+        }
         FX.perms = curPerms;
+        FX.permInfo = curPermInfo;
         FX.piles = curPiles;
 
         // Newly cast spells / abilities hitting the stack (subtle board pulse only — no detached stack blocks on the right)

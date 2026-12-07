@@ -88,8 +88,16 @@ function compMount(host, id, opts = {}) {
     });
     const faces = {}, headImg = els.head && els.head.querySelector('img');
     (rig.faces || []).forEach(f => { const t = new Image(); t.onload = () => { faces[f] = t.src; }; t.src = `${rig.dir}face-${f}.png`; });
+    let shadowEl = null;
+    if (!opts.preview) {
+        shadowEl = document.createElement('span');
+        shadowEl.className = 'comp-shadow';
+        shadowEl.setAttribute('aria-hidden', 'true');
+        stage.appendChild(shadowEl);
+    }
     stage.appendChild(inner); host.appendChild(stage);
-    const ctl = { id, rig, el: stage, inner, els, faces, headImg, headSrc: headImg && headImg.src, face: '', preview: !!opts.preview, t0: performance.now(), act: null, idle: null, mood: null,
+    const ctl = { id, rig, el: stage, inner, shadow: shadowEl, els, faces, headImg, headSrc: headImg && headImg.src, face: '', preview: !!opts.preview, t0: performance.now(), act: null, idle: null, mood: null,
+        lookR: 0, lookY: 0, lastMat: '',
         nextIdle: performance.now() + 3500 + Math.random() * 4000, nextEmber: 0, nextZ: 0, nextBlink: performance.now() + 2500,
         react(kind, ms) { if (compReduced()) return; this.act = { kind, t0: performance.now(), ms: ms || COMP_REACT_MS[kind] || 1000 }; this.idle = null; if (kind === 'happy' || kind === 'cheer' || kind === 'win') compSparks(this, kind); if (kind === 'cheer' || kind === 'win') compBreath(this, true); if (kind === 'angry') setTimeout(() => compBreath(this, false), 350); },
         destroy() { stage.remove(); COMP.live = COMP.live.filter(c => c !== this); } };
@@ -112,11 +120,18 @@ function compPose(ctl, now) {
         P.head.ty = br * 3; P.head.r = Math.sin(t * 0.9) * 2.5;
         P.tail.r = Math.sin(t * 1.6) * 6;
         P.wingF.r = Math.sin(t * 1.25) * 4; P.wingB.r = -Math.sin(t * 1.25 + 0.4) * 4;
-        // look toward the pointer (game only)
+        // Spring-damped look toward the pointer (game only)
         if (!ctl.preview && COMP.mx != null) {
             const b = ctl.el.getBoundingClientRect(), cx = b.left + b.width * 0.6, cy = b.top + b.height * 0.25;
-            P.head.r += Math.max(-10, Math.min(10, (COMP.mx - cx) / 60));
-            P.head.ty += Math.max(-4, Math.min(4, (COMP.my - cy) / 120));
+            const tgtR = Math.max(-10, Math.min(10, (COMP.mx - cx) / 60));
+            const tgtY = Math.max(-4, Math.min(4, (COMP.my - cy) / 120));
+            ctl.lookR += (tgtR - ctl.lookR) * 0.16;
+            ctl.lookY += (tgtY - ctl.lookY) * 0.16;
+            P.head.r += ctl.lookR;
+            P.head.ty += ctl.lookY;
+        } else {
+            ctl.lookR *= 0.85;
+            ctl.lookY *= 0.85;
         }
         const sleepy = !ctl.preview && COMP.idleSince && now - COMP.idleSince > 60000 && !ctl.act;
         if (sleepy) { P.head.r += 12; P.head.ty += 14; P.wingF.r -= 10; P.wingB.r += 10; P.body.sy = 1 + br * 0.02; ctl.el.classList.add('sleepy'); } else ctl.el.classList.remove('sleepy');
@@ -147,7 +162,7 @@ function compPose(ctl, now) {
     }
     const a = ctl.act;
     if (a) {
-        const e = (now - a.t0) / a.ms, k = Math.max(0, 1 - e), u = now / 1000;
+        const e = (now - a.t0) / a.ms, easeIn = Math.min(1, e / 0.14), easeOut = a.ms > 1e6 ? 1 : Math.min(1, Math.max(0, (1 - e) / 0.22)), k = Math.max(0, 1 - e) * easeIn, ampEnv = easeIn * easeOut, u = now / 1000;
         if (e > 1) ctl.act = null;
         else if (a.kind === 'perk') { P.head.r -= 8 * Math.sin(Math.PI * e); P.head.ty -= 10 * Math.sin(Math.PI * e); P.wingF.r -= 16 * Math.sin(Math.PI * e); P.wingB.r += 16 * Math.sin(Math.PI * e); }
         else if (a.kind === 'cheer' || a.kind === 'win') {
@@ -157,8 +172,8 @@ function compPose(ctl, now) {
         }
         else if (a.kind === 'hurt') { P.all.tx = Math.sin(u * 60) * 10 * k; P.body.sy -= 0.06 * k; P.head.r += 14 * k; P.head.ty += 10 * k; P.wingF.r += 14 * k; P.wingB.r -= 14 * k; ctl.el.classList.toggle('hurt', k > 0.35); }
         else if (a.kind === 'angry') { const sh = e < 0.25 ? Math.sin(u * 60) * 6 * (1 - e * 4) : 0; P.all.tx = sh; P.head.r -= 8 * k; P.head.tx += 4 * k; P.body.sy += 0.03 * k; P.wingF.r -= 18 * k; P.wingB.r += 18 * k; P.tail.r += 12 * Math.sin(u * 20) * k; }
-        else if (a.kind === 'happy') { const hop = Math.abs(Math.sin(Math.PI * e * 2)); P.all.ty = -16 * hop; P.head.r += 10 * Math.sin(Math.PI * e * 2); P.tail.r += 18 * Math.sin(u * 16) * k; }
-        else if (a.kind === 'lose') { P.head.r += 16; P.head.ty += 18; P.wingF.r += 22; P.wingB.r -= 22; P.tail.r = P.tail.r * 0.3 - 8; P.all.ty = 4; ctl.el.classList.add('down'); }
+        else if (a.kind === 'happy') { const hop = Math.abs(Math.sin(Math.PI * e * 2)); P.all.ty = -16 * hop * ampEnv; P.head.r += 10 * Math.sin(Math.PI * e * 2) * ampEnv; P.tail.r += 18 * Math.sin(u * 16) * k; }
+        else if (a.kind === 'lose') { P.head.r += 16 * easeIn; P.head.ty += 18 * easeIn; P.wingF.r += 22 * easeIn; P.wingB.r -= 22 * easeIn; P.tail.r = P.tail.r * 0.3 - 8 * easeIn; P.all.ty = 4 * easeIn; ctl.el.classList.add('down'); }
         if (a.kind !== 'hurt') ctl.el.classList.remove('hurt');
     } else ctl.el.classList.remove('hurt', 'down');
     const rig = ctl.rig;
@@ -172,6 +187,11 @@ function compPose(ctl, now) {
         el.style.transform = p.k === 'body' ? `${tf(o, p.r0 || 0)} scale(${o.sx.toFixed(4)}, ${o.sy.toFixed(4)})` : tf(o, p.r0 || 0);
     });
     ctl.inner.style.translate = `${P.all.tx.toFixed(1)}px ${P.all.ty.toFixed(1)}px`;
+    if (ctl.shadow) {
+        const lift = Math.max(0, Math.min(1, -P.all.ty / 30));
+        ctl.shadow.style.transform = `translateX(-50%) scale(${(1 - lift * 0.28).toFixed(3)})`;
+        ctl.shadow.style.opacity = (0.52 - lift * 0.24).toFixed(3);
+    }
     // face drawings, when the art has them
     const ak = a && a.kind, F = ctl.faces;
     let face = ak === 'cheer' || ak === 'win' ? (F.cheer ? 'cheer' : 'happy') : ak === 'happy' || ak === 'perk' ? 'happy' : ak === 'hurt' ? 'scared' : ak === 'angry' ? 'angry' : ctl.idle && ctl.idle.kind === 'puff' ? 'angry' : ak === 'lose' ? (F.sleepy ? 'sleepy' : 'scared') : ctl.sleepy ? 'sleepy' : '';
@@ -279,9 +299,15 @@ function companionSync() {
     if (COMP.ctl) COMP.ctl.el.title = 'Your companion (tap to pet it; change it in the 🎨 Locker)';
     compPlace();
 }
+const COMP_HOME_MAT = { 'ember-drake': 'mountain', 'lantern-wisp': 'swamp', 'moss-golem': 'forest', 'tidepool-axolotl': 'island' };
 // What happened since the last frame (life totals and the end of the game are read, not hooked, so nothing in the engine changes)
 function compWatch(now) {
     const ctl = COMP.ctl; if (!ctl || !G || !G.players) return;
+    const curMat = document.getElementById('game')?.dataset.mat || '';
+    if (!ctl.preview && curMat && curMat !== ctl.lastMat) {
+        ctl.lastMat = curMat;
+        if (COMP_HOME_MAT[ctl.id] === curMat && !ctl.act) ctl.react('happy', 1150);
+    }
     const me = G.players[0], foesLife = G.players.slice(1).reduce((a, P) => a + (P.out ? 0 : Math.max(0, P.life)), 0);
     const s = { life: me.life, foes: foesLife, over: !!G.over, turn: G.turn };
     const o = COMP.seen; COMP.seen = s;
