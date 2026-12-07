@@ -55,7 +55,7 @@
     }
 
     // 3. Battle table feedback hooked cleanly around renderGame()
-    const FX = { game: null, life: {}, perms: new Set(), hand: new Set(), turnKey: '', seeded: false };
+    const FX = { game: null, life: {}, perms: new Set(), piles: {}, hand: new Set(), handInfo: {}, stack: new Set(), turnKey: '', seeded: false };
 
     function spawnDelta(anchorEl, diff) {
         if (!anchorEl || !diff || reduced()) return;
@@ -118,6 +118,7 @@
         g.classList.add(cls);
         setTimeout(() => g.classList.remove(cls), 700);
         showTurnToast();
+        if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse('turn');
     }
 
     // Keyboard shortcuts during a live game (desktop): 1/2/3 focus pod seats, Space skips action banner
@@ -144,7 +145,10 @@
             FX.game = G;
             FX.life = {};
             FX.perms = new Set();
+            FX.piles = {};
             FX.hand = new Set();
+            FX.handInfo = {};
+            FX.stack = new Set();
             FX.turnKey = `${G.turn}|${G.active}`;
             FX.seeded = false;
             // In Open Board on desktop, start the Game Log cleanly collapsed into a floating drawer button so the playmat stays full-bleed
@@ -169,29 +173,68 @@
         }
         FX.turnKey = tk;
 
-        // Newly entered battlefield permanents
-        const curPerms = new Set();
+        // Newly entered battlefield permanents (and piled copies whose ×N count just grew!)
+        const curPerms = new Set(), curPiles = {};
+        let entryVfxCount = 0;
         document.querySelectorAll('#meSide .perm[data-uid], #oppSide .perm[data-uid]').forEach(el => {
             const uid = el.dataset.uid;
+            const pileBadge = el.querySelector('.pile-n');
+            const pileN = pileBadge ? (parseInt(pileBadge.textContent.replace(/\D/g, ''), 10) || 1) : 1;
             curPerms.add(uid);
-            if (FX.seeded && !FX.perms.has(uid) && !reduced()) {
-                el.classList.add('just-entered');
-                setTimeout(() => el.classList.remove('just-entered'), 450);
+            curPiles[uid] = pileN;
+            const isNew = !FX.perms.has(uid);
+            const pileGrew = FX.perms.has(uid) && pileN > (FX.piles[uid] || 1);
+            if (FX.seeded && (isNew || pileGrew) && !reduced()) {
+                if (entryVfxCount < 6 && typeof window.playCardMaterialize === 'function') {
+                    const obj = typeof onBf === 'function' ? onBf(Number(uid)) : null;
+                    window.playCardMaterialize(el, obj);
+                    entryVfxCount++;
+                } else {
+                    el.classList.add('just-entered');
+                    setTimeout(() => el.classList.remove('just-entered'), 450);
+                }
             }
         });
         FX.perms = curPerms;
+        FX.piles = curPiles;
 
-        // Newly drawn hand cards
-        const curHand = new Set();
+        // Newly cast spells / abilities hitting the stack (subtle board pulse only — no detached stack blocks on the right)
+        const curStack = new Set();
+        document.querySelectorAll('#game [data-stack-id]').forEach(el => {
+            const sid = el.dataset.stackId;
+            curStack.add(sid);
+            if (FX.seeded && !FX.stack.has(sid) && !reduced()) {
+                if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse('cast');
+            }
+        });
+        FX.stack = curStack;
+
+        // Newly drawn hand cards + digital de-rez for cards just played/cast out of hand
+        const curHand = new Set(), curHandInfo = {};
+        const myHandList = (me() && me().hand) || [];
         document.querySelectorAll('#hand .hc[data-uid]').forEach(el => {
             const uid = el.dataset.uid;
             curHand.add(uid);
+            const r = el.getBoundingClientRect();
+            const obj = myHandList.find(x => String(x.uid) === String(uid)) || null;
+            if (r.width && r.height) curHandInfo[uid] = { rect: { left: r.left, top: r.top, width: r.width, height: r.height }, obj };
             if (FX.seeded && !FX.hand.has(uid) && !reduced()) {
                 el.classList.add('just-drawn');
                 setTimeout(() => el.classList.remove('just-drawn'), 400);
             }
         });
+        if (FX.seeded && !reduced() && typeof window.playCardDerez === 'function') {
+            const leftHand = [...FX.hand].filter(uid => !curHand.has(uid));
+            // Skip bulk mulligan/wheel resets; play crisp de-rez when 1-2 cards are played/cast from hand
+            if (leftHand.length >= 1 && leftHand.length <= 2) {
+                leftHand.forEach(uid => {
+                    const prev = FX.handInfo[uid];
+                    if (prev && prev.rect) window.playCardDerez(prev.rect, prev.obj);
+                });
+            }
+        }
         FX.hand = curHand;
+        FX.handInfo = curHandInfo;
         FX.seeded = true;
         drawArenaArrows();
     }
@@ -246,18 +289,43 @@
             if (from && to) lines.push({ kind: 'spell', d: arrowPath(from, to, from.x > to.x ? -1 : 1) });
         });
         // (b) Declared attackers -> defender / seat / planeswalker (crimson-orange)
+        // Group by defender so massive token swarms (e.g. 289 Rat tokens) collapse into one clean charge arrow + count badge instead of flooding the screen.
         const atkUids = G.attackers && G.attackers.length ? G.attackers : (G.mode && G.mode.type === 'attack' && G.mode.sel ? [...G.mode.sel] : []);
-        atkUids.forEach((uid, idx) => {
+        const atkByDef = new Map();
+        atkUids.forEach(uid => {
             const o = typeof onBf === 'function' ? onBf(uid) : null;
             if (!o) return;
-            const from = centerOf(document.querySelector(`#game [data-uid="${uid}"]`));
-            let to = null;
-            if (o.attackPW) to = centerOf(document.querySelector(`#game [data-uid="${o.attackPW}"]`));
+            let defKey = '', to = null;
+            if (o.attackPW) {
+                defKey = 'pw:' + o.attackPW;
+                to = centerOf(document.querySelector(`#game [data-uid="${o.attackPW}"]`));
+            }
             if (!to) {
                 const defIdx = o.atkTo != null ? o.atkTo : (G.defender != null ? G.defender : (o.owner === me().i ? foe().i : me().i));
+                defKey = 'p:' + defIdx;
                 to = playerAnchor(G.players[defIdx]);
             }
-            if (from && to) lines.push({ kind: 'attack', d: arrowPath(from, to, (idx % 2 === 0 ? 1 : -1) * 0.7) });
+            if (!to) return;
+            let grp = atkByDef.get(defKey);
+            if (!grp) { grp = { to, total: 0, anchors: [] }; atkByDef.set(defKey, grp); }
+            grp.total++;
+            const from = centerOf(document.querySelector(`#game [data-uid="${uid}"]`));
+            if (from) grp.anchors.push(from);
+        });
+        const badges = [];
+        atkByDef.forEach(grp => {
+            if (!grp.anchors.length) return;
+            if (grp.anchors.length <= 8) {
+                grp.anchors.forEach((from, idx) => {
+                    lines.push({ kind: 'attack', d: arrowPath(from, grp.to, (idx % 2 === 0 ? 1 : -1) * 0.7) });
+                });
+            } else {
+                const cx = grp.anchors.reduce((s, p) => s + p.x, 0) / grp.anchors.length;
+                const cy = grp.anchors.reduce((s, p) => s + p.y, 0) / grp.anchors.length;
+                const from = { x: cx, y: cy };
+                lines.push({ kind: 'attack', mass: true, d: arrowPath(from, grp.to, 0.35) });
+                badges.push({ x: (cx + grp.to.x) / 2, y: (cy + grp.to.y) / 2, label: `⚔️ ${grp.total}` });
+            }
         });
         // (c) Blockers -> attackers they block (arcane blue)
         Object.entries(G.blocks || {}).forEach(([atkUid, blockers]) => {
@@ -289,8 +357,9 @@
             <marker id="arw-lock" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" class="arw-head target-lock"/></marker>
         </defs>${lines.map(l => {
             const mk = l.kind === 'target-lock' ? 'arw-lock' : `arw-${l.kind}`;
-            return `<path class="arw-glow ${l.kind}" d="${l.d}"/><path class="arw-line ${l.kind}" d="${l.d}" marker-end="url(#${mk})"/>`;
-        }).join('')}`;
+            const cls = l.mass ? `${l.kind} mass` : l.kind;
+            return `<path class="arw-glow ${cls}" d="${l.d}"/><path class="arw-line ${cls}" d="${l.d}" marker-end="url(#${mk})"/>`;
+        }).join('')}${badges.map(b => `<g class="arw-badge" transform="translate(${b.x.toFixed(1)},${b.y.toFixed(1)})"><rect x="-34" y="-14" width="68" height="28" rx="14"/><text text-anchor="middle" dominant-baseline="central">${b.label}</text></g>`).join('')}`;
     }
     window.addEventListener('resize', () => drawArenaArrows(), { passive: true });
     document.addEventListener('pointermove', e => {

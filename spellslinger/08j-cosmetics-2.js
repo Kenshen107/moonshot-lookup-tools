@@ -162,7 +162,7 @@ function deskPlace() {
 }
 
 // ---- Moving playmat layers ----
-const MAT_LAYERS = { sanctum: 'lights', island: 'water', mountain: 'fire', forest: 'foliage' };
+const MAT_LAYERS = { island: 'water' };
 const MAT_LAYER_OK = {}; // mat -> true once its layer picture has loaded
 function matLayerSync() {
     const game = document.getElementById('game'); if (!game) return;
