@@ -57,6 +57,9 @@ const BODY = async function () {
     for (const [kind, table] of Object.entries(tables)) never[kind] = table.filter(e => !won[kind].has(e[0].source)).length;
     return { sentences: seen.size, rules: { effect: EFFECTS.length, trigger: TRIGGERS.length }, shadow, dup, never };
 };
+// How specific is a rule? Its literal characters (regex syntax, groups and wildcards removed). A rule that wins although a
+// longer, more specific rule also matches is a likely ordering mistake (first match wins in the game).
+const literalLen = src => src.replace(/\(\?:?[^()]*\)|\[[^\]]*\]|\\[a-zA-Z]|[\^$.*+?(){}|\\]/g, '').length;
 const pairKey = x => x.winner.re + '  >>  ' + x.loser.re;
 module.exports = { BODY, pairKey };
 if (require.main === module) (async () => {
@@ -70,11 +73,14 @@ if (require.main === module) (async () => {
     const gd = group(diff), gs = group(same);
     fs.mkdirSync(path.join(ROOT, 'tests/.out'), { recursive: true });
     fs.writeFileSync(path.join(ROOT, 'tests/rule_conflicts_known.json'), JSON.stringify(gd.map(pairKey).sort(), null, 1));
-    fs.writeFileSync(path.join(ROOT, 'tests/.out/rule_conflicts.json'), JSON.stringify({ ...r, shadow: undefined, shadowedDifferent: gd, shadowedSame: gs }, null, 1));
+    fs.writeFileSync(path.join(ROOT, 'tests/.out/rule_conflicts.json'), JSON.stringify({ ...r, shadow: undefined, shadowedDifferent: gd, likelyOrderingMistakes: gd.filter(x => literalLen(x.loser.re) > literalLen(x.winner.re) + 8), shadowedSame: gs }, null, 1));
     console.log(`Sentences read: ${r.sentences}. Rules: ${r.rules.effect} sentence, ${r.rules.trigger} trigger.`);
     console.log(`Rules that won no sentence on any card: ${r.never.effect} sentence, ${r.never.trigger} trigger (not necessarily dead).`);
     console.log(`Duplicate regexes: ${r.dup.effect.length} sentence, ${r.dup.trigger.length} trigger.`);
     console.log(`Shadowed, builds something DIFFERENT: ${gd.length} rule pairs. Shadowed, same result: ${gs.length} rule pairs.`);
     gd.slice(0, 15).forEach(x => console.log(`  [${x.kind}] ${x.winner.pack} /${x.winner.re.slice(0, 70)}/  beats  ${x.loser.pack} /${x.loser.re.slice(0, 70)}/  (${x.count}x, e.g. "${x.sentence.slice(0, 70)}")`));
+    const inv = gd.filter(x => literalLen(x.loser.re) > literalLen(x.winner.re) + 8);
+    console.log(`Likely ordering mistakes (the winner is much less specific than the rule it shadows): ${inv.length} of ${gd.length}`);
+    inv.slice(0, 10).forEach(x => console.log(`  [${x.kind}] /${x.winner.re.slice(0, 80)}/ (${x.winner.pack}) wins over the more specific /${x.loser.re.slice(0, 80)}/ (${x.loser.pack}), ${x.count}x`));
     console.log('Full list: tests/.out/rule_conflicts.json');
 })();

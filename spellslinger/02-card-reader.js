@@ -522,8 +522,21 @@ function parseTappedUnless(c) {
     }
     return null;
 }
+// Reads a card as printed first; only when something is left unread is it read a second time with older wordings rewritten to the
+// current Oracle wording (02d-normalize.js), and the second reading is kept only if it leaves fewer lines unread. So the rewrite can
+// turn an unread card into a read one but can never change how a card that already reads is read.
 function rulesFor(card) {
     if (card._r) return card._r;
+    const R = rulesRead(card, false);
+    if (R.support === 'full' || typeof normalizeOracle !== 'function') return R;
+    const t = card.text || '';
+    if (normalizeOracle(t) === t) return R;
+    const R2 = rulesRead(card, true);
+    if (R2.unhandled.length < R.unhandled.length || (R.support !== 'full' && R2.support === 'full')) return R2;
+    Object.defineProperty(card, '_r', { value: R, enumerable: false, configurable: true });
+    return R;
+}
+function rulesRead(card, norm) {
     const R = { kind: 'other', kw: new Set(), etb: [], spell: null, mana: null, entersTapped: false, buff: null, equip: null, aura: false, unhandled: [], support: 'full', why: '',
         acts: [], trig: [], statics: [], modes: null, etbModes: null, etbCounters: 0, crew: null, cycling: null, ward: 0, uncounterable: false };
     const t = card.type || '';
@@ -540,6 +553,7 @@ function rulesFor(card) {
     R.isAura = /\bAura\b/.test(t);
     R.isEquipment = /\bEquipment\b/.test(t);
     let text = (card.text || '').replace(/\([^)]*\)/g, '');
+    if (norm) text = normalizeOracle(text); // second reading only: older wordings as the current Oracle wording (02d-normalize.js)
     const first = card.name.split(/[ ,]/)[0];
     const two = card.name.split(/[ ,]/).slice(0, 2).join(' ');
     const names = [card.name, card.name.split(',')[0], ...(/Legendary/.test(card.type || '') && / of /.test(card.name) && two !== card.name ? [two] : []), ...(/Legendary/.test(card.type || '') && first.length > 3 && !/^(?:The|Lord|Lady|King|Queen|Sir|Doctor|Captain)$/.test(first) ? [first] : [])].filter((v, i, a) => v && a.indexOf(v) === i);

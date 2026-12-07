@@ -303,7 +303,6 @@ Alchemist's Apprentice
 Alchemist's Greeting
 Alchemist's Refuge
 Alela, Artful Provocateur
-Alena, Frontline Rush
 Alena, Kessig Trapper
 Alert Shu Infantry
 Alesha's Legacy
@@ -1005,6 +1004,7 @@ Azure Drake
 Azure Mage
 Azusa's Many Journeys // Likeness of the Seeker
 Azusa, Lost but Seeking
+B'Elanna Torres, Scrapper
 Baba Lysaga, Night Witch
 Back for More
 Back to Nature
@@ -2106,7 +2106,6 @@ Caller of the Pack
 Callous Bloodmage
 Callous Dismissal
 Callous Inspector
-Calmwater Mentor
 Camera Launcher
 Campfire
 Campus Composer // Aqueous Aria
@@ -2408,7 +2407,6 @@ Changeling Outcast
 Changeling Sentinel
 Changeling Wayfinder
 Changing Loyalty
-Chani, Blade of Sietch Tabr
 Channel
 Channel the Suns
 Channeled Dragonfire
@@ -3261,6 +3259,7 @@ Daniels, Temporal Agent
 Danitha Capashen, Paragon
 Danitha, Benalia's Hope
 Danitha, New Benalia's Light
+Dapper Shieldmate
 Daraja Griffin
 Darba
 Daredevil's Billy Club
@@ -3749,6 +3748,7 @@ Disciple of Tevesh Szat
 Disciple of the Old Ways
 Disciple of the Vault
 Disciples of Gix
+Disciplined Duelist
 Discombobulate
 Discontinuity
 Discordant Piper
@@ -8199,6 +8199,7 @@ Lay Claim
 Lay Waste
 Lay of the Land
 Layla Hassan
+Lazotep Archway
 Lazotep Behemoth
 Lazotep Quarry
 Lazotep Reaver
@@ -8633,6 +8634,7 @@ Madcap Experiment
 Madcap Skills
 Maddening Cacophony
 Maddening Wind
+Madlands
 Madrush Cyclops
 Maelstrom Artisan // Rocket Volley
 Maelstrom Colossus
@@ -10850,7 +10852,6 @@ Primordial Pachyderm
 Primordial Sage
 Primordial Wurm
 Prince Imrahil the Fair
-Princess Irulan Corrino
 Princess Lucrezia
 Prism Ring
 Prismari Campus
@@ -13155,6 +13156,7 @@ Sledge-Class Seedship
 Sleek Schooner
 Sleep
 Sleep Paralysis
+Sleep-Cursed Faerie
 Sleeper Dart
 Sleeper's Guile
 Sleeping Potion
@@ -13199,6 +13201,7 @@ Sluiceway Scorpion
 Slum Reaper
 Slumbering Cerberus
 Slumbering Keepguard
+Slumbering Waterways
 Slurrk, All-Ingesting
 Smash
 Smash to Dust
@@ -13403,6 +13406,7 @@ Sower of Chaos
 Sowing Mycospawn
 Space Marine Devastator
 Space Marine Scout
+Spacecraft Illusion
 Spaceshift
 Spara's Headquarters
 Spare Dagger
@@ -14266,6 +14270,7 @@ Swiftwater Cliffs
 Swirling Sandstorm
 Swirling Torrent
 Swooping Lookout
+Swooping Protector
 Sword Dancer
 Sword of Feast and Famine
 Sword of Fire and Ice
@@ -15130,6 +15135,7 @@ Tome Scour
 Tome of Legends
 Tome of the Guildpact
 Tomik, Wielder of Law
+Tonberry
 Tonic Peddler
 Tony Stark // The Invincible Iron Man
 Too Many
@@ -15808,6 +15814,7 @@ Valor Singer
 Valor in Akros
 Valorous Stance
 Valorous Steed
+Value Town // Take a Trip to...
 Vampire Aristocrat
 Vampire Bats
 Vampire Champion
@@ -16118,7 +16125,12 @@ Vito, Fanatic of Aclazotz
 Vito, Thorn of the Dusk Rose
 Vitu-Ghazi Guildmage
 Vitu-Ghazi, the City-Tree
+Vivid Crag
+Vivid Creek
 Vivid Flying Fish
+Vivid Grove
+Vivid Marsh
+Vivid Meadow
 Vivien of the Arkbow
 Vivien's Crocodile
 Vivien's Jaguar
@@ -16664,6 +16676,7 @@ Wings of Aesthir
 Wings of Hope
 Wings of the Cosmos
 Wings of the Guard
+Wingshield Agent
 Wingspan Stride
 Wingsteed Rider
 Winota, Joiner of Forces

@@ -351,7 +351,7 @@ function registerRules(pack) { RULE_PACKS[pack.name] = pack; }
 function rulePackEntries(kind) { return RULE_PACK_ORDER.flatMap(n => (RULE_PACKS[n] && RULE_PACKS[n][kind]) || []); }
 // The lines of card text a pack reads (rulesFor's line loop): functions that take { R, card, lines, t, line, li } and return true
 // when they handled the line (they may move ctx.li on to skip lines they used). Tried in the order the blocks had in the code.
-const RULE_LINE_ORDER = ['ag1', 'politics', 'votes', 'cmdr', 'uldaros', 'precons5', 'precons4', 'precons3', 'precons2', 'precons1', 'welcome-mechanics', 'top1000-r2', 'top1000', 'starter-kits', 'welcome', 'brudiclad', 'sandman', 'm10', 'mirrodin', 'gitrog', 'tyrox'];
+const RULE_LINE_ORDER = ['ag1', 'politics', 'votes', 'cmdr', 'uldaros', 'precons5', 'precons4', 'precons3', 'precons2', 'precons1', 'welcome-mechanics', 'top1000-r2', 'top1000', 'starter-kits', 'welcome', 'brudiclad', 'sandman', 'm10', 'mirrodin', 'gitrog', 'tyrox', 'compose'];
 function runLinePacks(ctx) {
     for (const n of RULE_LINE_ORDER) { const p = RULE_PACKS[n]; if (p && p.lines) for (const fn of p.lines) if (fn(ctx)) return true; }
     return false;
