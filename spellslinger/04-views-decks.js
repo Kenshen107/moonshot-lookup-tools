@@ -1120,7 +1120,14 @@ async function resolveDeckCards(entries) {
     // Archidekt writes double-faced cards as "Storm the Vault // Vault of Catlacan": look those up by the front face
     const faces = entries.filter(e => / \/\/ /.test(e.name) && !bySetNum.has(`${e.set}:${e.num}`) && !byName.get(e.name.toLowerCase())).map(e => e.name.split(' // ')[0]);
     if (faces.length) (await cardsByNames(faces)).forEach((v, k) => { if (!byName.has(k)) byName.set(k, v); });
-    return entries.map(e => ({ ...e, card: bySetNum.get(`${e.set}:${e.num}`) || byName.get(e.name.toLowerCase()) || (e.raw && byName.get(e.raw.toLowerCase())) || byName.get(e.name.split(' // ')[0].toLowerCase()) || null }));
+    const out = entries.map(e => ({ ...e, card: bySetNum.get(`${e.set}:${e.num}`) || byName.get(e.name.toLowerCase()) || (e.raw && byName.get(e.raw.toLowerCase())) || byName.get(e.name.split(' // ')[0].toLowerCase()) || null }));
+    // A bulk name lookup can answer a card name that is only the BACK face of a two-faced card with that two-faced card (Regrowth gives
+    // "Emeritus of Abundance // Regrowth"), which matches nothing above: ask for the exact name instead (2026-12-07, owner's Roxanne deck).
+    const lost = [...new Set(out.filter(x => !x.card).map(x => x.name))];
+    const exact = new Map();
+    for (const name of lost.slice(0, 20)) { const c = await sfJSON(`${SF}/cards/named?exact=${encodeURIComponent(name)}`); if (c && c.object === 'card') exact.set(name.toLowerCase(), remember(c)); }
+    if (exact.size) { persistCards(); out.forEach(x => { if (!x.card) x.card = exact.get(x.name.toLowerCase()) || null; }); }
+    return out;
 }
 const importPrice = card => parseFloat(card.usd || card.usdFoil) || IMPORT_NO_PRICE;
 // Your owned printings of a card, by name
