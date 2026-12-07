@@ -1,6 +1,40 @@
 # Playbooks mined from game records
 
-Generated 2026-11-24 by `node tests/playbook.js` from 35 games. 1 new game added this run, 0 already known; 35 kept in all (2026-10-26 to 2026-11-24). The playbooks are rebuilt from every game kept in `games.jsonl.gz`, so they get more reliable as games are added. Draft numbers for reviewing by hand; small samples mean low confidence.
+Generated 2026-12-07 by `node tests/playbook.js` from 54 games. 19 new games added this run, 17 already known; 54 kept in all (2026-10-26 to 2026-12-06). The playbooks are rebuilt from every game kept in `games.jsonl.gz`, so they get more reliable as games are added. Draft numbers for reviewing by hand; small samples mean low confidence.
+
+## Nog, Ambitious Cadet  (10 games: 6 won, 4 lost)
+Human:  lands by turn 5 5, by turn 8 10.9 · spells/turn 0.9 · first attack on own turn 5.3 · attacks on 56% of turns after 4 · 8.1 creatures per attack · 9.2 combat damage/turn · 0.8 abilities/turn
+  in wins: first attack 4.7, 8.5/attack, 1.1 spells/turn, lands by 5 6.3   |  in losses: first attack 9, 7.3/attack, 0.7 spells/turn, lands by 5 2.3
+First turns in the games won:
+  turn 1: -
+  turn 2: Nog, Ambitious Cadet (3/6), Iridescent Vinelasher (1/6)
+  turn 3: Nog, Ambitious Cadet (2/6), Weather Maker (1/6), Retreat to Hagra (1/6), Jake Sisko, War Correspondent (1/6)
+  turn 4: Nog, Ambitious Cadet (1/6), Jake Sisko, War Correspondent (1/6), Bloodghast (1/6)
+  turn 5: Jake Sisko, War Correspondent (2/6), Mole Man, Moloid Master (1/6), Bloodghast (1/6), Chocobo Racetrack (1/6)
+  turn 6: Rampaging Baloths (2/6), The Gitrog Monster (2/6), Titania, Protector of Argoth (1/6), Tifa Lockhart (1/6)
+Cast in the wins more than in the losses: Nog, Ambitious Cadet (6/6 wins, 1/4 losses); In Garruk's Wake (3/6 wins, 0/4 losses); Sapling Nursery (3/6 wins, 0/4 losses); The Gitrog Monster (3/6 wins, 0/4 losses); Icetill Explorer (3/6 wins, 0/4 losses); Iridescent Vinelasher (3/6 wins, 0/4 losses); Jake Sisko, War Correspondent (4/6 wins, 1/4 losses); Retreat to Hagra (4/6 wins, 1/4 losses)
+Abilities used most: Fabled Passage x34, Nog, Ambitious Cadet x19, Clue x7, Artificial Anomaly x3, Temporal Anomaly x3, Emergence Zone x2, Exploration Broodship x2, Volatile Fault x2
+Won on turn 42 (19 attackers; last casts: Rise of the Dark Realms); 35 (30 attackers; last casts: Sapling Nursery, Retreat to Kazandu); 49 (14 attackers; last casts: -); 44 (0 attackers; last casts: -); 32 (18 attackers; last casts: Retreat to Hagra, Ob Nixilis, the Fallen, Prismatic Undercurrents); 39 (13 attackers; last casts: Chocobo Racetrack, Iridescent Vinelasher, Summer Bloom)
+Plan skeleton (review before use):  'Nog, Ambitious Cadet': { win: '<fill in how the wins ended>', engine: ["Nog, Ambitious Cadet","In Garruk's Wake","Sapling Nursery","The Gitrog Monster","Icetill Explorer","Iridescent Vinelasher","Jake Sisko, War Correspondent","Retreat to Hagra"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
+
+## Doc Samson, Super Psychiatrist  (8 games: 5 won, 3 lost)
+Human:  lands by turn 5 4.6, by turn 8 6.5 · spells/turn 2.5 · first attack on own turn 5.3 · attacks on 48% of turns after 4 · 2.1 creatures per attack · 30.2 combat damage/turn · 4.7 abilities/turn
+  in wins: first attack 6, 2.5/attack, 3.3 spells/turn, lands by 5 5   |  in losses: first attack 4.3, 1.4/attack, 1.2 spells/turn, lands by 5 4
+Computer on the same commander (17 games): lands by 5 4.1, by 8 5.5 · spells/turn 1.3 · first attack 3.7 · attacks on 55% of turns after 4 · 1 per attack · 1.4 damage/turn · 0.2 abilities/turn
+First turns in the games won:
+  turn 1: Lavaspur Boots (1/5)
+  turn 2: Cankerbloom (1/5), Everflowing Chalice (1/5), Ozolith, the Shattered Spire (1/5)
+  turn 3: Kami of Whispered Hopes (1/5), Gamma Grotesque (1/5), Gyre Sage (1/5), Seeker of Skybreak (1/5)
+  turn 4: Doc Samson, Super Psychiatrist (2/5), Empowered Autogenerator (1/5), Sazh Katzroy (1/5), Moxite Refinery (1/5)
+  turn 5: Doc Samson, Super Psychiatrist (2/5), Everflowing Chalice (1/5), Contagion Clasp (1/5), Ring of Three Wishes (1/5)
+  turn 6: Doc Samson, Super Psychiatrist (2/5), Kalonian Hydra (2/5), Empowered Autogenerator (1/5), Hardened Scales (1/5)
+Cast in the wins more than in the losses: Swashbuckler's Whip (4/5 wins, 0/3 losses); Staff of Domination (4/5 wins, 0/3 losses); Contagion Clasp (3/5 wins, 0/3 losses); Kalonian Hydra (3/5 wins, 0/3 losses); Goblin Cannon (3/5 wins, 0/3 losses); Temur Sabertooth (3/5 wins, 0/3 losses); The Ooze (3/5 wins, 0/3 losses); The First Iroan Games (3/5 wins, 0/3 losses); Lavaspur Boots (3/5 wins, 0/3 losses); Hydra Broodmaster (3/5 wins, 0/3 losses); Goliath, Mass Manipulator (3/5 wins, 0/3 losses); Ozolith, the Shattered Spire (3/5 wins, 0/3 losses)
+Abilities used most: Goblin Cannon x81, Staff of Domination x62, Spike Feeder x26, Sword of the Paruns x22, Swashbuckler's Whip x19, Umbral Mantle x19, Surestrike Trident x8, Centaur Glade x7
+Won on turn 31 (1 attackers; last casts: Goliath, Mass Manipulator, Umbral Mantle, Surestrike Trident); 29 (12 attackers; last casts: Gyre Sage, Fangs of Kalonia, Screaming Shield); 30 (0 attackers; last casts: Sol Ring, Rishkar's Expertise, Goblin Cannon); 22 (0 attackers; last casts: Mister Hyde, Monster Within, Temur Sabertooth, Surestrike Trident); 30 (6 attackers; last casts: The Aesir Escape Valhalla, Hydra Broodmaster)
+Suggestions for the computer (low confidence below ~5 games):
+  - the human casts 1.2 more spells a turn: the computer leaves mana unused
+  - the human uses 4.5 more abilities a turn: look at which abilities the computer skips
+Plan skeleton (review before use):  'Doc Samson, Super Psychiatrist': { win: '<fill in how the wins ended>', engine: ["Swashbuckler's Whip","Staff of Domination","Contagion Clasp","Kalonian Hydra","Goblin Cannon","Temur Sabertooth","The Ooze","The First Iroan Games"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
 
 ## Grizzlegom, Hurloon Hero  (6 games: 3 won, 3 lost)
 Human:  lands by turn 5 4.5, by turn 8 8 · spells/turn 1 · first attack on own turn 5.2 · attacks on 64% of turns after 4 · 1.7 creatures per attack · 6.7 combat damage/turn · 0.2 abilities/turn
@@ -20,38 +54,12 @@ Suggestions for the computer (low confidence below ~5 games):
   - the human attacks on 64% of turns after turn 4, the computer on 40%: let this deck's plan attack more (a higher `atk` or lower `hold` for its playstyle)
 Plan skeleton (review before use):  'Grizzlegom, Hurloon Hero': { win: '<fill in how the wins ended>', engine: ["Summon: Fenrir","Ulvenwald Hydra","Timeless Witness","Lavaspur Boots","The Earth King","Grizzlegom, Hurloon Hero","Garruk's Uprising","Troop of Ponies"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
 
-## Doc Samson, Super Psychiatrist  (5 games: 3 won, 2 lost)
-Human:  lands by turn 5 4.8, by turn 8 7.2 · spells/turn 2.5 · first attack on own turn 6 · attacks on 50% of turns after 4 · 2.6 creatures per attack · 41.7 combat damage/turn · 4.9 abilities/turn
-  in wins: first attack 6.7, 3.3/attack, 3.3 spells/turn, lands by 5 5   |  in losses: first attack 5, 1.6/attack, 1.4 spells/turn, lands by 5 4.5
-Computer on the same commander (9 games): lands by 5 4.3, by 8 6.1 · spells/turn 1.3 · first attack 3.4 · attacks on 54% of turns after 4 · 1.2 per attack · 1.5 damage/turn · 0.2 abilities/turn
-First turns in the games won:
-  turn 1: -
-  turn 2: Cankerbloom (1/3)
-  turn 3: Kami of Whispered Hopes (1/3), Gamma Grotesque (1/3)
-  turn 4: Doc Samson, Super Psychiatrist (1/3), Empowered Autogenerator (1/3), Sazh Katzroy (1/3)
-  turn 5: Doc Samson, Super Psychiatrist (2/3), Everflowing Chalice (1/3), Contagion Clasp (1/3)
-  turn 6: Empowered Autogenerator (1/3), Doc Samson, Super Psychiatrist (1/3), Hardened Scales (1/3), Kalonian Hydra (1/3)
-Cast in the wins more than in the losses: Goblin Cannon (3/3 wins, 0/2 losses); Swashbuckler's Whip (3/3 wins, 0/2 losses); Kami of Whispered Hopes (2/3 wins, 0/2 losses); Contagion Clasp (2/3 wins, 0/2 losses); Empowered Autogenerator (2/3 wins, 0/2 losses); Gamma Grotesque (2/3 wins, 0/2 losses); Kalonian Hydra (2/3 wins, 0/2 losses); Temur Sabertooth (2/3 wins, 0/2 losses); The First Iroan Games (2/3 wins, 0/2 losses); Lavaspur Boots (2/3 wins, 0/2 losses); Cankerbloom (2/3 wins, 0/2 losses); Fangs of Kalonia (2/3 wins, 0/2 losses)
-Abilities used most: Goblin Cannon x81, Spike Feeder x26, Sword of the Paruns x22, Swashbuckler's Whip x19, Umbral Mantle x19, Staff of Domination x8, Empowered Autogenerator x5, Manifold Key x3
-Won on turn 31 (1 attackers; last casts: Goliath, Mass Manipulator, Umbral Mantle, Surestrike Trident); 29 (12 attackers; last casts: Gyre Sage, Fangs of Kalonia, Screaming Shield); 30 (0 attackers; last casts: Sol Ring, Rishkar's Expertise, Goblin Cannon)
+## Super-Skrull  (5 games: 0 won, 5 lost)
+Human:  lands by turn 5 2.4, by turn 8 3 · spells/turn 0.5 · first attack on own turn 0 · attacks on 0% of turns after 4 · 0 creatures per attack · 0 combat damage/turn · 0.3 abilities/turn
+Computer on the same commander (8 games): lands by 5 3.6, by 8 5.4 · spells/turn 0.9 · first attack 7.8 · attacks on 19% of turns after 4 · 1.3 per attack · 1 damage/turn · 0.4 abilities/turn
+Abilities used most: Super-Skrull x7, Flooded Strand x1, Moonsilver Key x1, Verdant Catacombs x1, Dimir Infiltrator x1, Relic of Sauron x1
 Suggestions for the computer (low confidence below ~5 games):
-  - the human casts 1.2 more spells a turn: the computer leaves mana unused
-  - the human uses 4.7 more abilities a turn: look at which abilities the computer skips
-Plan skeleton (review before use):  'Doc Samson, Super Psychiatrist': { win: '<fill in how the wins ended>', engine: ["Goblin Cannon","Swashbuckler's Whip","Kami of Whispered Hopes","Contagion Clasp","Empowered Autogenerator","Gamma Grotesque","Kalonian Hydra","Temur Sabertooth"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
-
-## Nog, Ambitious Cadet  (4 games: 4 won, 0 lost)
-Human:  lands by turn 5 6.8, by turn 8 12.5 · spells/turn 0.9 · first attack on own turn 4.5 · attacks on 70% of turns after 4 · 10.1 creatures per attack · 12.5 combat damage/turn · 1 abilities/turn
-First turns in the games won:
-  turn 1: -
-  turn 2: Nog, Ambitious Cadet (2/4)
-  turn 3: Weather Maker (1/4), Retreat to Hagra (1/4), Nog, Ambitious Cadet (1/4), Jake Sisko, War Correspondent (1/4)
-  turn 4: Nog, Ambitious Cadet (1/4)
-  turn 5: Jake Sisko, War Correspondent (2/4), Mole Man, Moloid Master (1/4), Bloodghast (1/4), Chocobo Racetrack (1/4)
-  turn 6: Titania, Protector of Argoth (1/4), Rampaging Baloths (1/4), The Gitrog Monster (1/4)
-Cast in most of the wins (no losses to compare): Nog, Ambitious Cadet (4/4 wins, 0/0 losses); Jake Sisko, War Correspondent (3/4 wins, 0/0 losses); In Garruk's Wake (2/4 wins, 0/0 losses); Rise of the Dark Realms (2/4 wins, 0/0 losses); Retreat to Hagra (2/4 wins, 0/0 losses); Mole Man, Moloid Master (2/4 wins, 0/0 losses); Sapling Nursery (2/4 wins, 0/0 losses); The Gitrog Monster (2/4 wins, 0/0 losses); Icetill Explorer (2/4 wins, 0/0 losses)
-Abilities used most: Fabled Passage x15, Nog, Ambitious Cadet x13, Artificial Anomaly x3, Temporal Anomaly x3, Emergence Zone x2, Clue x2, Exploration Broodship x2, Volatile Fault x2
-Won on turn 42 (19 attackers; last casts: Rise of the Dark Realms); 35 (30 attackers; last casts: Sapling Nursery, Retreat to Kazandu); 49 (14 attackers; last casts: -); 44 (0 attackers; last casts: -)
-Plan skeleton (review before use):  'Nog, Ambitious Cadet': { win: '<fill in how the wins ended>', engine: ["Nog, Ambitious Cadet","Jake Sisko, War Correspondent","In Garruk's Wake","Rise of the Dark Realms","Retreat to Hagra","Mole Man, Moloid Master","Sapling Nursery","The Gitrog Monster"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
+  - the computer attacks more often than the human (19% against 0%): check it isn't throwing creatures away
 
 ## Samut, the Driving Force  (4 games: 4 won, 0 lost)
 Human:  lands by turn 5 5, by turn 8 7.5 · spells/turn 1 · first attack on own turn 5.8 · attacks on 70% of turns after 4 · 7.1 creatures per attack · 20.7 combat damage/turn · 0.1 abilities/turn
@@ -70,24 +78,34 @@ Suggestions for the computer (low confidence below ~5 games):
   - the human sends 7.1 creatures per attack against the computer's 2.7: all-in swings are part of the plan
 Plan skeleton (review before use):  'Samut, the Driving Force': { win: '<fill in how the wins ended>', engine: ["Samut, the Driving Force","Brass Infiniscope","Gogo, Mysterious Mime","Daily Bugle Newspaper","We Ride at Dawn","World Map","Racers' Scoreboard","Forth Eorlingas!"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
 
-## Aurelia, the Law Above  (2 games: 2 won, 0 lost)
-Human:  lands by turn 5 5, by turn 8 6.5 · spells/turn 1.6 · first attack on own turn 4 · attacks on 90% of turns after 4 · 5 creatures per attack · 8.9 combat damage/turn · 0.1 abilities/turn
+## Piru, the Volatile  (4 games: 2 won, 2 lost)
+Human:  lands by turn 5 4.8, by turn 8 6.8 · spells/turn 0.9 · first attack on own turn 7.7 · attacks on 44% of turns after 4 · 1.5 creatures per attack · 1.9 combat damage/turn · 0 abilities/turn
+  in wins: first attack 5, 0.5/attack, 1 spells/turn, lands by 5 5   |  in losses: first attack 9, 2.5/attack, 0.9 spells/turn, lands by 5 4.5
 First turns in the games won:
   turn 1: -
   turn 2: -
-  turn 3: Inspiring Overseer (1/2)
-  turn 4: PuPu UFO (1/2), Hobgoblin, Mantled Marauder (1/2)
-  turn 5: Excava, the Risen Past (1/2), Adult Gold Dragon (1/2)
-  turn 6: Flumph (1/2), RMS Titanic (1/2), Basandra, Battle Seraph (1/2)
-Cast in most of the wins (no losses to compare): Excava, the Risen Past (2/2 wins, 0/0 losses); Aurelia, the Law Above (2/2 wins, 0/0 losses); Sol Ring (2/2 wins, 0/0 losses); Song of Totentanz (2/2 wins, 0/0 losses); Adult Gold Dragon (2/2 wins, 0/0 losses); Hobgoblin, Mantled Marauder (2/2 wins, 0/0 losses); What Must Be Done (2/2 wins, 0/0 losses)
-Abilities used most: PuPu UFO x1, Joshua, Phoenix's Dominant x1
-Won on turn 45 (26 attackers; last casts: Borrowed Knowledge, Thran Dynamo, What Must Be Done); 43 (3 attackers; last casts: Laughing Mad, Bitterthorn, Nissa's Animus, Warcry Phoenix)
-Plan skeleton (review before use):  'Aurelia, the Law Above': { win: '<fill in how the wins ended>', engine: ["Excava, the Risen Past","Aurelia, the Law Above","Sol Ring","Song of Totentanz","Adult Gold Dragon","Hobgoblin, Mantled Marauder","What Must Be Done"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
+  turn 3: Adeline, Resplendent Cathar (1/2)
+  turn 4: Brass Infiniscope (1/2), The Sentry, Golden Guardian (1/2)
+  turn 5: Circle of Power (1/2), Brash Taunter (1/2)
+  turn 6: Chromatic Orrery (1/2), Akroan Horse (1/2)
+Cast in the wins more than in the losses: Piru, the Volatile (2/2 wins, 1/2 losses)
+Abilities used most: Dimir Machinations x1, Yes Man, Personal Securitron x1
+Won on turn 41 (0 attackers; last casts: Plague of Vermin); 36 (1 attackers; last casts: -)
+Plan skeleton (review before use):  'Piru, the Volatile': { win: '<fill in how the wins ended>', engine: ["Piru, the Volatile"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
 
-## Super-Skrull  (2 games: 0 won, 2 lost)
-Human:  lands by turn 5 4, by turn 8 4.5 · spells/turn 0.4 · first attack on own turn 0 · attacks on 0% of turns after 4 · 0 creatures per attack · 0 combat damage/turn · 0.5 abilities/turn
-Computer on the same commander (4 games): lands by 5 3.8, by 8 5.5 · spells/turn 0.8 · first attack 8 · attacks on 8% of turns after 4 · 1 per attack · 0.3 damage/turn · 0.3 abilities/turn
-Abilities used most: Super-Skrull x3, Flooded Strand x1, Moonsilver Key x1
+## Aurelia, the Law Above  (3 games: 3 won, 0 lost)
+Human:  lands by turn 5 4.7, by turn 8 6 · spells/turn 1.4 · first attack on own turn 4.3 · attacks on 77% of turns after 4 · 4 creatures per attack · 6.7 combat damage/turn · 0.4 abilities/turn
+First turns in the games won:
+  turn 1: -
+  turn 2: Flumph (1/3)
+  turn 3: Inspiring Overseer (1/3), Ornithopter of Paradise (1/3)
+  turn 4: PuPu UFO (1/3), Hobgoblin, Mantled Marauder (1/3), Excava, the Risen Past (1/3)
+  turn 5: Excava, the Risen Past (1/3), Adult Gold Dragon (1/3), Aurelia, the Law Above (1/3)
+  turn 6: Flumph (1/3), RMS Titanic (1/3), Basandra, Battle Seraph (1/3), Healer's Hawk (1/3)
+Cast in most of the wins (no losses to compare): Excava, the Risen Past (3/3 wins, 0/0 losses); Aurelia, the Law Above (3/3 wins, 0/0 losses); Song of Totentanz (3/3 wins, 0/0 losses); Flumph (2/3 wins, 0/0 losses); Angel of Indemnity (2/3 wins, 0/0 losses); Sol Ring (2/3 wins, 0/0 losses); Adult Gold Dragon (2/3 wins, 0/0 losses); The Eternity Elevator (2/3 wins, 0/0 losses); Rescue Skiff (2/3 wins, 0/0 losses); Dazzling Angel (2/3 wins, 0/0 losses); Hobgoblin, Mantled Marauder (2/3 wins, 0/0 losses); What Must Be Done (2/3 wins, 0/0 losses)
+Abilities used most: The Eternity Elevator x15, PuPu UFO x1, Joshua, Phoenix's Dominant x1
+Won on turn 45 (26 attackers; last casts: Borrowed Knowledge, Thran Dynamo, What Must Be Done); 43 (3 attackers; last casts: Laughing Mad, Bitterthorn, Nissa's Animus, Warcry Phoenix); 45 (2 attackers; last casts: Ascend from Avernus)
+Plan skeleton (review before use):  'Aurelia, the Law Above': { win: '<fill in how the wins ended>', engine: ["Excava, the Risen Past","Aurelia, the Law Above","Song of Totentanz","Flumph","Angel of Indemnity","Sol Ring","Adult Gold Dragon","The Eternity Elevator"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
 
 ## Lorehold, the Historian  (2 games: 1 won, 1 lost)
 Human:  lands by turn 5 2.5, by turn 8 4 · spells/turn 0.5 · first attack on own turn 6 · attacks on 40% of turns after 4 · 1.2 creatures per attack · 5.9 combat damage/turn · 0 abilities/turn
@@ -114,7 +132,7 @@ Suggestions for the computer (low confidence below ~5 games):
 
 ## Astonishing Spider-Man  (2 games: 2 won, 0 lost)
 Human:  lands by turn 5 4, by turn 8 7 · spells/turn 1.6 · first attack on own turn 3.5 · attacks on 68% of turns after 4 · 1.3 creatures per attack · 3.1 combat damage/turn · 0 abilities/turn
-Computer on the same commander (3 games): lands by 5 3, by 8 4.3 · spells/turn 0.7 · first attack 6 · attacks on 28% of turns after 4 · 0.7 per attack · 0.5 damage/turn · 0.1 abilities/turn
+Computer on the same commander (5 games): lands by 5 3.8, by 8 5 · spells/turn 0.9 · first attack 5.7 · attacks on 37% of turns after 4 · 0.7 per attack · 0.8 damage/turn · 0.1 abilities/turn
 First turns in the games won:
   turn 1: -
   turn 2: Pyretic Ritual (1/2), Glint-Horn Buccaneer (1/2)
@@ -126,24 +144,31 @@ Cast in most of the wins (no losses to compare): Pyretic Ritual (2/2 wins, 0/0 l
 Abilities used most: Collector's Vault x1
 Won on turn 43 (3 attackers; last casts: Magmakin Artillerist, Teferi's Ageless Insight); 34 (0 attackers; last casts: Change of Fortune)
 Suggestions for the computer (low confidence below ~5 games):
-  - the human attacks on 68% of turns after turn 4, the computer on 28%: let this deck's plan attack more (a higher `atk` or lower `hold` for its playstyle)
-  - the human has 1 more lands by turn 5: the computer should value land drops (and land ramp) higher for this deck
-  - the human casts 0.9 more spells a turn: the computer leaves mana unused
+  - the human attacks on 68% of turns after turn 4, the computer on 37%: let this deck's plan attack more (a higher `atk` or lower `hold` for its playstyle)
+  - the human casts 0.7 more spells a turn: the computer leaves mana unused
 Plan skeleton (review before use):  'Astonishing Spider-Man': { win: '<fill in how the wins ended>', engine: ["Pyretic Ritual","Glint-Horn Buccaneer","Astonishing Spider-Man","Mystic Redaction","Turnabout","Teferi's Ageless Insight"], payoff: [<the finishers above>], payoffNeed: 3, cmdr: 4 },
 
 ## Sandman, Shifting Scoundrel  (2 games: 0 won, 2 lost)
-Computer on the same commander (6 games): lands by 5 4.2, by 8 6.3 · spells/turn 1 · first attack 4.6 · attacks on 57% of turns after 4 · 1.3 per attack · 3.4 damage/turn · 0.3 abilities/turn
+Computer on the same commander (7 games): lands by 5 4.3, by 8 6.6 · spells/turn 1.2 · first attack 5.2 · attacks on 55% of turns after 4 · 1.3 per attack · 3.4 damage/turn · 0.3 abilities/turn
+
+## Reed Richards, Smartest Man  (2 games: 0 won, 2 lost)
+Human:  lands by turn 5 3, by turn 8 4.5 · spells/turn 0.5 · first attack on own turn 0 · attacks on 0% of turns after 4 · 0 creatures per attack · 0 combat damage/turn · 0.1 abilities/turn
+Abilities used most: Moonsilver Key x1
 
 ## Plargg and Nassari  (1 game: 0 won, 1 lost)
 Human:  lands by turn 5 3, by turn 8 6 · spells/turn 2.1 · first attack on own turn 6 · attacks on 83% of turns after 4 · 2 creatures per attack · 3.8 combat damage/turn · 0.4 abilities/turn
+Computer on the same commander (1 game): lands by 5 3, by 8 5 · spells/turn 1 · first attack 0 · attacks on 0% of turns after 4 · 0 per attack · 0 damage/turn · 0.1 abilities/turn
 Abilities used most: Koth, Fire of Resistance x3, Burnished Hart x1
+Suggestions for the computer (low confidence below ~5 games):
+  - the human attacks on 83% of turns after turn 4, the computer on 0%: let this deck's plan attack more (a higher `atk` or lower `hold` for its playstyle)
+  - the human sends 2 creatures per attack against the computer's 0: all-in swings are part of the plan
+  - the human casts 1.1 more spells a turn: the computer leaves mana unused
 
 ## Hugh, First of Many  (1 game: 0 won, 1 lost)
 Human:  lands by turn 5 5, by turn 8 5 · spells/turn 1.5 · first attack on own turn 5 · attacks on 83% of turns after 4 · 2 creatures per attack · 3.4 combat damage/turn · 0 abilities/turn
-Computer on the same commander (1 game): lands by 5 5, by 8 5 · spells/turn 0.9 · first attack 7 · attacks on 33% of turns after 4 · 4 per attack · 4.3 damage/turn · 0 abilities/turn
+Computer on the same commander (2 games): lands by 5 5, by 8 5.5 · spells/turn 1.2 · first attack 6 · attacks on 27% of turns after 4 · 2.5 per attack · 2.1 damage/turn · 0.1 abilities/turn
 Suggestions for the computer (low confidence below ~5 games):
-  - the human attacks on 83% of turns after turn 4, the computer on 33%: let this deck's plan attack more (a higher `atk` or lower `hold` for its playstyle)
-  - the human casts 0.6 more spells a turn: the computer leaves mana unused
+  - the human attacks on 83% of turns after turn 4, the computer on 27%: let this deck's plan attack more (a higher `atk` or lower `hold` for its playstyle)
 
 ## Rootha, Mercurial Artist  (1 game: 0 won, 1 lost)
 Human:  lands by turn 5 5, by turn 8 8 · spells/turn 1.2 · first attack on own turn 0 · attacks on 0% of turns after 4 · 0 creatures per attack · 0 combat damage/turn · 0.2 abilities/turn
