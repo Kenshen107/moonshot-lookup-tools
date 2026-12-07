@@ -9,9 +9,9 @@ const { launch, openTestPage, installHelpers } = require('./lib/harness');
 (async () => {
     const args = process.argv.slice(2);
     let text;
-    const di = args.indexOf('--deck');
     const ti = args.indexOf('--trace');
     if (ti >= 0) args.splice(ti, 1);
+    const di = args.indexOf('--deck');
     if (di >= 0) text = fs.readFileSync(args[di + 1], 'utf8');
     else text = args.map(n => '1 ' + n).join('\n');
     const h = await launch();

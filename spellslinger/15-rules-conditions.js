@@ -648,6 +648,8 @@ async function settle() {
 
 // ---- Activated abilities ----
 function sourceCanTap(o) { return !o.tapped && !(isCreature(o) && o.sick && !has(o, 'haste')); }
+// The untapped creatures a "Tap N untapped creatures you control" cost can use (the source itself only when the ability says so)
+function tapOtherPool(P, o, a) { return P.bf.filter(x => (a.cost.tapOtherIncl || x !== o) && !x.tapped && isCreature(x) && (!a.cost.tapOtherType || new RegExp(`\\b${a.cost.tapOtherType}\\b`).test(x.card.type))); }
 function actCost(o, a) {
     let mana = a.cost.mana;
     if (a.cost.xImprint) mana = { ...mana, generic: mana.generic + (o.imprinted ? o.imprinted.card.cmc || 0 : 0) };
@@ -693,7 +695,7 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.discard && !P.hand.length) return null;
     if (a.cost.sacCreature && !sacFodder(P, o, 'creature')) return null;
     if (a.cost.tapOther && !tapFodder(P, o, a.cost.tapOther)) return null;
-    if (a.cost.tapOtherN && P.bf.filter(x => x !== o && !x.tapped && isCreature(x)).length < a.cost.tapOtherN) return null;
+    if (a.cost.tapOtherN && tapOtherPool(P, o, a).length < a.cost.tapOtherN) return null;
     if (a.cost.tapType && P.bf.filter(x => !x.tapped && isCreature(x) && hasType(x, a.cost.tapType.type)).length < a.cost.tapType.n) return null; // Cryptbreaker
     if (a.cost.tapArt && P.bf.filter(x => !x.tapped && /\bArtifact\b/.test(x.card.type)).length < a.cost.tapArt) return null; // Shimmer Dragon, Whirler Rogue
     if (o.ctr && o.ctr.petrification) return null; // Xathrid Gorgon: its activated abilities can't be activated
@@ -887,7 +889,9 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.returnLands) { const ls = P.bf.filter(x => /\bLand\b/.test(x.card.type)).sort((x, y) => (y.tapped - x.tapped) || (permValue(x) - permValue(y))).slice(0, a.cost.returnLands); ls.forEach(l => leaveBattlefield(l, 'hand')); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${ls.map(l => l.card.name).join(' and ')} to hand.`); }
         if (a.cost.tapType) { P.bf.filter(x => !x.tapped && isCreature(x) && hasType(x, a.cost.tapType.type)).sort((x, y) => creatureValue(x) - creatureValue(y)).slice(0, a.cost.tapType.n).forEach(x => { x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }); }
         if (a.cost.tapArt) { P.bf.filter(x => !x.tapped && /\bArtifact\b/.test(x.card.type)).sort((x, y) => (x === o) - (y === o) || permValue(x) - permValue(y)).slice(0, a.cost.tapArt).forEach(x => { x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }); }
-        if (a.cost.tapOtherN) { P.bf.filter(x => x !== o && !x.tapped && isCreature(x)).sort((x, y) => creatureValue(x) - creatureValue(y)).slice(0, a.cost.tapOtherN).forEach(x => { x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }); }
+        if (a.cost.tapOtherN && a.cost.tapOtherIncl && !P.isAI && (window.__DISCARD_UI || !AUTOPLAY)) { // a person chooses which creatures to tap (Collation Trimatrix)
+            for (let k = 0; k < a.cost.tapOtherN; k++) { const pool = tapOtherPool(P, o, a); const x = (await pickCard(P, pool, `${o.card.name}: tap an untapped ${a.cost.tapOtherType.toLowerCase()} creature (${k + 1} of ${a.cost.tapOtherN})`, { required: true })) || pool[0]; x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }
+        } else if (a.cost.tapOtherN) { tapOtherPool(P, o, a).sort((x, y) => creatureValue(x) - creatureValue(y)).slice(0, a.cost.tapOtherN).forEach(x => { x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }); }
         if (a.cost.tapOther && tapFor) { const f = tapFor; fire('tapped', { o: f }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${f.card.name} for ${o.card.name}.`); }
         for (const kind of [a.cost.sacCreature && 'creature', a.cost.sacPerm].filter(Boolean)) { const f = await chooseSac(P, o, kind, o.card.name); if (!f) return false; /* nothing left to sacrifice (it was tapped for mana) */ if (isCreature(f)) { G.lastSacPow = Math.max(0, pow(f)); G.lastSacTou = Math.max(0, tou(f)); } G.lastSacMv = f.card.cmc || 0; log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }
         if (a.cost.sacN) { const fs = await chooseSacN(P, P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)), a.cost.sacN.n, o.card.name); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')}.`); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); }
@@ -1043,6 +1047,7 @@ function pickMode(P, modes, src) {
     if (P.isAI) {
         let bi = 0, bs = -1;
         modes.forEach((fx, i) => { const te = fx.find(needsTarget); const t = te ? aiPickTarget(P, te, src) : null; if (te && !t) return; const sc = scoreEffects(P, fx, t, src); if (sc > bs) { bs = sc; bi = i; } });
+        if (bs < 0 && Rx(src).modeN && Rx(src).modeN.min === 0) return Promise.resolve(-1); // "choose up to one": the computer picks none when every mode is bad for it
         return Promise.resolve(bi);
     }
     const lines = (src.card.text || '').split('\n').filter(l => l.trim().startsWith('•')).map(l => l.replace(/^•\s*/, ''));

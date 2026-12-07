@@ -12,3 +12,9 @@ function normalizeOracle(text) {
     for (const [re, to] of NORMALIZE) text = text.replace(re, to);
     return text;
 }
+
+// Cards whose rules text calls them by a name that is not the front of their card name (replaced by ~ before any rule looks at the text).
+const CARD_NAME_ALIASES = {
+    'Commander Raffi Musiker': ['Commander Musiker'],
+    'Dr. Leonard "Bones" McCoy': ['Dr. McCoy']
+};

@@ -4651,7 +4651,7 @@ async function endTurn(P) {
     });
     G.defender = null;
     G.extra = G.extra || Z();
-    if (G.extra[P.i] > 0) { G.extra[P.i]--; log(`${P.name} ${you(P) ? 'take' : 'takes'} an extra turn.`); }
+    if (G.extra[P.i] > 0) { G.extra[P.i]--; P.begunExtraTurn = true; log(`${P.name} ${you(P) ? 'take' : 'takes'} an extra turn.`); } // begunExtraTurn: H.M.S. Bounty
     else G.active = G.players.length === 2 ? 1 - G.active : seatAfter(G.active).i;
     G.turn++;
     await pause(250);

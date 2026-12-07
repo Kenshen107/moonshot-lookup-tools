@@ -530,7 +530,7 @@ function rulesFor(card) {
     const R = rulesRead(card, false);
     if (R.support === 'full' || typeof normalizeOracle !== 'function') return R;
     const t = card.text || '';
-    if (normalizeOracle(t) === t) return R;
+    if (normalizeOracle(t) === t && !/ and /.test(card.name.split(',')[0])) return R; // (two-name cards such as "Culber and Stamets" are written "enter" in their text)
     const R2 = rulesRead(card, true);
     if (R2.unhandled.length < R.unhandled.length || (R.support !== 'full' && R2.support === 'full')) return R2;
     Object.defineProperty(card, '_r', { value: R, enumerable: false, configurable: true });
@@ -556,10 +556,11 @@ function rulesRead(card, norm) {
     if (norm) text = normalizeOracle(text); // second reading only: older wordings as the current Oracle wording (02d-normalize.js)
     const first = card.name.split(/[ ,]/)[0];
     const two = card.name.split(/[ ,]/).slice(0, 2).join(' ');
-    const names = [card.name, card.name.split(',')[0], ...(/Legendary/.test(card.type || '') && / of /.test(card.name) && two !== card.name ? [two] : []), ...(/Legendary/.test(card.type || '') && first.length > 3 && !/^(?:The|Lord|Lady|King|Queen|Sir|Doctor|Captain)$/.test(first) ? [first] : [])].filter((v, i, a) => v && a.indexOf(v) === i);
+    const names = [card.name, ...(typeof CARD_NAME_ALIASES === 'object' && CARD_NAME_ALIASES[card.name] || []), card.name.split(',')[0], ...(/Legendary/.test(card.type || '') && / of /.test(card.name) && two !== card.name ? [two] : []), ...(/Legendary/.test(card.type || '') && first.length > 3 && !/^(?:The|Lord|Lady|King|Queen|Sir|Doctor|Captain)$/.test(first) ? [first] : [])].filter((v, i, a) => v && a.indexOf(v) === i);
     // Whole words only, so a short name can't match inside another word (audit, 2026-10-06)
     names.filter(Boolean).forEach(n => { text = text.replace(new RegExp(`(?<![A-Za-z])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z])`, 'g'), '~'); });
     text = text.replace(/\bthis (?:creature|spell|land|artifact|enchantment|card|permanent|Aura|Equipment|Vehicle|Saga|planeswalker|token|Class|Room|Case|Spacecraft|Siege|battle)\b/gi, '~');
+    if (norm) text = text.replace(/\b(When|Whenever) ~ (enter|leave|die|attack)\b(?!s)/g, (a, w, v) => `${w} ~ ${v}s`); // two-name cards ("Culber and Stamets enter"), second reading only
     text = text.replace(/^((?:\{[^}]+\})+), \{T\} or ((?:\{[^}]+\})+), \{T\}: (.+)$/gm, '$1, {T}: $3\n$2, {T}: $3'); // Mirrodin's Shards
     // Sweep round 1 (2026-10-13): "{T}: Add ... ~ doesn't untap during your next untap step." keeps the mana line and marks the land
     text = text.replace(/^(\{T\}: Add [^\n]*?)\. ~ doesn't untap during your next untap step\.[ \t]*$/gm, '$1.\nLOCKTAP');
@@ -653,7 +654,7 @@ function rulesRead(card, norm) {
             if (modes.length && modes.every(Boolean)) {
                 if (m[1] && /^At the beginning of your upkeep$/.test(m[1])) { R.trig.push({ ev: 'upkeep', who: 'your', effects: [{ t: 'modal', modes, n: 1 }] }); continue; }
                 if (m[1]) R.etbModes = modes; else R.modes = modes;
-                const cnt = { one: [1, 1], 'up to one': [1, 1], two: [2, 2], three: [3, 3], 'one or both': [1, 2], 'up to two': [1, 2], 'one or more': [1, modes.length] }[m[2].toLowerCase()];
+                const cnt = { one: [1, 1], 'up to one': [0, 1], two: [2, 2], three: [3, 3], 'one or both': [1, 2], 'up to two': [0, 2], 'one or more': [1, modes.length] }[m[2].toLowerCase()];
                 R.modeN = { min: Math.min(cnt[0], modes.length), max: Math.min(R.modeCmdBoth || R.modeBothOppGy8 ? 2 : cnt[1], modes.length) };
                 continue;
             }

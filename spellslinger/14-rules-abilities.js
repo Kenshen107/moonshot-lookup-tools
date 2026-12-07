@@ -105,6 +105,7 @@ function parseActivated(line, R) {
     const m = line.match(/^([^:"]+?): (.+)$/);
     if (!m) return null;
     let body = m[2].replace(/Activate only as a sorcery and only if /, 'Activate only as a sorcery. Activate only if ');
+    body = body.replace(/This ability costs \{X\} less to activate, where X is the number of (differently named lands) you control\./, 'This ability costs {1} less to activate for each $1 you control.'); // Astute Terraformer, Suus Mahna Practitioner, Warp Speed
     const sorcery = /Activate only as a sorcery\.?/.test(body);
     const once = /Activate only (?:during your turn and only )?once each turn\.?/.test(body);
     const beforeAtk = /Activate only during your turn, before attackers are declared\.?/.test(body);
@@ -125,7 +126,7 @@ function parseActivated(line, R) {
     if ((mm = body.match(/\s*This ability costs \{(\d+)\} less to activate if ([^.]+)\.?/))) { lessIf = { n: +mm[1], cond: mm[2] }; body = body.replace(mm[0], ''); }
     // Channel lands: "This ability costs {1} less to activate for each legendary creature you control"
     let lessPer = null;
-    if ((mm = body.match(/\s*This ability costs \{(\d+)\} less to activate for each (.+?)\.$/)) && countFn(`the number of ${mm[2]}`)) { lessPer = { n: +mm[1], what: `the number of ${mm[2]}` }; body = body.replace(mm[0], ''); }
+    if ((mm = body.match(/\s*This ability costs \{(\d+)\} less to activate for each (.+?)\.(?=\s*Activate only|$)/)) && countFn(`the number of ${mm[2]}`)) { lessPer = { n: +mm[1], what: `the number of ${mm[2]}` }; body = body.replace(mm[0], ''); }
     if ((mm = body.match(/\s*If this ability has been activated (\w+) or more times this turn, sacrifice ~ at the beginning of the next end step\.?/))) { whelp = num(mm[1]); body = body.replace(mm[0], ''); }
     body = body.replace(/\s*Activate only (?:as a sorcery|during your turn and only once each turn|once each turn|during your turn|once)\.?/g, '').replace(/\s*It's still a land\.?/, '').trim();
     // Mana abilities with other costs ("{1}, {T}: Add {R}{G}", "Sacrifice a creature: Add {C}{C}") add to the mana pool right away
@@ -163,6 +164,7 @@ function parseActivated(line, R) {
         else if (part === 'Sacrifice a token') cost.sacPerm = 'token';
         else if (part === 'Sacrifice a nontoken creature') cost.sacPerm = 'nontoken creature';
         else if (part === 'Tap two untapped creatures you control') cost.tapOtherN = 2;
+        else if ((sm0 = part.match(/^Tap (two|three) untapped (artifact )?creatures you control$/)) && sm0[2]) { cost.tapOtherN = sm0[1] === 'two' ? 2 : 3; cost.tapOtherType = 'Artifact'; cost.tapOtherIncl = true; } // Collation Trimatrix: the creature itself may be one of them
         else if (part === 'Tap two untapped artifacts you control') cost.tapArt = 2;
         else if ((sm0 = part.match(/^Tap an untapped ([A-Z][a-z]+) you control$/))) cost.tapOther = sm0[1];
         else if ((sm0 = part.match(/^Sacrifice another (white|blue|black|red|green) creature$/))) cost.sacPerm = `creature:${COLOR_WORDS[sm0[1]]}`;
