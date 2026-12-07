@@ -906,6 +906,7 @@ Authority of the Consuls
 Autochthon Wurm
 Automated Warfare System
 Automatic Librarian
+Autumn Willow, Harmony
 Autumn's Veil
 Autumnal Gloom // Ancient of the Equinox
 Avacyn's Memorial
@@ -3353,6 +3354,7 @@ Dauthi Mercenary
 Dauthi Slayer
 Dauthi Trapper
 Dauthi Voidwalker
+David and Carol Marcus, Creators
 Dawn Charm
 Dawn Elemental
 Dawn Gryff
@@ -10262,6 +10264,7 @@ Overkill
 Overlord of the Balemurk
 Overlord of the Boilerbilges
 Overlord of the Floodpits
+Overlord of the Hauntwoods
 Overlord of the Mistmoors
 Overprotect
 Override
@@ -11829,6 +11832,7 @@ Roil's Retribution
 Roiling Dragonstorm
 Roiling Regrowth
 Roiling Waters
+Rok-Tahk, Budding Scientist
 Roku
 Roku's Mastery
 Rollick of Abandon
@@ -13427,6 +13431,7 @@ Sparring Construct
 Sparring Golem
 Sparring Mummy
 Spartan Veteran
+Spatial Anomaly
 Spatial Contortion
 Spawn of Mayhem
 Spawn of Rix Maadi
@@ -13912,6 +13917,7 @@ Storm Fleet Swashbuckler
 Storm Front
 Storm God's Oracle
 Storm Herd
+Storm King's Thunder
 Storm Sculptor
 Storm Shaman
 Storm Skreelix
