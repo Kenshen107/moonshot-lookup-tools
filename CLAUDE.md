@@ -5,6 +5,7 @@ Fan-made tools, used at Moonshot Games' two stores (Noblesville and Plainfield).
 ## Rules
 
 - **Price and market tools are allowed** (the owner lifted the old no-speculation rule on 2026-09-25). Spike alerts, price trends, reprint warnings and trending cards are all fine. Always show where the numbers come from and how current they are, so staff know what they're looking at.
+- **Never run parallel agents** (owner, 2026-12-07, a hard rule he has said before: parallel agents eat his credits). Do the work yourself, one step at a time. If a sub-agent is truly needed, ask first and run only one at a time, never several together.
 - **No new tabs, tools, or features without the owner's approval.** Build what was asked. If something extra seems useful, suggest it and wait for a yes before building it.
 - **Don't remove or rework existing features without asking first.**
 - **End every reply with a "Retro Diffusion session" block, then the links** (owner, 2026-10-21): just above the links, give the commands to start a working session on the owner's Windows PC (PowerShell), including the API-key step. Use this text, with the branch name filled in, and never ask for or write the real key (it stays in the owner's own terminal and is never committed or pasted into chat):
