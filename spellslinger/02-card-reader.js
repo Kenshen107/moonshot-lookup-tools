@@ -631,7 +631,7 @@ function rulesRead(card, norm) {
         // Modal triggers: "Whenever you cast a creature spell, choose one —", "At the beginning of combat on your turn, choose up to one —"
         if ((m = lines[li].match(/^(.+?), choose (one|up to one) —$/)) && !/^(?:When ~ enters(?: the battlefield)?|At the beginning of your upkeep)$/.test(m[1]) && lines[li + 1] && lines[li + 1].startsWith('•')) {
             const bullets = [];
-            while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z'-]+(?: [A-Za-z'-]+){0,3} — /, ''));
+            while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z0-9'-]+(?: [A-Za-z0-9'-]+){0,3} — /, ''));
             const modes = bullets.map(b => parseEffects(b));
             const modal = { t: 'modal', modes, n: 1, min: m[2] === 'up to one' ? 0 : 1 };
             const both = m[1].match(/^Whenever ~ enters or attacks$/);
@@ -649,7 +649,7 @@ function rulesRead(card, norm) {
         if (/^Choose one\. If you control a commander as you cast ~, you may choose both instead\.$/.test(line)) lines[li] = 'Choose one —', R.modeCmdBoth = true;
         if ((m = lines[li].match(/^(?:(When ~ enters(?: the battlefield)?|At the beginning of your upkeep), )?choose (one|one or both|two|three|one or more|up to one|up to two) ?—$/i))) {
             const bullets = [];
-            while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z'-]+(?: [A-Za-z'-]+){0,3} — /, ''));
+            while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z0-9'-]+(?: [A-Za-z0-9'-]+){0,3} — /, ''));
             const modes = bullets.map(b => parseEffects(b));
             if (modes.length && modes.every(Boolean)) {
                 if (m[1] && /^At the beginning of your upkeep$/.test(m[1])) { R.trig.push({ ev: 'upkeep', who: 'your', effects: [{ t: 'modal', modes, n: 1 }] }); continue; }
@@ -663,7 +663,7 @@ function rulesRead(card, norm) {
         }
         if ((m = line.match(/^([^:"]+): Choose one —$/)) && lines[li + 1] && lines[li + 1].startsWith('•')) {
             const bullets = [];
-            while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z'-]+(?: [A-Za-z'-]+){0,3} — /, ''));
+            while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z0-9'-]+(?: [A-Za-z0-9'-]+){0,3} — /, ''));
             const hk = typeof MODAL_ACT_HOOKS !== 'undefined' ? MODAL_ACT_HOOKS.find(([re]) => re.test(line)) : null; // whole-card readings of modal activated abilities (rules/trekdecks.js)
             if (hk) { hk[1](R, line, bullets); continue; }
             const modes = bullets.map(b => parseEffects(b));

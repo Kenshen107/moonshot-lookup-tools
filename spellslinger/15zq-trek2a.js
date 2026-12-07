@@ -50,8 +50,8 @@ const t2Named = P => (typeof tkNamedLands === 'function' ? tkNamedLands(P) : 0);
         const r = f.apply(this, arguments);
         try {
             if (ev === 'dies' && ctx && ctx.o && ctx.o.t2aMcCoy === G.turn && !ctx.o.token) {
-                const x = ctx.o; x.t2aMcCoy = 0; const X = G.players[x.owner];
-                atEndStep(() => { if (!X.gy.includes(x)) return; pull(X.gy, x); putOntoBattlefield(X, x, false); if (onBf(x.uid)) putCounters(x, 1, X); }, `${x.card.name} returns to the battlefield (Dr. McCoy).`);
+                const x = ctx.o; x.t2aMcCoy = 0;
+                atEndStep(() => { const X = G.players.find(Z => Z.gy.includes(x)); if (!X) return; pull(X.gy, x); putOntoBattlefield(X, x, false); if (onBf(x.uid)) putCounters(x, 1, X); }, `${x.card.name} returns to the battlefield (Dr. McCoy).`);
             }
         } catch (e) { /* ignore */ }
         return r;
