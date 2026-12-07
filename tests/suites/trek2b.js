@@ -107,14 +107,14 @@ require('../lib/trek2').run('trek2b', async ({ ok, need, put, lands, fresh, sett
         ok('and it has first strike and haste', has(p, 'first strike') && has(p, 'haste'));
     }
     { // Pattern Buffer Preservation
-        let [A, B] = await fresh(); const pb = makeObj(need('Pattern Buffer Preservation'), 0); A.library.unshift(makeObj(need('Island'), 0), makeObj(need('Sol Ring'), 0)); const l0 = A.library.length, h0 = A.hand.length, g0 = A.gy.length;
+        let [A, B] = await fresh(); const pb = makeObj(need('Pattern Buffer Preservation'), 0); A.library.push(makeObj(need('Island'), 0), makeObj(need('Sol Ring'), 0)); const l0 = A.library.length, h0 = A.hand.length, g0 = A.gy.length;
         await CMD.t2b_buffer(A, {}, null, pb); ok('Pattern Buffer Preservation: one card to hand, the other to the graveyard', A.hand.length === h0 + 1 && A.gy.length === g0 + 1 && A.library.length === l0 - 2, [A.hand.length - h0, A.gy.length - g0]);
     }
     { // Q, Your Illustrious Host
         let [A, B] = await fresh(); const q = put(A, 'Q, Your Illustrious Host'); q.sick = false; const a = Rx(q).acts.find(x => x.cost.tapOtherN === 3); ok('Q has the tap-three-Faeries ability', !!a && a.cost.tapOtherType === 'Faerie');
         ok('it cannot be activated without three Faeries', !canActivate(A, q, a));
         await applyEffect(A, { t: 'token', n: 3, p: 1, q: 1, name: 'blue Faerie', kw: ['flying'] }, null, q); await settle2();
-        A.library.unshift(makeObj(need('Island'), 0), makeObj(need('Sol Ring'), 0)); ok('with three untapped Faeries it can', canActivate(A, q, a));
+        A.library.push(makeObj(need('Sol Ring'), 0), makeObj(need('Island'), 0)); ok('with three untapped Faeries it can', canActivate(A, q, a));
         await activate(A, q, a); await settle2();
         ok('Q exiles until a nonland card and casts it free', A.bf.some(x => x.card.name === 'Sol Ring') && A.exile.some(x => x.card.name === 'Island'), [A.bf.map(x => x.card.name), A.exile.map(x => x.card.name)]);
         ok('and the three Faeries are tapped', A.bf.filter(x => x.token && x.tapped).length === 3);
@@ -159,7 +159,7 @@ require('../lib/trek2').run('trek2b', async ({ ok, need, put, lands, fresh, sett
     { // Sisay
         let [A, B] = await fresh(); const s = put(A, 'Sisay, Weatherlight Captain'); s.sick = false; ok('Sisay starts as a 2/2', pow(s) === 2);
         put(A, 'Chekov and McCoy'); ok('+1/+1 for each color among other legendary permanents (green and blue)', pow(s) === 4, pow(s));
-        A.library.unshift(makeObj(need('Dr. Leonard "Bones" McCoy'), 0)); const a = Rx(s).acts.find(x => /legendary permanent/.test(x.text || '')); ok('Sisay has the five-color ability', !!a);
+        A.library.push(makeObj(need('Dr. Leonard "Bones" McCoy'), 0)); const a = Rx(s).acts.find(x => /legendary permanent/.test(x.text || '')); ok('Sisay has the five-color ability', !!a);
         await CMD.t2b_sisay(A, {}, null, s); ok('it puts a legendary permanent with mana value less than her power onto the battlefield', A.bf.some(x => x.card.name === 'Dr. Leonard "Bones" McCoy'), A.bf.map(x => x.card.name));
     }
     { // Species 8472

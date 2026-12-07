@@ -221,7 +221,7 @@ Object.assign(CMD, {
     },
     // Pattern Buffer Preservation: look at two, one to hand and the other to the graveyard
     async t2b_buffer(P, e, t, src) {
-        const two = P.library.slice(0, 2); if (!two.length) return;
+        const two = P.library.slice(-2); if (!two.length) return; // the top of a library is the end of the array
         let keep = two[0];
         if (two.length > 1) keep = t2Human(P) ? ((await pickCard(P, two, `${src.card.name}: put one into your hand (the other goes to your graveyard)`, { required: true })) || two[0]) : two.slice().sort((a, b) => ((b.card.cmc || 0) + (/\bLand\b/.test(b.card.type) ? (P.bf.filter(x => /\bLand\b/.test(x.card.type)).length >= 5 ? -3 : 2) : 0)) - ((a.card.cmc || 0) + (/\bLand\b/.test(a.card.type) ? (P.bf.filter(x => /\bLand\b/.test(x.card.type)).length >= 5 ? -3 : 2) : 0)))[0];
         two.forEach(c => pull(P.library, c));
@@ -231,7 +231,7 @@ Object.assign(CMD, {
     // Q, Your Illustrious Host: exile from the top until a nonland card, you may cast it for free
     async t2b_q(P, e, t, src) {
         let hit = null; const seen = [];
-        while (P.library.length) { const c = P.library.shift(); P.exile.push(c); seen.push(c); if (!/\bLand\b/.test(c.card.type)) { hit = c; break; } }
+        while (P.library.length) { const c = P.library.pop(); P.exile.push(c); seen.push(c); if (!/\bLand\b/.test(c.card.type)) { hit = c; break; } }
         log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${seen.map(c => c.card.name).join(', ') || 'nothing'}.`);
         if (!hit) return;
         const yes = (P.isAI || AUTOPLAY) ? Rx(hit).support !== 'none' : await askYes(P, `${src.card.name}: cast ${hit.card.name} without paying its mana cost?`, { card: hit.card, yes: 'Cast it', no: 'No' });

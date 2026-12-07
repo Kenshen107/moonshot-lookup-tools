@@ -60,6 +60,7 @@ Abzan Guide
 Abzan Skycaptain
 Academic Ascent
 Academy Drake
+Academy Instructor
 Academy Journeymage
 Academy Manufactor
 Academy Raider
@@ -443,6 +444,7 @@ Ancient Tomb
 Ancient Vendetta
 Ancient Ziggurat
 Andoria
+Andromedan Automatons
 Andúril, Narsil Reforged
 Anep, Vizier of Hazoret
 Angel of Despair
@@ -828,6 +830,7 @@ Astral Steel
 Astral Wingspan
 Astrid Peth
 Astrolabe
+Astute Terraformer
 At the Zoo
 Atalan Jackal
 Atarka Beastbreaker
@@ -1161,6 +1164,7 @@ Bathe in Dragonfire
 Baton of Courage
 Batroc the Leaper
 Battalion
+Battalion Foot Soldier
 Batterbone
 Batterhorn
 Battering Craghorn
@@ -1846,6 +1850,7 @@ Brawl-Bash Ogre
 Brawler's Plate
 Brawn
 Brazen Blademaster
+Brazen Bluff
 Brazen Borrower // Petty Theft
 Brazen Buccaneers
 Brazen Freebooter
@@ -2461,6 +2466,7 @@ Chatterstorm and Awaken the Woods
 Checkpoint Officer
 Cheeky House-Mouse // Squeak By
 Cheerful Osteomancer // Raise Dead
+Chekov and McCoy
 Chelonian Tackle
 Chemister's Insight
 Chief Kyle, Transporter Tech
@@ -2618,6 +2624,7 @@ Clinging Anemones
 Clinging Darkness
 Clinquant Skymage
 Clive, Ifrit's Dominant // Ifrit, Warden of Inferno
+Cloak and Phaser
 Cloak of Feathers
 Cloak of Mists
 Cloak of the Bat
@@ -2706,6 +2713,7 @@ Colfenor, the Last Yew
 Coliseum Behemoth
 Collar the Culprit
 Collateral Damage
+Collation Trimatrix
 Collective Blessing
 Collective Drone
 Collective Effort
@@ -2760,6 +2768,7 @@ Command of Unsummoning
 Command the Storm
 Commander Eesha
 Commander Greven il-Vec
+Commander Raffi Musiker
 Commander Sofia Daguerre
 Commander Spock
 Commander William Riker
@@ -3140,6 +3149,7 @@ Crystalline Sliver
 Crystallization
 Cuboid Colony
 Cudgel Troll
+Culber and Stamets, Star-Crossed
 Culling Dais
 Culling Drone
 Culling Ritual
@@ -3338,6 +3348,7 @@ Data, Exploring Humanity
 Data, New Life
 Data, Professor of Humanities
 Dathon and Picard at El-Adrel
+Dathon, His Heart Open
 Dauntless Aven
 Dauntless Cathar
 Dauntless Dourbark
@@ -3391,6 +3402,7 @@ Dazzling Angel
 Dazzling Lights
 Dazzling Ramparts
 Dazzling Sphinx
+De-evolve
 Dead // Gone
 Dead Reveler
 Dead Revels
@@ -3419,6 +3431,7 @@ Deadshot Minotaur
 Deadwood Treefolk
 Deafening Clarion
 Deal Gone Bad
+Deanna Troi, Psychic Counsel
 Death Baron
 Death Bomb
 Death Cultist
@@ -3852,6 +3865,7 @@ Dominate
 Dominator Drone
 Domineer
 Dominion Assault Force
+Dominion Infiltration
 Dominion Saboteur
 Dominion Supervisor
 Domri's Nodorog
@@ -3903,6 +3917,7 @@ Dowsing Device // Geode Grotto
 Dowsing Shaman
 Dr. Beverly Crusher
 Dr. Joseph M'Benga
+Dr. Leonard "Bones" McCoy
 Dr. McCoy, Surly Surgeon
 Dr. Pulaski, Cynical Clinician
 Draconic Disciple
@@ -4024,6 +4039,7 @@ Drifting Shade
 Drill Bit
 Drill-Skimmer
 Driver of the Dead
+Drivnod, Carnage Dominus
 Drix Fatemaker
 Drogskol Captain
 Drogskol Cavalry
@@ -4555,6 +4571,7 @@ Erebos's Intervention
 Erebos, Bleak-Hearted
 Erebos, God of the Dead
 Erg Raiders
+Erica Ortegas, Plucky Pilot
 Eriette of the Charmed Apple
 Eriette's Lullaby
 Eriette's Tempting Apple
@@ -4569,6 +4586,7 @@ Errant Ephemeron
 Erratic Cyclops
 Erratic Portal
 Erratic Visionary
+Ertai Resurrected
 Ertai's Trickery
 Ertai, Wizard Adept
 Erudite Wizard
@@ -5073,6 +5091,7 @@ Fin-Clade Fugitives
 Final Act
 Final Death
 Final Flourish
+Final Frontier
 Final Judgment
 Final Parting
 Final Revels
@@ -5151,6 +5170,7 @@ Firewing Phoenix
 Firion, Wild Rose Warrior
 Firja, Judge of Valor
 First Contact
+First Day of Class
 First Family
 First Sliver's Chosen
 First Stage of Magic Design
@@ -5521,6 +5541,7 @@ Fun Guys
 Funeral Charm
 Funeral Longboat
 Funeral Room // Awakening Hall
+Fungal Colossus
 Fungal Infection
 Fungal Rebirth
 Fungusaur
@@ -5640,6 +5661,7 @@ Garruk, Primal Hunter
 Garruk, Veiled Butcher
 Garrulous Sycophant
 Garza Zol, Plague Queen
+Gaseous Anomaly
 Gaseous Form
 Gate to the Aether
 Gatebreaker Ram
@@ -5653,6 +5675,7 @@ Gateway Sneak
 Gather Courage
 Gather the White Lotus
 Gathering Stone
+Gathering Throng
 Gathering of Darkness
 Gatstaf Arsonists // Gatstaf Ravagers
 Gatstaf Shepherd // Gatstaf Howler
@@ -5696,6 +5719,8 @@ Generous Pup
 Generous Stray
 Generous Visitor
 Genesis Chamber
+Genesis Device
+Genesis Effect
 Genesis Ultimatum
 Genesis Wave
 Genesis of the Daleks
@@ -5718,6 +5743,7 @@ Gerrard's Command
 Gerrard's Irregulars
 Gerrard's Wisdom
 Gerrard, Weatherlight Hero
+Gert and Old Lace, Runaways
 Get a Leg Up
 Get the Point
 Getaway Glamer
@@ -5757,6 +5783,7 @@ Ghost Ship
 Ghost Tactician
 Ghost Town
 Ghost Warden
+Ghost of Illyria
 Ghost, Spectral Saboteur
 Ghost-Lit Nourisher
 Ghost-Lit Raider
@@ -6437,6 +6464,7 @@ Guild Thief
 Guildless Commons
 Guildpact Informant
 Guinan, Ancient Advisor
+Gul Dukat, Colonial Prefect
 Gulping Scraptrap
 Guma
 Gumato
@@ -6461,12 +6489,14 @@ Guy in the Chair
 Gwen Stacy // Ghost-Spider
 Gwendlyn Di Corci
 Gwyllion Hedge-Mage
+Gwyndala, the Progeny
 Gyome, Master Chef
 Gyre Engineer
 Gyre Sage
 Gysahl Greens
 H.E.R.B.I.E. Scout Unit
 H.E.R.B.I.E., Lovable Robot
+H.M.S. Bounty, Unlikely Timeship
 HULK SMASH!
 HYDRA Disintegrator
 HYDRA Infiltration
@@ -6863,6 +6893,8 @@ Hollow Dogs
 Hollow Scavenger // Bakery Raid
 Hollowhenge Beast
 Hollowhenge Scavenger
+Holo-Engineer
+Hologram Janeway
 Hologram Stalker
 Holy
 Holy Armor
@@ -7243,6 +7275,7 @@ Infested Roothold
 Infested Thrinax
 Infiltrate
 Infiltrator il-Kor
+Infinite Diversity
 Infinity Formula
 Infirmary Healer // Stream of Life
 Infuriate
@@ -7510,6 +7543,7 @@ Jadecraft Artisan
 Jadelight Ranger
 Jadelight Spelunker
 Jadzi, Oracle of Arcavios // Journey to the Oracle
+Jadzia Dax, Living Legacy
 Jagged Barrens
 Jagged Lightning
 Jagwasp Swarm
@@ -7535,6 +7569,7 @@ Jaya's Immolating Inferno
 Jayemdae Tome
 Jazal Goldmane
 Jean-Luc Picard, Luminary
+Jean-Luc, Mon Capitaine
 Jedit Ojanen
 Jedit Ojanen of Efrava
 Jedit's Dragoons
@@ -7562,6 +7597,7 @@ Jeskai Windscout
 Jet Medallion
 Jet, Rebel Leader
 Jetmir's Garden
+Jett Reno, Problem Solver
 Jewel Thief
 Jewel-Eyed Cobra
 Jhessian Balmgiver
@@ -7678,6 +7714,7 @@ Kabuto Moth
 Kaervek the Merciless
 Kaervek, the Spiteful
 Kagemaro's Clutch
+Kai Winn, Faithless Leader
 Kalakscion, Hunger Tyrant
 Kalastria Healer
 Kalastria Highborn
@@ -7820,6 +7857,7 @@ Keymaster Rogue
 Khaaaaaaaaaaaannn!
 Khalni Ambush // Khalni Territory
 Khalni Garden
+Khan, Despot by Design
 Khan, Vengeful Heart
 Khenra Charioteer
 Khenra Eternal
@@ -7885,6 +7923,7 @@ Kird Ape
 Kird Chieftain
 Kirk, Commanding Officer
 Kirk, Enterprising Captain
+Kirk, Man of Action
 Kirol, History Buff // Pack a Punch
 Kirri, Talented Sprout
 Kishla Village
@@ -8101,6 +8140,7 @@ Kyren Sniper
 Kytheon's Irregulars
 L'Rell, Fierce Visionary
 La Forge, Perceptive Engineer
+La Forge, Thoughtful as Ever
 La'An Noonien-Singh, Security
 Lab Rats
 Laboratory Brute
@@ -8237,6 +8277,7 @@ Leering Emblem
 Leery Fogbeast
 Legacy Weapon
 Legion
+Legion Conquistador
 Legion Leadership // Legion Stronghold
 Legion Lieutenant
 Legion Loyalty
@@ -8298,6 +8339,7 @@ Leyline of Vitality
 Leyline of the Guildpact
 Lhurgoyf
 Liar's Pendulum
+Liberate
 Liberated Dwarf
 Liberating Combustion
 Liberator, Urza's Battlethopter
@@ -8602,6 +8644,7 @@ Lutri, the Spellchaser
 Luxurious Libation
 Luxurious Locomotive
 Luxury Suite
+Lwaxana Troi, Charming Guest
 Lydia Frye
 Lyev Decree
 Lyev Skyknight
@@ -8615,6 +8658,7 @@ Lórien Revealed
 M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
 M.O.D.O.K.
+MACO Strike Team
 MJ, Rising Star
 Maalfeld Twins
 Mabel's Mettle
@@ -8693,6 +8737,7 @@ Mai, Scornful Striker
 Maja, Bretagard Protector
 Majestic Heliopterus
 Make Disappear
+Make It So
 Make Obsolete
 Make Your Move
 Make a Stand
@@ -9609,6 +9654,7 @@ Nadir Kraken
 Naga Eternal
 Naga Oracle
 Naga Vitalist
+Nagging Thoughts
 Nahiri's Machinations
 Nahiri's Stoneblades
 Nakia, Wakandan Operative
@@ -10253,6 +10299,7 @@ Overachiever
 Overbeing of Myth
 Overcome
 Overeager Apprentice
+Overflow Submatrix
 Overflowing Basin
 Overflowing Insight
 Overgrown Arch
@@ -10304,6 +10351,7 @@ Pact of Negation
 Pact of the Serpent
 Pactdoll Terror
 Padeem, Consul of Innovation
+Pah-Wraith
 Pain // Suffering
 Pain Kami
 Painful Lesson
@@ -10399,6 +10447,7 @@ Patron Wizard
 Patron of the Arts
 Patron of the Valiant
 Patron of the Wild
+Pattern Buffer Preservation
 Pause for Reflection
 Pavel Chekov, First Posting
 Pavel Maliki
@@ -11024,6 +11073,7 @@ Pyrrhic Blast
 Python
 Q Continuum
 Q, Stacking the Deck
+Q, Your Illustrious Host
 Qala, Ajani's Pridemate
 Qasali Pridemage
 Qilin's Blessing
@@ -11692,6 +11742,7 @@ Righteous Fury
 Righteous Valkyrie
 Righteous War
 Righteousness
+Riku of Many Paths
 Riku of Two Reflections
 Rile
 Riling Dawnbreaker // Signaling Roar
@@ -11938,6 +11989,7 @@ Ruins of Oran-Rief
 Ruins of Trokair
 Rukarumel, Biologist
 Rule of Law
+Rules of Acquisition
 Rulik Mons, Warren Chief
 Rumble Arena
 Rumbling Baloth
@@ -12150,6 +12202,7 @@ Sarah Jane Smith
 Sarcatog
 Sarcomite Myr
 Sarcophagus, Ship of the Dead
+Sarek, Federation Ambassador
 Sarinth Greatwurm
 Sarinth Steelseeker
 Sarkhan Vol
@@ -12489,6 +12542,7 @@ Sejiri Refuge
 Sejiri Shelter // Sejiri Glacier
 Sejiri Steppe
 Sek'Kuar, Deathkeeper
+Sela, Tal Shiar Paradox
 Select for Inspection
 Selective Obliteration
 Selenia, Dark Angel
@@ -12519,6 +12573,7 @@ Selvala, Eager Trailblazer
 Selvala, Explorer Returned
 Selvala, Heart of the Wilds
 Semester's End
+Sen Triplets
 Senate Courier
 Senate Griffin
 Senate Guildmage
@@ -13001,6 +13056,7 @@ Siren Song Lyre
 Siren Stormtamer
 Siren's Ruse
 Sisay's Ring
+Sisay, Weatherlight Captain
 Sister Repentia
 Sisters of the Flame
 Sivitri Scarzam
@@ -13449,6 +13505,7 @@ Spear Spewer
 Spear of the General
 Spearbreaker Behemoth
 Spearpoint Oread
+Species 8472
 Species Gorger
 Spectacle Summit
 Spectacular Pileup
@@ -13638,6 +13695,7 @@ Split-Tail Miko
 Splitting Headache
 Spock, Always Your Friend
 Spock, Logical Choice
+Spock, Voice of Reason
 Spoils of the Vault
 Spontaneous Combustion
 Spontaneous Flight
@@ -13752,6 +13810,8 @@ Starfighter Pilot
 Starfleet Academy
 Starfleet Communicator
 Starfleet Crew
+Starfleet Security
+Starfleet Spanner Jockey
 Stark Industries
 Stark Industries Executive
 Starlight Invoker
@@ -13973,6 +14033,7 @@ Stratosoarer
 Stratozeppelid
 Stratus Dancer
 Straw Soldiers
+Stray from History
 Stream Hopper
 Stream of Acid
 Stream of Life
@@ -14043,6 +14104,7 @@ Subjugator Angel
 Sublime Archangel
 Sublime Epiphany
 Submerged Boneyard
+Subspace Anomaly
 Subterranean Cavern
 Subterranean Scout
 Subterranean Shambler
@@ -14078,6 +14140,8 @@ Sultai Devotee
 Sultai Monument
 Sultai Scavenger
 Sultai Skullkeeper
+Sulu, Heroic Helmsman
+Sulu, Space Swashbuckler
 Sumala Rumblers
 Sumala Woodshaper
 Summer Bloom
@@ -14236,6 +14300,7 @@ Sutina, Speaker of the Tajuru
 Suture Priest
 Suture Spirit
 Suurok-Class Science Vessel
+Suus Mahna Practitioner
 Svella, Ice Shaper
 Svyelunite Priest
 Svyelunite Temple
@@ -14310,6 +14375,7 @@ Sylvan Scrying
 Sylvan Tutor
 Sylvan Yeti
 Sylvia Brightspear
+Sylvia Tilly, Joy of Discovery
 Sylvok Battle-Chair
 Sylvok Explorer
 Sylvok Lifestaff
@@ -14448,6 +14514,7 @@ Tar Pit Warrior
 Tar Pitcher
 Tar Snare
 Tarfire
+Targ Wrangler
 Target Minotaur
 Tariel, Reckoner of Souls
 Tarkir Duneshaper // Burnished Dunestomper
@@ -14456,6 +14523,7 @@ Tarnished Citadel
 Tarpan
 Tarrian's Journal // The Tomb of Aclazotz
 Tarrian's Soulcleaver
+Tasha Yar, Out of Time
 Tasha's Hideous Laughter
 Tasigur's Cruelty
 Tasigur, the Golden Fang
@@ -14529,6 +14597,7 @@ Teleportal
 Teleportation Circle
 Telethopter
 Telim'Tor's Darts
+Tell Me What You See
 Tellah, Great Sage
 Telling Time
 Temmet, Naktamun's Will
@@ -14647,7 +14716,9 @@ Teshar, Ancestor's Apostle
 Test of Conviction
 Test of Courage
 Test of Endurance
+Test of Identity
 Test of Loyalty
+Test of Priorities
 Testament of Faith
 Tether Technician
 Tethermage's Advantage
@@ -14705,6 +14776,7 @@ The Borg Queen
 The Boulder, Ready to Rumble
 The Brute
 The Capitoline Triad
+The Caretaker
 The Chase Is On
 The City on the Edge of Forever
 The Cruelty of Gix
@@ -14713,6 +14785,7 @@ The Cyber-Controller
 The Dawning Archaic
 The Destined Black Mage
 The Destined White Mage
+The Destruction of Praxis
 The Dilu Horse
 The Doctor, EMH
 The Dross Pits
@@ -14763,9 +14836,11 @@ The Legend of Kuruk // Avatar Kuruk
 The Legend of Roku // Avatar Roku
 The Lion-Turtle
 The Locust God
+The Lonely Mountain
 The Lord of Pain
 The Mary Janes
 The Masters of Evil
+The Measure of a Man
 The Meathook Massacre
 The Mighty Thor, Jane Foster
 The Millennium Calendar
@@ -14775,6 +14850,8 @@ The Misty Mountains Cold
 The Modern Age // Vector Glider
 The Mountain-king's Return
 The Mouth of Sauron
+The Naked Time
+The Needs of the Many
 The Night of the Doctor
 The Notary Hobbits
 The One Ring
@@ -15374,6 +15451,7 @@ Triumph of Cruelty
 Triumph of Ferocity
 Triumph of the Hordes
 Triumphant Surge
+Troi, Winging It
 Trokin High Guard
 Troll Ascetic
 Troll Negotiations
@@ -15536,6 +15614,7 @@ Ubul Sar Gatekeepers
 Ugin's Labyrinth
 Ugin, Eye of the Storms
 Uglúk of the White Hand
+Uhura, Xenolinguist
 Ukkima, Stalking Shadow
 Uktabi Drake
 Uktabi Efreet
@@ -16248,6 +16327,7 @@ Vrestin, Menoptra Leader
 Vryn Wingmare
 Vug Lizard
 Vulcan
+Vulcan Mind-Meld
 Vulpine Goliath
 Vulshok Battlegear
 Vulshok Battlemaster
@@ -16382,6 +16462,7 @@ Warmind Infantry
 Warmonger Hellkite
 Warmth
 Warp Core
+Warp Speed
 Warp World
 Warpath Ghoul
 Warped Landscape
@@ -16624,6 +16705,7 @@ Wildwood Patrol
 Wildwood Rebirth
 Wilfred Mott
 Will Riker, Assuming Command
+Will Riker, First in the Field
 Will of the Naga
 Will-Forged Golem
 Will-o'-the-Wisp
@@ -16800,6 +16882,7 @@ Worf, Defiant Commander
 Worf, Honor-Bound Warrior
 Worf, Intelligence Contractor
 Worf, Son of Mogh
+Worf, Still Not Merry
 Workhorse
 Workshop Assistant
 Workshop Warchief
@@ -16987,6 +17070,7 @@ Zealous Lorecaster
 Zealous Strike
 Zebra Unicorn
 Zedruu the Greathearted
+Zefram Cochrane, Warp Pioneer
 Zegana, Utopian Speaker
 Zell Dincht
 Zellix, Sanity Flayer

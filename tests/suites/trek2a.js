@@ -27,10 +27,10 @@ require('../lib/trek2').run('trek2a', async ({ ok, need, put, lands, fresh, sett
     }
     { // B'Elanna: an artifact on top is drawn; otherwise two counters
         let [A, B] = await fresh(); const b = put(A, "B'Elanna Torres, Scrapper"); b.sick = false;
-        A.library.unshift(makeObj(need('Sol Ring'), 0)); const h0 = A.hand.length; const c0 = b.counters;
+        A.library.push(makeObj(need('Sol Ring'), 0)); const h0 = A.hand.length; const c0 = b.counters;
         await CMD.t2a_belanna(A, {}, null, b); await settle2();
         ok("B'Elanna: an artifact on top is drawn, no counters", A.hand.length === h0 + 1 && b.counters === c0, [A.hand.length - h0, b.counters]);
-        A.library.unshift(makeObj(need('Island'), 0)); await CMD.t2a_belanna(A, {}, null, b); await settle2();
+        A.library.push(makeObj(need('Island'), 0)); await CMD.t2a_belanna(A, {}, null, b); await settle2();
         ok("B'Elanna: no artifact means two +1/+1 counters", b.counters === c0 + 2, b.counters);
         ok("B'Elanna has the {2},{T} ability", Rx(b).acts.some(a => a.cost.tap && a.cost.mana.generic === 2));
     }

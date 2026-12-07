@@ -779,11 +779,13 @@ async function chooseSacN(P, pool, n, label) {
 function gyTargetMissing(P, fx, self) { const e = fx && fx[0]; return !!e && e.t === 'regrow' && !e.may && !e.bfIf && !e.anyGy && !P.gy.some(x => x !== self && cardFits(x, e.what)); }
 function canActivate(P, o, a) { return !G.over && !needled(o, a) && !gyTargetMissing(P, a.effects, o) && actTimingOk(P, a) && !!actPlan(P, o, a); }
 // Crew N: tap untapped creatures with total power N or more (the weakest that do it)
+// The power a creature counts for Crew, Saddle and Station (Sulu, Heroic Helmsman: as though his power were tripled)
+const crewPow = c => pow(c) * (Rx(c).t2cTriple && !lostAbilities(c) ? 3 : 1);
 function crewPick(P, v, n) {
     const pool = P.bf.filter(c => c !== v && isCreature(c) && !c.tapped).sort((a, b) => creatureValue(a) - creatureValue(b));
     const out = [];
     let sum = 0;
-    for (const c of pool) { if (sum >= n) break; out.push(c); sum += Math.max(0, pow(c)); }
+    for (const c of pool) { if (sum >= n) break; out.push(c); sum += Math.max(0, crewPow(c)); }
     return sum >= n ? out : null;
 }
 // You choose which untapped creatures to tap for Crew / Saddle N, one at a time, until their total power is N or more (the computer takes the cheapest set).
@@ -797,7 +799,7 @@ async function chooseCrew(P, v, n, what) {
         if (!pool.length) return null;
         const c = await pickCard(P, pool, `${what} ${v.card.name}: tap creatures with total power ${n} or more (${sum} so far, ${n - sum} to go)`, { required: chosen.length > 0 });
         if (!c) return null;
-        chosen.push(c); sum += Math.max(0, pow(c));
+        chosen.push(c); sum += Math.max(0, crewPow(c));
     }
     return chosen;
 }

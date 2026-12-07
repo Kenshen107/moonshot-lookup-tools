@@ -72,11 +72,11 @@ const CMD_TK = {
         if (!pool.length) return;
         let x;
         if (P.isAI || AUTOPLAY) {
-            x = pool.slice().sort((a, b) => { const fa = pow(a) >= need ? 0 : 1, fb = pow(b) >= need ? 0 : 1; return (fa - fb) || (fa ? pow(b) - pow(a) : (creatureValue(a) - creatureValue(b))); })[0];
+            x = pool.slice().sort((a, b) => { const fa = crewPow(a) >= need ? 0 : 1, fb = crewPow(b) >= need ? 0 : 1; return (fa - fb) || (fa ? crewPow(b) - crewPow(a) : (creatureValue(a) - creatureValue(b))); })[0];
         } else x = await pickCard(P, pool, `${src.card.name}: tap another creature to station (adds charge counters equal to its power)`, { required: true }) || pool[0];
         x.tapped = true; fire('tapped', { o: x });
         log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name} to station ${src.card.name}.`);
-        tkCounters(src, 'charge', Math.max(0, pow(x)));
+        tkCounters(src, 'charge', Math.max(0, crewPow(x)));
     }
 };
 Object.assign(CMD, CMD_TK);

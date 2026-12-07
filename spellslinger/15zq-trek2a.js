@@ -110,7 +110,7 @@ Object.assign(CMD, {
     async t2a_belanna(P, e, t, src) {
         await applyEffect(P, { t: 'surveil', n: 2 }, null, src);
         let drew = false;
-        const top = P.library[0];
+        const top = P.library[P.library.length - 1]; // the top of a library is the end of the array
         if (top) {
             const reveal = t2Human(P) ? await askYes(P, `${src.card.name}: reveal the top card of your library?`, { card: src.card }) : true;
             if (reveal) {
