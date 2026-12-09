@@ -289,6 +289,26 @@ window.LAB = (() => {
             }
             const tuneSeat = [A, B, ...more].map(() => null); if (opts.tune) { const tv = {}; String(opts.tune).split(',').forEach(kv => { const [k, v] = kv.split('='); tv[k] = Number(v); }); A.tune = tv; } // seat A only
             const stats = opts.stats === false ? null : L.collect(out, n);
+            // --split (tests/replay_check.js): the game's own rules draw from GAME_RNG (seeded from the game seed), and Math.random is a DIFFERENT generator
+            // (salted). Two runs with different salts must play the same game; if they don't, some rule still calls Math.random. The first in-game call
+            // sites of Math.random are kept (out.leaks) to point at it. Each turn's state is kept in out.trace.
+            let unsplit = null;
+            if (opts.split) {
+                let gs = opts.seed >>> 0, ms = (opts.seed ^ Math.imul(opts.split, 0x9E3779B9)) >>> 0;
+                const mb = st => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return [st, ((t ^ (t >>> 14)) >>> 0) / 4294967296]; };
+                const sites = new Map(); let calls = 0;
+                GAME_RNG = () => { const r = mb(gs); gs = r[0]; return r[1]; };
+                Math.random = () => {
+                    calls++;
+                    if (calls <= 3000) { const fr = String(new Error().stack).split('\n').slice(2).map(l => l.trim()).filter(l => /spellslinger\//.test(l)).slice(0, 3).map(l => l.replace(/^at /, '').replace(/https?:\/\/[^ ]*?spellslinger\//, '')).join(' < '); if (fr) sites.set(fr, (sites.get(fr) || 0) + 1); }
+                    const r = mb(ms); ms = r[0]; return r[1];
+                };
+                const snap = () => G.players.map(P => `${P.out ? 'X' : P.life}|${P.hand.length}|${P.library.length}|${P.bf.map(o => o.card.name + (o.tapped ? '*' : '')).sort().join(',')}|${P.gy.length}|${(P.exile || []).length}`).join(' / ');
+                out.trace = [];
+                const bt = window.beginTurn;
+                window.beginTurn = function (...a) { if (out.trace.length < 400) out.trace.push(`T${G.turn}:${G.active}:${snap()}`); return bt.apply(this, a); };
+                unsplit = () => { window.beginTurn = bt; GAME_RNG = null; out.trace.push('END:' + snap()); out.mathCalls = calls; out.leaks = [...sites].sort((a, b) => b[1] - a[1]).slice(0, 25); };
+            }
             await newGame(A, B, null, more);
             if (A.tune) G.players[0].tune = A.tune;
             const limit = opts.timeout || 60000, maxTurns = opts.maxTurns || 150;
@@ -304,13 +324,14 @@ window.LAB = (() => {
                 if (trig > ent) out.watch = { name, trig, ent };
             }
             if (unprobe) unprobe();
+            if (unsplit) unsplit();
             L.t0 = 0; out.steps = L.steps; if (L.stepStack) out.stepLimit = L.stepStack;
             if (window.__REC_FORCE && G.rec) { G.rec.seed = opts.seed; G.rec.lab = true; out.rec = G.rec; } // LAB_RECORD=1: the game record (spellslinger/04e-game-records.js) goes out with the result
             out.bad = T.invariants(); if (G.dealStats) out.deals = G.dealStats; if (G.pol) out.pol = G.pol;
             if (out.bad.length) out.zones = G.players.map(P => ['hand', 'bf', 'gy', 'exile', 'library', 'command'].map(z => z + ':' + (P[z] || []).filter(x => x.isCommander).length).join(' '));
         } catch (e) { out.error = String(e && e.stack || e).slice(0, 400); }
         window.removeEventListener('error', onErr); window.removeEventListener('unhandledrejection', onRej);
-        Math.random = realRandom;
+        Math.random = realRandom; GAME_RNG = null;
         if (errs.length) out.errors = errs.slice(0, 3);
         out.ms = Math.round(performance.now() - t0);
         return out;
