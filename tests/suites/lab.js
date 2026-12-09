@@ -18,6 +18,10 @@ const c = run(['--n', '12', '--conc', '3', '--kind', 'commander', '--players', '
 const rep = spawnSync('node', [path.join(__dirname, '..', 'lab_report.js')], { encoding: 'utf8' });
 const reportOk = rep.status === 0 && /Wins by AI level: .*random/.test(rep.stdout) && /What separates winners/.test(rep.stdout);
 console.log(`${c && reportOk ? 'PASS' : 'FAIL'} random-level seats play, and the report reads the games`);
-ok = a && b && c && reportOk;
-console.log(`lab: ${(a ? 1 : 0) + (b ? 1 : 0) + (c && reportOk ? 1 : 0)}/3 passed`);
+console.log('== Replay check: games rebuilt from their seed (resume, rejoin and replays depend on it)');
+const rc = args => { const r = spawnSync('node', [path.join(__dirname, '..', 'replay_check.js'), ...args], { encoding: 'utf8', timeout: 900000 }); process.stdout.write(r.stdout.split('\n').filter(l => !/^[.x]+$/.test(l)).slice(-10).join('\n') + '\n'); return r.status === 0; };
+const d = rc(['--n', '20', '--conc', '3', '--seed', '7']) && rc(['--n', '8', '--conc', '3', '--kind', 'commander', '--players', '4', '--seed', '7', '--timeout', '30000']);
+console.log(`${d ? 'PASS' : 'FAIL'} the same seed plays the same game whatever Math.random does (no rule draws from it)`);
+ok = a && b && c && reportOk && d;
+console.log(`lab: ${(a ? 1 : 0) + (b ? 1 : 0) + (c && reportOk ? 1 : 0) + (d ? 1 : 0)}/4 passed`);
 process.exit(ok ? 0 : 1);

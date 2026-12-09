@@ -187,4 +187,5 @@ function report(all, pageErrors, secs) {
     fs.writeFileSync(OUTFILE && OUTFILE !== true ? OUTFILE : path.join(ROOT, 'tests', '.out', 'lab.jsonl'), all.map(r => JSON.stringify(r)).join('\n') + '\n'); // one game per line, with the per-seat stats (tests/lab_report.js reads it)
     process.exitCode = hung.length || err.length || bad.length || logged.length ? 1 : 0;
 }
-main().catch(e => { console.error(e); process.exit(2); });
+module.exports = { openLab }; // tests/replay_check.js opens lab pages the same way
+if (require.main === module) main().catch(e => { console.error(e); process.exit(2); });
