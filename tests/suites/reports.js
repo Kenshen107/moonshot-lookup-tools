@@ -107,6 +107,10 @@ const NO_PNA = ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAcces
         ok('it is sent once the server can be reached', await ev(() => (store.get('reportQueue') || []).length === 0) && after.reports.length === 2 && after.reports.some(r => r.card === 'Grizzly Bears' && r.kind === 'amount'), after.reports && after.reports.map(r => r.card));
         const bycard = await owner('/o/cards');
         ok('the owner sees reports grouped by card', bycard.cards && bycard.cards.length === 2, bycard);
+        // the fix queue reads the open reports: Grizzly Bears is reported but reads as Automated, so it is listed as a bug to look at
+        const fq = require('child_process').spawnSync('node', [path.join(__dirname, '..', '..', 'tools', 'fix_queue.js'), '--hub', path.join(os.tmpdir(), 'no-hub-' + Date.now() + '.jsonl'), '--reports', '--cloud', BASE, '--md', 'none'], { encoding: 'utf8', env: { ...process.env, OWNER_KEY: OWNER }, timeout: 300000 });
+        let fqj = {}; try { fqj = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.out', 'fix-queue.json'), 'utf8')); } catch (e) { /* no file */ }
+        ok('tools/fix_queue.js lists a reported card the game already automates as a bug', fq.status === 0 && fqj.reports === 1 && (fqj.bugs || []).some(b => b.name === 'Grizzly Bears' && b.reports === 1 && b.reportList[0].text === 'Offline test'), fq.stdout + fq.stderr);
         // outside a game: a typed card name
         await ev(() => { G.players = []; reportPanel(); });
         ok('outside a game the card is typed in', await ev(() => document.querySelector('#rptCard').tagName === 'INPUT'));
