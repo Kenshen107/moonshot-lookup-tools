@@ -32,6 +32,7 @@ const PREP = async ({ LIST }) => {
             const kb = document.getElementById('keepBtn'); if (kb) { kb.click(); return; }
             const bb = document.getElementById('bottomBtn');
             if (bb) { const need = mullBottom(G.players[LIVE.seat]); const hs = [...document.querySelectorAll('#modalHost .hc')].slice(0, need); hs.forEach(b => b.click()); const b2 = document.getElementById('bottomBtn'); if (b2 && !b2.disabled) b2.click(); return; }
+            const pk = document.querySelector('#modalHost .pick-grid .pick-card'); if (pk) { pk.click(); window.__acts++; return; } // a card to choose (hand-size discard...)
             if (liveDecider() !== LIVE.seat || G.busy || LIVE.queue.length) return;
             const P = G.players[LIVE.seat], m = G.mode, key = a => `${G.turn}:${G.phase}:${a}`;
             const once = (a, fn) => { if (tried.has(key(a))) return false; tried.add(key(a)); window.__acts++; fn(); return true; };
@@ -80,7 +81,7 @@ const PREP = async ({ LIST }) => {
             if (ts.every(t => t && (t.turn >= 14 || t.over))) break;
             await new Promise(r => setTimeout(r, 1000));
         }
-        const R = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ seat: LIVE.seat, turn: G && G.turn, over: G && G.over, trace: window.__trace, acts: window.__acts, err: window.__botErr, queue: LIVE.queue.length, log: G ? G.log.slice(-4) : [] }))));
+        const R = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ seat: LIVE.seat, turn: G && G.turn, over: G && G.over, trace: window.__trace, acts: window.__acts, err: window.__botErr, queue: LIVE.queue.length, log: G ? G.log.slice(-4) : [], diag: G ? { phase: G.phase, active: G.active, view: G.view, busy: G.busy, mode: G.mode && { t: G.mode.type, who: G.mode.who }, decider: liveDecider(), q: LIVE.queue.map(m => m.d.fn + '@' + m.d.s), stack: G.stack.length, np: LIVE.nPrompt, waiters: [...LIVE.waiters.keys()], answers: [...LIVE.answers.keys()], hand: G.players[LIVE.seat].hand.length } : null }))));
         const [ra, rb] = R;
         ok('both seats assigned', ra.seat === 0 && rb.seat === 1);
         ok('the game got going on both browsers', ra.turn >= 4 && rb.turn >= 4, [ra.turn, rb.turn]);
@@ -90,6 +91,7 @@ const PREP = async ({ LIST }) => {
         ok('every turn starts in the same state on both browsers', bad.length === 0, bad.slice(0, 1));
         ok('both players took actions', ra.acts > 3 && rb.acts > 3, [ra.acts, rb.acts]);
         ok('no bot errors', !ra.err && !rb.err, [ra.err, rb.err]);
+        if (ra.turn < 14 && !ra.over) console.log('STALL', JSON.stringify([ra.diag, rb.diag]));
         console.log('turns', ra.turn, rb.turn, 'compared', n, 'acts', ra.acts, rb.acts, 'last log A:', JSON.stringify(ra.log));
         errors = [...A.errors, ...B.errors];
     } catch (e) { ok('test ran', false, String(e && e.message)); }
