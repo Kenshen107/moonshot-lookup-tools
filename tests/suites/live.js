@@ -9,7 +9,7 @@ const { launch, openTestPage, formatChecks, printResults } = require('../lib/har
 
 const SERVER_REPO = process.env.LIVE_SERVER_REPO || path.resolve(__dirname, '..', '..', '..', 'spellslinger-data');
 const PORT = 8798;
-const LIST = [['Mountain', 6], ['Forest', 6], ['Plains', 6], ['Grizzly Bears', 4], ['Hill Giant', 3], ['Llanowar Elves', 3], ['Elvish Mystic', 3], ['Wind Drake', 3], ['Serra Angel', 2], ['Shivan Dragon', 2], ['Sol Ring', 1], ['Divination', 1]];
+const LIST = [['Mountain', 6], ['Forest', 6], ['Plains', 6], ['Grizzly Bears', 4], ['Hill Giant', 3], ['Llanowar Elves', 3], ['Elvish Mystic', 3], ['Wind Drake', 3], ['Serra Angel', 2], ['Shivan Dragon', 2], ['Sol Ring', 1], ['Izzet Signet', 2], ['Divination', 1]];
 
 const PREP = async ({ LIST }) => {
     const parsed = parseDeckText(LIST.map(([n, k]) => `${k} ${n}`).join('\n'));
@@ -33,6 +33,14 @@ const PREP = async ({ LIST }) => {
             const bb = document.getElementById('bottomBtn');
             if (bb) { const need = mullBottom(G.players[LIVE.seat]); const hs = [...document.querySelectorAll('#modalHost .hc')].slice(0, need); hs.forEach(b => b.click()); const b2 = document.getElementById('bottomBtn'); if (b2 && !b2.disabled) b2.click(); return; }
             const pk = document.querySelector('#modalHost .pick-grid .pick-card'); if (pk) { pk.click(); window.__acts++; return; } // a card to choose (hand-size discard...)
+            // paying by hand: tap what helps (Signets first, so their own {1} is funded by a land), then let the game pay the rest
+            if (G.mode && G.mode.type === 'pay' && G.mode.who === LIVE.seat) {
+                const P0 = G.players[LIVE.seat], srcs = manaSources(P0).filter(o => helpsPay(P0, o)).sort((a, b) => (manaOf(b).fee ? 1 : 0) - (manaOf(a).fee ? 1 : 0));
+                window.__tapN = (window.__tapN || 0) + 1;
+                if (srcs.length && window.__tapN % 7 !== 0) { const o = srcs[0], need = stillNeeded(P0, G.mode.cost, G.mode.extra, G.mode.opts), cols = landColorsOf(o); window.__taps = (window.__taps || 0) + 1; if (manaOf(o).fee) window.__sigTaps = (window.__sigTaps || 0) + 1; liveDo('tapForMana', o.uid, cols.find(c => need[c] > 0) || cols[0]); }
+                else liveDo('autoPayRest');
+                return;
+            }
             if (liveDecider() !== LIVE.seat || G.busy || LIVE.queue.length) return;
             const P = G.players[LIVE.seat], m = G.mode, key = a => `${G.turn}:${G.phase}:${a}`;
             const once = (a, fn) => { if (tried.has(key(a))) return false; tried.add(key(a)); window.__acts++; fn(); return true; };
@@ -66,7 +74,7 @@ const PREP = async ({ LIST }) => {
     try {
         // the test page is plain http on a made-up host; Chrome refuses calls from such a page to a server on this computer unless the private-network checks are off (a real deployed server is https and public)
         h = await launch({ profileDir: undefined, args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests'] });
-        A = await openTestPage(h.ctx, h.server); B = await openTestPage(h.ctx, h.server);
+        A = await openTestPage(h.ctx, h.server, 'format=none'); B = await openTestPage(h.ctx, h.server, 'format=none'); // no ?autoplay: autoplay makes the game pay for you
         for (const p of [A, B]) { await p.page.evaluate(PREP, { LIST }); await p.page.evaluate(`store.set('liveServer', 'ws://127.0.0.1:${PORT}')`); }
         const code = await A.page.evaluate(() => liveCreateRoom());
         ok('room code made', /^[A-Z2-9]{5}$/.test(code), code);
@@ -76,7 +84,10 @@ const PREP = async ({ LIST }) => {
         await A.page.evaluate(() => liveStartClick());
         // a player who switches to tapping lands by hand must not change how the other browser pays (owner's report 2026-12-10)
         await B.page.waitForFunction(() => typeof G !== 'undefined' && G && G.players, null, { timeout: 150000 });
-        ok('switching to manual mana is refused in a live game', await B.page.evaluate(() => { setManaMode('manual'); return manaMode === 'auto'; }));
+        // both players switch to tapping lands themselves: each choice applies to that seat on BOTH browsers
+        await A.page.evaluate(() => setManaMode('manual')); await B.page.evaluate(() => setManaMode('manual'));
+        await Promise.all([A, B].map(p => p.page.waitForFunction(() => LIVE.mana[0] === 'manual' && LIVE.mana[1] === 'manual', null, { timeout: 15000 })));
+        ok('manual mana is chosen per seat and reaches both browsers', true);
         // let them play
         const t0 = Date.now();
         while (Date.now() - t0 < 150000) {
@@ -84,7 +95,7 @@ const PREP = async ({ LIST }) => {
             if (ts.every(t => t && (t.turn >= 7 || t.over))) break;
             await new Promise(r => setTimeout(r, 1000));
         }
-        const R = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ seat: LIVE.seat, turn: G && G.turn, over: G && G.over, trace: window.__trace, acts: window.__acts, err: window.__botErr, queue: LIVE.queue.length, log: G ? G.log.slice(-4) : [], diag: G ? { phase: G.phase, active: G.active, view: G.view, busy: G.busy, mode: G.mode && { t: G.mode.type, who: G.mode.who }, decider: liveDecider(), q: LIVE.queue.map(m => m.d.fn + '@' + m.d.s), stack: G.stack.length, np: LIVE.nPrompt, waiters: [...LIVE.waiters.keys()], answers: [...LIVE.answers.keys()], hand: G.players[LIVE.seat].hand.length } : null }))));
+        const R = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ seat: LIVE.seat, turn: G && G.turn, over: G && G.over, trace: window.__trace, acts: window.__acts, taps: window.__taps || 0, sigTaps: window.__sigTaps || 0, err: window.__botErr, queue: LIVE.queue.length, log: G ? G.log.slice(-4) : [], diag: G ? { phase: G.phase, active: G.active, view: G.view, busy: G.busy, mode: G.mode && { t: G.mode.type, who: G.mode.who }, decider: liveDecider(), q: LIVE.queue.map(m => m.d.fn + '@' + m.d.s), stack: G.stack.length, np: LIVE.nPrompt, waiters: [...LIVE.waiters.keys()], answers: [...LIVE.answers.keys()], hand: G.players[LIVE.seat].hand.length } : null }))));
         const [ra, rb] = R;
         // concede: Bo gives up on his own (or Ana's) turn; both browsers end the game with Ana as the winner
         if (!ra.over) {
@@ -101,6 +112,7 @@ const PREP = async ({ LIST }) => {
         ok('every turn starts in the same state on both browsers', bad.length === 0, bad.slice(0, 1));
         ok('both players took actions', ra.acts > 3 && rb.acts > 3, [ra.acts, rb.acts]);
         ok('no bot errors', !ra.err && !rb.err, [ra.err, rb.err]);
+        ok('lands were tapped by hand (and Signets too, when there were any)', ra.taps + rb.taps > 4, [ra.taps, rb.taps, 'signet taps', ra.sigTaps, rb.sigTaps]);
         if (ra.turn < 7 && !ra.over) console.log('STALL', JSON.stringify([ra.diag, rb.diag]));
         console.log('turns', ra.turn, rb.turn, 'compared', n, 'acts', ra.acts, rb.acts, 'last log A:', JSON.stringify(ra.log));
         errors = [...A.errors, ...B.errors];

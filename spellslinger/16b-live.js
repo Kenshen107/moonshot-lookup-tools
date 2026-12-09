@@ -8,10 +8,13 @@
 //   - a PROMPT answer (a target, yes/no, a number, a mode...). Both browsers reach the same prompt at the same moment; the deciding player's browser shows it
 //     and sends the answer, the other one waits for it (liveWrapPrompt). Prompts are numbered in the order they come up, so they always pair.
 // It reuses the pass-and-play machinery: both players are people (G.hotseat), G.view follows whoever must decide, and the table is always drawn from this
-// browser's own seat (renderGame wrapper). Not built yet (listed in docs/spellslinger-live-play.md): manual mana tapping (live games pay automatically),
+// browser's own seat (renderGame wrapper). Not built yet (listed in docs/spellslinger-live-play.md):
 // 3-4 player pods, rejoining a game in progress, and prompts other than the ones in LIVE_PROMPTS.
-const LIVE = { on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, log: [] };
+const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, log: [] };
 const LIVE_SERVER_DEFAULT = 'wss://spellslinger-rooms.herroovi.workers.dev'; // the deployed room server (Cloudflare Worker, deployed 2026-12-09); players can type another address in
+// Paying mana: each seat's own choice (Tap lands myself / Auto-pay), the same on both browsers. A change is an ordered decision ({k:'m'}), so it takes effect
+// between the same two actions everywhere. The engine asks liveManaMode(P) (06-engine.js: manual()).
+function liveManaMode(P) { return LIVE.on && G && G.hotseat && G.hotseat.live ? (LIVE.mana[P.i] || 'auto') : manaMode; }
 function liveServer() { return String(store.get('liveServer', '') || LIVE_SERVER_DEFAULT || '').trim().replace(/\/+$/, ''); }
 const liveHttp = () => liveServer().replace(/^ws/, 'http');
 const liveWs = () => liveServer().replace(/^http/, 'ws');
@@ -64,6 +67,7 @@ function liveOnDec(m) {
     const d = m.d || {};
     if (m.from === LIVE.seat) return; // my own decisions were already carried out here
     if (d.k === 'c') { liveConcedeApply(m.from); return; }
+    if (d.k === 'm') { LIVE.queue.push(m); liveDrive(); return; }
     if (d.k === 'p') { LIVE.answers.set(d.n, d.v); const w = LIVE.waiters.get(d.n); if (w) { LIVE.waiters.delete(d.n); w(d.v); } return; }
     if (d.k === 'a') { LIVE.queue.push(m); liveDrive(); }
 }
@@ -89,7 +93,7 @@ async function liveBegin() {
     liveInstall();
     LIVE.nPrompt = 0; LIVE.answers.clear(); LIVE.waiters.clear(); LIVE.queue = []; LIVE.log = [];
     GAME_RNG = liveRng(seed);
-    manaMode = 'auto'; // live games pay automatically for now (setManaMode is blocked while live, see liveInstall)
+    LIVE.mana = ['auto', 'auto']; manaMode = 'auto'; // everyone starts on auto-pay; the switch changes only your own seat, for both browsers
     if (typeof applyManaMode === 'function') applyManaMode();
     LIVE.on = true;
     if (typeof showView === 'function') { try { showView('play'); } catch (e) { /* the game table opens over everything */ } }
@@ -131,7 +135,8 @@ function liveWrapPrompt(name, spec) {
 }
 // Actions
 const LIVE_ACTS = ['humanPlayLand', 'humanCast', 'humanCastBack', 'humanCastAlt', 'humanCastAs', 'humanCastEvoke', 'humanCastOverload', 'humanActivate', 'humanEquip', 'humanSuspend', 'humanPlot', 'humanNinjutsu', 'humanForetell', 'humanTurnUp',
-    'goToCombat', 'cancelAttack', 'throughCombat', 'dealDamage', 'endMyTurn', 'passPriority', 'toggleAutoPass', 'confirmAttack', 'confirmBlocks'];
+    'goToCombat', 'cancelAttack', 'throughCombat', 'dealDamage', 'endMyTurn', 'passPriority', 'toggleAutoPass', 'confirmAttack', 'confirmBlocks',
+    'tapForMana', 'autoPayRest', 'cancelPay']; // the last three are the payment step: each tap is a decision the other browser repeats
 const LIVE_PAYLOAD = {
     confirmAttack: () => ({ sel: G.mode && G.mode.sel ? [...G.mode.sel] : [] }),
     confirmBlocks: () => ({ blocks: JSON.parse(JSON.stringify(G.blocks || {})) })
@@ -176,9 +181,16 @@ function liveInstall() {
         LIVE.rendering = true; G.view = LIVE.seat;
         try { return f.apply(this, a); } finally { LIVE.rendering = false; G.view = lv; }
     });
-    // Paying mana by hand would ask the OTHER browser to tap lands for a card it is only replaying, and it never gets the taps back
-    // (owner's report 2026-12-10: "it looked like my opponent was asked to pay the mana for my card, and he had just turned off auto-pay").
-    liveWrap('setManaMode', f => function (v) { if (!liveIsLive()) return f.call(this, v); manaMode = 'auto'; toast('Online games pay mana automatically for now.'); if (typeof applyManaMode === 'function') applyManaMode(); if (typeof renderGame === 'function') renderGame(); });
+    // Paying mana: the switch changes your own seat only, and tells the other browser (so it opens the same payment step when it replays your casts)
+    liveWrap('setManaMode', f => function (v) {
+        if (!liveIsLive()) return f.call(this, v);
+        LIVE.mana[LIVE.seat] = v === 'manual' ? 'manual' : 'auto'; manaMode = LIVE.mana[LIVE.seat];
+        liveSendDec({ k: 'm', v: LIVE.mana[LIVE.seat] });
+        if (typeof applyManaMode === 'function') applyManaMode();
+        if (typeof renderGame === 'function') renderGame();
+    });
+    // While the other player is paying, none of your own permanents glow as payable
+    liveWrap('helpsPay', f => function (P, o) { if (liveIsLive() && G.mode && G.mode.type === 'pay' && G.mode.who !== LIVE.seat) return false; return f.call(this, P, o); });
     // Concede: asks first, then reaches both browsers at once (it can happen on anybody's turn, so it does not wait for a decision point)
     liveWrap('concede', f => function () { if (!liveIsLive()) return f.call(this); liveConcedePrompt(); });
     // The "..." menu on your own bar (desktop) offers Concede in live games too (the stock menu only does for the one-device "You" seat)
@@ -214,7 +226,9 @@ function liveDrive() {
         const m = LIVE.queue[0];
         if (!m) { LIVE.driving = false; return; }
         const d = m.d;
-        if (liveDecider() === d.s && !LIVE.inAct) {
+        if (d.k === 'm') { LIVE.queue.shift(); LIVE.mana[m.from] = d.v === 'manual' ? 'manual' : 'auto'; setTimeout(tick, 0); return; }
+        const paying = ['tapForMana', 'autoPayRest', 'cancelPay'].includes(d.fn); // these only make sense inside that seat's payment step
+        if (liveDecider() === d.s && !LIVE.inAct && (!paying || (G.mode && G.mode.type === 'pay' && G.mode.who === d.s))) {
             LIVE.queue.shift();
             liveRunAct(m);
         }

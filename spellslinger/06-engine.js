@@ -1191,7 +1191,7 @@ function payFor(P, o) {
 let manaMode = store.get('manaMode', 'manual');
 function setManaMode(v) { manaMode = v; store.set('manaMode', v); applyManaMode(); renderGame(); }
 function applyManaMode() { document.querySelectorAll('.seg [data-mm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mm === manaMode))); }
-const manual = P => !P.isAI && !AUTOPLAY && manaMode === 'manual';
+const manual = P => !P.isAI && !AUTOPLAY && (typeof liveManaMode === 'function' ? liveManaMode(P) : manaMode) === 'manual'; // live games: each seat's own choice, shared by both browsers (16b-live.js)
 function poolCovers(P, cost, extra, opts) { return !!planPayment(P, cost, extra, null, { ...opts, poolOnly: true }); }
 // What the pool still lacks: colored symbols first, then generic
 function stillNeeded(P, cost, extra, opts = {}) {
@@ -1224,6 +1224,15 @@ function tapForMana(uid, color) {
     // A Signet pays its {1} from mana you already have: tap a land first, then the Signet
     let feePaid = [];
     if (m.fee) {
+        // Nothing floating? Tap a land for the Signet's {1} first (2026-12-10, owner: Signets "don't show as available mana to tap"): one that makes a single color, one the cost needs least
+        for (let guard = 0; guard < m.fee && (P.pool || []).length < m.fee && guard < 4; guard++) {
+            const pay0 = G.mode && G.mode.type === 'pay' ? G.mode : null, need0 = pay0 ? stillNeeded(P, pay0.cost, pay0.extra, pay0.opts) : null;
+            const fund = manaSources(P).filter(x => x !== o && !manaOf(x).fee && !manaOf(x).only && !manaOf(x).onlyType && !manaOf(x).limit && !manaOf(x).rider && (manaOf(x).fixed ? manaOf(x).n === 1 : landColorsOf(x).length === 1) && (!pay0 || x !== pay0.exclude))
+                .sort((a, b) => (need0 ? (need0[landColorsOf(a)[0]] || 0) - (need0[landColorsOf(b)[0]] || 0) : 0) || (/\bLand\b/.test(b.card.type) ? 1 : 0) - (/\bLand\b/.test(a.card.type) ? 1 : 0))[0];
+            if (!fund) break;
+            tapForMana(fund.uid, landColorsOf(fund)[0]);
+            if (!G.mode || G.mode.type !== 'pay') { if (pay0) return; } // the first tap already covered the whole cost
+        }
         const have = P.pool || [];
         if (have.length < m.fee) { toast(`${o.card.name} needs {${m.fee}} first: tap a land, then tap it.`); return; }
         for (let k = 0; k < m.fee; k++) { const i = Math.max(0, have.findIndex(c => c[0] === 'C')); feePaid.push(have.splice(i, 1)[0]); }
@@ -1279,7 +1288,7 @@ function autoPayRest() { const m = G.mode; if (m && m.type === 'pay') m.done(tru
 function cancelPay() {
     const m = G.mode, P = me();
     if (!m || m.type !== 'pay') return;
-    m.taps.forEach(t => {
+    [...m.taps].reverse().forEach(t => { // newest first: a Signet's fee came out of an earlier tap's mana, so it goes back before that tap is undone
         if (t.sac) return; // a sacrificed source can't come back; its mana stays in your pool
         t.pool.forEach(c => { const i = P.pool.indexOf(c); if (i >= 0) P.pool.splice(i, 1); });
         (t.fee || []).forEach(c => P.pool.push(c));
