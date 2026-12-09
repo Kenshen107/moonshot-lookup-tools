@@ -285,6 +285,7 @@ Alabaster Dragon
 Alabaster Host Intercessor
 Alabaster Host Sanctifier
 Alabaster Kirin
+Alabaster Leech
 Alabaster Mage
 Alabaster Potion
 Alabaster Wall
@@ -304,6 +305,7 @@ Alchemist's Apprentice
 Alchemist's Greeting
 Alchemist's Refuge
 Alela, Artful Provocateur
+Alena, Frontline Rush
 Alena, Kessig Trapper
 Alert Shu Infantry
 Alesha's Legacy
@@ -444,6 +446,7 @@ Ancient Tomb
 Ancient Vendetta
 Ancient Ziggurat
 Andoria
+Andradite Leech
 Andromedan Automatons
 Andúril, Narsil Reforged
 Anep, Vizier of Hazoret
@@ -1399,6 +1402,7 @@ Black Carriage
 Black Cat
 Black Cat, Cunning Thief
 Black Dragon
+Black Dragon Gate
 Black Knight
 Black Lotus
 Black Mage's Rod
@@ -1788,6 +1792,7 @@ Bottle Gnomes
 Bottle Golems
 Bottomless Pit
 Boughside Wanderers
+Boulder Salvo
 Boulderborn Dragon
 Boulderfall
 Bouncing Beebles
@@ -2112,6 +2117,7 @@ Caller of the Pack
 Callous Bloodmage
 Callous Dismissal
 Callous Inspector
+Calmwater Mentor
 Camera Launcher
 Campfire
 Campus Composer // Aqueous Aria
@@ -2413,6 +2419,7 @@ Changeling Outcast
 Changeling Sentinel
 Changeling Wayfinder
 Changing Loyalty
+Chani, Blade of Sietch Tabr
 Channel
 Channel the Suns
 Channeled Dragonfire
@@ -2556,6 +2563,7 @@ Circle of the Land Druid
 Circuit Mender
 Cirith Ungol Patrol
 Citadel Castellan
+Citadel Gate
 Citanul Centaurs
 Citanul Druid
 Citanul Woodreaders
@@ -2613,6 +2621,7 @@ Clever Impersonator
 Clever Lumimancer
 Clickslither
 Cliff Threader
+Cliffgate
 Cliffhaven Kitesail
 Cliffhaven Sell-Sword
 Cliffhaven Vampire
@@ -2788,6 +2797,7 @@ Commune with Lava
 Commune with Nature
 Commune with Spirits
 Companion of the Trials
+Comparative Analysis
 Compass Gnome
 Compassionate Healer
 Compelling Argument
@@ -2866,6 +2876,7 @@ Consumptive Goo
 Contagion Clasp
 Contagious Nim
 Containment Construct
+Containment Membrane
 Containment Priest
 Containment Protocol
 Contaminated Aquifer
@@ -3295,6 +3306,7 @@ Dark Deal
 Dark Deed
 Dark Endurance
 Dark Favor
+Dark Fortress
 Dark Hatchling
 Dark Heart of the Wood
 Dark Inquiry
@@ -3616,6 +3628,7 @@ Deputized Protester
 Deranged Assistant
 Deranged Outcast
 Deranged Whelp
+Derelor
 Desculpting Blast
 Desecration Elemental
 Desecration Plague
@@ -5674,6 +5687,7 @@ Gateway Shade
 Gateway Sneak
 Gather Courage
 Gather the White Lotus
+Gathering Place
 Gathering Stone
 Gathering Throng
 Gathering of Darkness
@@ -5918,6 +5932,7 @@ Glasswing Grace // Age-Graced Chapel
 Glaze Fiend
 Gleam of Battle
 Gleaming Barrier
+Gleaming Bastion
 Gleeful Arsonist
 Glen Elendra Archmage
 Glen Elendra Liege
@@ -6053,6 +6068,7 @@ Goblin Firebug
 Goblin Fireleaper
 Goblin Fireslinger
 Goblin Firestarter
+Goblin Freerunner
 Goblin Gang Leader
 Goblin Gardener
 Goblin Gaveleer
@@ -6357,6 +6373,7 @@ Grimgrin, Corpse-Born
 Grind // Dust
 Grinning Demon
 Grinning Ignus
+Grip of the Roil
 Griptide
 Griselbrand
 Grishnákh, Brash Instigator
@@ -6816,6 +6833,7 @@ Hidden Footblade
 Hidden Grotto
 Hidden Hideout
 Hidden Horror
+Hidden Lair
 Hidden Necropolis
 Hidden Nursery
 Hidden Volcano
@@ -7538,6 +7556,7 @@ Jadar, Ghoulcaller of Nephalia
 Jaddi Offshoot
 Jade Avenger
 Jade Guardian
+Jade Leech
 Jade Mage
 Jadecraft Artisan
 Jadelight Ranger
@@ -7698,6 +7717,7 @@ Justice Strike
 Justiciar's Portal
 Juvenile Gloomwidow
 Juzám Djinn
+Jwar Isle Avenger
 Jwar Isle Refuge
 Jwari Disruption // Jwari Ruins
 Jwari Scuttler
@@ -8808,6 +8828,7 @@ Manhole Missile
 Maniacal Rage
 Manic Vandal
 Manifold Key
+Manor Gate
 Manor Skeleton
 Manriki-Gusari
 Manta Ray
@@ -10323,6 +10344,7 @@ Oversoul of Dusk
 Overtaker
 Overwhelm
 Overwhelmed Archivist // Archive Haunt
+Overwhelming Denial
 Overwhelming Remorse
 Overwhelming Stampede
 Overwhelming Surge
@@ -10904,6 +10926,7 @@ Primordial Pachyderm
 Primordial Sage
 Primordial Wurm
 Prince Imrahil the Fair
+Princess Irulan Corrino
 Princess Lucrezia
 Prism Ring
 Prismari Campus
@@ -11970,6 +11993,7 @@ Rubblebelt Maverick
 Rubblebelt Recluse
 Rubblebelt Rioters
 Rubblehulk
+Ruby Leech
 Ruby Medallion
 Ruby, Daring Tracker
 Rude Awakening
@@ -12195,6 +12219,7 @@ Sanity Gnawers
 Sapling Nursery
 Sapling of Colfenor
 Sapphire Dragon // Psionic Pulse
+Sapphire Leech
 Sapphire Medallion
 Saprazzan Heir
 Sapseep Forest
@@ -12427,6 +12452,7 @@ Scythe of the Wretched
 Scythecat Cub
 Scytheclaw Raptor
 Sea Eagle
+Sea Gate
 Sea Gate Banneret
 Sea Gate Restoration // Sea Gate, Reborn
 Sea Gate Wreckage
@@ -13466,7 +13492,6 @@ Sower of Chaos
 Sowing Mycospawn
 Space Marine Devastator
 Space Marine Scout
-Spacecraft Illusion
 Spaceshift
 Spara's Headquarters
 Spare Dagger
@@ -15326,6 +15351,7 @@ Trained Condor
 Trained Jackal
 Trained Orgg
 Training Center
+Training Compound
 Training Grounds
 Training Regimen
 Traitorous Blood
