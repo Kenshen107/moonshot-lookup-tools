@@ -12,7 +12,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
 
 const SERVER_REPO = process.env.LIVE_SERVER_REPO || path.resolve(__dirname, '..', '..', '..', 'spellslinger-data');
 const DIR = path.join(SERVER_REPO, 'cloud');
-const PORT = 8796, BASE = `http://127.0.0.1:${PORT}`, OWNER = 'test-owner-' + Date.now();
+const PORT = 8794, BASE = `http://127.0.0.1:${PORT}`, OWNER = 'test-owner-' + Date.now();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const NO_PNA = ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests'];
 

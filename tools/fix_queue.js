@@ -5,7 +5,8 @@
 //      game does not fully automate, ranked by how many games and different decks used it, how often it was reported, and how close it is
 //      (one unread line ranks higher: a quick win).
 // Inputs:
-//   --hub <file.jsonl>     games from the hub, one per line (node tests/hub_fetch.js makes it; default tests/.out/hub-games.jsonl)
+//   --hub <file.jsonl>     games from the hub, one per line (node tests/hub_fetch.js makes it; default tests/.out/hub-games.jsonl). Several files
+//                          separated by commas; .gz works (exported game records, docs/playbooks/games.jsonl.gz)
 //   --fetch                download the hub's games first (needs HUB_KEY in the environment, or a network secret for the rooms host; never commit it)
 //   --reports              read the reports too (needs OWNER_KEY in the environment, or a network secret for the cloud host)
 //   --cloud <url> --rooms <url>   other servers (tests)
@@ -64,7 +65,8 @@ function humanDecks(rec, byId) {
 
 async function main() {
     if (arg('fetch', false)) await fetchHub();
-    const recs = fs.existsSync(HUB_FILE) ? fs.readFileSync(HUB_FILE, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean) : [];
+    const readText = f => (/\.gz$/.test(f) ? require('zlib').gunzipSync(fs.readFileSync(f)).toString('utf8') : fs.readFileSync(f, 'utf8'));
+    const recs = String(HUB_FILE).split(',').filter(f => fs.existsSync(f)).flatMap(f => readText(f).split('\n')).filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
     let reports = [];
     if (arg('reports', false)) { try { reports = await fetchReports(); } catch (e) { console.error('Reports not read: ' + e.message); } }
     const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'data', 'cards_all.json'), 'utf8'));
@@ -88,6 +90,16 @@ async function main() {
     // how the game reads each card: in a headless page, with the game's own reader
     const names = [...new Set([...use.keys(), ...repByCard.keys()])].filter(n => !/^id:/.test(n));
     const known = names.filter(n => byName.has(n)), unknown = names.filter(n => !byName.has(n));
+    // two-faced cards have no text in the offline file: get them from Scryfall
+    const faceless = known.filter(n => { const c = byName.get(n); return !c.oracle_text && !(c.card_faces && c.card_faces.length); });
+    for (let i = 0; i < faceless.length; i += 75) {
+        try {
+            const r = await fetch('https://api.scryfall.com/cards/collection', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'SpellslingerDuels-fixqueue/0.1' }, body: JSON.stringify({ identifiers: faceless.slice(i, i + 75).map(n => ({ name: n })) }) });
+            const j = await r.json();
+            (j.data || []).forEach(c => { faceless.slice(i, i + 75).forEach(n => { if (c.name === n || c.name.split(' // ')[0] === n) byName.set(n, c); }); });
+        } catch (e) { console.error('Scryfall lookup of two-faced cards failed: ' + e.message); }
+        await new Promise(r => setTimeout(r, 120));
+    }
     let read = {};
     if (known.length) {
         const h = await launch({ profileDir: path.join(ROOT, 'tests', '.cache', 'fixqueue') });
@@ -95,9 +107,9 @@ async function main() {
         const { page } = await openTestPage(h.ctx, h.server);
         read = await page.evaluate(cards => {
             const o = {};
-            cards.forEach(c => { try { const s = slimCard(c); const r = rulesFor(s); o[c.name] = { support: r.support, unread: (r.unhandled || []).map(String), why: r.why || '' }; } catch (e) { o[c.name] = { support: 'error', unread: [String(e.message)], why: '' }; } });
+            cards.forEach(([n, c]) => { try { const s = slimCard(c); const r = rulesFor(s); o[n] = { support: r.support, unread: (r.unhandled || []).map(String), why: r.why || '' }; } catch (e) { o[n] = { support: 'error', unread: [String(e.message)], why: '' }; } });
             return o;
-        }, known.map(n => byName.get(n)));
+        }, known.map(n => [n, byName.get(n)]));
         await h.close();
     }
     const basic = n => /^(Plains|Island|Swamp|Mountain|Forest|Wastes|Snow-Covered \w+)$/.test(n);
