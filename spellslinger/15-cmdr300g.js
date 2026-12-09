@@ -163,7 +163,7 @@ Object.assign(CMD, {
     async g_sin(P, e, t, src) {
         for (let guard = 0; guard < 40; guard++) {
             const pool = P.gy.filter(c => /\b(Artifact|Creature|Enchantment|Land|Planeswalker|Battle)\b/.test(c.card.type)); if (!pool.length) return;
-            const c = pool[Math.floor(Math.random() * pool.length)];
+            const c = pool[Math.floor(grand() * pool.length)];
             pull(P.gy, c); P.exile.push(c); log(`${c.card.name} is exiled at random.`);
             const tok = tokenCopyOf(P, c.card); tok.tapped = true;
             if (!gIsLand(c)) return;

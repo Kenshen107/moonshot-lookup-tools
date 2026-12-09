@@ -70,7 +70,7 @@ function styleFit(style, c) {
     return s;
 }
 // Cards, best fit first with some randomness so decks differ (noise 0 = strictly by fit)
-function styleSort(style, cards, noise = 3, rnd = Math.random) {
+function styleSort(style, cards, noise = 3, rnd = grand) {
     return cards.map(c => ({ c, k: styleFit(style, c) + rnd() * noise })).sort((a, b) => b.k - a.k).map(x => x.c);
 }
 // The style a finished deck looks most like (for decks that were not built for one)

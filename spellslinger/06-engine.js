@@ -2396,7 +2396,7 @@ async function applyChoiceEffect(P, e, src, t) {
         if (!top2.length || !onBf(src.uid)) return;
         const isLand = x => /\bLand\b/.test(x.card.type);
         const kind = P.isAI ? (isLand(top2[0]) ? 'land' : 'nonland') : (await askYes(P, `${src.card.name}: the top card is ${top2[0].card.name}${top2[1] ? ` (then ${top2[1].card.name})` : ''}. Choose land or nonland.`, { card: src.card, yes: 'Land', no: 'Nonland' }) ? 'land' : 'nonland');
-        const guess = O.isAI ? (Math.random() < 0.4 ? 'land' : 'nonland') : (await askYes(O, `${P.name} chose land or nonland for the top card of their library. Your guess?`, { card: src.card, yes: 'Land', no: 'Nonland' }) ? 'land' : 'nonland');
+        const guess = O.isAI ? (grand() < 0.4 ? 'land' : 'nonland') : (await askYes(O, `${P.name} chose land or nonland for the top card of their library. Your guess?`, { card: src.card, yes: 'Land', no: 'Nonland' }) ? 'land' : 'nonland');
         const top = P.library[P.library.length - 1];
         const actual = isLand(top) ? 'land' : 'nonland';
         log(`${P.name} ${you(P) ? 'reveal' : 'reveals'} ${top.card.name} (${actual}); ${O.name} guessed ${guess}.`);
@@ -2600,8 +2600,8 @@ function libShuffle(P) { shuffle(P.library); if (G && G.phase !== 'setup') fire(
 // A coin flip; Krark's Thumb flips two and keeps the better one
 function flipCoin(P) {
     const thumbs = P.bf.filter(x => Rx(x).thumb && !lostAbilities(x)).length;
-    let won = Math.random() < 0.5;
-    for (let k = 0; k < thumbs && !won; k++) won = Math.random() < 0.5;
+    let won = grand() < 0.5;
+    for (let k = 0; k < thumbs && !won; k++) won = grand() < 0.5;
     return won;
 }
 // Mesmeric Orb: permanents that untap make their controller mill
@@ -3736,8 +3736,8 @@ async function applyEffect(P, e, t, src) {
         }
         case 'pendulum': {
             // You name a card; the opponent guesses whether it's in your hand. You draw if they guess wrong and you reveal.
-            const inHand = P.hand.length > 0 && (P.isAI ? Math.random() < 0.5 : true);
-            const guessIn = O.isAI ? Math.random() < 0.5 : await askYes(O, `${name}: ${P.name} named a card. Is it in their hand?`, { card: src.card, yes: 'In their hand', no: 'Not in their hand' });
+            const inHand = P.hand.length > 0 && (P.isAI ? grand() < 0.5 : true);
+            const guessIn = O.isAI ? grand() < 0.5 : await askYes(O, `${name}: ${P.name} named a card. Is it in their hand?`, { card: src.card, yes: 'In their hand', no: 'Not in their hand' });
             log(`${O.name} ${you(O) ? 'guess' : 'guesses'} the card is ${guessIn ? '' : 'not '}in ${P.name}'s hand.`);
             if (guessIn !== inHand) { log(`${P.name} ${you(P) ? 'reveal' : 'reveals'} the hand - wrong guess.`); drawCards(P, 1); }
             else log('Right guess - no card.');

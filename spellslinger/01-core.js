@@ -17,7 +17,11 @@ const sleep = ms => new Promise(r => {
     const sp = ms > 0 && typeof window !== 'undefined' && window._gameSpeed > 1 && !(typeof AUTOPLAY !== 'undefined' && AUTOPLAY) && !window.__TEST && !window.__LAB && typeof G !== 'undefined' && G ? window._gameSpeed : 1;
     setTimeout(r, sp > 1 ? Math.max(40, Math.round(ms / sp)) : ms);
 });
-const rand = n => Math.floor(Math.random() * n);
+// Game randomness (2026-12-09, live play): every random choice the rules make goes through grand(). A live game installs a seeded generator
+// (GAME_RNG) so two browsers that get the same seed and the same decisions play out the same game. Pictures and effects keep Math.random.
+let GAME_RNG = null;
+const grand = () => (GAME_RNG ? GAME_RNG() : Math.random());
+const rand = n => Math.floor(grand() * n);
 // Takes x out of the list (an empty list back if it isn't there; splice(-1) would
 // remove the last item instead - audit, 2026-10-06)
 function pull(a, x) {

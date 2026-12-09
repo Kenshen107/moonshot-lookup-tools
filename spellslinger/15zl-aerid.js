@@ -136,7 +136,7 @@ Object.assign(CMD, {
         const pick = await akPick(P, pool, `${src.card.name}: cast a spell from among them for free`, c => c.card.cmc || 0, true);
         let cast = false;
         if (pick) { const at = seen.indexOf(pick); seen.splice(at, 1); P.library.push(pick); cast = await castFreeFrom(P, pick, undefined) || await castFreeAuto(P, pick); if (!cast && P.library.includes(pick)) { pull(P.library, pick); seen.push(pick); } else if (!cast) { /* it left the library */ } }
-        seen.sort(() => Math.random() - 0.5); P.library.unshift(...seen);
+        seen.sort(() => grand() - 0.5); P.library.unshift(...seen);
         if (pick && cast) log(`${P.name} ${you(P) ? 'cast' : 'casts'} ${pick.card.name} without paying its mana cost; the rest go to the bottom.`);
     },
     async ak_cleaver(P, e, t, src) {

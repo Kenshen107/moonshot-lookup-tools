@@ -434,7 +434,7 @@ function aiBestPlay(P) {
     }
     faces.forEach(([o]) => { o.card = o.front || o.card; o.overloaded = false; o.evoked = false; o.altCast = false; o.castAs = null; });
     if (!cands.length) return null;
-    const pick = (P.aiRand && P.aiRand.cast) || (P.aiLevel === 'easy' && Math.random() < 0.4) ? cands[rand(cands.length)] : (typeof seqOn === 'function' && seqOn(P) ? seqPick(P, cands, untapped - reserve) : cands.sort((a, b) => b.s - a.s)[0]);
+    const pick = (P.aiRand && P.aiRand.cast) || (P.aiLevel === 'easy' && grand() < 0.4) ? cands[rand(cands.length)] : (typeof seqOn === 'function' && seqOn(P) ? seqPick(P, cands, untapped - reserve) : cands.sort((a, b) => b.s - a.s)[0]);
     pick.o.card = pick.face; // cast the half it chose
     pick.o.overloaded = pick.ov;
     pick.o.evoked = pick.ev;
@@ -555,7 +555,7 @@ function aiPickDefender(P) {
 }
 function aiChooseAttackers(P) {
     const must = P.bf.filter(o => canAttackWith(o) && forcedAttack(o));
-    if (P.aiRand && P.aiRand.atk) return [...new Set([...P.bf.filter(o => canAttackWith(o) && adm(o) > 0 && Math.random() < 0.5), ...must])]; // the lab's random baseline (level 'random')
+    if (P.aiRand && P.aiRand.atk) return [...new Set([...P.bf.filter(o => canAttackWith(o) && adm(o) > 0 && grand() < 0.5), ...must])]; // the lab's random baseline (level 'random')
     let chosen = [...new Set([...aiChooseAttackersFree(P), ...must])];
     const D = opp(P), cands = P.bf.filter(o => canAttackWith(o) && adm(o) > 0);
     if (P.aiStyle) chosen = [...new Set([...styleAttackers(P, chosen, cands, D), ...must])];
@@ -599,8 +599,8 @@ function aiChooseAttackersFree(P) {
     const unblockable = cands.filter(a => !canBeBlocked(a));
     const blockable = cands.filter(a => canBeBlocked(a)).sort((a, b) => adm(b) - adm(a));
     const through = unblockable.reduce((s, a) => s + dmgVs(a, D), 0) + blockable.slice(blockers.length).reduce((s, a) => s + dmgVs(a, D), 0);
-    if (through >= D.life && !(P.aiLevel === 'easy' && Math.random() < 0.3)) return cands;
-    if (P.aiLevel === 'easy') return cands.filter(a => !canBeBlocked(a) || Math.random() < 0.5);
+    if (through >= D.life && !(P.aiLevel === 'easy' && grand() < 0.3)) return cands;
+    if (P.aiLevel === 'easy') return cands.filter(a => !canBeBlocked(a) || grand() < 0.5);
     return cands.filter(a => {
         if (!canBeBlocked(a)) return true;
         const threats = blockedBy(a).filter(b => combatKills(b, a));
@@ -638,7 +638,7 @@ function aiChooseBlocks(D, A) {
     const free = D.bf.filter(o => isCreature(o) && !o.tapped);
     const blocks = {};
     const take = b => pull(free, b);
-    if (D.aiRand && D.aiRand.blk) { atks.forEach(a => { const b = free.filter(x => canBlock(x, a))[0]; if (b && Math.random() < 0.4) { take(b); blocks[a.uid] = [b.uid]; } }); return blocks; } // random baseline
+    if (D.aiRand && D.aiRand.blk) { atks.forEach(a => { const b = free.filter(x => canBlock(x, a))[0]; if (b && grand() < 0.4) { take(b); blocks[a.uid] = [b.uid]; } }); return blocks; } // random baseline
     let incoming = atks.reduce((s, a) => s + dmgOf(a), 0);
     const st = styleOf(D), blkTol = st ? st.blk : 0; // control and midrange block more eagerly, aggro less
     for (const atk of atks) {
@@ -670,7 +670,7 @@ function aiChooseBlocks(D, A) {
         // Chump to survive: when the hit is lethal, or leaves 2 life or less and the blocker is a cheap one (a turn at 1 life is a turn from dying to anything)
         const cheapest = options.slice().sort((a, b) => creatureValue(a) - creatureValue(b))[0];
         if (!pick && (incoming >= D.life || (D.aiLevel !== 'easy' && blkTol >= 0 && incoming > 0 && D.life - incoming <= 2 && creatureValue(cheapest) <= 3))) pick = cheapest;
-        if (pick && D.aiLevel === 'easy' && incoming < D.life && Math.random() < 0.5) pick = null; // misses blocks
+        if (pick && D.aiLevel === 'easy' && incoming < D.life && grand() < 0.5) pick = null; // misses blocks
         if (pick) {
             take(pick);
             blocks[atk.uid] = [pick.uid];

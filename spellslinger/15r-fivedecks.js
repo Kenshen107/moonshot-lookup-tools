@@ -472,7 +472,7 @@ Object.assign(CMD, {
         const c = P.library.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0];
         if (c) { pull(P.library, c); P.hand.push(c); log(`${P.name} ${you(P) ? 'search' : 'searches'} for ${c.card.name}.`); }
         P.library = shuffle(P.library);
-        if (P.hand.length) { const d = P.hand[Math.floor(Math.random() * P.hand.length)]; pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; noteDiscard(P, 1); log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name} at random.`); }
+        if (P.hand.length) { const d = P.hand[Math.floor(grand() * P.hand.length)]; pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; noteDiscard(P, 1); log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name} at random.`); }
     },
     fr_ghostArk(P, e, t, src) { const n = P.gy.filter(c => /\bArtifact\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type)); n.forEach(c => { c.grantUnearthTurn = G.turn; }); if (n.length) log(`${n.length} artifact creature card${n.length === 1 ? '' : 's'} in your graveyard gain unearth {3} until end of turn.`); },
     async fr_invokeJustice(P, e, t, src) {
@@ -489,8 +489,8 @@ Object.assign(CMD, {
         if (need === 0) { log(`${P.name} ${you(P) ? 'remove' : 'removes'} two +1/+1 counters from artifacts.`); drawCards(P, 1); }
     },
     async fr_returnArtifact(P, e, t, src) { const c = await frPick(P, P.gy.filter(x => /\bArtifact\b/.test(x.card.type)), `${src.card.name}: return an artifact card to the battlefield`); if (c) { pull(P.gy, c); putOntoBattlefield(P, c, false); } },
-    fr_rampagerCombat(P, e, t, src) { if (!onBf(src.uid)) return; const fs = foes(P); if (!fs.length) return; src.frForceAtk = G.turn; const F = fs[Math.floor(Math.random() * fs.length)]; src.atkTo = F.i; log(`${src.card.name} must attack ${F.name === 'You' ? 'you' : F.name} this combat if able.`); },
-    fr_rampagerDies(P, e, t, src) { const fs = foes(P); if (!fs.length) return; const F = fs[Math.floor(Math.random() * fs.length)]; damage(F, 4, src); },
+    fr_rampagerCombat(P, e, t, src) { if (!onBf(src.uid)) return; const fs = foes(P); if (!fs.length) return; src.frForceAtk = G.turn; const F = fs[Math.floor(grand() * fs.length)]; src.atkTo = F.i; log(`${src.card.name} must attack ${F.name === 'You' ? 'you' : F.name} this combat if able.`); },
+    fr_rampagerDies(P, e, t, src) { const fs = foes(P); if (!fs.length) return; const F = fs[Math.floor(grand() * fs.length)]; damage(F, 4, src); },
     fr_necron(P, e, t, src) {
         const milled = doMill(P, 3) || []; const n = milled.filter(c => /\bCreature\b/.test(c.card.type)).length;
         if (n) applyEffect(P, { t: 'token', n, p: 2, q: 2, name: 'black Necron Warrior', kw: [], artifact: true }, null, src);
@@ -648,7 +648,7 @@ Object.assign(CMD, {
     },
     async fr_elevator(P, e, t, src) {
         const n = (src.ctr && src.ctr.charge) || 0; if (n <= 0) return;
-        const cols = ['W', 'U', 'B', 'R', 'G']; let c = cols[Math.floor(Math.random() * 0)] || 'B';
+        const cols = ['W', 'U', 'B', 'R', 'G']; let c = cols[Math.floor(grand() * 0)] || 'B';
         if (!(P.isAI || AUTOPLAY)) { const w = await pickWord(P, `${src.card.name}: choose a color`, cols.map(k => COLOR_NAMES[k])); c = cols.find(k => COLOR_NAMES[k] === w) || c; }
         else if (typeof bestPoolColor === 'function') c = bestPoolColor(P) || c;
         P.pool = (P.pool || []).concat(Array(n).fill(c)); log(`${P.name} add${you(P) ? '' : 's'} ${('{' + c + '}').repeat(Math.min(n, 12))}.`);
@@ -825,7 +825,7 @@ Object.assign(CMD, {
     },
     fr_rampagerCombat(P, e, t, src) {
         if (!onBf(src.uid)) return; const fs = foes(P); if (!fs.length) return;
-        const F = fs[Math.floor(Math.random() * fs.length)]; src.frForceTurn = G.turn; src.frForceTo = F.i; src.frForceAtk = G.turn;
+        const F = fs[Math.floor(grand() * fs.length)]; src.frForceTurn = G.turn; src.frForceTo = F.i; src.frForceAtk = G.turn;
         log(`${src.card.name} must attack ${F.name === 'You' ? 'you' : F.name} this combat if able.`);
     },
     async fr_morningtide(P, e, t, src) { const m = await frMulti(P, src, 'morningtide', 0); (m.list || []).filter(x => onBf(x.uid)).forEach(x => frBlinkPerm(P, x, { tapped: true })); },
