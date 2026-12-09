@@ -198,6 +198,8 @@ function liveInstall() {
         if (!liveIsLive() || i !== LIVE.seat) return f.call(this, i);
         menuSheet(esc(G.players[i].name), `<div class="menu-list"><button class="btn" onclick="closeSheet(); playerSheet(${i})">🧮 Life, poison, energy and experience</button><button class="btn danger" onclick="closeSheet(); concede()">🏳️ Concede</button></div>`);
     });
+    // When the game ends, tell the room: it saves the whole game (decks, seed, decisions) to the hub, with names replaced by seat numbers
+    liveWrap('endGame', f => function (winner, reason) { const r = f.apply(this, arguments); if (liveIsLive()) liveSend({ t: 'over', result: { winner: winner === undefined ? null : winner, reason: String(reason || ''), turns: G.turn } }); return r; });
     liveWrapMulligan();
     Object.entries(LIVE_PROMPTS).forEach(([n, s]) => liveWrapPrompt(n, s));
     liveWrapPrompt('chooseTarget', { skip: a => !a[0] || !liveTargetList(a).length, enc: (r, a) => (r ? liveTargetList(a).findIndex(v => sameTarget(v, r)) : -1), dec: (v, a) => liveTargetList(a)[v] || null });
@@ -283,12 +285,17 @@ function liveSetDeck() {
     if (!d) return;
     liveSend({ t: 'info', info: { deck: { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null } } });
 }
-function liveStartClick() { liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296) } }); liveSend({ t: 'start' }); }
+function liveStartClick() {
+    const decks = LIVE.infos.map(x => x.info && x.info.deck).filter(Boolean), fmt = decks.length && decks.every(d => d.format === 'commander') ? 'commander' : 'casual';
+    liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296), format: fmt, build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
+    liveSend({ t: 'start' });
+}
 function liveRenderLobby() {
     if (!LIVE.code || LIVE.on) return;
     const host = LIVE.seat === 0, ready = LIVE.players.length >= 2 && LIVE.players.every(p => p.ready);
     showModal(`<h2>🌐 Room <span style="letter-spacing:.15em;">${esc(LIVE.code)}</span></h2>
         <p class="note">${host ? 'Share this code with your opponent. ' : ''}Both players pick a deck, then the host starts.</p>
+        <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks and the moves, with names replaced by seat numbers.</p>
         <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}</ul>
         <div class="row" style="gap:8px; flex-wrap:wrap;"><select id="liveDeck" onchange="liveSetDeck()">${liveDeckOptions()}</select><button class="btn" onclick="liveSetDeck()">Use this deck</button>
             ${host ? `<button class="btn primary" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>Start the game</button>` : '<span class="note">Waiting for the host to start...</span>'}<button class="btn" onclick="liveLeave(); closeModal();">Leave</button></div>`);

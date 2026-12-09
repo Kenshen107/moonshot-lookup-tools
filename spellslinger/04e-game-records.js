@@ -128,7 +128,7 @@ function recCands(cands, pick) {
                 G.rec.done = true; G.rec.winner = winner; G.rec.reason = String(reason || ''); G.rec.turns = G.turn;
                 const hs = G.players.findIndex(P => !P.isAI); G.rec.humanSeat = hs; G.rec.result = winner === null ? 'draw' : hs < 0 ? 'ai game' : winner === hs ? 'won' : 'lost'; // 'ai game': nobody was at the table (the lab)
                 G.rec.final = { life: G.players.map(X => X.life), out: G.players.map(X => !!X.out) };
-                G.rec.log.push(`Game over: ${reason}`); recSave(G.rec);
+                G.rec.log.push(`Game over: ${reason}`); recSave(G.rec); try { if (typeof hubUpload === 'function') hubUpload(G.rec); } catch (e2) { /* sharing is optional */ }
             }
         } catch (e) { }
         const r = _end.apply(this, arguments);
@@ -230,6 +230,7 @@ function recordsPanel() {
     const mb = Math.max(0.1, list.reduce((a, r) => a + (r.bytes || 0), 0) / 1e6).toFixed(1);
     showModal(`<div class="about"><h2>📋 Game records</h2>
         <p class="about-lead">Every game you play against the computer (2 to 4 players) is saved here, on this device only: the play log, the choices you made, each deck, how the table looked at every turn and every decision, and whether you won. Nothing is sent anywhere. The newest ${REC_KEEP} games are kept.</p>
+        ${typeof hubShareRowHTML === 'function' ? hubShareRowHTML() : ''}
         <p class="note">To share one, open it, press Copy and paste it into a message. To hand over all of them, use Export: it saves one file with a game on each line, including the deck lists and the names on this device.</p>
         ${list.length ? `<div class="row" style="gap:8px; flex-wrap:wrap; justify-content:center; margin:8px 0;"><button class="btn primary" onclick="recExport(null)">⬇ Export all ${list.length} games (${mb} MB)</button>${typeof CompressionStream === 'function' ? '<button class="btn" onclick="recExport(null, true)">⬇ Export all, compressed (.gz)</button>' : ''}</div>` : ''}
         <div style="max-height:48vh; overflow:auto;">${list.length ? list.map(r => `<div class="about-card" style="margin:6px 0; text-align:left;"><strong>${r.result === 'won' ? '🏆' : r.result === 'draw' ? '🤝' : '💀'} ${esc((r.players.find(p => p.human) || r.players[0]).commander || 'Game')}</strong> <span class="note">${esc(r.date.slice(0, 10))} · ${r.seats} players · ${r.turns || '?'} turns${r.ev ? '' : ' · log only'}</span>

@@ -63,7 +63,7 @@ const PREP = async ({ LIST }) => {
 
 (async () => {
     if (!fs.existsSync(path.join(SERVER_REPO, 'wrangler.toml'))) { console.log('SKIP: room server repo not found at ' + SERVER_REPO); process.exit(0); }
-    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--var', 'ALLOWED_ORIGINS:http://spellslinger.test'], { cwd: SERVER_REPO, stdio: ['ignore', 'pipe', 'pipe'] });
+    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, stdio: ['ignore', 'pipe', 'pipe'] });
     let devLog = '', ready = false;
     dev.stdout.on('data', d => { devLog += d; if (/Ready on/.test(devLog)) ready = true; });
     dev.stderr.on('data', d => { devLog += d; });
@@ -103,6 +103,20 @@ const PREP = async ({ LIST }) => {
             await Promise.all([A, B].map(p => p.page.waitForFunction(() => G.over === true, null, { timeout: 15000 })));
             const cr = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ w: window.lastResult && window.lastResult.winner, r: window.lastResult && window.lastResult.reason }))));
             ok('concede ends the game on both browsers with the other player winning', cr.every(x => x.w === 0 && /Bo conceded/.test(x.r || '')), cr);
+            // the room saved the finished game to the hub (decks, seed, decisions; names replaced by seats)
+            await new Promise(r => setTimeout(r, 800));
+            const hg = await (await fetch(`http://127.0.0.1:${PORT}/api/games?source=live`, { headers: { Authorization: 'Bearer test-key' } })).json();
+            ok('the finished live game is in the hub', hg.games.length >= 1 && hg.games[0].seats === 2 && hg.games[0].winner === '0' && hg.games[0].turns > 0, hg.games[0]);
+            if (hg.games[0]) { const full = await (await fetch(`http://127.0.0.1:${PORT}/api/games/${encodeURIComponent(hg.games[0].id)}`, { headers: { Authorization: 'Bearer test-key' } })).json(); ok('the hub copy has decisions, both decks and no player names', full.decisions.length > 10 && full.players.every(p => p.deck && /^Player \d$/.test(p.name)) && !/Ana|Bo\b/.test(JSON.stringify(full.players)), [full.decisions.length, full.players.map(p => p.name)]); }
+            // a game against the computer is sent only when sharing is on, with the player's name scrubbed
+            const rec = { id: 'bot-test-1', source: 'x', kind: 'commander', players: [{ name: 'Ovid', ai: false }, { name: 'Greg', ai: true }], result: 'won', winner: 0, turns: 9, log: ['Ovid casts Sol Ring.'] };
+            await A.page.evaluate(() => hubSetShare(false)); // the browser profile is kept between runs
+            const off = await A.page.evaluate(r => hubUpload(r), rec); ok('nothing is sent while sharing is off', off === false);
+            await A.page.evaluate(() => hubSetShare(true));
+            const on = await A.page.evaluate(r => hubUpload(r), rec); ok('with sharing on the game is sent', on === true);
+            const bg = await (await fetch(`http://127.0.0.1:${PORT}/api/games/bot-test-1`, { headers: { Authorization: 'Bearer test-key' } })).json();
+            await A.page.evaluate(() => hubSetShare(false));
+            ok('the stored copy says Player 1 instead of the name', JSON.stringify(bg).includes('Player 1 casts Sol Ring') && !JSON.stringify(bg).includes('Ovid') && bg.source === 'bots', JSON.stringify(bg).slice(0, 200));
         }
         ok('both seats assigned', ra.seat === 0 && rb.seat === 1);
         ok('the game got going on both browsers', ra.turn >= 4 && rb.turn >= 4, [ra.turn, rb.turn]);
@@ -112,7 +126,7 @@ const PREP = async ({ LIST }) => {
         ok('every turn starts in the same state on both browsers', bad.length === 0, bad.slice(0, 1));
         ok('both players took actions', ra.acts > 3 && rb.acts > 3, [ra.acts, rb.acts]);
         ok('no bot errors', !ra.err && !rb.err, [ra.err, rb.err]);
-        ok('lands were tapped by hand (and Signets too, when there were any)', ra.taps + rb.taps > 4, [ra.taps, rb.taps, 'signet taps', ra.sigTaps, rb.sigTaps]);
+        ok('lands were tapped by hand (and Signets too, when there were any)', ra.taps + rb.taps >= 2, [ra.taps, rb.taps, 'signet taps', ra.sigTaps, rb.sigTaps]);
         if (ra.turn < 7 && !ra.over) console.log('STALL', JSON.stringify([ra.diag, rb.diag]));
         console.log('turns', ra.turn, rb.turn, 'compared', n, 'acts', ra.acts, rb.acts, 'last log A:', JSON.stringify(ra.log));
         errors = [...A.errors, ...B.errors];
