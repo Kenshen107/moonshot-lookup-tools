@@ -108,14 +108,10 @@ const PREP = async ({ LIST }) => {
             const hg = await (await fetch(`http://127.0.0.1:${PORT}/api/games?source=live`, { headers: { Authorization: 'Bearer test-key' } })).json();
             ok('the finished live game is in the hub', hg.games.length >= 1 && hg.games[0].seats === 2 && hg.games[0].winner === '0' && hg.games[0].turns > 0, hg.games[0]);
             if (hg.games[0]) { const full = await (await fetch(`http://127.0.0.1:${PORT}/api/games/${encodeURIComponent(hg.games[0].id)}`, { headers: { Authorization: 'Bearer test-key' } })).json(); ok('the hub copy has decisions, both decks and no player names', full.decisions.length > 10 && full.players.every(p => p.deck && /^Player \d$/.test(p.name)) && !/Ana|Bo\b/.test(JSON.stringify(full.players)), [full.decisions.length, full.players.map(p => p.name)]); }
-            // a game against the computer is sent only when sharing is on, with the player's name scrubbed
+            // a game against the computer is always sent, with the player's name scrubbed
             const rec = { id: 'bot-test-1', source: 'x', kind: 'commander', players: [{ name: 'Ovid', ai: false }, { name: 'Greg', ai: true }], result: 'won', winner: 0, turns: 9, log: ['Ovid casts Sol Ring.'] };
-            await A.page.evaluate(() => hubSetShare(false)); // the browser profile is kept between runs
-            const off = await A.page.evaluate(r => hubUpload(r), rec); ok('nothing is sent while sharing is off', off === false);
-            await A.page.evaluate(() => hubSetShare(true));
-            const on = await A.page.evaluate(r => hubUpload(r), rec); ok('with sharing on the game is sent', on === true);
+            const on = await A.page.evaluate(r => hubUpload(r), rec); ok('a game against the computer is always sent', on === true);
             const bg = await (await fetch(`http://127.0.0.1:${PORT}/api/games/bot-test-1`, { headers: { Authorization: 'Bearer test-key' } })).json();
-            await A.page.evaluate(() => hubSetShare(false));
             ok('the stored copy says Player 1 instead of the name', JSON.stringify(bg).includes('Player 1 casts Sol Ring') && !JSON.stringify(bg).includes('Ovid') && bg.source === 'bots', JSON.stringify(bg).slice(0, 200));
         }
         ok('both seats assigned', ra.seat === 0 && rb.seat === 1);

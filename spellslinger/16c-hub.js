@@ -1,15 +1,14 @@
 // Spellslinger Duels - the game hub client (2026-12-10, owner: "build out the hub for logs ... so I can really build out my bots play method").
 // Finished games go to the room server's hub (Cloudflare Durable Object, spellslinger-club/spellslinger-data) so they can be studied. Two sources:
 //   - live games between people: the ROOM saves them itself when they end (decks, seed, every decision), with names replaced by seat numbers;
-//   - games against the computer: this file sends the finished record, only if the player switched sharing on (off by default), with names scrubbed.
-// Nothing is sent without the switch, and the switch is in 📋 Game records (and the online lobby).
+//   - games against the computer: this file sends the finished record, always (no switch), with names scrubbed.
 const HUB = { sent: 0 };
-const hubOn = () => !!store.get('hubShare', false);
-function hubSetShare(v) { store.set('hubShare', !!v); const el = document.getElementById('hubShareBox'); if (el) el.checked = !!v; }
+// Owner, 2026-12-10: "I want the games to be uploaded period." Uploading is always on (no switch); names are still scrubbed.
+const hubOn = () => true;
+function hubSetShare() { /* kept so old calls do nothing: there is no switch any more */ }
 function hubShareRowHTML() {
     const n = store.get('hubSent', 0) || 0;
-    return `<label class="note" style="display:flex; gap:8px; align-items:flex-start; margin:8px 0; text-align:left;"><input type="checkbox" id="hubShareBox" ${hubOn() ? 'checked' : ''} onchange="hubSetShare(this.checked)" style="margin-top:3px;">
-        <span><strong>Share my finished games to help improve the computer players.</strong> Off by default. When on, each game you finish against the computer is sent, with your name replaced by "Player", to the Spellslinger games hub: the play log, the choices made, each deck and who won. ${n ? `${n} sent so far.` : ''}</span></label>`;
+    return `<p class="note" style="margin:8px 0; text-align:left;"><strong>Finished games are sent to the Spellslinger games hub</strong> to help improve the computer players: the play log, the choices made, each deck and who won, with your name replaced by "Player". ${n ? `${n} sent so far.` : ''}</p>`;
 }
 // Replace the people's names (not the computer characters') with Player N in everything that will be sent
 function hubScrub(rec) {
