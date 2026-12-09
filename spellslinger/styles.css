@@ -3428,3 +3428,29 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 .ctile.dr-fit { outline: 2px solid color-mix(in srgb, var(--gold) 70%, transparent); }
 .dr-fit-tag { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; background: color-mix(in srgb, var(--gold) 24%, var(--bg-panel)); color: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .scard.foil::after, .scard.serial::after, .slab-case::after { animation: none !important; } .srb-track i { transition: none; } }
+
+/* ---- Cloud save, leaderboards and the weekly challenge (16d-cloud.js, 16e-boards.js; 2026-12-09) ---- */
+.cloud-panel { max-width: 620px; }
+.cloud-panel h3 { margin: 14px 0 6px; font-size: 1em; }
+.cloud-panel input:not([type="checkbox"]) { padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-inset); color: var(--text-primary); }
+.cloud-state { margin: 4px 0 8px; font-weight: 600; color: var(--text-heading); }
+.cloud-check { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 0.9em; color: var(--text-soft); }
+.cloud-more { margin-top: 10px; }
+.cloud-more summary { cursor: pointer; color: var(--text-soft); }
+.cloud-devices { margin: 6px 0; padding-left: 18px; }
+.cloud-code { font: 700 2em/1.2 var(--font-display, monospace); letter-spacing: 0.25em; text-align: center; margin: 10px 0 4px; padding: 10px; border: 1px dashed var(--gold); border-radius: var(--radius-md); color: var(--gold); background: var(--bg-inset); }
+.cloud-fine { margin-top: 12px; font-size: 0.85em; }
+.cloud-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+.cloud-copy { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; background: var(--bg-panel-raised); }
+.cloud-copy h3 { margin-top: 0; }
+.board-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.board-me { margin: 0 0 8px; color: var(--text-soft); }
+.board-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.board-table th, .board-table td { padding: 5px 6px; border-bottom: 1px solid var(--border-subtle); text-align: left; }
+.board-table th { color: var(--text-secondary); font-weight: 600; }
+.board-table td:first-child, .board-table th:first-child { width: 2em; color: var(--text-muted); }
+.board-table tr.me td { color: var(--gold); font-weight: 600; }
+.chal-card { border: 1px solid var(--gold); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 10px; background: var(--bg-panel-raised); }
+.chal-card strong { display: block; color: var(--text-heading); }
+.chal-card select { max-width: 100%; }
+.home-tile.t-chal { border-color: var(--gold); }

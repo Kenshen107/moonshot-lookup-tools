@@ -155,6 +155,7 @@ async function preconPicker(auto) {
     try {
         const list = await loadPreconList();
         const groups = Object.keys(PRECON_TYPES).map(t => [t, list.filter(p => p.type === t).slice(0, t === 'Theme Deck' || t === 'Intro Pack' ? 40 : 30)]).filter(([, l]) => l.length);
+        if (!$('pcPick')) return; // the picker was closed while the list loaded
         $('pcPick').className = '';
         $('pcPick').innerHTML = `<select id="pcSel" style="width:100%;" onchange="previewPrecon()" aria-label="Precon deck">${groups.map(([t, l]) => `<optgroup label="${esc(PRECON_TYPES[t])}">${l.map(p => `<option value="${esc(p.file)}">${esc(p.name)} (${esc(p.code)}, ${(p.date || '').slice(0, 4)})</option>`).join('')}</optgroup>`).join('')}</select>`;
         // Default to the newest Starter Kit: two-player-ready, 60 cards
@@ -162,6 +163,7 @@ async function preconPicker(auto) {
         if (def) $('pcSel').value = def.file;
         previewPrecon();
     } catch (e) {
+        if (!$('pcPick')) return;
         $('pcPick').className = 'warn';
         $('pcPick').textContent = `${e.message}. Try again in a moment.`;
     }
