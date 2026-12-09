@@ -3454,3 +3454,17 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 .chal-card strong { display: block; color: var(--text-heading); }
 .chal-card select { max-width: 100%; }
 .home-tile.t-chal { border-color: var(--gold); }
+
+/* Card problem reports (16f-reports.js, 2026-12-09) */
+.report-panel { max-width: 560px; }
+.report-panel .rpt-l { display: block; margin: 12px 0 4px; font-weight: 600; color: var(--text-heading); }
+.report-panel select, .report-panel input[type="text"], .report-panel textarea { width: 100%; box-sizing: border-box; }
+.report-panel textarea { resize: vertical; min-height: 84px; font: inherit; }
+.rpt-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.rpt-kinds .chip { font-size: 0.85em; }
+.rpt-kinds .chip[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 22%, transparent); color: var(--text-heading); }
+.rpt-count { text-align: right; }
+.rpt-list { list-style: none; padding: 0; margin: 8px 0; text-align: left; }
+.rpt-list li { padding: 8px 0; border-bottom: 1px solid var(--border-subtle); }
+.rpt-card { margin-top: 10px; text-align: center; }
+.rpt-end, .rpt-rec { text-align: center; margin: 8px 0 0; }
