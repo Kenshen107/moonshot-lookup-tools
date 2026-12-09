@@ -356,7 +356,7 @@ function liveDo(name, ...args) { LIVE.forceUser = true; try { return window[name
 // ---- The lobby
 function liveDeckOptions() {
     const ds = (profile && profile.decks) || [];
-    return ds.length ? ds.map((d, i) => `<option value="${i}">${esc(d.name)} · ${esc(FORMATS[d.format].name)}</option>`).join('') : '<option value="">No decks yet</option>';
+    return ds.length ? ds.map((d, i) => `<option value="${i}" ${String(LIVE.deckIdx) === String(i) ? 'selected' : ''}>${esc(d.name)} · ${esc(FORMATS[d.format].name)}</option>`).join('') : '<option value="">No decks yet</option>';
 }
 function livePanel() {
     const saved = liveServer();
@@ -385,6 +385,7 @@ async function liveGo(code) {
 function liveSetDeck() {
     const i = $('liveDeck') && $('liveDeck').value, d = profile.decks[i];
     if (!d) return;
+    LIVE.deckIdx = String(i); // the lobby redraws when the server answers; keep the pick
     liveSend({ t: 'info', info: { deck: { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null } } });
 }
 // Computer seats: the host builds their decks once (random themed Commander decks, a different playstyle each, at most one quiet style) and sends them with the setup,
