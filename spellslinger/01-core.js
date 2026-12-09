@@ -14,6 +14,7 @@ const START_COINS = 500;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const sleep = ms => new Promise(r => {
+    if (typeof window !== 'undefined' && window.__LIVE_FAST) { r(); return; } // a stored game being replayed (16f-replay.js): no waiting
     const sp = ms > 0 && typeof window !== 'undefined' && window._gameSpeed > 1 && !(typeof AUTOPLAY !== 'undefined' && AUTOPLAY) && !window.__TEST && !window.__LAB && typeof G !== 'undefined' && G ? window._gameSpeed : 1;
     setTimeout(r, sp > 1 ? Math.max(40, Math.round(ms / sp)) : ms);
 });
@@ -37,6 +38,7 @@ function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(
 
 let toastTimer = null;
 function toast(msg) {
+    if (typeof window !== 'undefined' && window.__LIVE_FAST) return;
     const t = $('toast');
     t.textContent = msg;
     t.classList.add('show');
