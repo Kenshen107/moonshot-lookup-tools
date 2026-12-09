@@ -24,8 +24,7 @@ This is the one backend the project has; it carries no game rules and no account
 whole game (lands, creatures, attacks, blocks) and checks every turn starts in the same state on both. 7/7 on 2026-12-09 (13 turns, 62 + 61 actions).
 
 ## Not built yet (known gaps)
-- **Deploy:** nothing is deployed. From a computer logged in to Cloudflare: `npx wrangler login`, `npx wrangler deploy`, then put the address in
-  `LIVE_SERVER_DEFAULT`. (A free account is enough: SQLite-backed Durable Objects.)
+- **Deployed (2026-12-09):** `https://spellslinger-rooms.herroovi.workers.dev` (Cloudflare Workers Paid plan, owner's account; `wrangler deploy` from `spellslinger-data`, branch `cloud-prototype`). Checked live from a browser at the GitHub Pages origin: health, two seats, start, decisions in one order, foreign and non-browser requests refused. The game's default is `LIVE_SERVER_DEFAULT` in `16b-live.js`. To redeploy: from `spellslinger-data`, `npx wrangler deploy` (a session with the Cloudflare network secret and `CLOUDFLARE_ACCOUNT_ID` can do it with a placeholder `CLOUDFLARE_API_TOKEN`).
 - **Manual mana tapping:** live games pay automatically (`manaMode` is forced to auto).
 - **Prompts not carried yet:** `pickPlayers`, `askName`, `chooseCrew`, `choosePodTargets`, `chooseSac*`/`chooseDiscard` (those use `pickCard`, so they work), the hand-size discard panel
   (`pickDiscardMany`), vote prompts, "choose any number of targets" (`frMultiChoose`), attack-target dialogs. A card that asks one of these in a live game

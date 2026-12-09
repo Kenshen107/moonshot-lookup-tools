@@ -11,7 +11,7 @@
 // browser's own seat (renderGame wrapper). Not built yet (listed in docs/spellslinger-live-play.md): manual mana tapping (live games pay automatically),
 // 3-4 player pods, rejoining a game in progress, and prompts other than the ones in LIVE_PROMPTS.
 const LIVE = { on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, log: [] };
-const LIVE_SERVER_DEFAULT = ''; // the deployed room server, e.g. 'wss://spellslinger-rooms.<account>.workers.dev' (set after the first deploy; players can also type it in)
+const LIVE_SERVER_DEFAULT = 'wss://spellslinger-rooms.herroovi.workers.dev'; // the deployed room server (Cloudflare Worker, deployed 2026-12-09); players can type another address in
 function liveServer() { return String(store.get('liveServer', '') || LIVE_SERVER_DEFAULT || '').trim().replace(/\/+$/, ''); }
 const liveHttp = () => liveServer().replace(/^ws/, 'http');
 const liveWs = () => liveServer().replace(/^http/, 'ws');
