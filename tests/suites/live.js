@@ -37,7 +37,7 @@ const PREP = async ({ LIST }) => {
             const P = G.players[LIVE.seat], m = G.mode, key = a => `${G.turn}:${G.phase}:${a}`;
             const once = (a, fn) => { if (tried.has(key(a))) return false; tried.add(key(a)); window.__acts++; fn(); return true; };
             if (m && m.type === 'block') { once('blk', () => liveDo('confirmBlocks')); return; }
-            if (m && m.type === 'respond') { once('resp' + G.stack.length, () => liveDo('passPriority')); return; }
+            if (m && m.type === 'respond') { once('resp' + G.log.length, () => liveDo('passPriority')); return; }
             if (m && m.type === 'attack') { once('atk', () => { m.sel = new Set(P.bf.filter(canAttackWith).map(o => o.uid)); liveDo('confirmAttack'); }); return; }
             if (m) return;
             if (G.active !== LIVE.seat) return;
