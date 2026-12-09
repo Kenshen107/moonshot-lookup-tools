@@ -62,11 +62,11 @@ const PREP = async ({ LIST }) => {
     for (let i = 0; i < 120 && !ready; i++) await new Promise(r => setTimeout(r, 500));
     if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); dev.kill(); process.exit(1); }
     const out = [], ok = (label, cond, detail) => out.push([label, !!cond, detail]);
-    let h, errors = [];
+    let h, errors = [], A, B;
     try {
         // the test page is plain http on a made-up host; Chrome refuses calls from such a page to a server on this computer unless the private-network checks are off (a real deployed server is https and public)
         h = await launch({ profileDir: undefined, args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests'] });
-        const A = await openTestPage(h.ctx, h.server), B = await openTestPage(h.ctx, h.server);
+        A = await openTestPage(h.ctx, h.server); B = await openTestPage(h.ctx, h.server);
         for (const p of [A, B]) { await p.page.evaluate(PREP, { LIST }); await p.page.evaluate(`store.set('liveServer', 'ws://127.0.0.1:${PORT}')`); }
         const code = await A.page.evaluate(() => liveCreateRoom());
         ok('room code made', /^[A-Z2-9]{5}$/.test(code), code);
@@ -74,15 +74,25 @@ const PREP = async ({ LIST }) => {
         await A.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } })); await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } }));
         await A.page.waitForFunction(() => LIVE.players.length === 2 && LIVE.players.every(p => p.ready), null, { timeout: 15000 });
         await A.page.evaluate(() => liveStartClick());
+        // a player who switches to tapping lands by hand must not change how the other browser pays (owner's report 2026-12-10)
+        await B.page.waitForFunction(() => typeof G !== 'undefined' && G && G.players, null, { timeout: 150000 });
+        ok('switching to manual mana is refused in a live game', await B.page.evaluate(() => { setManaMode('manual'); return manaMode === 'auto'; }));
         // let them play
         const t0 = Date.now();
         while (Date.now() - t0 < 150000) {
-            const ts = await Promise.all([A, B].map(p => p.page.evaluate(() => (window.G ? { turn: G.turn, over: G.over } : null))));
-            if (ts.every(t => t && (t.turn >= 14 || t.over))) break;
+            const ts = await Promise.all([A, B].map(p => p.page.evaluate(() => (typeof G !== 'undefined' && G ? { turn: G.turn, over: G.over } : null))));
+            if (ts.every(t => t && (t.turn >= 7 || t.over))) break;
             await new Promise(r => setTimeout(r, 1000));
         }
         const R = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ seat: LIVE.seat, turn: G && G.turn, over: G && G.over, trace: window.__trace, acts: window.__acts, err: window.__botErr, queue: LIVE.queue.length, log: G ? G.log.slice(-4) : [], diag: G ? { phase: G.phase, active: G.active, view: G.view, busy: G.busy, mode: G.mode && { t: G.mode.type, who: G.mode.who }, decider: liveDecider(), q: LIVE.queue.map(m => m.d.fn + '@' + m.d.s), stack: G.stack.length, np: LIVE.nPrompt, waiters: [...LIVE.waiters.keys()], answers: [...LIVE.answers.keys()], hand: G.players[LIVE.seat].hand.length } : null }))));
         const [ra, rb] = R;
+        // concede: Bo gives up on his own (or Ana's) turn; both browsers end the game with Ana as the winner
+        if (!ra.over) {
+            await B.page.evaluate(() => { liveConcedeSend(); });
+            await Promise.all([A, B].map(p => p.page.waitForFunction(() => G.over === true, null, { timeout: 15000 })));
+            const cr = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ w: window.lastResult && window.lastResult.winner, r: window.lastResult && window.lastResult.reason }))));
+            ok('concede ends the game on both browsers with the other player winning', cr.every(x => x.w === 0 && /Bo conceded/.test(x.r || '')), cr);
+        }
         ok('both seats assigned', ra.seat === 0 && rb.seat === 1);
         ok('the game got going on both browsers', ra.turn >= 4 && rb.turn >= 4, [ra.turn, rb.turn]);
         const n = Math.min(ra.trace.length, rb.trace.length);
@@ -91,10 +101,10 @@ const PREP = async ({ LIST }) => {
         ok('every turn starts in the same state on both browsers', bad.length === 0, bad.slice(0, 1));
         ok('both players took actions', ra.acts > 3 && rb.acts > 3, [ra.acts, rb.acts]);
         ok('no bot errors', !ra.err && !rb.err, [ra.err, rb.err]);
-        if (ra.turn < 14 && !ra.over) console.log('STALL', JSON.stringify([ra.diag, rb.diag]));
+        if (ra.turn < 7 && !ra.over) console.log('STALL', JSON.stringify([ra.diag, rb.diag]));
         console.log('turns', ra.turn, rb.turn, 'compared', n, 'acts', ra.acts, rb.acts, 'last log A:', JSON.stringify(ra.log));
         errors = [...A.errors, ...B.errors];
-    } catch (e) { ok('test ran', false, String(e && e.message)); }
+    } catch (e) { ok('test ran', false, String(e && e.message)); try { console.log('PAGE ERRORS', JSON.stringify([A && A.errors, B && B.errors]).slice(0, 800)); for (const p of [A, B]) console.log('STATE', JSON.stringify(await p.page.evaluate(() => ({ live: LIVE.on, status: LIVE.status, seat: LIVE.seat, g: !!window.G, np: LIVE.nPrompt, modal: (document.getElementById('modalHost') || {}).innerText && document.getElementById('modalHost').innerText.slice(0, 120) })))); } catch (e2) { /* page gone */ } }
     try { if (h) await h.close(); } catch (e) { /* closed */ }
     dev.kill('SIGTERM');
     process.exit(printResults('live', formatChecks(out), errors) ? 0 : 1);

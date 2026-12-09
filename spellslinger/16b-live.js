@@ -63,6 +63,7 @@ function liveOnDec(m) {
     LIVE.log.push(m);
     const d = m.d || {};
     if (m.from === LIVE.seat) return; // my own decisions were already carried out here
+    if (d.k === 'c') { liveConcedeApply(m.from); return; }
     if (d.k === 'p') { LIVE.answers.set(d.n, d.v); const w = LIVE.waiters.get(d.n); if (w) { LIVE.waiters.delete(d.n); w(d.v); } return; }
     if (d.k === 'a') { LIVE.queue.push(m); liveDrive(); }
 }
@@ -88,12 +89,13 @@ async function liveBegin() {
     liveInstall();
     LIVE.nPrompt = 0; LIVE.answers.clear(); LIVE.waiters.clear(); LIVE.queue = []; LIVE.log = [];
     GAME_RNG = liveRng(seed);
-    manaMode = 'auto'; // live games pay automatically for now
+    manaMode = 'auto'; // live games pay automatically for now (setManaMode is blocked while live, see liveInstall)
+    if (typeof applyManaMode === 'function') applyManaMode();
     LIVE.on = true;
     if (typeof showView === 'function') { try { showView('play'); } catch (e) { /* the game table opens over everything */ } }
     await newGame(A, B, { accounts: LIVE.players.map(p => p.name), live: true });
 }
-function liveLeave() { LIVE.on = false; GAME_RNG = null; try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
+function liveLeave() { LIVE.on = false; GAME_RNG = null; try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
 
 // ---- Wrapping the game's own functions (once)
 function liveWrap(name, make) {
@@ -174,10 +176,32 @@ function liveInstall() {
         LIVE.rendering = true; G.view = LIVE.seat;
         try { return f.apply(this, a); } finally { LIVE.rendering = false; G.view = lv; }
     });
+    // Paying mana by hand would ask the OTHER browser to tap lands for a card it is only replaying, and it never gets the taps back
+    // (owner's report 2026-12-10: "it looked like my opponent was asked to pay the mana for my card, and he had just turned off auto-pay").
+    liveWrap('setManaMode', f => function (v) { if (!liveIsLive()) return f.call(this, v); manaMode = 'auto'; toast('Online games pay mana automatically for now.'); if (typeof applyManaMode === 'function') applyManaMode(); if (typeof renderGame === 'function') renderGame(); });
+    // Concede: asks first, then reaches both browsers at once (it can happen on anybody's turn, so it does not wait for a decision point)
+    liveWrap('concede', f => function () { if (!liveIsLive()) return f.call(this); liveConcedePrompt(); });
+    // The "..." menu on your own bar (desktop) offers Concede in live games too (the stock menu only does for the one-device "You" seat)
+    liveWrap('barMenu', f => function (i) {
+        if (!liveIsLive() || i !== LIVE.seat) return f.call(this, i);
+        menuSheet(esc(G.players[i].name), `<div class="menu-list"><button class="btn" onclick="closeSheet(); playerSheet(${i})">🧮 Life, poison, energy and experience</button><button class="btn danger" onclick="closeSheet(); concede()">🏳️ Concede</button></div>`);
+    });
     liveWrapMulligan();
     Object.entries(LIVE_PROMPTS).forEach(([n, s]) => liveWrapPrompt(n, s));
     liveWrapPrompt('chooseTarget', { skip: a => !a[0] || !liveTargetList(a).length, enc: (r, a) => (r ? liveTargetList(a).findIndex(v => sameTarget(v, r)) : -1), dec: (v, a) => liveTargetList(a)[v] || null });
     LIVE_ACTS.forEach(liveWrapAct);
+}
+
+// ---- Concede
+function liveConcedePrompt() {
+    if (!liveIsLive() || G.over) return;
+    menuSheet('🏳️ Concede?', `<p class="note">Concede the game to ${esc(G.players[1 - LIVE.seat].name)}? This ends it for both of you.</p><div class="menu-list"><button class="btn danger" onclick="closeSheet(); liveConcedeSend()">🏳️ Yes, concede</button><button class="btn" onclick="closeSheet()">Keep playing</button></div>`);
+}
+function liveConcedeSend() { if (!liveIsLive() || G.over) return; liveSendDec({ k: 'c', s: LIVE.seat }); liveConcedeApply(LIVE.seat); }
+function liveConcedeApply(seat) {
+    if (!G || G.over || !G.players[seat]) return;
+    log(`${G.players[seat].name} concedes.`);
+    endGame(1 - seat, `${G.players[seat].name} conceded.`);
 }
 
 // ---- Running the other player's actions here, when this game has reached the same point

@@ -25,7 +25,8 @@ whole game (lands, creatures, attacks, blocks) and checks every turn starts in t
 
 ## Not built yet (known gaps)
 - **Deployed (2026-12-09):** `https://spellslinger-rooms.herroovi.workers.dev` (Cloudflare Workers Paid plan, owner's account; `wrangler deploy` from `spellslinger-data`, branch `cloud-prototype`). Checked live from a browser at the GitHub Pages origin: health, two seats, start, decisions in one order, foreign and non-browser requests refused. The game's default is `LIVE_SERVER_DEFAULT` in `16b-live.js`. To redeploy: from `spellslinger-data`, `npx wrangler deploy` (a session with the Cloudflare network secret and `CLOUDFLARE_ACCOUNT_ID` can do it with a placeholder `CLOUDFLARE_API_TOKEN`).
-- **Manual mana tapping:** live games pay automatically (`manaMode` is forced to auto).
+- **Manual mana tapping:** live games pay automatically (`manaMode` is forced to auto at the start and `setManaMode` is refused while live, 2026-12-10). The owner's first real game showed why: one player switched Auto-pay off and the other browser, replaying that player's commander cast, asked its own player to tap lands for it. Real manual tapping needs the taps carried as decisions.
+- **Concede** (2026-12-10): the ⋯ menu on your own bar (desktop) and the phone game menu; it asks first, then an out-of-band `{k:'c'}` decision ends the game on both browsers at once (any turn).
 - **Prompts not carried yet:** `pickPlayers`, `askName`, `chooseCrew`, `choosePodTargets`, `chooseSac*`/`chooseDiscard` (those use `pickCard`, so they work), the hand-size discard panel
   (`pickDiscardMany`), vote prompts, "choose any number of targets" (`frMultiChoose`), attack-target dialogs. A card that asks one of these in a live game
   will leave the other browser waiting. Add each to `LIVE_PROMPTS` with an `enc` / `dec` and a test.
