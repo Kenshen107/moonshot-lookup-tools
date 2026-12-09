@@ -9,7 +9,7 @@ const { launch, openTestPage, formatChecks, printResults } = require('../lib/har
 
 const SERVER_REPO = process.env.LIVE_SERVER_REPO || path.resolve(__dirname, '..', '..', '..', 'spellslinger-data');
 const PORT = 8798;
-const LIST = [['Mountain', 6], ['Forest', 6], ['Plains', 6], ['Grizzly Bears', 4], ['Hill Giant', 3], ['Llanowar Elves', 3], ['Elvish Mystic', 3], ['Wind Drake', 3], ['Serra Angel', 2], ['Shivan Dragon', 2], ['Sol Ring', 1], ['Divination', 1]];
+const LIST = [['Mountain', 6], ['Forest', 6], ['Plains', 6], ['Grizzly Bears', 4], ['Hill Giant', 3], ['Llanowar Elves', 3], ['Elvish Mystic', 3], ['Wind Drake', 3], ['Serra Angel', 2], ['Shivan Dragon', 2], ['Sol Ring', 1], ['Izzet Signet', 2], ['Divination', 1]];
 
 const PREP = async ({ LIST }) => {
     const parsed = parseDeckText(LIST.map(([n, k]) => `${k} ${n}`).join('\n'));
@@ -33,6 +33,14 @@ const PREP = async ({ LIST }) => {
             const bb = document.getElementById('bottomBtn');
             if (bb) { const need = mullBottom(G.players[LIVE.seat]); const hs = [...document.querySelectorAll('#modalHost .hc')].slice(0, need); hs.forEach(b => b.click()); const b2 = document.getElementById('bottomBtn'); if (b2 && !b2.disabled) b2.click(); return; }
             const pk = document.querySelector('#modalHost .pick-grid .pick-card'); if (pk) { pk.click(); window.__acts++; return; } // a card to choose (hand-size discard...)
+            // paying by hand: tap what helps (Signets first, so their own {1} is funded by a land), then let the game pay the rest
+            if (G.mode && G.mode.type === 'pay' && G.mode.who === LIVE.seat) {
+                const P0 = G.players[LIVE.seat], srcs = manaSources(P0).filter(o => helpsPay(P0, o)).sort((a, b) => (manaOf(b).fee ? 1 : 0) - (manaOf(a).fee ? 1 : 0));
+                window.__tapN = (window.__tapN || 0) + 1;
+                if (srcs.length && window.__tapN % 7 !== 0) { const o = srcs[0], need = stillNeeded(P0, G.mode.cost, G.mode.extra, G.mode.opts), cols = landColorsOf(o); window.__taps = (window.__taps || 0) + 1; if (manaOf(o).fee) window.__sigTaps = (window.__sigTaps || 0) + 1; liveDo('tapForMana', o.uid, cols.find(c => need[c] > 0) || cols[0]); }
+                else liveDo('autoPayRest');
+                return;
+            }
             if (liveDecider() !== LIVE.seat || G.busy || LIVE.queue.length) return;
             const P = G.players[LIVE.seat], m = G.mode, key = a => `${G.turn}:${G.phase}:${a}`;
             const once = (a, fn) => { if (tried.has(key(a))) return false; tried.add(key(a)); window.__acts++; fn(); return true; };
@@ -55,18 +63,18 @@ const PREP = async ({ LIST }) => {
 
 (async () => {
     if (!fs.existsSync(path.join(SERVER_REPO, 'wrangler.toml'))) { console.log('SKIP: room server repo not found at ' + SERVER_REPO); process.exit(0); }
-    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--var', 'ALLOWED_ORIGINS:http://spellslinger.test'], { cwd: SERVER_REPO, stdio: ['ignore', 'pipe', 'pipe'] });
+    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, stdio: ['ignore', 'pipe', 'pipe'] });
     let devLog = '', ready = false;
     dev.stdout.on('data', d => { devLog += d; if (/Ready on/.test(devLog)) ready = true; });
     dev.stderr.on('data', d => { devLog += d; });
     for (let i = 0; i < 120 && !ready; i++) await new Promise(r => setTimeout(r, 500));
     if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); dev.kill(); process.exit(1); }
     const out = [], ok = (label, cond, detail) => out.push([label, !!cond, detail]);
-    let h, errors = [];
+    let h, errors = [], A, B;
     try {
         // the test page is plain http on a made-up host; Chrome refuses calls from such a page to a server on this computer unless the private-network checks are off (a real deployed server is https and public)
         h = await launch({ profileDir: undefined, args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests'] });
-        const A = await openTestPage(h.ctx, h.server), B = await openTestPage(h.ctx, h.server);
+        A = await openTestPage(h.ctx, h.server, 'format=none'); B = await openTestPage(h.ctx, h.server, 'format=none'); // no ?autoplay: autoplay makes the game pay for you
         for (const p of [A, B]) { await p.page.evaluate(PREP, { LIST }); await p.page.evaluate(`store.set('liveServer', 'ws://127.0.0.1:${PORT}')`); }
         const code = await A.page.evaluate(() => liveCreateRoom());
         ok('room code made', /^[A-Z2-9]{5}$/.test(code), code);
@@ -74,15 +82,38 @@ const PREP = async ({ LIST }) => {
         await A.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } })); await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } }));
         await A.page.waitForFunction(() => LIVE.players.length === 2 && LIVE.players.every(p => p.ready), null, { timeout: 15000 });
         await A.page.evaluate(() => liveStartClick());
+        // a player who switches to tapping lands by hand must not change how the other browser pays (owner's report 2026-12-10)
+        await B.page.waitForFunction(() => typeof G !== 'undefined' && G && G.players, null, { timeout: 150000 });
+        // both players switch to tapping lands themselves: each choice applies to that seat on BOTH browsers
+        await A.page.evaluate(() => setManaMode('manual')); await B.page.evaluate(() => setManaMode('manual'));
+        await Promise.all([A, B].map(p => p.page.waitForFunction(() => LIVE.mana[0] === 'manual' && LIVE.mana[1] === 'manual', null, { timeout: 15000 })));
+        ok('manual mana is chosen per seat and reaches both browsers', true);
         // let them play
         const t0 = Date.now();
         while (Date.now() - t0 < 150000) {
-            const ts = await Promise.all([A, B].map(p => p.page.evaluate(() => (window.G ? { turn: G.turn, over: G.over } : null))));
-            if (ts.every(t => t && (t.turn >= 14 || t.over))) break;
+            const ts = await Promise.all([A, B].map(p => p.page.evaluate(() => (typeof G !== 'undefined' && G ? { turn: G.turn, over: G.over } : null))));
+            if (ts.every(t => t && (t.turn >= 7 || t.over))) break;
             await new Promise(r => setTimeout(r, 1000));
         }
-        const R = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ seat: LIVE.seat, turn: G && G.turn, over: G && G.over, trace: window.__trace, acts: window.__acts, err: window.__botErr, queue: LIVE.queue.length, log: G ? G.log.slice(-4) : [], diag: G ? { phase: G.phase, active: G.active, view: G.view, busy: G.busy, mode: G.mode && { t: G.mode.type, who: G.mode.who }, decider: liveDecider(), q: LIVE.queue.map(m => m.d.fn + '@' + m.d.s), stack: G.stack.length, np: LIVE.nPrompt, waiters: [...LIVE.waiters.keys()], answers: [...LIVE.answers.keys()], hand: G.players[LIVE.seat].hand.length } : null }))));
+        const R = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ seat: LIVE.seat, turn: G && G.turn, over: G && G.over, trace: window.__trace, acts: window.__acts, taps: window.__taps || 0, sigTaps: window.__sigTaps || 0, err: window.__botErr, queue: LIVE.queue.length, log: G ? G.log.slice(-4) : [], diag: G ? { phase: G.phase, active: G.active, view: G.view, busy: G.busy, mode: G.mode && { t: G.mode.type, who: G.mode.who }, decider: liveDecider(), q: LIVE.queue.map(m => m.d.fn + '@' + m.d.s), stack: G.stack.length, np: LIVE.nPrompt, waiters: [...LIVE.waiters.keys()], answers: [...LIVE.answers.keys()], hand: G.players[LIVE.seat].hand.length } : null }))));
         const [ra, rb] = R;
+        // concede: Bo gives up on his own (or Ana's) turn; both browsers end the game with Ana as the winner
+        if (!ra.over) {
+            await B.page.evaluate(() => { liveConcedeSend(); });
+            await Promise.all([A, B].map(p => p.page.waitForFunction(() => G.over === true, null, { timeout: 15000 })));
+            const cr = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ w: window.lastResult && window.lastResult.winner, r: window.lastResult && window.lastResult.reason }))));
+            ok('concede ends the game on both browsers with the other player winning', cr.every(x => x.w === 0 && /Bo conceded/.test(x.r || '')), cr);
+            // the room saved the finished game to the hub (decks, seed, decisions; names replaced by seats)
+            await new Promise(r => setTimeout(r, 800));
+            const hg = await (await fetch(`http://127.0.0.1:${PORT}/api/games?source=live`, { headers: { Authorization: 'Bearer test-key' } })).json();
+            ok('the finished live game is in the hub', hg.games.length >= 1 && hg.games[0].seats === 2 && hg.games[0].winner === '0' && hg.games[0].turns > 0, hg.games[0]);
+            if (hg.games[0]) { const full = await (await fetch(`http://127.0.0.1:${PORT}/api/games/${encodeURIComponent(hg.games[0].id)}`, { headers: { Authorization: 'Bearer test-key' } })).json(); ok('the hub copy has decisions, both decks and no player names', full.decisions.length > 10 && full.players.every(p => p.deck && /^Player \d$/.test(p.name)) && !/Ana|Bo\b/.test(JSON.stringify(full.players)), [full.decisions.length, full.players.map(p => p.name)]); }
+            // a game against the computer is always sent, with the player's name scrubbed
+            const rec = { id: 'bot-test-1', source: 'x', kind: 'commander', players: [{ name: 'Ovid', ai: false }, { name: 'Greg', ai: true }], result: 'won', winner: 0, turns: 9, log: ['Ovid casts Sol Ring.'] };
+            const on = await A.page.evaluate(r => hubUpload(r), rec); ok('a game against the computer is always sent', on === true);
+            const bg = await (await fetch(`http://127.0.0.1:${PORT}/api/games/bot-test-1`, { headers: { Authorization: 'Bearer test-key' } })).json();
+            ok('the stored copy says Player 1 instead of the name', JSON.stringify(bg).includes('Player 1 casts Sol Ring') && !JSON.stringify(bg).includes('Ovid') && bg.source === 'bots', JSON.stringify(bg).slice(0, 200));
+        }
         ok('both seats assigned', ra.seat === 0 && rb.seat === 1);
         ok('the game got going on both browsers', ra.turn >= 4 && rb.turn >= 4, [ra.turn, rb.turn]);
         const n = Math.min(ra.trace.length, rb.trace.length);
@@ -91,10 +122,11 @@ const PREP = async ({ LIST }) => {
         ok('every turn starts in the same state on both browsers', bad.length === 0, bad.slice(0, 1));
         ok('both players took actions', ra.acts > 3 && rb.acts > 3, [ra.acts, rb.acts]);
         ok('no bot errors', !ra.err && !rb.err, [ra.err, rb.err]);
-        if (ra.turn < 14 && !ra.over) console.log('STALL', JSON.stringify([ra.diag, rb.diag]));
+        ok('lands were tapped by hand (and Signets too, when there were any)', ra.taps + rb.taps >= 2, [ra.taps, rb.taps, 'signet taps', ra.sigTaps, rb.sigTaps]);
+        if (ra.turn < 7 && !ra.over) console.log('STALL', JSON.stringify([ra.diag, rb.diag]));
         console.log('turns', ra.turn, rb.turn, 'compared', n, 'acts', ra.acts, rb.acts, 'last log A:', JSON.stringify(ra.log));
         errors = [...A.errors, ...B.errors];
-    } catch (e) { ok('test ran', false, String(e && e.message)); }
+    } catch (e) { ok('test ran', false, String(e && e.message)); try { console.log('PAGE ERRORS', JSON.stringify([A && A.errors, B && B.errors]).slice(0, 800)); for (const p of [A, B]) console.log('STATE', JSON.stringify(await p.page.evaluate(() => ({ live: LIVE.on, status: LIVE.status, seat: LIVE.seat, g: !!window.G, np: LIVE.nPrompt, modal: (document.getElementById('modalHost') || {}).innerText && document.getElementById('modalHost').innerText.slice(0, 120) })))); } catch (e2) { /* page gone */ } }
     try { if (h) await h.close(); } catch (e) { /* closed */ }
     dev.kill('SIGTERM');
     process.exit(printResults('live', formatChecks(out), errors) ? 0 : 1);

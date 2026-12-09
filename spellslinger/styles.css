@@ -140,7 +140,7 @@
         .home-tile .ht-name { font-family: var(--font-display, inherit); font-weight: 700; font-size: 1.1rem; color: var(--text-heading); }
         .home-tile .ht-sub { font-size: 0.85rem; color: var(--text-soft); }
         .home-tile.t-play { --tc: var(--mana-R); grid-column: 1 / -1; min-height: 92px; } .home-tile.t-play .ht-name { font-size: 1.4rem; } .home-tile.t-play .ht-ico { font-size: 2.6rem; }
-        .home-tile.t-packs { --tc: var(--gold); } .home-tile.t-draft { --tc: var(--mana-U); } .home-tile.t-welcome { --tc: var(--mana-G); } .home-tile.t-precon { --tc: var(--mythic); }
+        .home-tile.t-online { --tc: var(--brand); } .home-tile.t-packs { --tc: var(--gold); } .home-tile.t-draft { --tc: var(--mana-U); } .home-tile.t-welcome { --tc: var(--mana-G); } .home-tile.t-precon { --tc: var(--mythic); }
         .home-tile.hidden { display: none; }
         .home-card h3 { font-size: 1.1rem; margin-bottom: 10px; }
         .home-steps { list-style: none; padding: 0; display: grid; gap: 10px; }

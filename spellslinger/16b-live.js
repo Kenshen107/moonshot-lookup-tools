@@ -8,10 +8,13 @@
 //   - a PROMPT answer (a target, yes/no, a number, a mode...). Both browsers reach the same prompt at the same moment; the deciding player's browser shows it
 //     and sends the answer, the other one waits for it (liveWrapPrompt). Prompts are numbered in the order they come up, so they always pair.
 // It reuses the pass-and-play machinery: both players are people (G.hotseat), G.view follows whoever must decide, and the table is always drawn from this
-// browser's own seat (renderGame wrapper). Not built yet (listed in docs/spellslinger-live-play.md): manual mana tapping (live games pay automatically),
+// browser's own seat (renderGame wrapper). Not built yet (listed in docs/spellslinger-live-play.md):
 // 3-4 player pods, rejoining a game in progress, and prompts other than the ones in LIVE_PROMPTS.
-const LIVE = { on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, log: [] };
+const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, log: [] };
 const LIVE_SERVER_DEFAULT = 'wss://spellslinger-rooms.herroovi.workers.dev'; // the deployed room server (Cloudflare Worker, deployed 2026-12-09); players can type another address in
+// Paying mana: each seat's own choice (Tap lands myself / Auto-pay), the same on both browsers. A change is an ordered decision ({k:'m'}), so it takes effect
+// between the same two actions everywhere. The engine asks liveManaMode(P) (06-engine.js: manual()).
+function liveManaMode(P) { return LIVE.on && G && G.hotseat && G.hotseat.live ? (LIVE.mana[P.i] || 'auto') : manaMode; }
 function liveServer() { return String(store.get('liveServer', '') || LIVE_SERVER_DEFAULT || '').trim().replace(/\/+$/, ''); }
 const liveHttp = () => liveServer().replace(/^ws/, 'http');
 const liveWs = () => liveServer().replace(/^http/, 'ws');
@@ -63,6 +66,8 @@ function liveOnDec(m) {
     LIVE.log.push(m);
     const d = m.d || {};
     if (m.from === LIVE.seat) return; // my own decisions were already carried out here
+    if (d.k === 'c') { liveConcedeApply(m.from); return; }
+    if (d.k === 'm') { LIVE.queue.push(m); liveDrive(); return; }
     if (d.k === 'p') { LIVE.answers.set(d.n, d.v); const w = LIVE.waiters.get(d.n); if (w) { LIVE.waiters.delete(d.n); w(d.v); } return; }
     if (d.k === 'a') { LIVE.queue.push(m); liveDrive(); }
 }
@@ -75,25 +80,29 @@ function liveAnswer(n) {
 async function liveBegin() {
     const infos = [...LIVE.infos].sort((a, b) => a.seat - b.seat);
     const decks = infos.map(x => x.info && x.info.deck);
-    if (decks.length !== 2 || decks.some(d => !d)) throw new Error('Live play takes two players with a deck each (for now).');
+    const botDecks = (LIVE.cfg && LIVE.cfg.bots) || [];
+    if (decks.length < 2 || decks.some(d => !d)) throw new Error('Live play needs at least two players with a deck each.');
+    if (decks.length + botDecks.length > 4) throw new Error('A table holds four players at most.');
     const seed = LIVE.cfg && Number.isFinite(LIVE.cfg.seed) ? LIVE.cfg.seed : 1;
-    showModal('<h2>Shuffling up...</h2><p class="loading">Loading both decks from live card data...</p>');
-    await cardsByIds(decks.flatMap(d => [...Object.keys(d.cards), d.commander, d.commander2]).filter(Boolean));
+    showModal('<h2>Shuffling up...</h2><p class="loading">Loading the decks from live card data...</p>');
+    await cardsByIds([...decks, ...botDecks].flatMap(d => [...Object.keys(d.cards), d.commander, d.commander2]).filter(Boolean));
     await loadBasics();
-    const A = deckToEntries(decks[0]), B = deckToEntries(decks[1]);
-    const fmt = decks[0].format === 'commander' && decks[1].format === 'commander' ? 'commander' : 'casual';
-    A.format = B.format = fmt;
-    if (fmt !== 'commander') { A.commander = B.commander = A.commander2 = B.commander2 = null; }
+    const pod = decks.length + botDecks.length > 2;
+    const fmt = [...decks, ...botDecks].every(d => d.format === 'commander') ? 'commander' : 'casual';
+    if (pod && fmt !== 'commander' && !(LIVE.cfg && LIVE.cfg.format === 'casual')) throw new Error('Tables of three or four play Commander: every deck must be a Commander deck.');
+    const entries = decks.map(deckToEntries), bots = botDecks.map(d => ({ ...deckToEntries(d), aiStyle: d.aiStyle || undefined, theme: d.theme || undefined, aiLevel: d.aiLevel || undefined }));
+    [...entries, ...bots].forEach(e => { e.format = fmt; if (fmt !== 'commander') { e.commander = null; e.commander2 = null; } });
     closeModal();
     liveInstall();
     LIVE.nPrompt = 0; LIVE.answers.clear(); LIVE.waiters.clear(); LIVE.queue = []; LIVE.log = [];
     GAME_RNG = liveRng(seed);
-    manaMode = 'auto'; // live games pay automatically for now
+    LIVE.mana = ['auto', 'auto', 'auto', 'auto']; manaMode = 'auto'; // everyone starts on auto-pay; the switch changes only your own seat, for everyone
+    if (typeof applyManaMode === 'function') applyManaMode();
     LIVE.on = true;
     if (typeof showView === 'function') { try { showView('play'); } catch (e) { /* the game table opens over everything */ } }
-    await newGame(A, B, { accounts: LIVE.players.map(p => p.name), live: true });
+    await newGame(entries[0], entries[1], { accounts: LIVE.players.map(p => p.name), live: true, decks: entries, bots });
 }
-function liveLeave() { LIVE.on = false; GAME_RNG = null; try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
+function liveLeave() { LIVE.on = false; GAME_RNG = null; try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
 
 // ---- Wrapping the game's own functions (once)
 function liveWrap(name, make) {
@@ -129,7 +138,8 @@ function liveWrapPrompt(name, spec) {
 }
 // Actions
 const LIVE_ACTS = ['humanPlayLand', 'humanCast', 'humanCastBack', 'humanCastAlt', 'humanCastAs', 'humanCastEvoke', 'humanCastOverload', 'humanActivate', 'humanEquip', 'humanSuspend', 'humanPlot', 'humanNinjutsu', 'humanForetell', 'humanTurnUp',
-    'goToCombat', 'cancelAttack', 'throughCombat', 'dealDamage', 'endMyTurn', 'passPriority', 'toggleAutoPass', 'confirmAttack', 'confirmBlocks'];
+    'goToCombat', 'cancelAttack', 'throughCombat', 'dealDamage', 'endMyTurn', 'passPriority', 'toggleAutoPass', 'confirmAttack', 'confirmBlocks',
+    'tapForMana', 'autoPayRest', 'cancelPay']; // the last three are the payment step: each tap is a decision the other browser repeats
 const LIVE_PAYLOAD = {
     confirmAttack: () => ({ sel: G.mode && G.mode.sel ? [...G.mode.sel] : [] }),
     confirmBlocks: () => ({ blocks: JSON.parse(JSON.stringify(G.blocks || {})) })
@@ -174,10 +184,48 @@ function liveInstall() {
         LIVE.rendering = true; G.view = LIVE.seat;
         try { return f.apply(this, a); } finally { LIVE.rendering = false; G.view = lv; }
     });
+    // Paying mana: the switch changes your own seat only, and tells the other browser (so it opens the same payment step when it replays your casts)
+    liveWrap('setManaMode', f => function (v) {
+        if (!liveIsLive()) return f.call(this, v);
+        LIVE.mana[LIVE.seat] = v === 'manual' ? 'manual' : 'auto'; manaMode = LIVE.mana[LIVE.seat];
+        liveSendDec({ k: 'm', v: LIVE.mana[LIVE.seat] });
+        if (typeof applyManaMode === 'function') applyManaMode();
+        if (typeof renderGame === 'function') renderGame();
+    });
+    // While the other player is paying, none of your own permanents glow as payable
+    liveWrap('helpsPay', f => function (P, o) { if (liveIsLive() && G.mode && G.mode.type === 'pay' && G.mode.who !== LIVE.seat) return false; return f.call(this, P, o); });
+    // Concede: asks first, then reaches both browsers at once (it can happen on anybody's turn, so it does not wait for a decision point)
+    liveWrap('concede', f => function () { if (!liveIsLive()) return f.call(this); liveConcedePrompt(); });
+    // The "..." menu on your own bar (desktop) offers Concede in live games too (the stock menu only does for the one-device "You" seat)
+    liveWrap('barMenu', f => function (i) {
+        if (!liveIsLive() || i !== LIVE.seat) return f.call(this, i);
+        menuSheet(esc(G.players[i].name), `<div class="menu-list"><button class="btn" onclick="closeSheet(); playerSheet(${i})">🧮 Life, poison, energy and experience</button><button class="btn danger" onclick="closeSheet(); concede()">🏳️ Concede</button></div>`);
+    });
+    // When the game ends, tell the room: it saves the whole game (decks, seed, decisions) to the hub, with names replaced by seat numbers
+    liveWrap('endGame', f => function (winner, reason) { const r = f.apply(this, arguments); if (liveIsLive()) liveSend({ t: 'over', result: { winner: winner === undefined ? null : winner, reason: String(reason || ''), turns: G.turn } }); return r; });
+    liveWrap('choosePodTargets', f => function (sel, foesList, pws) {
+        if (!liveIsLive()) return f.apply(this, arguments);
+        const P = me(), n = LIVE.nPrompt++;
+        if (P.i === LIVE.seat) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, v: { ok: !!ok, t: sel.map(o => [o.uid, o.atkTo === undefined ? null : o.atkTo, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
+        return liveAnswer(n).then(v => { (v.t || []).forEach(([uid, to, pw]) => { const o = onBf(uid); if (!o) return; if (to === null) delete o.atkTo; else o.atkTo = to; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
+    });
     liveWrapMulligan();
     Object.entries(LIVE_PROMPTS).forEach(([n, s]) => liveWrapPrompt(n, s));
     liveWrapPrompt('chooseTarget', { skip: a => !a[0] || !liveTargetList(a).length, enc: (r, a) => (r ? liveTargetList(a).findIndex(v => sameTarget(v, r)) : -1), dec: (v, a) => liveTargetList(a)[v] || null });
     LIVE_ACTS.forEach(liveWrapAct);
+}
+
+// ---- Concede
+function liveConcedePrompt() {
+    if (!liveIsLive() || G.over) return;
+    menuSheet('🏳️ Concede?', `<p class="note">${G.players.length > 2 ? 'Leave this game? The others play on without you.' : `Concede the game to ${esc(G.players[1 - LIVE.seat].name)}? This ends it for both of you.`}</p><div class="menu-list"><button class="btn danger" onclick="closeSheet(); liveConcedeSend()">🏳️ Yes, concede</button><button class="btn" onclick="closeSheet()">Keep playing</button></div>`);
+}
+function liveConcedeSend() { if (!liveIsLive() || G.over) return; liveSendDec({ k: 'c', s: LIVE.seat }); liveConcedeApply(LIVE.seat); }
+function liveConcedeApply(seat) {
+    if (!G || G.over || !G.players[seat]) return;
+    log(`${G.players[seat].name} concedes.`);
+    if (G.players.length > 2) { eliminate(G.players[seat], `${G.players[seat].name} conceded.`); if (typeof settle === 'function') settle(); renderGame(); return; } // a pod goes on without them
+    endGame(1 - seat, `${G.players[seat].name} conceded.`);
 }
 
 // ---- Running the other player's actions here, when this game has reached the same point
@@ -190,7 +238,9 @@ function liveDrive() {
         const m = LIVE.queue[0];
         if (!m) { LIVE.driving = false; return; }
         const d = m.d;
-        if (liveDecider() === d.s && !LIVE.inAct) {
+        if (d.k === 'm') { LIVE.queue.shift(); LIVE.mana[m.from] = d.v === 'manual' ? 'manual' : 'auto'; setTimeout(tick, 0); return; }
+        const paying = ['tapForMana', 'autoPayRest', 'cancelPay'].includes(d.fn); // these only make sense inside that seat's payment step
+        if (liveDecider() === d.s && !LIVE.inAct && (!paying || (G.mode && G.mode.type === 'pay' && G.mode.who === d.s))) {
             LIVE.queue.shift();
             liveRunAct(m);
         }
@@ -245,13 +295,43 @@ function liveSetDeck() {
     if (!d) return;
     liveSend({ t: 'info', info: { deck: { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null } } });
 }
-function liveStartClick() { liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296) } }); liveSend({ t: 'start' }); }
+// Computer seats: the host builds their decks once (random themed Commander decks, a different playstyle each, at most one quiet style) and sends them with the setup,
+// so every browser plays the same decks. The computer then decides the same way everywhere (seeded randomness), so nothing about it travels during the game.
+function liveSerializeDeck(d) {
+    const cards = {}; d.entries.forEach(e => { cards[e.card.id] = (cards[e.card.id] || 0) + e.n; });
+    return { name: d.name, format: d.format, cards, commander: d.commander ? d.commander.id : null, commander2: d.commander2 ? d.commander2.id : null, aiStyle: d.aiStyle || null };
+}
+async function liveBuildBots(n) {
+    const quiet = typeof QUIET_STYLES !== 'undefined' ? QUIET_STYLES : [], keys = Object.keys(PLAYSTYLES);
+    const loud = keys.filter(k => !quiet.includes(k)).sort(() => Math.random() - 0.5), calm = keys.filter(k => quiet.includes(k)).sort(() => Math.random() - 0.5);
+    const styles = [...loud.slice(0, Math.max(0, n - 1)), ...(n > 1 ? calm.slice(0, 1) : [])].slice(0, n).sort(() => Math.random() - 0.5);
+    while (styles.length < n) styles.push(loud[styles.length % loud.length]);
+    const out = [];
+    for (let k = 0; k < n; k++) { const d = await buildRandomCommanderDeck(null, styles[k]); if (!PLAYSTYLES[d.aiStyle]) d.aiStyle = inferStyle(d.entries); out.push(liveSerializeDeck(d)); }
+    return out;
+}
+function liveBotCount() { return Math.max(0, Math.min(LIVE.botCount || 0, 4 - LIVE.players.length)); }
+function liveSetBots(n) { LIVE.botCount = Number(n) || 0; liveSend({ t: 'cfg', cfg: { botCount: LIVE.botCount } }); liveRenderLobby(); }
+async function liveStartClick() {
+    const decks = LIVE.infos.map(x => x.info && x.info.deck).filter(Boolean), nb = liveBotCount(), seats = decks.length + nb;
+    const allCmd = decks.length && decks.every(d => d.format === 'commander');
+    if (seats > 2 && !allCmd) { toast('Tables of three or four play Commander: every player needs a Commander deck.'); return; }
+    const btn = document.getElementById('liveStartBtn'); if (btn) { btn.disabled = true; btn.textContent = nb ? 'Building the computer players...' : 'Starting...'; }
+    let bots = [];
+    try { bots = nb ? await liveBuildBots(nb) : []; } catch (e) { console.error(e); toast('Could not build the computer decks: ' + e.message); liveRenderLobby(); return; }
+    liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', bots, build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
+    liveSend({ t: 'start' });
+}
 function liveRenderLobby() {
     if (!LIVE.code || LIVE.on) return;
-    const host = LIVE.seat === 0, ready = LIVE.players.length >= 2 && LIVE.players.every(p => p.ready);
+    const host = LIVE.seat === 0, nb = host ? liveBotCount() : Number(LIVE.cfg && LIVE.cfg.botCount) || 0, seats = LIVE.players.length + nb;
+    const ready = LIVE.players.length >= 2 && LIVE.players.every(p => p.ready);
+    const room = 4 - LIVE.players.length;
     showModal(`<h2>🌐 Room <span style="letter-spacing:.15em;">${esc(LIVE.code)}</span></h2>
-        <p class="note">${host ? 'Share this code with your opponent. ' : ''}Both players pick a deck, then the host starts.</p>
-        <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}</ul>
+        <p class="note">${host ? 'Share this code with your friends (up to 4 players). ' : ''}Everyone picks a deck, then the host starts. ${seats > 2 ? 'A table of three or four plays Commander.' : ''}</p>
+        <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}${Array.from({ length: nb }, () => '<li>🤖 Computer player (a random Commander deck)</li>').join('')}</ul>
+        ${host ? `<div class="row" style="gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0;"><label class="note" for="liveBots" style="margin:0;">Fill empty seats with computer players:</label><select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 computer player' : '2 computer players'}</option>`).join('')}</select></div>` : (nb ? `<p class="note">🤖 The host added ${nb} computer player${nb > 1 ? 's' : ''}.</p>` : '')}
+        <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks and the moves, with names replaced by seat numbers.</p>
         <div class="row" style="gap:8px; flex-wrap:wrap;"><select id="liveDeck" onchange="liveSetDeck()">${liveDeckOptions()}</select><button class="btn" onclick="liveSetDeck()">Use this deck</button>
-            ${host ? `<button class="btn primary" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>Start the game</button>` : '<span class="note">Waiting for the host to start...</span>'}<button class="btn" onclick="liveLeave(); closeModal();">Leave</button></div>`);
+            ${host ? `<button class="btn primary" id="liveStartBtn" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>Start the game</button>` : '<span class="note">Waiting for the host to start...</span>'}<button class="btn" onclick="liveLeave(); closeModal();">Leave</button></div>`);
 }
