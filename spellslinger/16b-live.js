@@ -400,9 +400,23 @@ async function liveBuildBots(n) {
     const styles = [...loud.slice(0, Math.max(0, n - 1)), ...(n > 1 ? calm.slice(0, 1) : [])].slice(0, n).sort(() => Math.random() - 0.5);
     while (styles.length < n) styles.push(loud[styles.length % loud.length]);
     const out = [];
-    for (let k = 0; k < n; k++) { const d = await buildRandomCommanderDeck(null, styles[k]); if (!PLAYSTYLES[d.aiStyle]) d.aiStyle = inferStyle(d.entries); out.push(liveSerializeDeck(d)); }
+    for (let k = 0; k < n; k++) {
+        const [kind, a] = String((LIVE.botPicks || [])[k] || 'random').split('|'); let d = null;
+        try {
+            if (kind === 'v') { const v = VERIFIED_DECKS.find(x => x.key === a); if (v) { d = await listToOppDeck(v.text, 'commander'); if (v.style && PLAYSTYLES[v.style]) d.aiStyle = v.style; } }
+            else if (kind === 's') d = await savedToOppDeck(accounts.current, Number(a));
+        } catch (e) { console.warn('Chosen computer deck failed, using a random one', e); d = null; }
+        if (!d) d = await buildRandomCommanderDeck(null, styles[k]);
+        if (!PLAYSTYLES[d.aiStyle]) d.aiStyle = inferStyle(d.entries); out.push(liveSerializeDeck(d));
+    }
     return out;
 }
+function liveBotPickHTML(k) {
+    const cur = (LIVE.botPicks || [])[k] || 'random', mine = ((profile && profile.decks) || []).map((d, i) => ({ d, i })).filter(x => x.d.format === 'commander');
+    const opt = (v, t) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`;
+    return `<li class="row" style="gap:6px; align-items:center; flex-wrap:wrap;">🤖 <label class="note" for="liveBot${k}" style="margin:0;">Computer ${k + 1}:</label><select id="liveBot${k}" onchange="liveSetBotDeck(${k}, this.value)">${opt('random', '🎲 Random Commander deck')}<optgroup label="✅ Fully working decks">${VERIFIED_DECKS.map(v => opt('v|' + v.key, v.name || v.key)).join('')}</optgroup>${mine.length ? `<optgroup label="Your Commander decks">${mine.map(x => opt('s|' + x.i, x.d.name)).join('')}</optgroup>` : ''}</select></li>`;
+}
+function liveSetBotDeck(k, v) { (LIVE.botPicks = LIVE.botPicks || [])[k] = v; }
 function liveBotCount() { return Math.max(0, Math.min(LIVE.botCount || 0, 4 - LIVE.players.length)); }
 function liveSetBots(n) { LIVE.botCount = Number(n) || 0; liveSend({ t: 'cfg', cfg: { botCount: LIVE.botCount } }); liveRenderLobby(); }
 async function liveStartClick() {
@@ -422,7 +436,7 @@ function liveRenderLobby() {
     const room = 4 - LIVE.players.length;
     showModal(`<h2>🌐 Room <span style="letter-spacing:.15em;">${esc(LIVE.code)}</span></h2>
         <p class="note">${host ? 'Share this code with your friends (up to 4 players). ' : ''}Everyone picks a deck, then the host starts. ${seats > 2 ? 'A table of three or four plays Commander.' : ''}</p>
-        <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}${Array.from({ length: nb }, () => '<li>🤖 Computer player (a random Commander deck)</li>').join('')}</ul>
+        <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}${Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : '<li>🤖 Computer player</li>').join('')}</ul>
         ${host ? `<div class="row" style="gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0;"><label class="note" for="liveBots" style="margin:0;">Fill empty seats with computer players:</label><select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 computer player' : '2 computer players'}</option>`).join('')}</select></div>` : (nb ? `<p class="note">🤖 The host added ${nb} computer player${nb > 1 ? 's' : ''}.</p>` : '')}
         <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks and the moves, with names replaced by seat numbers.</p>
         <div class="row" style="gap:8px; flex-wrap:wrap;"><select id="liveDeck" onchange="liveSetDeck()">${liveDeckOptions()}</select><button class="btn" onclick="liveSetDeck()">Use this deck</button>

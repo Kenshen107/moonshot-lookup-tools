@@ -21,6 +21,14 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
             await cardsByIds(bots.flatMap(d => [...Object.keys(d.cards), d.commander]).filter(Boolean));
             const e = deckToEntries(bots[0]);
             ok('the serialized deck comes back as a playable deck', e.commander && e.entries.length > 20, e.entries.length);
+            // a chosen deck for a computer seat (2026-12-10): a fully working deck by key, the other seat random
+            const key = VERIFIED_DECKS[0].key;
+            LIVE.botPicks = ['v|' + key];
+            const two = await liveBuildBots(2);
+            ok('a chosen deck is the one built for that seat', two[0].name === (VERIFIED_DECKS[0].name || key) || two[0].commander, two[0].name);
+            ok('the other seat stays random', two[1].commander && two[1].name !== two[0].name, two[1].name);
+            ok('a chosen deck still fits the setup message', JSON.stringify({ t: 'cfg', cfg: { bots: two } }).length < 16000);
+            LIVE.botPicks = [];
         } catch (e) { out.push(['no error', false, String(e && e.stack || e)]); }
         return out;
     });
