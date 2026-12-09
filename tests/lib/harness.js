@@ -55,7 +55,7 @@ async function launch(opts = {}) {
     const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
     const ctx = await pw.chromium.launchPersistentContext(profileDir, {
         executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium',
-        args: ['--no-sandbox'],
+        args: ['--no-sandbox', ...(opts.args || [])],
         proxy: proxy ? { server: proxy, bypass: '127.0.0.1,localhost' } : undefined,
         ignoreHTTPSErrors: true,
         viewport: opts.viewport || { width: 1280, height: 800 }

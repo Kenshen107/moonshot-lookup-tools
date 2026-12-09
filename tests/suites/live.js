@@ -1,0 +1,99 @@
+// Live play (prototype, 2026-12-09): two browsers meet in a room on a local copy of the room server (the spellslinger-club/spellslinger-data repo, found
+// through LIVE_SERVER_REPO or ../spellslinger-data), start from one seed, and play real turns (land, creatures, attacks, blocks, end turn). Every turn
+// must start in the same state on both browsers. Cards come live from Scryfall.
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { spawn } = require('child_process');
+const { launch, openTestPage, formatChecks, printResults } = require('../lib/harness');
+
+const SERVER_REPO = process.env.LIVE_SERVER_REPO || path.resolve(__dirname, '..', '..', '..', 'spellslinger-data');
+const PORT = 8798;
+const LIST = [['Mountain', 6], ['Forest', 6], ['Plains', 6], ['Grizzly Bears', 4], ['Hill Giant', 3], ['Llanowar Elves', 3], ['Elvish Mystic', 3], ['Wind Drake', 3], ['Serra Angel', 2], ['Shivan Dragon', 2], ['Sol Ring', 1], ['Divination', 1]];
+
+const PREP = async ({ LIST }) => {
+    const parsed = parseDeckText(LIST.map(([n, k]) => `${k} ${n}`).join('\n'));
+    const rows = await resolveDeckCards([...parsed.commander, ...parsed.main]);
+    const cards = {}; rows.forEach(r => { if (r.card) cards[r.card.id] = (cards[r.card.id] || 0) + (r.n || 1); });
+    window.__deck = { name: 'Live test', format: 'casual', cards, commander: null, commander2: null };
+    window.__trace = [];
+    const snap = () => G.players.map(P => `${P.life}|${P.hand.length}|${P.library.length}|${P.bf.map(o => o.card.name).join(',')}|${P.gy.length}`).join(' / ');
+    const bt = window.beginTurn;
+    window.beginTurn = function (...a) { try { window.__trace.push(`T${G.turn}:${G.active}:${snap()}`); } catch (e) { /* no game yet */ } return bt.apply(this, a); };
+    window.__TEST = false;
+    window.__sleep = ms => new Promise(r => setTimeout(r, ms));
+    // a simple "human": acts whenever this browser's seat must decide
+    const tried = new Set();
+    window.__acts = 0;
+    window.__botOn = true;
+    window.__bot = setInterval(() => {
+        try {
+            if (!window.__botOn || !LIVE.on || !G || G.over) return;
+            const kb = document.getElementById('keepBtn'); if (kb) { kb.click(); return; }
+            const bb = document.getElementById('bottomBtn');
+            if (bb) { const need = mullBottom(G.players[LIVE.seat]); const hs = [...document.querySelectorAll('#modalHost .hc')].slice(0, need); hs.forEach(b => b.click()); const b2 = document.getElementById('bottomBtn'); if (b2 && !b2.disabled) b2.click(); return; }
+            if (liveDecider() !== LIVE.seat || G.busy || LIVE.queue.length) return;
+            const P = G.players[LIVE.seat], m = G.mode, key = a => `${G.turn}:${G.phase}:${a}`;
+            const once = (a, fn) => { if (tried.has(key(a))) return false; tried.add(key(a)); window.__acts++; fn(); return true; };
+            if (m && m.type === 'block') { once('blk', () => liveDo('confirmBlocks')); return; }
+            if (m && m.type === 'respond') { once('resp' + G.stack.length, () => liveDo('passPriority')); return; }
+            if (m && m.type === 'attack') { once('atk', () => { m.sel = new Set(P.bf.filter(canAttackWith).map(o => o.uid)); liveDo('confirmAttack'); }); return; }
+            if (m) return;
+            if (G.active !== LIVE.seat) return;
+            if (G.phase === 'afterBlocks') { once('dmg', () => liveDo('dealDamage')); return; }
+            if (G.phase === 'main1' || G.phase === 'main2') {
+                const land = P.hand.find(o => Rx(o).kind === 'land');
+                if (land && canPlayLand(P, land) && once('land' + P.hand.length, () => liveDo('humanPlayLand', land.uid))) return;
+                for (const o of P.hand) if (Rx(o).kind !== 'land' && canCastNow(P, o) && once('cast' + o.uid, () => liveDo('humanCast', o.uid))) return;
+                if (G.phase === 'main1' && P.bf.some(canAttackWith) && once('combat', () => liveDo('goToCombat'))) return;
+                once('end', () => liveDo('endMyTurn'));
+            }
+        } catch (e) { window.__botErr = String(e && e.stack || e); }
+    }, 120);
+};
+
+(async () => {
+    if (!fs.existsSync(path.join(SERVER_REPO, 'wrangler.toml'))) { console.log('SKIP: room server repo not found at ' + SERVER_REPO); process.exit(0); }
+    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--var', 'ALLOWED_ORIGINS:http://spellslinger.test'], { cwd: SERVER_REPO, stdio: ['ignore', 'pipe', 'pipe'] });
+    let devLog = '', ready = false;
+    dev.stdout.on('data', d => { devLog += d; if (/Ready on/.test(devLog)) ready = true; });
+    dev.stderr.on('data', d => { devLog += d; });
+    for (let i = 0; i < 120 && !ready; i++) await new Promise(r => setTimeout(r, 500));
+    if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); dev.kill(); process.exit(1); }
+    const out = [], ok = (label, cond, detail) => out.push([label, !!cond, detail]);
+    let h, errors = [];
+    try {
+        // the test page is plain http on a made-up host; Chrome refuses calls from such a page to a server on this computer unless the private-network checks are off (a real deployed server is https and public)
+        h = await launch({ profileDir: undefined, args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests'] });
+        const A = await openTestPage(h.ctx, h.server), B = await openTestPage(h.ctx, h.server);
+        for (const p of [A, B]) { await p.page.evaluate(PREP, { LIST }); await p.page.evaluate(`store.set('liveServer', 'ws://127.0.0.1:${PORT}')`); }
+        const code = await A.page.evaluate(() => liveCreateRoom());
+        ok('room code made', /^[A-Z2-9]{5}$/.test(code), code);
+        await A.page.evaluate(c => liveJoin(c, 'Ana'), code); await B.page.evaluate(c => liveJoin(c, 'Bo'), code);
+        await A.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } })); await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } }));
+        await A.page.waitForFunction(() => LIVE.players.length === 2 && LIVE.players.every(p => p.ready), null, { timeout: 15000 });
+        await A.page.evaluate(() => liveStartClick());
+        // let them play
+        const t0 = Date.now();
+        while (Date.now() - t0 < 150000) {
+            const ts = await Promise.all([A, B].map(p => p.page.evaluate(() => (window.G ? { turn: G.turn, over: G.over } : null))));
+            if (ts.every(t => t && (t.turn >= 14 || t.over))) break;
+            await new Promise(r => setTimeout(r, 1000));
+        }
+        const R = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ seat: LIVE.seat, turn: G && G.turn, over: G && G.over, trace: window.__trace, acts: window.__acts, err: window.__botErr, queue: LIVE.queue.length, log: G ? G.log.slice(-4) : [] }))));
+        const [ra, rb] = R;
+        ok('both seats assigned', ra.seat === 0 && rb.seat === 1);
+        ok('the game got going on both browsers', ra.turn >= 4 && rb.turn >= 4, [ra.turn, rb.turn]);
+        const n = Math.min(ra.trace.length, rb.trace.length);
+        ok('several turns were compared', n >= 4, n);
+        const bad = []; for (let i = 0; i < n; i++) if (ra.trace[i] !== rb.trace[i]) bad.push({ i, a: ra.trace[i], b: rb.trace[i] });
+        ok('every turn starts in the same state on both browsers', bad.length === 0, bad.slice(0, 1));
+        ok('both players took actions', ra.acts > 3 && rb.acts > 3, [ra.acts, rb.acts]);
+        ok('no bot errors', !ra.err && !rb.err, [ra.err, rb.err]);
+        console.log('turns', ra.turn, rb.turn, 'compared', n, 'acts', ra.acts, rb.acts, 'last log A:', JSON.stringify(ra.log));
+        errors = [...A.errors, ...B.errors];
+    } catch (e) { ok('test ran', false, String(e && e.message)); }
+    try { if (h) await h.close(); } catch (e) { /* closed */ }
+    dev.kill('SIGTERM');
+    process.exit(printResults('live', formatChecks(out), errors) ? 0 : 1);
+})();

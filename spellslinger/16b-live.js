@@ -1,0 +1,257 @@
+// Spellslinger Duels - live play between two browsers (prototype, 2026-12-09, owner: "Go ahead with the Cloudflare prototype").
+//
+// How it works. Both browsers run the whole game. They start from the same seed (GAME_RNG, 01-core.js) and the same two decks, so every rule plays out the
+// same way. A small relay (the Cloudflare room server in the spellslinger-club/spellslinger-data repo) puts the players' DECISIONS in one order and passes
+// them on. Two kinds of decision travel:
+//   - an ACTION a player takes on their own turn or at priority (play a land, cast, attack, end turn...). It is sent when the player does it, and the other
+//     browser runs the same function when its game has reached the same point (liveDrive).
+//   - a PROMPT answer (a target, yes/no, a number, a mode...). Both browsers reach the same prompt at the same moment; the deciding player's browser shows it
+//     and sends the answer, the other one waits for it (liveWrapPrompt). Prompts are numbered in the order they come up, so they always pair.
+// It reuses the pass-and-play machinery: both players are people (G.hotseat), G.view follows whoever must decide, and the table is always drawn from this
+// browser's own seat (renderGame wrapper). Not built yet (listed in docs/spellslinger-live-play.md): manual mana tapping (live games pay automatically),
+// 3-4 player pods, rejoining a game in progress, and prompts other than the ones in LIVE_PROMPTS.
+const LIVE = { on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, log: [] };
+const LIVE_SERVER_DEFAULT = ''; // the deployed room server, e.g. 'wss://spellslinger-rooms.<account>.workers.dev' (set after the first deploy; players can also type it in)
+function liveServer() { return String(store.get('liveServer', '') || LIVE_SERVER_DEFAULT || '').trim().replace(/\/+$/, ''); }
+const liveHttp = () => liveServer().replace(/^ws/, 'http');
+const liveWs = () => liveServer().replace(/^http/, 'ws');
+const liveMy = () => (G && G.players ? G.players[LIVE.seat] : null);
+
+// ---- Seeded random numbers for a live game (mulberry32). Same seed, same game.
+function liveRng(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---- The connection
+async function liveCreateRoom() {
+    const r = await fetch(liveHttp() + '/api/rooms', { method: 'POST' });
+    if (!r.ok) throw new Error('The room server said no (' + r.status + ').');
+    return (await r.json()).code;
+}
+function liveSend(obj) { if (LIVE.ws && LIVE.ws.readyState === 1) LIVE.ws.send(JSON.stringify(obj)); }
+function liveSendDec(d) { liveSend({ t: 'dec', d }); }
+function liveJoin(code, name) {
+    code = String(code || '').trim().toUpperCase();
+    return new Promise((resolve, reject) => {
+        if (!liveServer()) { reject(new Error('Type the room server address first.')); return; }
+        let tok = ''; try { tok = sessionStorage.getItem('liveTok:' + code) || ''; } catch (e) { /* storage blocked */ }
+        LIVE.name = name; LIVE.code = code;
+        const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}`);
+        let opened = false;
+        ws.onopen = () => { opened = true; };
+        ws.onerror = () => { if (!opened) reject(new Error('Could not reach the room server.')); };
+        ws.onclose = ev => { if (!opened) reject(new Error(ev.reason || 'Could not join that room.')); else liveClosed(ev); };
+        ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === 'hello') resolve(m); liveMsg(m); };
+        LIVE.ws = ws;
+    });
+}
+function liveClosed() { if (LIVE.on && G && !G.over) toast('Lost the connection to the room server.'); }
+function liveMsg(m) {
+    if (m.t === 'hello') {
+        LIVE.seat = m.you; LIVE.token = m.token; LIVE.players = m.players; LIVE.infos = m.infos || []; LIVE.cfg = m.cfg; LIVE.status = m.status;
+        try { sessionStorage.setItem('liveTok:' + m.code, m.token); } catch (e) { /* storage blocked */ }
+    } else if (m.t === 'players') LIVE.players = m.players;
+    else if (m.t === 'info') { LIVE.players = m.players; LIVE.infos = LIVE.infos.filter(x => x.seat !== m.seat).concat([{ seat: m.seat, info: m.info }]); }
+    else if (m.t === 'cfg') LIVE.cfg = m.cfg;
+    else if (m.t === 'start') { LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return; }
+    else if (m.t === 'dec') { liveOnDec(m); return; }
+    else if (m.t === 'error') { toast(m.error); }
+    if (!LIVE.on) liveRenderLobby();
+}
+function liveOnDec(m) {
+    LIVE.log.push(m);
+    const d = m.d || {};
+    if (m.from === LIVE.seat) return; // my own decisions were already carried out here
+    if (d.k === 'p') { LIVE.answers.set(d.n, d.v); const w = LIVE.waiters.get(d.n); if (w) { LIVE.waiters.delete(d.n); w(d.v); } return; }
+    if (d.k === 'a') { LIVE.queue.push(m); liveDrive(); }
+}
+function liveAnswer(n) {
+    if (LIVE.answers.has(n)) return Promise.resolve(LIVE.answers.get(n));
+    return new Promise(res => LIVE.waiters.set(n, res));
+}
+
+// ---- Starting the game on both browsers
+async function liveBegin() {
+    const infos = [...LIVE.infos].sort((a, b) => a.seat - b.seat);
+    const decks = infos.map(x => x.info && x.info.deck);
+    if (decks.length !== 2 || decks.some(d => !d)) throw new Error('Live play takes two players with a deck each (for now).');
+    const seed = LIVE.cfg && Number.isFinite(LIVE.cfg.seed) ? LIVE.cfg.seed : 1;
+    showModal('<h2>Shuffling up...</h2><p class="loading">Loading both decks from live card data...</p>');
+    await cardsByIds(decks.flatMap(d => [...Object.keys(d.cards), d.commander, d.commander2]).filter(Boolean));
+    await loadBasics();
+    const A = deckToEntries(decks[0]), B = deckToEntries(decks[1]);
+    const fmt = decks[0].format === 'commander' && decks[1].format === 'commander' ? 'commander' : 'casual';
+    A.format = B.format = fmt;
+    if (fmt !== 'commander') { A.commander = B.commander = A.commander2 = B.commander2 = null; }
+    closeModal();
+    liveInstall();
+    LIVE.nPrompt = 0; LIVE.answers.clear(); LIVE.waiters.clear(); LIVE.queue = []; LIVE.log = [];
+    GAME_RNG = liveRng(seed);
+    manaMode = 'auto'; // live games pay automatically for now
+    LIVE.on = true;
+    if (typeof showView === 'function') { try { showView('play'); } catch (e) { /* the game table opens over everything */ } }
+    await newGame(A, B, { accounts: LIVE.players.map(p => p.name), live: true });
+}
+function liveLeave() { LIVE.on = false; GAME_RNG = null; try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
+
+// ---- Wrapping the game's own functions (once)
+function liveWrap(name, make) {
+    const f = window[name];
+    if (typeof f !== 'function' || f.__live) return false;
+    const g = make(f); g.__live = true; window[name] = g;
+    return true;
+}
+const liveIsLive = () => LIVE.on && G && G.hotseat && G.hotseat.live;
+const liveIsUserEvent = () => LIVE.forceUser || !!(window.event && /^(click|pointerup|mouseup|keydown|keyup|touchend)$/.test(window.event.type));
+// Prompts: [first argument is the player to ask]
+const LIVE_PROMPTS = {
+    askYes: { enc: r => !!r, dec: v => !!v },
+    askNumber: { enc: r => (r === undefined ? null : r), dec: v => v },
+    askMode: { enc: r => r, dec: v => v },
+    pickMode: { enc: r => r, dec: v => v },
+    pickModes: { enc: r => (r === undefined ? null : r), dec: v => v },
+    pickScry: { enc: r => r, dec: v => v },
+    pickCard: { skip: a => !a[1] || !a[1].length, enc: (r, a) => (r ? a[1].indexOf(r) : -1), dec: (v, a) => a[1][v] || null }
+};
+function liveTargetList(a) { const [P, e, source, , exclude = []] = a; return validTargets(P, e, source).filter(v => !exclude.some(x => sameTarget(x, v))); }
+function liveWrapPrompt(name, spec) {
+    liveWrap(name, f => function (...a) {
+        const P = a[0];
+        if (!liveIsLive() || !P || P.isAI || (spec.skip && spec.skip(a))) return f.apply(this, a);
+        const n = LIVE.nPrompt++;
+        if (P.i === LIVE.seat) {
+            G.view = P.i; // so the game's own hot-seat check lets its panel open instead of asking to "pass the device"
+            return Promise.resolve(f.apply(this, a)).then(r => { liveSendDec({ k: 'p', n, v: spec.enc(r, a) }); return r; });
+        }
+        return liveAnswer(n).then(v => spec.dec(v, a));
+    });
+}
+// Actions
+const LIVE_ACTS = ['humanPlayLand', 'humanCast', 'humanCastBack', 'humanCastAlt', 'humanCastAs', 'humanCastEvoke', 'humanCastOverload', 'humanActivate', 'humanEquip', 'humanSuspend', 'humanPlot', 'humanNinjutsu', 'humanForetell', 'humanTurnUp',
+    'goToCombat', 'cancelAttack', 'throughCombat', 'dealDamage', 'endMyTurn', 'passPriority', 'toggleAutoPass', 'confirmAttack', 'confirmBlocks'];
+const LIVE_PAYLOAD = {
+    confirmAttack: () => ({ sel: G.mode && G.mode.sel ? [...G.mode.sel] : [] }),
+    confirmBlocks: () => ({ blocks: JSON.parse(JSON.stringify(G.blocks || {})) })
+};
+function liveWrapAct(name) {
+    liveWrap(name, f => function (...a) {
+        if (!liveIsLive() || LIVE.inAct || !liveIsUserEvent()) return f.apply(this, a);
+        if (G.view !== LIVE.seat) { toast(`Waiting for ${G.players[G.view].name}...`); return; }
+        liveSendDec({ k: 'a', fn: name, a: a.filter(x => x === null || ['number', 'string', 'boolean'].includes(typeof x)), s: LIVE.seat, ...(LIVE_PAYLOAD[name] ? LIVE_PAYLOAD[name]() : {}) });
+        LIVE.inAct = true;
+        try { return f.apply(this, a); } finally { LIVE.inAct = false; }
+    });
+}
+// The opening hand: keep or mulligan, then put cards on the bottom. Decisions are carried as "how many mulligans" and "which cards went to the bottom".
+function liveWrapMulligan() {
+    liveWrap('mulligan', f => async function (P) {
+        if (!liveIsLive() || P.isAI) return f.call(this, P);
+        const n = LIVE.nPrompt++;
+        if (P.i === LIVE.seat) {
+            G.view = P.i;
+            await f.call(this, P);
+            const k = mullBottom(P);
+            liveSendDec({ k: 'p', n, v: { mulls: P.mulligans, bottom: k ? P.library.slice(0, k).map(o => o.uid) : [] } });
+            return;
+        }
+        const rec = await liveAnswer(n);
+        for (let i = 0; i < rec.mulls; i++) { P.mulligans++; P.library.push(...P.hand.splice(0)); shuffle(P.library); drawCards(P, 7, true); }
+        const set = new Set(rec.bottom);
+        if (set.size) { P.hand.filter(o => set.has(o.uid)).forEach(o => { pull(P.hand, o); P.library.unshift(o); }); log(`${P.name} mulligans to ${P.hand.length}.`); }
+    });
+}
+function liveInstall() {
+    if (LIVE.installed) return;
+    LIVE.installed = true;
+    // Nobody passes a device in live play: whoever must decide becomes G.view at once; the table is drawn from this browser's own seat.
+    liveWrap('handTo', f => function (P) { if (!liveIsLive()) return f.call(this, P); if (!LIVE.rendering) G.view = P.i; return Promise.resolve(); });
+    liveWrap('renderGame', f => function (...a) {
+        if (!liveIsLive() || LIVE.rendering) return f.apply(this, a);
+        let lv = G.view;
+        const d = typeof decider === 'function' ? decider() : null;
+        if (d !== null && d !== undefined) lv = d;
+        LIVE.rendering = true; G.view = LIVE.seat;
+        try { return f.apply(this, a); } finally { LIVE.rendering = false; G.view = lv; }
+    });
+    liveWrapMulligan();
+    Object.entries(LIVE_PROMPTS).forEach(([n, s]) => liveWrapPrompt(n, s));
+    liveWrapPrompt('chooseTarget', { skip: a => !a[0] || !liveTargetList(a).length, enc: (r, a) => (r ? liveTargetList(a).findIndex(v => sameTarget(v, r)) : -1), dec: (v, a) => liveTargetList(a)[v] || null });
+    LIVE_ACTS.forEach(liveWrapAct);
+}
+
+// ---- Running the other player's actions here, when this game has reached the same point
+function liveDecider() { return typeof decider === 'function' ? decider() : null; }
+function liveDrive() {
+    if (LIVE.driving) return;
+    LIVE.driving = true;
+    const tick = () => {
+        if (!LIVE.on || !G || G.over) { LIVE.driving = false; return; }
+        const m = LIVE.queue[0];
+        if (!m) { LIVE.driving = false; return; }
+        const d = m.d;
+        if (liveDecider() === d.s && !LIVE.inAct) {
+            LIVE.queue.shift();
+            liveRunAct(m);
+        }
+        setTimeout(tick, 30);
+    };
+    tick();
+}
+function liveRunAct(m) {
+    const d = m.d;
+    G.view = d.s;
+    if (d.fn === 'confirmAttack' && G.mode && G.mode.type === 'attack') G.mode.sel = new Set(d.sel || []);
+    if (d.fn === 'confirmBlocks' && G.mode && G.mode.type === 'block') G.blocks = d.blocks || {};
+    const f = window[d.fn];
+    if (typeof f !== 'function') { console.warn('live: unknown action', d.fn); return; }
+    LIVE.inAct = true;
+    try { const r = f(...(d.a || [])); if (r && r.catch) r.catch(e => console.error('live action failed', d.fn, e)); } catch (e) { console.error('live action failed', d.fn, e); } finally { LIVE.inAct = false; }
+    if (typeof renderGame === 'function') renderGame();
+}
+// For tests and scripts: do something as if the player clicked it
+function liveDo(name, ...args) { LIVE.forceUser = true; try { return window[name](...args); } finally { LIVE.forceUser = false; } }
+
+// ---- The lobby
+function liveDeckOptions() {
+    const ds = (profile && profile.decks) || [];
+    return ds.length ? ds.map((d, i) => `<option value="${i}">${esc(d.name)} · ${esc(FORMATS[d.format].name)}</option>`).join('') : '<option value="">No decks yet</option>';
+}
+function livePanel() {
+    const saved = liveServer();
+    showModal(`<h2>🌐 Play online</h2>
+        <p class="note">Test build. Two players, each on their own device. Needs the room server address (it is set up once; ask whoever runs it).</p>
+        <label class="note" for="liveSrv">Room server</label><input id="liveSrv" type="text" value="${esc(saved)}" placeholder="wss://..." style="width:100%;" onchange="store.set('liveServer', this.value.trim())">
+        <label class="note" for="liveName" style="margin-top:8px; display:block;">Your name at the table</label><input id="liveName" type="text" maxlength="24" value="${esc((accounts && accounts.current) || 'Player')}" style="width:100%;">
+        <div class="row" style="gap:8px; margin-top:12px; flex-wrap:wrap;"><button class="btn primary" onclick="liveHostClick()">Host a game</button>
+            <input id="liveCode" type="text" maxlength="8" placeholder="Join code" style="width:110px; text-transform:uppercase;"><button class="btn" onclick="liveJoinClick()">Join</button><button class="btn" onclick="closeModal()">Close</button></div>
+        <p class="note" id="liveNote" style="margin-top:8px;"></p>`);
+}
+async function liveHostClick() { await liveGo(null); }
+async function liveJoinClick() { await liveGo($('liveCode').value); }
+async function liveGo(code) {
+    const note = $('liveNote'), say = t => { if (note) note.textContent = t; };
+    try {
+        store.set('liveServer', $('liveSrv').value.trim());
+        const name = $('liveName').value.trim() || 'Player';
+        say('Connecting...');
+        if (!code) code = await liveCreateRoom();
+        await liveJoin(code, name);
+        liveRenderLobby();
+    } catch (e) { say(e.message || String(e)); }
+}
+function liveSetDeck() {
+    const i = $('liveDeck') && $('liveDeck').value, d = profile.decks[i];
+    if (!d) return;
+    liveSend({ t: 'info', info: { deck: { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null } } });
+}
+function liveStartClick() { liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296) } }); liveSend({ t: 'start' }); }
+function liveRenderLobby() {
+    if (!LIVE.code || LIVE.on) return;
+    const host = LIVE.seat === 0, ready = LIVE.players.length >= 2 && LIVE.players.every(p => p.ready);
+    showModal(`<h2>🌐 Room <span style="letter-spacing:.15em;">${esc(LIVE.code)}</span></h2>
+        <p class="note">${host ? 'Share this code with your opponent. ' : ''}Both players pick a deck, then the host starts.</p>
+        <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}</ul>
+        <div class="row" style="gap:8px; flex-wrap:wrap;"><select id="liveDeck" onchange="liveSetDeck()">${liveDeckOptions()}</select><button class="btn" onclick="liveSetDeck()">Use this deck</button>
+            ${host ? `<button class="btn primary" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>Start the game</button>` : '<span class="note">Waiting for the host to start...</span>'}<button class="btn" onclick="liveLeave(); closeModal();">Leave</button></div>`);
+}
