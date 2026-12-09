@@ -112,7 +112,12 @@ const PREP = async ({ LIST }) => {
             const rec = { id: 'bot-test-1', source: 'x', kind: 'commander', players: [{ name: 'Ovid', ai: false }, { name: 'Greg', ai: true }], result: 'won', winner: 0, turns: 9, log: ['Ovid casts Sol Ring.'] };
             const on = await A.page.evaluate(r => hubUpload(r), rec); ok('a game against the computer is always sent', on === true);
             const bg = await (await fetch(`http://127.0.0.1:${PORT}/api/games/bot-test-1`, { headers: { Authorization: 'Bearer test-key' } })).json();
-            ok('the stored copy says Player 1 instead of the name', JSON.stringify(bg).includes('Player 1 casts Sol Ring') && !JSON.stringify(bg).includes('Ovid') && bg.source === 'bots', JSON.stringify(bg).slice(0, 200));
+            // the computer's seats keep their names and commanders (a record marks them human: false); only the person is scrubbed
+            const rec2 = { id: 'bot-test-2', source: 'x', kind: 'commander', players: [{ name: 'Ovid', human: true, commander: 'Krenko, Mob Boss' }, { name: 'Marcus', human: false, commander: 'Marcus the Brave', deck: 'Marcus (Control)' }], result: 'won', winner: 0, turns: 9, log: ['Ovid casts Sol Ring.', 'Marcus casts Counterspell.'] };
+            await A.page.evaluate(r => hubUpload(r), rec2);
+            const bg2 = JSON.stringify(await (await fetch(`http://127.0.0.1:${PORT}/api/games/bot-test-2`, { headers: { Authorization: 'Bearer test-key' } })).json());
+            ok('a computer seat keeps its name and commander while the person is scrubbed', bg2.includes('Marcus the Brave') && bg2.includes('Marcus casts Counterspell') && bg2.includes('Player 1 casts Sol Ring') && !bg2.includes('Ovid'), bg2.slice(0, 260));
+                        ok('the stored copy says Player 1 instead of the name', JSON.stringify(bg).includes('Player 1 casts Sol Ring') && !JSON.stringify(bg).includes('Ovid') && bg.source === 'bots', JSON.stringify(bg).slice(0, 200));
         }
         ok('both seats assigned', ra.seat === 0 && rb.seat === 1);
         ok('the game got going on both browsers', ra.turn >= 4 && rb.turn >= 4, [ra.turn, rb.turn]);

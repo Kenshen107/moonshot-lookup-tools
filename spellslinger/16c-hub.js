@@ -10,11 +10,11 @@ function hubShareRowHTML() {
     const n = store.get('hubSent', 0) || 0;
     return `<p class="note" style="margin:8px 0; text-align:left;"><strong>Finished games are sent to the Spellslinger games hub</strong> to help improve the computer players: the play log, the choices made, each deck and who won, with your name replaced by "Player". ${n ? `${n} sent so far.` : ''}</p>`;
 }
-// Replace the people's names (not the computer characters') with Player N in everything that will be sent
+// Replace the people's names (not the computer characters') with Player N in everything that will be sent. Game records mark the computer's seats with human: false.
 function hubScrub(rec) {
     let text = JSON.stringify(rec);
     const names = new Set();
-    try { (rec.players || []).forEach((p, i) => { if (p && !p.ai && !p.isAI && p.name && String(p.name).length >= 3 && !/^(you|player \d)$/i.test(p.name)) names.add([String(p.name), i]); }); } catch (e) { /* odd record */ }
+    try { (rec.players || []).forEach((p, i) => { if (p && p.human !== false && !p.ai && !p.isAI && p.name && String(p.name).length >= 3 && !/^(you|player \d)$/i.test(p.name)) names.add([String(p.name), i]); }); } catch (e) { /* odd record */ }
     try { ((accounts && accounts.list) || []).forEach(n => { if (n && String(n).length >= 3 && !/^(you)$/i.test(n)) names.add([String(n), 0]); }); } catch (e) { /* no accounts yet */ }
     [...names].forEach(([n, i]) => { const esc = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); text = text.replace(new RegExp(esc.replace(/[\u0080-￿]/g, c => c), 'g'), `Player ${i + 1}`); });
     return text;
