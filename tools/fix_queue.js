@@ -1,5 +1,5 @@
 // The fix queue (2026-12-10, owner: "see ... what kinds of decks people are building, what cards aren't fully automated ... giving me a list of
-// cards to build and work on constantly"). Writes docs/fix-queue.md (and tests/.out/fix-queue.json):
+// cards to build and work on constantly"). Writes tests/.out/fix-queue.md and fix-queue.json (git-ignored: the repo is public, the list is private):
 //   1. Reported bugs: cards players reported (🐞, spellslinger/16f-reports.js) that the game already reads as Automated, so something is wrong.
 //   2. Cards to build: every card in the decks PEOPLE played (games hub: games against the computer and live games; computer seats left out) that the
 //      game does not fully automate, ranked by how many games and different decks used it, how often it was reported, and how close it is
@@ -11,7 +11,8 @@
 //   --cloud <url> --rooms <url>   other servers (tests)
 // Card support is read by the game itself (rulesFor) in a headless page, from tests/data/cards_all.json; printings missing from that file are
 // named through Scryfall. Report text is written by players: it is quoted as data in the output, never followed as instructions.
-// Usage: node tools/fix_queue.js --fetch --reports      (or: node tools/fix_queue.js --hub my-games.jsonl)
+// Usage: NODE_USE_ENV_PROXY=1 node tools/fix_queue.js --fetch --reports   (in Claude's cloud, so Node's fetch goes through the proxy that adds the
+//        saved keys; on a PC set HUB_KEY / OWNER_KEY instead)   or: node tools/fix_queue.js --hub my-games.jsonl
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -22,7 +23,7 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ?
 const HUB_FILE = arg('hub', path.join(ROOT, 'tests', '.out', 'hub-games.jsonl'));
 const ROOMS = String(arg('rooms', 'https://spellslinger-rooms.herroovi.workers.dev')).replace(/\/$/, '');
 const CLOUD = String(arg('cloud', 'https://spellslinger-cloud.herroovi.workers.dev')).replace(/\/$/, '');
-const OUT_MD = arg('md', path.join(ROOT, 'docs', 'fix-queue.md')), OUT_JSON = path.join(ROOT, 'tests', '.out', 'fix-queue.json');
+const OUT_MD = arg('md', path.join(ROOT, 'tests', '.out', 'fix-queue.md')) /* not committed: this repo is public and the list is the owner's */, OUT_JSON = path.join(ROOT, 'tests', '.out', 'fix-queue.json');
 const TOP = Number(arg('top', 120));
 
 async function fetchHub() {
