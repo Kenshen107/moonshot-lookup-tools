@@ -12,7 +12,7 @@
 // prompts other than the ones in LIVE_PROMPTS. Added 2026-12-10: a player who drops out (or closes the page) comes back with their token and catches up by replaying
 // the stored decisions as fast as the engine can run (16f-replay.js, liveReplayGame); a seat that stays away for 5 minutes is played by the computer (the server writes
 // { k:'t', seat } into the ordered decisions, liveTakeApply); a dropped connection is retried by itself (liveReconnect).
-const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0 };
+const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0 };
 const LIVE_SERVER_DEFAULT = 'wss://spellslinger-rooms.herroovi.workers.dev'; // the deployed room server (Cloudflare Worker, deployed 2026-12-09); players can type another address in
 // Paying mana: each seat's own choice (Tap lands myself / Auto-pay), the same on both browsers. A change is an ordered decision ({k:'m'}), so it takes effect
 // between the same two actions everywhere. The engine asks liveManaMode(P) (06-engine.js: manual()).
@@ -170,7 +170,7 @@ function liveWrapPrompt(name, spec) {
         const P = a[0];
         if (!liveIsLive() || !P || P.isAI || (spec.skip && spec.skip(a))) return f.apply(this, a);
         const n = LIVE.nPrompt++;
-        if (P.i === LIVE.seat && !liveFromLog(P, n)) {
+        if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) {
             G.view = P.i; // so the game's own hot-seat check lets its panel open instead of asking to "pass the device"
             return Promise.resolve(f.apply(this, a)).then(r => { liveSendDec({ k: 'p', n, v: spec.enc(r, a) }); return r; });
         }
@@ -187,7 +187,9 @@ const LIVE_PAYLOAD = {
 };
 function liveWrapAct(name) {
     liveWrap(name, f => function (...a) {
-        if (!liveIsLive() || LIVE.inAct || !liveIsUserEvent()) return f.apply(this, a);
+        if (!liveIsLive() || LIVE.inAct) return f.apply(this, a);
+        if (LIVE.viewer) { if (liveIsUserEvent()) toast('You are watching a replay.'); return; }
+        if (!liveIsUserEvent()) return f.apply(this, a);
         if (G.view !== LIVE.seat) { toast(`Waiting for ${G.players[G.view].name}...`); return; }
         liveSendDec({ k: 'a', fn: name, a: a.filter(x => x === null || ['number', 'string', 'boolean'].includes(typeof x)), s: LIVE.seat, ...(LIVE_PAYLOAD[name] ? LIVE_PAYLOAD[name]() : {}) });
         LIVE.inAct = true;
@@ -199,7 +201,7 @@ function liveWrapMulligan() {
     liveWrap('mulligan', f => async function (P) {
         if (!liveIsLive() || P.isAI) return f.call(this, P);
         const n = LIVE.nPrompt++;
-        if (P.i === LIVE.seat && !liveFromLog(P, n)) {
+        if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) {
             G.view = P.i;
             await f.call(this, P);
             const k = mullBottom(P);
@@ -228,7 +230,7 @@ function liveInstall() {
     });
     // Paying mana: the switch changes your own seat only, and tells the other browser (so it opens the same payment step when it replays your casts)
     liveWrap('setManaMode', f => function (v) {
-        if (!liveIsLive()) return f.call(this, v);
+        if (!liveIsLive() || LIVE.viewer) return f.call(this, v);
         LIVE.mana[LIVE.seat] = v === 'manual' ? 'manual' : 'auto'; manaMode = LIVE.mana[LIVE.seat];
         liveSendDec({ k: 'm', v: LIVE.mana[LIVE.seat] });
         if (typeof applyManaMode === 'function') applyManaMode();
@@ -244,11 +246,11 @@ function liveInstall() {
         menuSheet(esc(G.players[i].name), `<div class="menu-list"><button class="btn" onclick="closeSheet(); playerSheet(${i})">🧮 Life, poison, energy and experience</button><button class="btn danger" onclick="closeSheet(); concede()">🏳️ Concede</button></div>`);
     });
     // When the game ends, tell the room: it saves the whole game (decks, seed, decisions) to the hub, with names replaced by seat numbers
-    liveWrap('endGame', f => function (winner, reason) { const r = f.apply(this, arguments); if (liveIsLive() && !LIVE.fast) liveSend({ t: 'over', result: { winner: winner === undefined ? null : winner, reason: String(reason || ''), turns: G.turn } }); return r; });
+    liveWrap('endGame', f => function (winner, reason) { const r = f.apply(this, arguments); if (liveIsLive() && !LIVE.fast && !LIVE.viewer) { const res = { winner: winner === undefined ? null : winner, reason: String(reason || ''), turns: G.turn }; liveSend({ t: 'over', result: res }); if (typeof liveSaveRecent === 'function') liveSaveRecent(res); } return r; });
     liveWrap('choosePodTargets', f => function (sel, foesList, pws) {
         if (!liveIsLive()) return f.apply(this, arguments);
         const P = me(), n = LIVE.nPrompt++;
-        if (P.i === LIVE.seat && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, v: { ok: !!ok, t: sel.map(o => [o.uid, o.atkTo === undefined ? null : o.atkTo, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
+        if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, v: { ok: !!ok, t: sel.map(o => [o.uid, o.atkTo === undefined ? null : o.atkTo, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
         return liveWait(n, P.i, () => ({ ok: false, t: [] })).then(v => { (v.t || []).forEach(([uid, to, pw]) => { const o = onBf(uid); if (!o) return; if (to === null) delete o.atkTo; else o.atkTo = to; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
     });
     liveWrapMulligan();
@@ -259,10 +261,10 @@ function liveInstall() {
 
 // ---- Concede
 function liveConcedePrompt() {
-    if (!liveIsLive() || G.over) return;
+    if (!liveIsLive() || G.over || LIVE.viewer) return;
     menuSheet('🏳️ Concede?', `<p class="note">${G.players.length > 2 ? 'Leave this game? The others play on without you.' : `Concede the game to ${esc(G.players[1 - LIVE.seat].name)}? This ends it for both of you.`}</p><div class="menu-list"><button class="btn danger" onclick="closeSheet(); liveConcedeSend()">🏳️ Yes, concede</button><button class="btn" onclick="closeSheet()">Keep playing</button></div>`);
 }
-function liveConcedeSend() { if (!liveIsLive() || G.over) return; liveSendDec({ k: 'c', s: LIVE.seat }); liveConcedeApply(LIVE.seat); }
+function liveConcedeSend() { if (!liveIsLive() || G.over || LIVE.viewer) return; liveSendDec({ k: 'c', s: LIVE.seat }); liveConcedeApply(LIVE.seat); }
 function liveConcedeApply(seat) {
     if (!G || G.over || !G.players[seat]) return;
     log(`${G.players[seat].name} concedes.`);
@@ -363,7 +365,7 @@ function livePanel() {
         <label class="note" for="liveSrv">Room server</label><input id="liveSrv" type="text" value="${esc(saved)}" placeholder="wss://..." style="width:100%;" onchange="store.set('liveServer', this.value.trim())">
         <label class="note" for="liveName" style="margin-top:8px; display:block;">Your name at the table</label><input id="liveName" type="text" maxlength="24" value="${esc((accounts && accounts.current) || 'Player')}" style="width:100%;">
         <div class="row" style="gap:8px; margin-top:12px; flex-wrap:wrap;"><button class="btn primary" onclick="liveHostClick()">Host a game</button>
-            <input id="liveCode" type="text" maxlength="8" placeholder="Join code" style="width:110px; text-transform:uppercase;"><button class="btn" onclick="liveJoinClick()">Join</button><button class="btn" onclick="closeModal()">Close</button></div>
+            <input id="liveCode" type="text" maxlength="8" placeholder="Join code" style="width:110px; text-transform:uppercase;"><button class="btn" onclick="liveJoinClick()">Join</button><button class="btn" onclick="replayPanel()">🎞️ Replay a game</button><button class="btn" onclick="closeModal()">Close</button></div>
         <p class="note" id="liveNote" style="margin-top:8px;"></p><div id="liveResume"></div>`);
     liveFillResume();
 }

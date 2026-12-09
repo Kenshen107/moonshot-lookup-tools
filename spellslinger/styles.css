@@ -3454,3 +3454,8 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 .chal-card strong { display: block; color: var(--text-heading); }
 .chal-card select { max-width: 100%; }
 .home-tile.t-chal { border-color: var(--gold); }
+
+/* The replay viewer's control bar (16g-viewer.js): a strip at the top of the table while a stored game is being watched */
+.replay-bar { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: var(--z-toast, 100); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; width: min(96vw, 860px); background: var(--bg-panel-raised); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, .45); }
+.replay-bar .btn { padding: 4px 9px; }
+@media (max-width: 600px) { .replay-bar { top: 2px; padding: 4px 6px; gap: 4px; } }

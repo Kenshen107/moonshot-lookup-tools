@@ -96,6 +96,7 @@ function desktopMenuSheet() {
         <button class="btn" onclick="closeSheet(); lookPanel()">🎨 Locker (looks, sleeves, playmats &amp; pets)</button>
         ${modeAllows('rules') ? '<button class="btn" onclick="closeSheet(); showView(\'rules\')">📖 Comprehensive Rules</button>' : ''}
         <button class="btn" onclick="closeSheet(); livePanel()">🌐 Play online</button>
+        <button class="btn" onclick="closeSheet(); replayPanel()">🎞️ Replay a game</button>
         <button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button>
         <button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About Spellslinger Duels</button>
         <hr style="border:0; border-top:1px solid var(--border-subtle); margin:4px 0;">
