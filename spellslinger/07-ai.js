@@ -541,7 +541,13 @@ async function aiMain(P) {
 }
 
 // In a pod: which opponent to attack this combat. Lethal on someone first, else the biggest threat on the table.
+// Remembers why the choice was made (for "why did you attack me?" in the chat). Bookkeeping only: it changes nothing the game does.
 function aiPickDefender(P) {
+    const r = aiPickDefender0(P);
+    if (r && G.players.length > 2) P.lastWhy = { turn: G.turn, defender: r.i, reason: P._whyNow || 'threat' };
+    return r;
+}
+function aiPickDefender0(P) {
     const fs = foes(P);
     if (fs.length === 1) return G.players.length > 2 && !P.aiRand && (P.aiStyle || P.aiLevel !== 'easy') ? podPickDefender(P) : fs[0]; // may be null: at peace with the last opponent
     if (P.aiRand && P.aiRand.def) return fs[rand(fs.length)];

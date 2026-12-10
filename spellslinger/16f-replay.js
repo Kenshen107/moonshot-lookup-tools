@@ -54,9 +54,25 @@ async function liveReplayGame(rec, opts = {}) {
 }
 
 // Back at the table after a closed page: the room has sent every stored decision; rebuild the game and carry on from there
+// Opens this page again on the release a game was started on (Phase 2: stored builds, see 00-storage.js). Same address, so saves and seat tokens are still there.
+function liveBuildGo(id) {
+    if (!id || !LIVE.code || window.__BUILD) return false;
+    try { if (typeof toast === 'function') toast('This game was started on an older version. Opening that version...'); } catch (e) { /* no toast yet */ }
+    const base = location.href.split('#')[0].split('?')[0];
+    try { if (typeof STORAGE !== 'undefined' && STORAGE.flush) STORAGE.flush(); } catch (e) { /* the saves are written on the way out anyway */ }
+    setTimeout(() => { location.href = `${base}?build=${encodeURIComponent(id)}&join=${encodeURIComponent(LIVE.code)}`; }, 700);
+    return true;
+}
 async function liveResumeGo() {
     const r = LIVE.resume; LIVE.resume = null;
     if (!r) return;
+    { // a game started on other game files than this page's cannot be rebuilt here: open the release it started on instead of trying
+        const gc0 = LIVE.cfg && LIVE.cfg.code;
+        if (gc0 && !window.__BUILD && !window.__BUILD_FAILED && typeof liveCodeHash === 'function') {
+            try { await Promise.race([liveCodeHash(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* no fingerprint */ }
+            if (LIVE.codeHash && gc0 !== LIVE.codeHash && liveBuildGo(gc0)) return;
+        }
+    }
     const dec = r.log.slice().sort((a, b) => a.seq - b.seq);
     showModal(`<h2>Catching up...</h2><p class="loading">Replaying ${dec.length} move${dec.length === 1 ? '' : 's'}...</p>`);
     const res = await liveReplayGame({ cfg: LIVE.cfg, infos: LIVE.infos, decisions: dec });
@@ -68,7 +84,7 @@ async function liveResumeGo() {
         const gc = LIVE.cfg && LIVE.cfg.code, other = !!(gc && LIVE.codeHash && gc !== LIVE.codeHash);
         showModal(`<h2>Could not catch up</h2><p class="note">${esc(res.error)}</p>
             <p class="note">${other ? 'This page runs different game files from the ones this game was started with, so it cannot rebuild it. Open the newest copy of the page and try again. If the game was started on an older copy, ask the host to start a new one.' : 'The room still has the game. A page that was open before an update plays by older rules; the newest copy may fix it. Details were sent to the room so the cause can be found.'}</p>
-            <div class="row" style="gap:8px; flex-wrap:wrap;"><button class="btn primary" onclick="liveReloadInto(LIVE.code)">🔄 Reload with the newest files and try again</button><button class="btn" onclick="liveLeave(); closeModal();">Close</button></div>`);
+            <div class="row" style="gap:8px; flex-wrap:wrap;">${other && !window.__BUILD ? `<button class="btn primary" onclick="liveBuildGo('${esc(LIVE.cfg.code)}')">📦 Open the version this game started on</button>` : ''}<button class="btn ${other && !window.__BUILD ? '' : 'primary'}" onclick="liveReloadInto(LIVE.code)">🔄 Reload with the newest files and try again</button><button class="btn" onclick="liveLeave(); closeModal();">Close</button></div>`);
         return;
     }
     LIVE.buffered.splice(0).forEach(m => liveFeed(m, false));

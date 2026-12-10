@@ -123,6 +123,11 @@ function liveCodeHash() {
     if (liveCodeP) return liveCodeP;
     liveCodeP = (async () => {
         try {
+            if (window.__BUILD && window.__BUILD.files) { // loaded from a stored build: its scripts are inline, the fingerprint comes from the same names and texts (tools/build_bundle.js)
+                const fs = window.__BUILD.files.map(([n, t]) => ({ n, t, u: 'https://x/spellslinger/' + n })).sort((a, b) => (a.u < b.u ? -1 : a.u > b.u ? 1 : 0));
+                let h = 2166136261; fs.forEach(f => { h = liveHash(f.n, h); h = liveHash(f.t, h); });
+                LIVE.codeHash = liveHex(h); return LIVE.codeHash;
+            }
             const urls = [...document.scripts].map(s => s.src).filter(u => /\/spellslinger\/[^?#]+\.js(\?|#|$)/.test(u)).sort();
             if (!urls.length) return '';
             const texts = new Array(urls.length); let next = 0;
@@ -227,7 +232,7 @@ function liveChatAdd(e, quiet) {
     const key = e.n === undefined ? `x${LIVE.chat.length}:${e.from}:${e.text}` : e.n;
     if (LIVE.chatSeen.has(key)) return;
     LIVE.chatSeen.add(key);
-    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now() });
+    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now(), ...(e.offer ? { offer: e.offer } : {}), ...(e.counter ? { counter: e.counter, forSeat: e.forSeat } : {}) });
     if (LIVE.chat.length > 500) LIVE.chat.shift();
     const mine = e.from === LIVE.seat;
     if (!quiet && !mine && !LIVE.chatOpen) { LIVE.unread++; toast(`💬 ${liveSeatName(e.from)}${e.to !== undefined ? ' (private)' : ''}: ${e.text.slice(0, 80)}`); }
@@ -241,7 +246,7 @@ function liveChatDraw() {
     box.innerHTML = LIVE.chat.length ? LIVE.chat.map(e => {
         const me0 = !liveInRoom() && typeof bcMySeat === 'function' ? bcMySeat() : LIVE.seat, mine = e.from === me0, priv = e.to !== undefined && e.to !== null;
         const who = mine ? 'You' : e.from < 0 ? 'Table' : liveSeatName(e.from), to = priv ? (mine ? ` → ${liveSeatName(e.to)}` : ' → you') : '';
-        return `<div class="lc-msg${mine ? ' mine' : ''}${priv ? ' priv' : ''}"><span class="lc-who">${priv ? (G && G.players[e.to] && G.players[e.to].isAI ? '' : '🤫 ') : ''}${e.from >= 0 && G && G.players[e.from] && G.players[e.from].isAI ? '🤖 ' : ''}${esc(who)}${esc(to)}</span> <span class="lc-text">${esc(e.text)}</span></div>`;
+        return `<div class="lc-msg${mine ? ' mine' : ''}${priv ? ' priv' : ''}"><span class="lc-who">${priv ? (G && G.players[e.to] && G.players[e.to].isAI ? '' : '🤫 ') : ''}${e.from >= 0 && G && G.players[e.from] && G.players[e.from].isAI ? '🤖 ' : ''}${esc(who)}${esc(to)}</span> <span class="lc-text">${esc(e.text)}</span>${typeof bcEntryButtons === 'function' ? bcEntryButtons(e) : ''}</div>`;
     }).join('') : '<p class="note">No messages yet. Say hello, or make a deal.</p>';
     if (stick) box.scrollTop = box.scrollHeight;
 }
@@ -254,6 +259,7 @@ function liveChatOptions() {
 }
 function liveChatToggle(force) {
     const open = force === undefined ? !LIVE.chatOpen : !!force;
+    if (!open && typeof bcOfferOpen === 'function' && bcOfferOpen()) { toast('Answer the offer first (Accept or No).'); return; } // the game is waiting for the answer
     LIVE.chatOpen = open;
     let el = document.getElementById('liveChat');
     if (!open) { if (el) el.remove(); liveDockUpdate(); return; }
@@ -261,7 +267,7 @@ function liveChatToggle(force) {
     LIVE.unread = 0;
     if (!el) {
         el = document.createElement('div'); el.id = 'liveChat'; el.className = 'live-chat'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Table chat');
-        el.innerHTML = `<div class="lc-head"><strong>💬 Table chat</strong><button type="button" class="btn small" onclick="liveChatToggle(false)" aria-label="Close the chat">✕</button></div>
+        el.innerHTML = `<div class="lc-head"><strong>💬 Table chat</strong>${typeof bcAiToggle === 'function' && G && G.players && G.players.some(P => P.isAI) ? `<button type="button" class="btn small" onclick="bcAiToggle()" title="Let an AI work out what you mean when the bots do not understand you (off by default)">🧠 AI: ${store.get('botAi', 'off') === 'on' ? 'on' : 'off'}</button>` : ''}<button type="button" class="btn small" onclick="liveChatToggle(false)" aria-label="Close the chat">✕</button></div>
             <div class="lc-list" id="liveChatList" aria-live="polite"></div>
             <div class="lc-quick">${typeof bcQuickHTML === 'function' && G && G.players.some(P => P.isAI) ? bcQuickHTML() : ['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
             <div class="lc-form"><select id="liveChatTo" aria-label="Send to"></select><input type="text" id="liveChatIn" maxlength="300" autocomplete="off" placeholder="Say something..." aria-label="Message"><button type="button" class="btn primary small" onclick="liveChatSend()">Send</button></div>

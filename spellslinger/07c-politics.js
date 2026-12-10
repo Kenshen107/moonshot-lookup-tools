@@ -64,6 +64,7 @@ function talkOn() { if (AUTOPLAY || (typeof window !== 'undefined' && window.__L
 // `key` limits repeats: the same bot says the same kind of thing at most once every few turns.
 function botSay(P, mood, text, key) {
     if (!P || P.out || !P.isAI || !G) return;
+    if (talkSeen.__g !== G) { talkSeen.clear(); talkSeen.__g = G; } // a new game starts with nothing said (the stamps of the last game would keep bots quiet for its first turns)
     const k = `${P.i}:${key || mood}`;
     if (key !== null && talkSeen.get(k) !== undefined && G.turn - talkSeen.get(k) < 6) return;
     talkSeen.set(k, G.turn);
@@ -229,6 +230,7 @@ function makeDeal(a, b, type, x, opts = {}) {
     { const b = dealStats().by = dealStats().by || {}; b[type] = (b[type] || 0) + 1; }
     const until = d.left > 1 ? `for ${d.left} of ${nm(a)}${you(a) ? 'r' : "'s"} turns` : (G.active === a.i ? `for a full round, until ${nm(a)}${you(a) ? 'r' : "'s"} next turn` : `until ${nm(a)}${you(a) ? 'r' : "'s"} next turn`);
     log(`🤝 ${a.name.split(',')[0]} and ${b.name.split(',')[0]} make ${d.alliance ? 'an alliance ' : 'a '}${DEAL_TYPES[type].name.toLowerCase()} deal${type === 'pact' ? ` against ${G.players[x].name.split(',')[0]}` : ''} (${until}).`);
+    if (a.isAI && b.isAI && typeof bcBotDeal === 'function') bcBotDeal(a, b, d); // bots say it in the open, and sometimes it leaks (16i-bot-chat.js)
     return d;
 }
 // `from` proposes to `to`. A bot answers at once; the result is { ok, reason }.
@@ -294,7 +296,9 @@ function dealsOnTarget(by, victim) {
 async function dealsTick(P) {
     if (!G || G.players.length < 3 || P.out) return;
     expireDeals(P);
+    if (!P.isAI && typeof bcReminders === 'function') bcReminders(P); // a bot with a deal reminds its partner (16i-bot-chat.js)
     if (!P.isAI || P.aiLevel === 'easy') return;
+    if (typeof bcBluffs === 'function') bcBluffs(P); // a bluff now and then (16i-bot-chat.js)
     if (typeof dealsRelevant === 'function' && !dealsRelevant(P)) return; // nothing at the table gives it a reason to deal (07h-deal-tension.js)
     if (typeof moreOffers === 'function') await moreOffers(P);
     const m = botMood(P).mood;
@@ -309,7 +313,7 @@ async function dealsTick(P) {
     if (G.dealAsk && G.turn - (G.dealAsk[P.i] ?? -99) < 8) return;
     (G.dealAsk = G.dealAsk || {})[P.i] = G.turn;
     if (!ask.isAI && talkOn()) {
-        const yes = await askYes(ask, `${whoFull(P)} (${(MOODS[m] || MOODS.calm).emoji} ${(MOODS[m] || MOODS.calm).name}) offers peace: neither of you attacks the other until their next turn. Accept? You can still change your mind, but a broken deal is remembered.`, { card: P.command[0] && P.command[0].card, yes: 'Accept the deal', no: 'No deal' });
+        const yes = await askYes(ask, `${whoFull(P)} (${(MOODS[m] || MOODS.calm).emoji} ${(MOODS[m] || MOODS.calm).name}) offers peace: neither of you attacks the other until their next turn. Accept? You can still change your mind, but a broken deal is remembered.`, { card: P.command[0] && P.command[0].card, yes: 'Accept the deal', no: 'No deal', chat: P.i });
         if (yes) { makeDeal(P, ask, 'peace'); say(P, 'peaceYes', 'calm', { foe: 'you' }, null); }
         else { dealStats().declined++; say(P, 'peaceNo', 'annoyed', { foe: 'you' }, null); }
     } else {
