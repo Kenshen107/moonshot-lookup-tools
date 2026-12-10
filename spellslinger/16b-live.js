@@ -251,7 +251,12 @@ function liveInstall() {
         const d = typeof decider === 'function' ? decider() : null;
         if (d !== null && d !== undefined) lv = d;
         LIVE.rendering = true; G.view = LIVE.seat;
-        try { return f.apply(this, a); } finally { LIVE.rendering = false; G.view = lv; }
+        // A choice that belongs to another seat (their attack, their blockers, their target) is drawn as "waiting", not as a choice to make: before this the opponent's attack
+        // showed me the attack buttons and glowing creatures, and every press said "waiting for ..." (owner's report 2026-12-10)
+        const mode = G.mode, owner = mode ? (mode.who !== undefined ? mode.who : (mode.type === 'attack' ? G.active : undefined)) : undefined;
+        const mask = !LIVE.viewer && mode && owner !== undefined && owner !== LIVE.seat;
+        if (mask) G.mode = null;
+        try { return f.apply(this, a); } finally { if (mask && G.mode === null) G.mode = mode; LIVE.rendering = false; G.view = lv; }
     });
     // Paying mana: the switch changes your own seat only, and tells the other browser (so it opens the same payment step when it replays your casts)
     liveWrap('setManaMode', f => function (v) {

@@ -104,6 +104,23 @@ const PREP = async ({ LIST }) => {
             const got = await Promise.all([A, B].map(p => p.page.evaluate(() => window.__got)));
             ok(name + ': both browsers get the same answer', got[0] === want && got[1] === want, got);
         }
+        // the other player's attack is drawn as waiting, not as attack buttons (owner's report 2026-12-10)
+        const seeAtk = await B.page.evaluate(() => { const keep = [G.mode, G.active, G.busy]; G.active = 0; G.busy = false; G.mode = { type: 'attack', sel: new Set() }; renderGame(); const txt = document.body.innerText; const has = /Choose attackers|All Attack/.test(txt), still = !!G.mode; G.mode = keep[0]; G.active = keep[1]; G.busy = keep[2]; renderGame(); return { has, still }; });
+        ok("seat 0's attack choice is not offered to seat 1", !seeAtk.has && seeAtk.still, seeAtk);
+        // a big hand-size discard: the asker and the other browser must end with the same hand and graveyard (a desync on exactly this was recorded in a real game, 2026-12-10)
+        {
+            const st = await A.page.evaluate(() => ({ active: G.active, phase: G.phase, mode: G.mode && G.mode.type, busy: G.busy, turn: G.turn }));
+            if (st.mode || st.busy) { for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 500)); const s2 = await A.page.evaluate(() => ({ mode: G.mode && G.mode.type, busy: G.busy })); if (!s2.mode && !s2.busy) break; } }
+            const who = await A.page.evaluate(() => G.active), pg = who === 0 ? A : B;
+            await Promise.all([A, B].map(p => p.page.evaluate(w => { const P = G.players[w]; for (let i = 0; i < 6 && P.library.length; i++) P.hand.push(P.library.pop()); }, who)));
+            await pg.page.evaluate(() => { window.__botOn = true; });
+            const t0b = await A.page.evaluate(() => G.turn);
+            await pg.page.evaluate(() => { try { liveDo('endMyTurn'); } catch (e) { window.__botErr = String(e); } });
+            await Promise.all([A, B].map(p => p.page.waitForFunction(t => G.turn > t, t0b, { timeout: 40000 }).catch(() => {})));
+            await new Promise(r => setTimeout(r, 1200));
+            const dig = await Promise.all([A, B].map(p => p.page.evaluate(w => { const P = G.players[w]; return { n: [P.hand.length, P.gy.length], hand: P.hand.map(o => o.uid).join(','), gy: P.gy.map(o => o.uid).join(','), turn: G.turn }; }, who)));
+            ok('a big hand-size discard leaves both browsers with the same hand and graveyard', dig[0].hand === dig[1].hand && dig[0].gy === dig[1].gy && dig[0].turn === dig[1].turn, dig);
+        }
         await Promise.all([A, B].map(p => p.page.evaluate(() => { window.__botOn = true; })));
         // let them play
         const t0 = Date.now();

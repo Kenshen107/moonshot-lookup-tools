@@ -162,7 +162,8 @@ const LIVE_DIGEST_FIELDS = ['life', 'cards in hand', 'cards in the library', 'pe
 function liveDigest() {
     const z = list => liveHex(liveHash(list.map(o => `${o.uid}${o.tapped ? 't' : ''}${o.counters || 0}`).join(',')));
     const p = G.players.map(P => [P.life, P.hand.length, P.library.length, P.bf.length, P.gy.length, (P.exile || []).length, z(P.hand), z(P.library), z(P.bf), z(P.gy)]);
-    const parts = { a: G.active, p };
+    // the cards themselves (ids, in order), so a report of two seats that differ shows which cards, not only that a hash changed (a real desync on a hand-size discard, 2026-12-10, could not be traced from hashes)
+    const parts = { a: G.active, p, l: G.players.map(P => [P.hand.map(o => o.uid), P.gy.map(o => o.uid), P.bf.map(o => o.uid + (o.tapped ? 't' : ''))]) };
     return { h: liveHex(liveHash(JSON.stringify(parts))), parts };
 }
 function liveSyncSend(turn, d) { liveSend({ t: 'sync', turn, h: d.h, parts: d.parts }); }
