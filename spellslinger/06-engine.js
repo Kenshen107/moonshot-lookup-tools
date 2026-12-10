@@ -458,9 +458,10 @@ function tokenCopyOf(P, card, opts = {}) {
     const c = { ...card, id: `token-${uidSeq}`, name: card.name, fullName: `${card.name} (token)` };
     if (opts.p !== undefined) { c.power = String(opts.p); c.toughness = String(opts.q); }
     const tok = makeObj(c, P.i, { token: true });
+    if (opts.tapped) tok.tapped = true;
     P.bf.push(tok);
     G.lastMade = tok;
-    log(`${P.name} ${you(P) ? 'create' : 'creates'} a token copy of ${card.name}${opts.p !== undefined ? ` (${opts.p}/${opts.q})` : ''}.`);
+    log(`${P.name} ${you(P) ? 'create' : 'creates'} a ${opts.tapped ? 'tapped ' : ''}token copy of ${card.name}${opts.p !== undefined ? ` (${opts.p}/${opts.q})` : ''}.`);
     fire('enters', { o: tok });
     if (Rx(tok).etb.length) (G.trigQ = G.trigQ || []).push({ P, o: tok, effects: Rx(tok).etb });
     tokenMade(P);
@@ -998,6 +999,7 @@ function spellFits(o, rd, from) {
     const k = Rx(o).kind, t = o.card.type;
     let m;
     if ((m = rd.what.match(/^color:([WUBRG]+)(:creature)?$/))) return (!m[2] || k === 'creature') && (o.card.colors || []).some(c => m[1].includes(c));
+    if ((m = String(rd.what).match(/^(White|Blue|Black|Red|Green)$/))) return (o.card.colors || []).includes({ White: 'W', Blue: 'U', Black: 'B', Red: 'R', Green: 'G' }[m[1]]); // the Medallions: "Red spells you cast cost {1} less" is a color, not a card type (player report 2026-12-10)
     if (rd.what === 'chosenType') return k === 'creature' && !!from && !!from.chosenType && hasType(o, from.chosenType);
     if (rd.what === 'chosenCardType') return !!from && !!from.chosenCardType && new RegExp(`\\b${from.chosenCardType}\\b`, 'i').test(o.card.type);
     if (rd.what === 'firstCreature') return k === 'creature' && G.players[o.owner].slCreatureCastTurn !== G.turn; // Radagast of Rhosgobel (15w-sixlists.js)
@@ -1803,6 +1805,8 @@ async function combatWindow(label) {
 async function throughCombat() {
     if (!G || G.over || G.active !== G.view || G.busy) return;
     if (G.phase !== 'main1' && !(G.phase === 'declareAttackers' && G.mode && G.mode.type === 'attack')) return;
+    if (G.phase === 'main1' && forcedCombatNote(me())) { await goToCombat(); return; }
+    if (G.mode && G.mode.type === 'attack' && [...(G.mode.sel || [])].some(u => { const o = onBf(u); return o && canAttackWith(o) && forcedAttack(o); })) { toast('Some of your creatures have to attack: press Attack.'); return; }
     G.mode = null; G.combatCk = null; G.busy = true;
     emptyPools();
     if (!G.combatFired) { G.combatFired = true; fire('combat'); await settle(); }
@@ -1983,7 +1987,8 @@ async function resolveTop() {
                 if (haste) { o.tkw.push('haste'); o.riotHaste = true; log(`${o.card.name} gains haste (riot).`); } else { putCounters(o, 1); log(`${o.card.name} enters with a +1/+1 counter (riot).`); }
             }
             if (Rx(o).kind === 'planeswalker' && !o.ctr.loyalty) { o.ctr.loyalty = Number(o.card.loyalty) || 0; o.pwReady = true; }
-            log(`${o.card.name} enters the battlefield${o.counters > 0 ? ` with ${o.counters} +1/+1 counter${o.counters === 1 ? '' : 's'}` : ''}.`);
+            if (r.entersTapped && r.kind !== 'land') o.tapped = true; // "This artifact enters tapped." also when cast (Command Chair: player report 2026-12-10; putOntoBattlefield already did it for cards put onto the battlefield)
+            log(`${o.card.name} enters the battlefield${o.tapped ? ' tapped' : ''}${o.counters > 0 ? ` with ${o.counters} +1/+1 counter${o.counters === 1 ? '' : 's'}` : ''}.`);
             fire('enters', { o });
             if (r.offspring && o.kicked) (G.trigQ = G.trigQ || []).push({ P: item.P, o, effects: [{ t: 'offspringCopy' }] });
             if (evoked) { log(`${o.card.name} was evoked - it will be sacrificed (rule 702.74).`); G.stack.push({ id: stackSeq++, kind: 'trigger', o, P: item.P, target: null, effects: [{ t: 'sacSelf' }], name: `${o.card.name}'s evoke` }); }
@@ -4948,10 +4953,16 @@ async function startExtraCombat() {
 }
 // End turn works from any point of your turn where nothing is waiting on a
 // choice: it skips an attack you're setting up, or deals combat damage first.
+// Creatures a person controls that must attack this combat if able (goaded, "attacks each combat if able"): combat can't be skipped while one can
+// attack (rule 508.1d; player report 2026-12-10: goaded Tribbles stayed home when their controller pressed End turn)
+function mustAttackers(P) { return !G || G.combatFired || !P ? [] : P.bf.filter(o => canAttackWith(o) && forcedAttack(o)); }
+function forcedCombatNote(P) { const f = mustAttackers(P); if (!f.length) return false; toast(`${f.length === 1 ? f[0].card.name + ' has' : f.length + ' creatures have'} to attack this turn (goaded or "attacks each combat if able"), so combat comes first.`); return true; }
 async function endMyTurn() {
     if (!G || G.active !== G.view || G.over) return;
     if (!['main1', 'main2', 'declareAttackers', 'afterBlocks'].includes(G.phase)) return; // the turn hasn't reached its main phase yet
-    if (G.mode && G.mode.type === 'attack') { G.mode = null; G.phase = G.extraCombatOn ? 'main2' : 'main1'; }
+    if (G.mode && G.mode.type === 'attack' && mustAttackers(me()).length === 0 && !(G.mode.sel && [...G.mode.sel].some(u => { const o = onBf(u); return o && forcedAttack(o); }))) { G.mode = null; G.phase = G.extraCombatOn ? 'main2' : 'main1'; }
+    else if (G.mode && G.mode.type === 'attack') { toast('Some of your creatures have to attack: press Attack.'); return; }
+    if (G.phase === 'main1' && !G.busy && !G.mode && forcedCombatNote(me())) { await goToCombat(); return; }
     if (G.busy || G.mode) { toast(G.mode ? 'Finish what you\'re choosing first.' : 'Wait for the current action to finish.'); return; }
     if (G.phase === 'afterBlocks') { await dealDamage(); if (G.over || G.active !== G.view) return; if (G.phase === 'declareAttackers') return; /* an additional combat began */ }
     // An additional combat phase is waiting (Relentless Assault, Waves of Aggression, Seize the Day...): it comes before the turn can end,

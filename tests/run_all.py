@@ -36,7 +36,7 @@ PLAY = ['engine', 'blocking', 'priority', 'aiblock', 'aireserve', 'pod', 'multia
 SCREENS = ['openboard', 'storage', 'redraw', 'layout', 'modes', 'precons', 'playpicker', 'about', 'home', 'podseats', 'looks', 'packlooks', 'owner1023']
 ASCENT = ['ascent', 'ascentdecks', 'ascentupg', 'ascentpower', 'ascentui', 'ascentart', 'ascentart2']
 LIVE = ['randomdeck', 'themes', 'livedet', 'live', 'liverejoin', 'livechat', 'replayviewer', 'livepod', 'livebots', 'cloud', 'reports']  # need live Scryfall: they fail when it is slow or blocked, so they run with --cards and --full
-DECKS = ['cmdr', 'sw1', 'soc', 'gishath', 'jenova', 'bertha', 'othelm', 'hugh', 'hughfood', 'grizzlegom', 'sixdecks', 'sixlists', 'spiderman', 'reed', 'nephilim', 'sevendecks', 'piru', 'roxanne', 'fixes1119', 'fivedecks', 'samutdf', 'uldaros',
+DECKS = ['cmdr', 'sw1', 'playerreports', 'soc', 'gishath', 'jenova', 'bertha', 'othelm', 'hugh', 'hughfood', 'grizzlegom', 'sixdecks', 'sixlists', 'spiderman', 'reed', 'nephilim', 'sevendecks', 'piru', 'roxanne', 'fixes1119', 'fivedecks', 'samutdf', 'uldaros',
          'trek', 'trekdecks', 'odric', 'cmdr300', 'cmdr300b', 'cmdr300c', 'cmdr300d', 'cmdr300e', 'cmdr300f', 'cmdr300g', 'cmdr300h', 'cmdr300i', 'cmdr300j', 'cores', 'combatwindows', 'manaabilities', 'samsondeck', 'dialogue']
 NEEDS_CARDS = set(PLAY) - {'engine', 'blocking', 'priority', 'aiblock', 'aireserve'} | set(DECKS)  # read tests/data/cards_all.json or live cards
 
