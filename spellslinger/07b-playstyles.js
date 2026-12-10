@@ -148,6 +148,7 @@ function noteGrudge(target, src, n) {
 }
 // Which opponent to attack in a pod. Lethal on someone first; then by the style's habit.
 function podPickDefender(P) {
+    P._whyNow = null; // why this player is chosen, kept for "why me?" in the chat (07-ai.js aiPickDefender copies it to P.lastWhy)
     let fs = foes(P);
     const st = styleOf(P);
     const attackers = P.bf.filter(canAttackWith);
@@ -156,27 +157,27 @@ function podPickDefender(P) {
     const dmgTo = F => attackers.reduce((a, o) => a + dmgVs(o, F), 0); // poison counts as the life it takes away
     // Lethal first - but a deal is a deal, unless this bot plays Aggro
     const lethal = fs.filter(F => F.life <= dmgTo(F) && open(F) && (!hasPeace(P.i, F.i) || P.aiStyle === 'aggro' || (typeof charBreaksPeace === 'function' && charBreaksPeace(P, F, power, open(F))))).sort((a, b) => a.life - b.life)[0];
-    if (lethal) return lethal;
+    if (lethal) { P._whyNow = 'lethal'; return lethal; }
     // At peace with every opponent and no kill to take: keep the word and don't attack (null; callers skip combat). Without this the bot attacked someone anyway and broke the deal it had just made.
     if (fs.length && fs.every(F => hasPeace(P.i, F.i))) return null;
     const grudge = F => (P.grudge && P.grudge[F.i]) || 0;
     // Politics: when one player is far ahead the whole table goes after them (a revenge-minded bot still hits whoever hurt it most; an aggro bot finishes a nearly dead player first)
     // Deals: a pact names who to hit; a peace keeps us off someone (an Aggro bot breaks it for lethal, handled above by the lethal pick only when it has no deal)
     const pt = pactTarget(P);
-    if (pt && !hasPeace(P.i, pt.i)) return pt;
+    if (pt && !hasPeace(P.i, pt.i)) { P._whyNow = 'pact'; return pt; }
     const free = fs.filter(F => !hasPeace(P.i, F.i));
     if (free.length && free.length < fs.length) fs = free;
     // Kingmaking (2026-10-20): a bot that can't win any more decides who to hit by how it feels about them, not by who is the biggest threat
-    if (typeof isDoomed === 'function' && isDoomed(P) && fs.length) return doomedTarget(P, fs);
+    if (typeof isDoomed === 'function' && isDoomed(P) && fs.length) { P._whyNow = 'doomed'; return doomedTarget(P, fs); }
     // Poison: finish whoever already carries the most counters
-    if (attackers.some(o => isCreature(o) && poisonOf(o) > 0)) { const t = fs.slice().sort((a, b) => (b.poison || 0) - (a.poison || 0) || a.life - b.life || a.i - b.i)[0]; if (t && (t.poison || 0) >= 2) return t; }
+    if (attackers.some(o => isCreature(o) && poisonOf(o) > 0)) { const t = fs.slice().sort((a, b) => (b.poison || 0) - (a.poison || 0) || a.life - b.life || a.i - b.i)[0]; if (t && (t.poison || 0) >= 2) { P._whyNow = 'poison'; return t; } }
     const arch = G.arch != null ? G.players[G.arch] : null;
     if (arch && !arch.out && arch !== P && fs.includes(arch) && !tn(P, 'ignoreArch')) {
         const wounded = fs.filter(F => F !== arch && F.life <= 10).sort((a, b) => a.life - b.life)[0];
         const angry = fs.filter(F => F !== arch && grudge(F) >= 8).sort((a, b) => grudge(b) - grudge(a))[0];
-        if (st && st.target === 'weak' && wounded) return wounded;
-        if (st && st.target === 'revenge' && angry) return angry;
-        return arch;
+        if (st && st.target === 'weak' && wounded) { P._whyNow = 'weak'; return wounded; }
+        if (st && st.target === 'revenge' && angry) { P._whyNow = 'revenge'; return angry; }
+        P._whyNow = 'archenemy'; return arch;
     }
     const rel = F => (F.i - P.i + G.players.length) % G.players.length; // ties go to whoever sits next to us (not always seat 0)
     const by = {
@@ -185,6 +186,7 @@ function podPickDefender(P) {
         revenge: (a, b) => grudge(b) - grudge(a) || podThreat(b) - podThreat(a) || rel(a) - rel(b)
     };
     const tm = tn(P, 'targetMode');
+    P._whyNow = tm ? ['threat', 'weak', 'revenge'][tm - 1] : (st && st.target) || 'threat';
     return fs.slice().sort(by[tm ? ['threat', 'weak', 'revenge'][tm - 1] : (st && st.target) || 'threat'])[0];
 }
 // Pods: keep creatures home when the other players could kill us next turn. Each creature held back absorbs the biggest attacker.

@@ -1058,7 +1058,7 @@ function addCostOk(P, o) {
 // one device the table is handed to the player who has to answer first.
 function choiceCardHTML(card) { return card && (card.imgS || card.img) ? `<img class="ask-card" src="${card.img || card.imgS}" alt="${esc(card.name)}">` : ''; }
 function askYes(P, msg, opts = {}) {
-    if (AUTOPLAY && !G?.hotseat) return Promise.resolve(opts.auto ?? true);
+    if (AUTOPLAY && !G?.hotseat && !window.__ASK_UI) return Promise.resolve(opts.auto ?? true); // window.__ASK_UI: a test that wants the real question
     if (G && G.hotseat && P && G.view !== P.i) return handTo(P).then(() => askYes(P, msg, opts));
     if (actBusy()) return actDrain().then(() => askYes(P, msg, opts));
     // "... (Cancel = it enters tapped.)" names the No answer
@@ -1067,6 +1067,7 @@ function askYes(P, msg, opts = {}) {
     const yes = opts.yes || 'Yes', no = opts.no || (m ? m[2].replace(/^./, c => c.toUpperCase()) : 'No');
     return new Promise(resolve => {
         window.__ask = v => { closeModal(); window.__ask = null; renderGame(); resolve(v); };
+        if (opts.chat !== undefined && typeof bcOffer === 'function' && bcOffer(P, q, yes, no, opts)) return; // a bot's offer is answered in the chat (16i-bot-chat.js)
         showModal(`<div class="ask" role="dialog" aria-label="Choose">${choiceCardHTML(opts.card)}<div class="ask-body">
             ${G && G.hotseat && P ? `<div class="lane-label">${esc(P.name)} decides</div>` : ''}
             <h2>${esc(q)}</h2>

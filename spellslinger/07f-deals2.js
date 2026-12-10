@@ -162,7 +162,7 @@ async function offerKind(P, to, kind, x) {
     if (!to.isAI) {
         if (!talkOn()) return false;
         say(P, kind === 'tipPeace' ? 'infoDeal' : kind === 'alliance' ? 'allianceOffer' : kind === 'restraint' ? 'tradeRestraint' : 'peaceOffer', 'scheming', { foe: 'you', card: x != null ? who(G.players[x]) : '' }, null);
-        const yes = await askYes(to, text, { yes: 'Accept', no: 'No deal' });
+        const yes = await askYes(to, text, { yes: 'Accept', no: 'No deal', chat: P.i });
         if (yes) { makeDealKind(P, to, kind, x); return true; }
         dealStats().declined++;
         return false;
@@ -173,7 +173,7 @@ async function offerKind(P, to, kind, x) {
     return false;
 }
 async function moreOffers(P) {
-    if (!G || G.players.length < 3 || P.out || dealsRefused(P) || G.hotseat) return;
+    if (!G || G.players.length < 3 || P.out || dealsRefused(P) || (G.hotseat && !G.hotseat.live)) return;
     if (typeof dealsRelevant === 'function' && !dealsRelevant(P)) return;
     G.dealAsk2 = G.dealAsk2 || {};
     if (G.turn - (G.dealAsk2[P.i] ?? -99) < 6 || (G.turn + P.i) % 3 !== 0) return;

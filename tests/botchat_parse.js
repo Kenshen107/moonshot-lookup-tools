@@ -31,6 +31,7 @@ const T = [
     ['help', 'help'], ['what can I say?', 'help'], ['what can i type', 'help'],
     ['asdkjh', 'unknown'], ['the weather is nice', 'unknown'], ['', 'unknown'], ['???', 'unknown'], ['🙂', 'unknown'], ['I tapped three lands', 'unknown'],
     ['peace 🕊️', 'peace'], ['PeAcE', 'peace'], ['Marcus!!! peace!!!', 'peace', 1],
+    ['why did you attack me?', 'askWhy'], ['why me?', 'askWhy'], ['Marcus, why are you attacking me', 'askWhy', 1], ['what did I do to you?', 'askWhy'], ['why did you target me', 'askWhy'],
     // the picker's recipient is the addressee when no name is typed
     ['peace?', 'peace', 2, null, 1, 2], ['gang up on Marcus', 'pact', 2, 1, 1, 2], ['nice play', 'compliment', 3, null, 1, 3]
 ];

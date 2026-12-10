@@ -13,9 +13,9 @@
 //
 // Intents: peace spare pact alliance restraint askCounter askRemoval askThreat askAttack taunt compliment draw cardInfo hello gg help unknown
 
-const BC_INTENTS = ['peace', 'spare', 'pact', 'alliance', 'restraint', 'askCounter', 'askRemoval', 'askThreat', 'askAttack', 'taunt', 'compliment', 'draw', 'cardInfo', 'hello', 'gg', 'help', 'unknown'];
+const BC_INTENTS = ['peace', 'spare', 'pact', 'alliance', 'restraint', 'askCounter', 'askRemoval', 'askThreat', 'askAttack', 'askWhy', 'taunt', 'compliment', 'draw', 'cardInfo', 'hello', 'gg', 'help', 'unknown'];
 // Which intents need a table of three or more (deals and the draw offer), as in the 🤝 Deals and 🗣️ Ask dialogs
-const BC_POD_ONLY = new Set(['peace', 'spare', 'pact', 'alliance', 'restraint', 'askThreat', 'draw']);
+const BC_POD_ONLY = new Set(['peace', 'spare', 'pact', 'alliance', 'restraint', 'askThreat', 'draw', 'askWhy']);
 const BC_RUDE = ['fuck', 'fucking', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'dick', 'piss', 'damn', 'crap', 'wtf', 'stfu', 'dumbass', 'jackass'];
 
 // Lower case, accents off, apostrophes dropped ("don't" -> "dont"), anything else that is not a letter or digit becomes a space
@@ -101,6 +101,7 @@ function botChatParse(text, ctx) {
     if (has(/\b(hands off|leave my \w+( \w+)? alone|dont target|do not target|dont touch|spare my|leave my (creatures|stuff|permanents|things|board|lands|commander|cards)|dont kill my|dont destroy my|dont remove my|keep your hands off|no targeting)\b/)) return done('spare');
     // 6. Peace
     if (has(/\b(peace|truce|ceasefire|cease fire|non aggression|nonaggression|armistice|dont attack me|do not attack me|dont hit me|dont hurt me|dont kill me|leave me alone|spare me|let me live|lets be friends|be friends|make a deal|a deal|deal\?|deal$|pact of peace|nap\b)\b/) || has(/^(deal|peace|truce|friends|pls|please)$/)) return done('peace');
+    if (has(/\b(why did you (attack|hit|target|go after|pick|choose)|why me|why are you (attacking|hitting|targeting|after) me|why do you (keep )?(attack|hit|target)|why (attack|hit|target) me|why did you do that to me|what did i do to you|whats your problem with me|why my)\b/)) return done('askWhy');
     // 7. Questions about cards held, threats, who will attack
     if (has(/\b(counter|counterspell|counterspells|negate|cancel|mana leak)\b/) && has(/\b(do you|you have|you hold|you got|got a|have you|any|holding|hold a|hold any|are you holding|you packing|got any)\b/)) return done('askCounter');
     if (has(/\b(removal|kill spell|wrath|sweeper|board wipe|boardwipe|removal spell|destroy spell|doom blade|swords)\b/) && has(/\b(do you|you have|you hold|you got|got a|have you|any|holding|hold a|hold any|are you holding|you packing|got any)\b/)) return done('askRemoval');
@@ -178,6 +179,7 @@ function botChatApply(d, from) {
     const intent = d.intent, small = G.players.length < 3;
     const res = { ok: false, reason: '', deal: null };
     const bots = bcBots(from);
+    if (intent === 'overhear') { const X = G.players[d.x]; if (X && X.isAI && !X.out && X !== V) say(X, 'overheard', 'angry', { foe: nm(V) }, `heard${from}`); return { ...res, ok: true }; }
     if (intent === 'help') { bcSystem(bcHelpText()); return { ...res, ok: true }; }
     // the bots that were spoken to: the named or picked one; with nobody named, every bot for table-wide things, the only bot in a duel, otherwise ask who
     const wide = ['peace', 'spare', 'draw', 'hello', 'gg'].includes(intent);
@@ -195,16 +197,17 @@ function botChatApply(d, from) {
         if (BC_POD_ONLY.has(intent) && small) { say(B, 'chatDuel', 'calm', { foe: nm(V) }, null); res.reason = 'duel'; continue; }
         if (['pact', 'alliance'].includes(intent)) {
             const X = G.players[d.x];
+            if (X && X.isAI && !X.out && X !== B && X !== V) say(X, 'overheard', 'angry', { foe: nm(V) }, `heard${from}`); // the one being named hears it
             if (!X || X.out || X === V || X === B) { say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); bcSystem(`Against whom? Try: "${intent === 'pact' ? 'gang up on' : 'alliance against'} ${(G.players.find(P => P !== V && P !== B && !P.out) || V).name.split(',')[0]}".`); res.reason = 'target'; continue; }
         }
         if (typeof dealsRelevant === 'function' && ['peace', 'spare', 'pact', 'alliance', 'restraint'].includes(intent) && !dealsRelevant(B, V)) { // deals only matter when something is at stake (07h-deal-tension.js): say so in the bot's voice
             say(B, 'noTension', 'calm', { foe: nm(V) }, null); res.reason = 'tension'; res.deal = intent; continue;
         }
-        if (intent === 'peace') { const r = d.n >= 3 && typeof proposeDeal2 === 'function' ? proposeDeal2(V, B, 'peace3') : proposeDeal(V, B, 'peace'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = d.n >= 3 ? 'peace3' : 'peace'; }
+        if (intent === 'peace') { const r = d.n >= 3 && typeof proposeDeal2 === 'function' ? proposeDeal2(V, B, 'peace3') : proposeDeal(V, B, 'peace'); if (r.counter && !V.isAI) bcCounterOffer(B, V, r.counter); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = d.n >= 3 ? 'peace3' : 'peace'; }
         else if (intent === 'spare') { const r = proposeDeal(V, B, 'spare'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'spare'; }
         else if (intent === 'pact') { const r = proposeDeal(V, B, 'pact', d.x); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'pact'; }
-        else if (intent === 'alliance') { const r = proposeDeal2(V, B, 'alliance', d.x); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'alliance'; }
-        else if (intent === 'restraint') { const r = proposeDeal2(V, B, 'restraint'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'restraint'; }
+        else if (intent === 'alliance') { const r = proposeDeal2(V, B, 'alliance', d.x); if (r.counter && !V.isAI) bcCounterOffer(B, V, r.counter); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'alliance'; }
+        else if (intent === 'restraint') { const r = proposeDeal2(V, B, 'restraint'); if (r.counter && !V.isAI) bcCounterOffer(B, V, r.counter); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'restraint'; }
         else if (BC_ASK[intent]) {
             if (intent === 'askThreat' && small) { say(B, 'chatDuel', 'calm', { foe: nm(V) }, null); res.reason = 'duel'; continue; }
             const used = bcUsed();
@@ -214,6 +217,7 @@ function botChatApply(d, from) {
             log(`🗣️ ${you(V) ? 'You ask' : `${nm(V)} asks`} ${who(B)}: ${QUESTIONS.find(x => x[0] === BC_ASK[intent])[1]}`);
             botSay(B, a.mood, a.text, null); res.ok = true;
         }
+        else if (intent === 'askWhy') { res.ok = bcWhy(B, V); }
         else if (intent === 'taunt' || intent === 'compliment') { const r = emote(B.i, intent, from); res.ok = r !== false; if (!res.ok) res.reason = 'limit'; }
         else if (intent === 'gg' || intent === 'hello') { say(B, intent === 'gg' ? 'ggReply' : 'intro', 'cheerful', { foe: nm(V) }, intent === 'hello' ? `chat${from}` : null); res.ok = true; }
         else if (intent === 'cardInfo') { const c = bcCardText(d.card); if (c) { botSay(B, 'calm', c, null); res.ok = true; } else say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); }
@@ -224,6 +228,16 @@ function botChatApply(d, from) {
     return res;
 }
 const BC_SUGGEST = ['peace?', 'hands off my stuff', 'gang up on <name>', 'will you attack me?', 'do you have a counterspell?', "who's the biggest threat?", 'nice play'];
+// "Why did you attack me?" answers from what the bot's attack choice stored (07-ai.js aiPickDefender, P.lastWhy). The reason is the real one, never a guess.
+const BC_WHY = { lethal: 'whyLethal', pact: 'whyPact', doomed: 'whyDoomed', poison: 'whyPoison', archenemy: 'whyArchenemy', weak: 'whyWeak', revenge: 'whyRevenge', threat: 'whyThreat' };
+function bcWhy(B, V) {
+    const w = B.lastWhy;
+    if (!w || G.turn - w.turn > G.players.length * 2) { say(B, 'whyNone', 'calm', { foe: nm(V) }, null); return false; }
+    const T = G.players[w.defender];
+    if (!T || T === V) { say(B, BC_WHY[w.reason] || 'whyThreat', w.reason === 'revenge' ? 'angry' : 'calm', { foe: nm(V), card: nm(V) }, null); return true; }
+    say(B, 'whyOther', 'calm', { foe: nm(V), card: nm(T) }, null);
+    return true;
+}
 function bcHelpText() {
     return 'Talk to the bots in your own words. Start with a name ("Marcus, ...") or pick one. Try: ' + BC_SUGGEST.join(' · ') + '. Also: alliance against <name>, no counterspells, draw?, what does <card> do?, hi, gg. Deals and the draw offer need a table of three or more.';
 }
@@ -237,17 +251,26 @@ function bcCardText(name) {
 // through the room's chat as before, so the room saves them. The parsed intent travels with it, so browsers never have to agree on parsing.
 function bcSend(text, toPick) {
     text = String(text || '').trim().slice(0, 300); if (!text || !G) return false;
-    const from = bcMySeat(), live = !!(G.hotseat && G.hotseat.live);
+    const from = bcMySeat();
     const d = bcParse(text, from, toPick);
-    const toBot = d.to != null ? !!(G.players[d.to] && G.players[d.to].isAI) : bcBots(from).length > 0 && d.intent !== 'unknown' || (d.to == null && bcBots(from).length === 1);
     const payload = { k: 'talk', s: from, to: d.to == null ? null : d.to, intent: d.intent, x: d.x == null ? null : d.x, n: d.n, card: d.card || null, rude: !!d.rude, text: text.slice(0, 120) };
+    return bcDispatch(payload, text, toPick);
+}
+// Online, anything addressed to a bot also travels as an ordered decision; solo it is applied at once. `chatText` (the words as typed) goes through the room's chat so the room saves it.
+function bcDispatch(payload, chatText, toPick) {
+    const from = payload.s, live = !!(G.hotseat && G.hotseat.live);
+    if (live && !(payload.to != null && G.players[payload.to] && G.players[payload.to].isAI) && ['pact', 'alliance'].includes(payload.intent) && payload.x != null && G.players[payload.x] && G.players[payload.x].isAI && LIVE.cfg && LIVE.cfg.pv >= 4 && LIVE.ws && LIVE.ws.readyState === 1) { // a message to a person that names a bot: that bot may answer
+        if (chatText) liveSend({ t: 'say', text: chatText, ...(toPick !== '' && toPick != null ? { to: Number(toPick) } : {}) });
+        liveSendDec({ ...payload, intent: 'overhear' }); return true;
+    }
+    const toBot = payload.to != null ? !!(G.players[payload.to] && G.players[payload.to].isAI) : (bcBots(from).length > 0 && payload.intent !== 'unknown') || bcBots(from).length === 1;
     if (live) {
         if (!LIVE.ws || LIVE.ws.readyState !== 1) { toast('Not connected right now. Your message was not sent.'); return false; }
-        liveSend({ t: 'say', text, ...(toPick !== '' && toPick != null ? { to: Number(toPick) } : {}) });
+        if (chatText) liveSend({ t: 'say', text: chatText, ...(toPick !== '' && toPick != null ? { to: Number(toPick) } : {}) });
         if (toBot && LIVE.cfg && LIVE.cfg.pv >= 4) liveSendDec(payload);
         return true;
     }
-    bcLog(from, d.to == null ? undefined : d.to, text);
+    if (chatText) bcLog(from, payload.to == null ? undefined : payload.to, chatText);
     const r = botChatApply(payload, from);
     bcRecord(payload, from, r);
     return true;
@@ -259,6 +282,67 @@ function bcRecord(p, from, r) {
 function bcApplyLive(d, from) {
     const r = botChatApply(d, d.s !== undefined ? d.s : from);
     bcRecord(d, d.s !== undefined ? d.s : from, r);
+}
+
+// ---- Politics in the open (Phase 4). No random numbers: what leaks and when comes from a hash of the turn and the seats, so every browser agrees.
+const bcHash = (...n) => { let h = 2166136261; n.forEach(x => { h = Math.imul(h ^ (Number(x) | 0), 16777619) >>> 0; }); return h >>> 0; };
+function bcBotDeal(a, b, d) { // two computer players made a deal: one says so to the table, and a third may let it slip
+    if (!G || G.over) return;
+    if (d.type === 'peace' || d.type === 'spare' || d.type === 'restraint') say(a, 'openPeace', 'calm', { foe: who(b), card: who(b) }, `open${b.i}`);
+    else if (d.type === 'pact' && d.x != null && G.players[d.x]) say(b, 'openPact', 'scheming', { foe: who(a), card: nm(G.players[d.x]) }, `openp${a.i}`);
+    const T = G.players.filter(P => P.isAI && !P.out && P !== a && P !== b);
+    if (T.length && bcHash(G.turn, a.i, b.i, d.x == null ? 9 : d.x) % 3 === 0) { const t = T[bcHash(G.turn, a.i, b.i) % T.length]; say(t, 'leakDeal', 'scheming', { foe: who(a), card: who(b) }, `leak${a.i}${b.i}`); }
+}
+// At the start of a person's turn, a bot they have a deal with reminds them of it (once per deal)
+function bcReminders(P) {
+    (G.deals || []).filter(d => !d.over && (d.a === P.i || d.b === P.i) && d.type !== 'pact').forEach(d => {
+        const o = G.players[d.a === P.i ? d.b : d.a];
+        if (!o || !o.isAI || o.out) return;
+        d._reminded = d._reminded || {};
+        if (d._reminded[P.i]) return; d._reminded[P.i] = 1;
+        say(o, 'dealReminder', 'calm', { foe: nm(P) }, `remind${P.i}${d.type}`);
+    });
+}
+
+// ---- Offers from the bots, answered in the chat (Phase 4). askYes (06-engine.js) hands the question here when a bot is the one asking; the buttons call the same answer function the
+// modal does, so the question is carried online exactly as before (the deciding browser answers, the others wait).
+const BC_OFFER = { id: 0, open: 0 };
+const bcOfferOpen = () => !!(BC_OFFER.open && window.__ask);
+function bcOffer(P, q, yes, no, opts) {
+    if (!BC_NEED || !G || !(bcLocal() || (G.hotseat && G.hotseat.live)) || typeof liveChatHere !== 'function' || !liveChatHere() || (G.hotseat && !G.hotseat.live)) return false;
+    const id = ++BC_OFFER.id; BC_OFFER.open = id;
+    if (typeof liveChatAdd === 'function') liveChatAdd({ from: opts.chat, text: q, offer: id, at: Date.now() }, true);
+    BC_OFFER.labels = BC_OFFER.labels || {}; BC_OFFER.labels[id] = [yes, no];
+    if (!LIVE.chatOpen) liveChatToggle(true); else { liveChatDraw(); }
+    if (typeof toast === 'function') toast('A bot has an offer for you. Answer it in the chat.');
+    return true;
+}
+function bcAnswer(id, v) {
+    if (BC_OFFER.open !== id || !window.__ask) return;
+    BC_OFFER.open = 0; (BC_OFFER.done = BC_OFFER.done || {})[id] = v ? 'accepted' : 'declined';
+    const f = window.__ask; liveChatDraw(); f(v);
+}
+function bcEntryButtons(e) {
+    if (e.offer) {
+        const d = (BC_OFFER.done || {})[e.offer], l = (BC_OFFER.labels || {})[e.offer] || ['Accept', 'No'];
+        if (d) return ` <em class="lc-done">(${d})</em>`;
+        if (BC_OFFER.open !== e.offer) return ' <em class="lc-done">(expired)</em>';
+        return ` <span class="lc-btns"><button type="button" class="btn small primary" onclick="bcAnswer(${e.offer}, true)">✔ ${esc(l[0])}</button> <button type="button" class="btn small" onclick="bcAnswer(${e.offer}, false)">✖ ${esc(l[1])}</button></span>`;
+    }
+    if (e.counter && e.forSeat === bcMySeat() && !(BC_OFFER.countered || {})[e.n || e.at]) return ` <span class="lc-btns"><button type="button" class="btn small primary" onclick="bcCounterTake(${e.at})">✔ Take it</button></span>`;
+    return '';
+}
+// A bot's smaller deal (counterFor) is offered as a button; taking it sends the same message as typing it
+const BC_COUNTER_INTENT = { peace: 'peace', spare: 'spare', pact: 'pact' };
+function bcCounterOffer(B, V, c) {
+    const label = { peace: 'peace until your next turn', spare: "hands off each other's permanents", pact: `a gang-up on ${c.x != null ? nm(G.players[c.x]) : 'someone'}` }[c.type];
+    if (!label || !BC_COUNTER_INTENT[c.type]) return;
+    if (typeof liveChatAdd === 'function') liveChatAdd({ from: B.i, text: `Instead I'd take ${label}.`, counter: { intent: BC_COUNTER_INTENT[c.type], to: B.i, x: c.x == null ? null : c.x }, forSeat: V.i, at: Date.now() + (bcCounterOffer.n = (bcCounterOffer.n || 0) + 1) }, true);
+}
+function bcCounterTake(at) {
+    const e = LIVE.chat.find(x => x.at === at && x.counter); if (!e) return;
+    (BC_OFFER.countered = BC_OFFER.countered || {})[at] = true; liveChatDraw();
+    bcDispatch({ k: 'talk', s: bcMySeat(), to: e.counter.to, intent: e.counter.intent, x: e.counter.x, n: 1, card: null, rude: false, text: `(took ${nm(G.players[e.counter.to])}'s counter-offer)` }, null);
 }
 
 // ---- The panel's pieces (16h-live-chat.js draws the panel; these fill it in)
@@ -288,6 +372,21 @@ if (BC_NEED && typeof TALK !== 'undefined') {
     add('noTension', ["There's nothing to deal over right now.", "Nothing is going on that needs a deal. Ask me again when something is.", "We're both fine for now. No deal needed.", "I see no reason to deal at the moment. Ask when the table heats up.", "Nobody is threatening anybody yet. A deal would be pointless.", "Come back when somebody's about to win. Then we'll talk.", "There's no pressure on me, so there's nothing to bargain with.", "Not yet. Deals are for when the table gets tense.", "Right now a deal means nothing. Ask me again later.", "Nothing to deal over. Play your game and ask again if that changes."]);
     add('tooSoon', ["Give me a minute. I just answered you.", "Not so fast. Ask me again in a few turns.", "I've said enough for now. Ask again later.", "One thing at a time. Try again in a few turns.", "You've asked plenty this turn. Let me think.", "I'm not in the mood to talk again yet.", "Too many questions. I'll answer next turn.", "Easy. Give it a few turns before you ask me again.", "Hold on. I'm busy with the game.", "Let me play first. Ask me again later."]);
     add('chatDuel', ["It's only the two of us, so there's nobody to deal about. Just play.", "A deal needs a third player. In a duel we just fight.", "No deals in a duel. One of us wins, and that's that.", "There's nobody else at this table to bargain over. Let's just play.", "With two players there's nothing to trade. Fight on.", "Peace in a duel means a draw, and I don't do those. Play on.", "No deals here. It's a duel. Cards decide it.", "There's only you and me, so there's nobody to ask about. Play on."]);
+    add('whyNone', ["I haven't gone after you lately.", "Not that I recall. You're not my target.", "I haven't attacked you. Yet.", "I don't know what you mean. I haven't touched you."]);
+    add('whyOther', ["I went after {card}, not you.", "You weren't my target. {card} was.", "That was {card}'s problem, not yours.", "I picked {card} this time."]);
+    add('whyLethal', ["You were in lethal range. I took the kill.", "I could finish you, so I tried.", "You were low enough to take out. Nothing personal.", "It was a kill. I had to."]);
+    add('whyPact', ["We had a deal against you. I kept my word to them.", "I promised to go after you. A deal's a deal.", "I'm in a gang-up on you. That's why.", "I made a pact. You were the target."]);
+    add('whyDoomed', ["I can't win this one, so I chose who I like least. That's you.", "I'm out of this, so I picked a side. Not yours.", "I'm done winning. I'm picking favorites now.", "I can't win, so I decided who does."]);
+    add('whyPoison', ["You carry the most poison counters. I'm finishing it.", "You're already poisoned. Easy to finish.", "Those counters make you the closest to dead.", "Poison made you the target."]);
+    add('whyArchenemy', ["You're the one running away with the game.", "You're the archenemy. Everyone's after you.", "You're far ahead. Somebody has to stop you.", "You're the biggest problem at this table."]);
+    add('whyWeak', ["You were the weakest. Easy pickings.", "You were low on life. That's all.", "I go after whoever's closest to dead. That was you.", "You looked the easiest to knock out."]);
+    add('whyRevenge', ["You hurt me first. I remember.", "This is for what you did to me.", "You went after me. Now we're even.", "I keep score. You owed me."]);
+    add('whyThreat', ["You had the biggest board. Nothing personal.", "You were the biggest threat on the table.", "You looked the most dangerous. So I hit you.", "It's just the numbers. You were the threat."]);
+    add('openPeace', ["{card} and I have an understanding.", "I've made peace with {card}. Just so you all know.", "{card} and I won't be bothering each other.", "Consider {card} and me at peace."]);
+    add('openPact', ["{foe} and I are going after {card}.", "I'm with {foe}. {card} is our problem.", "{foe} and I have agreed on {card}. Fair warning.", "We're teaming up on {card}, {foe} and I."]);
+    add('leakDeal', ["I hear {foe} and {card} have made a deal.", "{foe} and {card} look awfully friendly all of a sudden.", "Something's going on between {foe} and {card}.", "Funny how {foe} and {card} stopped fighting."]);
+    add('dealReminder', ["Remember our deal, {foe}.", "A deal's a deal, {foe}. I'm holding up my end.", "We have an arrangement, {foe}. Don't forget it.", "I'm keeping my word, {foe}. You keep yours."]);
+    add('overheard', ["I heard that.", "I can hear you, you know.", "Talking about me, {foe}? Careful.", "Plotting right in front of me. Bold."]);
     add('chatRude', ["Language! There's no need for that.", "Watch your mouth. I can hear you.", "Charming. Keep it clean, please.", "I'll pretend I didn't hear that. Mind your language.", "Language, please. We're all friends here. Mostly.", "Rude. I'll remember that.", "That was uncalled for. Say it nicely."]);
 }
 

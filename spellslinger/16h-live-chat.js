@@ -227,7 +227,7 @@ function liveChatAdd(e, quiet) {
     const key = e.n === undefined ? `x${LIVE.chat.length}:${e.from}:${e.text}` : e.n;
     if (LIVE.chatSeen.has(key)) return;
     LIVE.chatSeen.add(key);
-    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now() });
+    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now(), ...(e.offer ? { offer: e.offer } : {}), ...(e.counter ? { counter: e.counter, forSeat: e.forSeat } : {}) });
     if (LIVE.chat.length > 500) LIVE.chat.shift();
     const mine = e.from === LIVE.seat;
     if (!quiet && !mine && !LIVE.chatOpen) { LIVE.unread++; toast(`💬 ${liveSeatName(e.from)}${e.to !== undefined ? ' (private)' : ''}: ${e.text.slice(0, 80)}`); }
@@ -241,7 +241,7 @@ function liveChatDraw() {
     box.innerHTML = LIVE.chat.length ? LIVE.chat.map(e => {
         const me0 = !liveInRoom() && typeof bcMySeat === 'function' ? bcMySeat() : LIVE.seat, mine = e.from === me0, priv = e.to !== undefined && e.to !== null;
         const who = mine ? 'You' : e.from < 0 ? 'Table' : liveSeatName(e.from), to = priv ? (mine ? ` → ${liveSeatName(e.to)}` : ' → you') : '';
-        return `<div class="lc-msg${mine ? ' mine' : ''}${priv ? ' priv' : ''}"><span class="lc-who">${priv ? (G && G.players[e.to] && G.players[e.to].isAI ? '' : '🤫 ') : ''}${e.from >= 0 && G && G.players[e.from] && G.players[e.from].isAI ? '🤖 ' : ''}${esc(who)}${esc(to)}</span> <span class="lc-text">${esc(e.text)}</span></div>`;
+        return `<div class="lc-msg${mine ? ' mine' : ''}${priv ? ' priv' : ''}"><span class="lc-who">${priv ? (G && G.players[e.to] && G.players[e.to].isAI ? '' : '🤫 ') : ''}${e.from >= 0 && G && G.players[e.from] && G.players[e.from].isAI ? '🤖 ' : ''}${esc(who)}${esc(to)}</span> <span class="lc-text">${esc(e.text)}</span>${typeof bcEntryButtons === 'function' ? bcEntryButtons(e) : ''}</div>`;
     }).join('') : '<p class="note">No messages yet. Say hello, or make a deal.</p>';
     if (stick) box.scrollTop = box.scrollHeight;
 }
@@ -254,6 +254,7 @@ function liveChatOptions() {
 }
 function liveChatToggle(force) {
     const open = force === undefined ? !LIVE.chatOpen : !!force;
+    if (!open && typeof bcOfferOpen === 'function' && bcOfferOpen()) { toast('Answer the offer first (Accept or No).'); return; } // the game is waiting for the answer
     LIVE.chatOpen = open;
     let el = document.getElementById('liveChat');
     if (!open) { if (el) el.remove(); liveDockUpdate(); return; }
