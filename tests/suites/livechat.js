@@ -94,6 +94,12 @@ const PREP = async ({ LIST }) => {
         ok('the lobby names the player on other files', JSON.stringify(await A.page.evaluate(() => liveVersionOdd())) === '["Bo"]');
         await A.page.evaluate(() => liveStartClick()); await wait(1500);
         ok('the game does not start while the files differ', await A.page.evaluate(() => !LIVE.on && !LIVE.loading));
+        // a page with no fingerprint at all (opened before the update) counts as an old copy
+        await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } }));
+        await A.page.waitForFunction(() => LIVE.infos.some(x => x.seat === 1 && x.info && !x.info.code), null, { timeout: 15000 });
+        ok('a page with no fingerprint is named as an old copy', JSON.stringify(await A.page.evaluate(() => liveVersionOdd())) === '["Bo"]');
+        await A.page.evaluate(() => liveStartClick()); await wait(1200);
+        ok('and it holds the start too', await A.page.evaluate(() => !LIVE.on && !LIVE.loading));
         await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck, code: LIVE.codeHash } }));
         await A.page.waitForFunction(() => liveVersionOdd().length === 0 && LIVE.infos.every(x => x.info && x.info.code), null, { timeout: 15000 });
         await A.page.evaluate(() => liveStartClick());
@@ -137,6 +143,16 @@ const PREP = async ({ LIST }) => {
         await B.page.evaluate(() => { G.players[0].life += 1; });
         await A.page.waitForFunction(() => !!document.getElementById('liveDesync'), null, { timeout: 120000 });
         ok('a second difference shows a notice with a button instead of reloading again', (await A.page.evaluate(() => window.__reloads.length)) === 1 && await A.page.evaluate(() => /Reload and catch up/.test(document.getElementById('liveDesync').textContent)));
+        // a rebuild that gets stuck tells the room what it saw
+        await A.page.evaluate(() => { window.__sent = []; const f = window.liveSend; window.liveSend = o => { window.__sent.push(o); return f(o); }; liveStuckReport({ error: 'stuck on decision 43', applied: 43 }, LIVE.log); });
+        const sent = await A.page.evaluate(() => window.__sent.find(o => o.t === 'stuck'));
+        ok('a stuck rebuild sends its details to the room', sent && sent.d && sent.d.err === 'stuck on decision 43' && sent.d.turn >= 1 && Array.isArray(sent.d.near) && Array.isArray(sent.d.log) && JSON.stringify(sent).length < 6000, sent && Object.keys(sent.d || {}));
+        // joining another room leaves the old one and does not carry the old room's decision number along
+        const code2 = await B.page.evaluate(() => liveCreateRoom());
+        const nUrls = wsUrls.length;
+        await B.page.evaluate(c => liveJoin(c, 'Bo'), code2);
+        const joinUrl = wsUrls.slice(nUrls).find(u => u.includes('/ws/' + code2));
+        ok('joining another room asks for no moves from the old room and leaves it', joinUrl && !/since=/.test(joinUrl) && await B.page.evaluate(c => LIVE.code === c && !LIVE.on, code2), joinUrl);
         errors = [...A.errors, ...B.errors];
     } catch (e) { ok('test ran', false, String(e && e.message)); try { console.log('PAGE ERRORS', JSON.stringify([A && A.errors, B && B.errors]).slice(0, 800)); } catch (e2) { /* page gone */ } }
     try { if (h) await h.close(); } catch (e) { /* closed */ }

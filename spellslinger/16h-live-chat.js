@@ -133,11 +133,29 @@ function liveCodeHash() {
     })();
     return liveCodeP;
 }
-// Players whose game files differ from the host's (the room refuses to start a game with them)
+// Players on an old or different copy of the page (the room refuses to start a game with them). A page opened before the fingerprint existed sends none, which counts as old.
 function liveVersionOdd() {
-    const host = (LIVE.infos || []).find(x => x.seat === 0), hc = host && host.info && host.info.code;
-    if (!hc) return [];
-    return (LIVE.infos || []).filter(x => x.seat !== 0 && x.info && x.info.code && x.info.code !== hc).map(x => liveSeatName(x.seat));
+    const seats = (LIVE.infos || []).filter(x => x.info).map(x => x.seat).sort((a, b) => a - b);
+    const code = sd => { const x = (LIVE.infos || []).find(i => i.seat === sd); return (x && x.info && x.info.code) || ''; };
+    const codes = seats.map(code);
+    if (!codes.some(Boolean) || new Set(codes).size < 2) return [];
+    const without = seats.filter((sd, k) => !codes[k]);
+    const off = without.length ? without : seats.filter((sd, k) => codes[k] !== codes[0]);
+    return off.map(liveSeatName);
+}
+// A rebuild from the stored moves got stuck: tell the room what this browser saw (the room writes it to its logs and keeps it with the game), so the cause can be found
+function liveStuckReport(res, dec) {
+    try {
+        const c = x => JSON.stringify(x).slice(0, 200), head = LIVE.queue[0] ? LIVE.queue[0].seq : dec.length;
+        liveSend({ t: 'stuck', d: {
+            err: String(res.error || '').slice(0, 300), pageCode: LIVE.codeHash || '', gameCode: (LIVE.cfg && LIVE.cfg.code) || '', pv: LIVE.cfg && LIVE.cfg.pv, build: (LIVE.cfg && LIVE.cfg.build) || '', decisions: dec.length, applied: res.applied,
+            turn: G && G.turn, phase: G && G.phase, active: G && G.active, decider: liveDecider(), mode: G && G.mode ? { type: G.mode.type, who: G.mode.who } : null, busy: G && G.busy ? 1 : 0, stack: G && G.stack ? G.stack.length : null,
+            pend: [...LIVE.pend.entries()].map(([n, w]) => [n, w.seat]), nPrompt: LIVE.nPrompt, taken: [...LIVE.taken],
+            queue: LIVE.queue.slice(0, 3).map(m => `${m.seq}:${m.from}:${c(m.d)}`), near: dec.filter(m => m.seq >= head - 6 && m.seq <= head + 3).map(m => `${m.seq}:${m.from}:${c(m.d)}`),
+            players: G && G.players ? G.players.map(P => ({ life: P.life, hand: P.hand.length, lib: P.library.length, bf: P.bf.length, ai: !!P.isAI, out: !!P.out })) : null,
+            log: ((G && G.log) || []).slice(-12).map(l => String(typeof l === 'string' ? l : l.text).slice(0, 120))
+        } });
+    } catch (e) { console.warn('live: could not send the stuck report', e); }
 }
 
 // ---- Cards: the same text on every browser

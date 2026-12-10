@@ -63,7 +63,12 @@ async function liveResumeGo() {
     LIVE.loading = false;
     if (!res.ok) {
         LIVE.on = false;
-        showModal(`<h2>Could not catch up</h2><p class="note">${esc(res.error)}</p><p class="note">The room still has the game. If this page is older than the game, open a fresh copy and use Resume again.</p><div class="row"><button class="btn" onclick="liveLeave(); closeModal();">Close</button></div>`);
+        try { if (typeof liveCodeHash === 'function') await Promise.race([liveCodeHash(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* no fingerprint: the report says so */ }
+        if (typeof liveStuckReport === 'function') liveStuckReport(res, dec); // the room logs what this browser saw
+        const gc = LIVE.cfg && LIVE.cfg.code, other = !!(gc && LIVE.codeHash && gc !== LIVE.codeHash);
+        showModal(`<h2>Could not catch up</h2><p class="note">${esc(res.error)}</p>
+            <p class="note">${other ? 'This page runs different game files from the ones this game was started with, so it cannot rebuild it. Open the newest copy of the page and try again. If the game was started on an older copy, ask the host to start a new one.' : 'The room still has the game. A page that was open before an update plays by older rules; the newest copy may fix it. Details were sent to the room so the cause can be found.'}</p>
+            <div class="row" style="gap:8px; flex-wrap:wrap;"><button class="btn primary" onclick="liveReloadInto(LIVE.code)">🔄 Reload with the newest files and try again</button><button class="btn" onclick="liveLeave(); closeModal();">Close</button></div>`);
         return;
     }
     LIVE.buffered.splice(0).forEach(m => liveFeed(m, false));
