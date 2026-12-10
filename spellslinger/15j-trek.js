@@ -632,6 +632,7 @@ Object.assign(CMD, {
         const O = G.players[x.owner];
         const top = (O.isAI || AUTOPLAY) ? (O === P ? false : true) : await askYes(O, `${src.card.name}: put ${x.card.name} on top of your library? (Cancel = bottom)`, { card: x.card, yes: 'Top', no: 'Bottom' });
         leaveBattlefield(x, 'library'); // goes to the top
+        if (!O.library.includes(x)) return; // a commander went to the command zone instead (it used to be put in the library as well: lab seed 1124, 2026-12-10)
         if (!top) { pull(O.library, x); O.library.unshift(x); }
         log(`${x.card.name} is put on the ${top ? 'top' : 'bottom'} of its owner's library.`);
     },
