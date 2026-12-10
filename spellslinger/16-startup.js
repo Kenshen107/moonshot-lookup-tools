@@ -12,6 +12,7 @@ async function init() {
     if (AUTOPLAY) autoTest();
     else if (needsOnboarding()) preconPicker(true);
     if (typeof liveInviteCheck === 'function') liveInviteCheck(); // an invite link (?join=CODE) opens Play online and joins that room
+    if (typeof liveAutoResume === 'function') liveAutoResume();
 }
 
 // Testing hook (?autoplay&a=burn&b=stompy, or b=<commander slug> with

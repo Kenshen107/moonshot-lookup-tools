@@ -90,3 +90,21 @@ async function liveFillResume() {
     if (box) box.innerHTML = rows.length ? `<p class="note" style="margin:10px 0 2px;"><strong>Your games</strong></p><ul style="list-style:none; padding:0; margin:0;">${rows.join('')}</ul>` : '';
 }
 function liveResumeClick(code, name) { const n = $('liveName'); if (n && name) n.value = name; liveGo(code); }
+
+// A phone drops a background tab and reloads it with a blank board: go straight back into a game this device is still seated in
+async function liveAutoResume() {
+    if ((window.__TEST && !window.__LIVE_AUTO) || AUTOPLAY || window.__LAB || LIVE.on || LIVE.joined || !liveServer()) return;
+    if (/[?&]join=/.test(location.search)) return;
+    for (const g of (store.get('liveGames', []) || []).slice(0, 3)) {
+        if (Date.now() - (g.at || 0) > 6 * 3600e3) continue;
+        const tok = liveTokenGet(g.code); if (!tok) continue;
+        try {
+            const p = await (await fetch(`${liveHttp()}/api/rooms/${g.code}?token=${encodeURIComponent(tok)}`)).json();
+            if (!p.exists || p.status !== 'playing' || p.mine === undefined) continue;
+            if (LIVE.on || LIVE.joined) return;
+            toast('Rejoining your online game…');
+            await liveJoin(g.code, g.name || 'Player');
+            return;
+        } catch (e) { /* server unreachable: leave it to the manual list */ }
+    }
+}

@@ -135,6 +135,13 @@ const PREP = async ({ LIST }) => {
         const bad3 = []; for (let i = 0; i < Math.min(sa3.trace.length, sb3.trace.length); i++) if (sa3.trace[i] !== sb3.trace[i]) bad3.push({ i, a: sa3.trace[i], b: sb3.trace[i] });
         ok('every turn matches, takeover included (' + Math.min(sa3.trace.length, sb3.trace.length) + ' turns)', bad3.length === 0, bad3.slice(0, 1));
         ok('a banner tells him', await B3.page.evaluate(() => !!document.getElementById('liveSeatBanner')));
+        // a reloaded phone tab goes back into the game by itself (liveAutoResume, run from init())
+        const B4 = await openTestPage(h.ctx, h.server, 'format=none'); await setup(B4);
+        await B4.page.evaluate(([c, t]) => { window.__LIVE_AUTO = true; store.set('liveTok:' + c, t); store.set('liveGames', [{ code: c, name: 'Bo', at: Date.now() }]); }, [code, tokB]);
+        await B4.page.evaluate(() => liveAutoResume());
+        await B4.page.waitForFunction(() => typeof G !== 'undefined' && G && LIVE.on && !LIVE.loading && !LIVE.fast, null, { timeout: 150000 }).catch(() => {});
+        ok('a reloaded page rejoins the game on its own', await B4.page.evaluate(() => !!(LIVE.on && LIVE.code)));
+        await B4.page.close().catch(() => {});
         errors = [...A.errors, ...B2.errors, ...B3.errors];
     } catch (e) { ok('test ran', false, String(e && e.message)); console.log('LIVE LOG', JSON.stringify(clog.slice(-14))); try { console.log('PAGE ERRORS', JSON.stringify([A && A.errors, B2 && B2.errors, B3 && B3.errors]).slice(0, 800)); } catch (e2) { /* page gone */ } }
     try { if (h) await h.close(); } catch (e) { /* closed */ }
