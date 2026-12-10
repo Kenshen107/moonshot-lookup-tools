@@ -12,7 +12,9 @@
 // prompts other than the ones in LIVE_PROMPTS. Added 2026-12-10: a player who drops out (or closes the page) comes back with their token and catches up by replaying
 // the stored decisions as fast as the engine can run (16f-replay.js, liveReplayGame); a seat that stays away for 5 minutes is played by the computer (the server writes
 // { k:'t', seat } into the ordered decisions, liveTakeApply); a dropped connection is retried by itself (liveReconnect).
-const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0 };
+const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0,
+    // 2026-12-10 (16h-live-chat.js): the link's health, the next decision this browser expects, table chat
+    joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0 };
 const LIVE_SERVER_DEFAULT = 'wss://spellslinger-rooms.herroovi.workers.dev'; // the deployed room server (Cloudflare Worker, deployed 2026-12-09); players can type another address in
 // Paying mana: each seat's own choice (Tap lands myself / Auto-pay), the same on both browsers. A change is an ordered decision ({k:'m'}), so it takes effect
 // between the same two actions everywhere. The engine asks liveManaMode(P) (06-engine.js: manual()).
@@ -49,27 +51,35 @@ function liveJoin(code, name) {
         if (!liveServer()) { reject(new Error('Type the room server address first.')); return; }
         const tok = liveTokenGet(code);
         LIVE.name = name; LIVE.code = code; LIVE.leaving = false;
-        const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}`);
+        const since = LIVE.on && LIVE.nextSeq > 0 ? '&since=' + LIVE.nextSeq : ''; // a browser that only lost its connection asks for what it missed
+        const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}${since}`);
         let opened = false;
-        ws.onopen = () => { opened = true; };
+        ws.onopen = () => { opened = true; LIVE.lastPong = Date.now(); LIVE.pingAt = 0; };
         ws.onerror = () => { if (!opened) reject(new Error('Could not reach the room server.')); };
         ws.onclose = ev => { if (!opened) reject(new Error(ev.reason || 'Could not join that room.')); else if (ws === LIVE.ws) liveClosed(ev); };
-        ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === 'hello') resolve(m); liveMsg(m); };
+        ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } LIVE.lastPong = Date.now(); if (m.t === 'hello') resolve(m); liveMsg(m); };
         LIVE.ws = ws;
     });
 }
 // A dropped connection in a game: keep trying (the server holds the seat), then catch up on what was missed
-function liveClosed() { if (LIVE.on && G && !G.over && !LIVE.leaving) liveReconnect(0); }
+function liveClosed() { if (!LIVE.leaving && LIVE.joined && LIVE.code && !LIVE.viewer && !(G && G.over && LIVE.on) && !LIVE.reconnecting) liveReconnect(0); }
 async function liveReconnect(tries) {
-    if (!LIVE.on || !G || G.over || LIVE.leaving) return;
-    if (tries === 0) toast('Lost the connection to the room server. Trying to get back...');
-    if (tries > 40) { toast('Could not get back to the room. Open Play online and use Resume.'); return; }
-    try { await liveJoin(LIVE.code, LIVE.name); toast('Reconnected.'); } catch (e) { if (/started|full|no such room/.test(String(e.message))) { toast(e.message); return; } setTimeout(() => liveReconnect(tries + 1), Math.min(10000, 1500 + tries * 500)); }
+    if (LIVE.leaving || !LIVE.joined || !LIVE.code || LIVE.viewer || (G && G.over && LIVE.on)) { LIVE.reconnecting = false; return; }
+    if (tries === 0) { if (LIVE.reconnecting) return; LIVE.reconnecting = true; if (typeof liveLinkSet === 'function') liveLinkSet('wait'); toast('Lost the connection to the room server. Trying to get back...'); }
+    if (tries > 40) { LIVE.reconnecting = false; if (typeof liveLinkSet === 'function') liveLinkSet('down'); toast('Could not get back to the room. Open Play online and use Resume.'); return; }
+    try { await liveJoin(LIVE.code, LIVE.name); LIVE.reconnecting = false; toast('Reconnected.'); }
+    catch (e) { if (/started|full|no such room/.test(String(e.message))) { LIVE.reconnecting = false; if (typeof liveLinkSet === 'function') liveLinkSet('down'); toast(e.message); return; } setTimeout(() => liveReconnect(tries + 1), Math.min(10000, 1500 + tries * 500)); }
 }
 function liveMsg(m) {
+    if (m.t === 'pong') { if (typeof livePong === 'function') livePong(); return; }
+    if (m.t === 'say') { if (typeof liveChatAdd === 'function') liveChatAdd(m); return; }
+    if (m.t === 'desync') { if (typeof liveOnDesync === 'function') liveOnDesync(m); return; }
     if (m.t === 'hello') {
         LIVE.seat = m.you; LIVE.token = m.token; LIVE.players = m.players; LIVE.infos = m.infos || []; LIVE.cfg = m.cfg; LIVE.status = m.status;
+        LIVE.joined = true; LIVE.lastPong = Date.now();
         liveTokenSet(m.code, m.token, LIVE.name);
+        if (typeof liveChatHello === 'function') liveChatHello(m.chat || []);
+        if (typeof liveLinkSet === 'function') liveLinkSet('ok');
         if (m.status === 'playing' || m.status === 'over') {
             if (LIVE.on) { (m.log || []).forEach(liveOnDec); return; } // the page still has the game: only the decisions missed while away are new (liveOnDec skips the ones it has seen)
             if (m.status === 'over') { toast('That game has already ended.'); liveRenderLobby(); return; }
@@ -81,17 +91,22 @@ function liveMsg(m) {
     } else if (m.t === 'logmore') {
         if (LIVE.resume) { LIVE.resume.log.push(...m.entries); if (m.last) liveResumeGo(); } else if (LIVE.on) m.entries.forEach(liveOnDec);
         return;
-    } else if (m.t === 'players') { LIVE.players = m.players; if (LIVE.on) liveSeatBanner(); }
+    } else if (m.t === 'players') { LIVE.players = m.players; if (LIVE.on) liveSeatBanner(); if (typeof liveChatOptions === 'function') liveChatOptions(); }
     else if (m.t === 'info') { LIVE.players = m.players; LIVE.infos = LIVE.infos.filter(x => x.seat !== m.seat).concat([{ seat: m.seat, info: m.info }]); }
     else if (m.t === 'cfg') LIVE.cfg = m.cfg;
-    else if (m.t === 'start') { LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.seqSeen = new Set(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return; }
+    else if (m.t === 'start') { LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return; }
     else if (m.t === 'dec') { liveOnDec(m); return; }
     else if (m.t === 'error') { toast(m.error); }
     if (!LIVE.on && !LIVE.loading) liveRenderLobby();
 }
 // A decision arrives (numbered by the room). Decisions that came while this browser was still loading are held and fed in order once the game exists.
 function liveOnDec(m) {
-    if (m.seq !== undefined) { if (LIVE.seqSeen.has(m.seq)) return; LIVE.seqSeen.add(m.seq); }
+    if (m.seq !== undefined) {
+        if (LIVE.seqSeen.has(m.seq)) return;
+        // A decision arrived with a number past the one expected: one went missing on the way. Do not feed it (the order matters); reconnect and ask for everything from the one expected.
+        if (m.seq > LIVE.nextSeq && !LIVE.loading && !LIVE.resume && LIVE.on) { console.warn(`live: expected decision ${LIVE.nextSeq}, got ${m.seq}: asking the room again`); if (typeof liveDead === 'function') liveDead('a decision went missing'); return; }
+        LIVE.seqSeen.add(m.seq); LIVE.nextSeq = Math.max(LIVE.nextSeq, m.seq + 1);
+    }
     LIVE.log.push(m);
     if (LIVE.loading) { LIVE.buffered.push(m); return; }
     liveFeed(m, false);
@@ -119,7 +134,10 @@ async function liveBegin(opts = {}) {
     if (decks.length + botDecks.length > 4) throw new Error('A table holds four players at most.');
     const seed = LIVE.cfg && Number.isFinite(LIVE.cfg.seed) ? LIVE.cfg.seed : 1;
     showModal('<h2>Shuffling up...</h2><p class="loading">Loading the decks from live card data...</p>');
-    await cardsByIds([...decks, ...botDecks].flatMap(d => [...Object.keys(d.cards), d.commander, d.commander2]).filter(Boolean));
+    const gameIds = [...decks, ...botDecks].flatMap(d => [...Object.keys(d.cards), d.commander, d.commander2]).filter(Boolean);
+    // A new game takes every card's text fresh from Scryfall (the shared cache keeps everybody on the same copy for hours), so two browsers never read a card differently because one saved an older version.
+    if (opts.preload || typeof liveFreshCards !== 'function') await cardsByIds(gameIds); else await liveFreshCards(gameIds);
+    LIVE.cardsHash = typeof liveCardsHash === 'function' ? liveCardsHash(gameIds) : '';
     await loadBasics();
     const pod = decks.length + botDecks.length > 2;
     const fmt = [...decks, ...botDecks].every(d => d.format === 'commander') ? 'commander' : 'casual';
@@ -136,10 +154,11 @@ async function liveBegin(opts = {}) {
     if (opts.preload) opts.preload(); // a rebuilt game: the stored decisions go in before the game starts
     else { LIVE.loading = false; LIVE.buffered.splice(0).forEach(m => liveFeed(m, false)); }
     if (typeof showView === 'function') { try { showView('play'); } catch (e) { /* the game table opens over everything */ } }
+    if (!opts.preload && LIVE.cardsHash && typeof liveSyncSend === 'function') liveSyncSend(0, { h: LIVE.cardsHash, parts: { cards: LIVE.cardsHash } }); // the card text is compared before the first turn
     const np = newGame(entries[0], entries[1], { accounts: LIVE.players.map(p => p.name), live: true, decks: entries, bots });
     if (opts.drive) { np.catch(e => console.error('live: newGame failed', e)); await opts.drive(np); } else await np;
 }
-function liveLeave() { LIVE.leaving = true; LIVE.on = false; LIVE.loading = false; LIVE.resume = null; GAME_RNG = null; try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
+function liveLeave() { LIVE.leaving = true; LIVE.on = false; LIVE.loading = false; LIVE.resume = null; LIVE.joined = false; LIVE.reconnecting = false; GAME_RNG = null; if (typeof liveLinkSet === 'function') liveLinkSet('off'); if (typeof liveChatReset === 'function') liveChatReset(); try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
 
 // ---- Wrapping the game's own functions (once)
 function liveWrap(name, make) {
@@ -174,7 +193,7 @@ const liveFromLog = (P, n) => LIVE.answers.has(n) || (LIVE.replaying && LIVE.log
 function liveWrapPrompt(name, spec) {
     liveWrap(name, f => function (...a) {
         const P = a[0];
-        if (!liveIsLive() || !P || P.isAI || (spec.skip && spec.skip(a)) || (spec.v2 && !(LIVE.cfg && LIVE.cfg.pv >= 2))) return f.apply(this, a); // v2 prompts: games started before they were carried (no pv in the setup) never recorded an answer for them
+        if (!liveIsLive() || !P || P.isAI || (spec.skip && spec.skip(a)) || (spec.v2 && !(LIVE.cfg && LIVE.cfg.pv >= 2)) || (spec.pv && !(LIVE.cfg && LIVE.cfg.pv >= spec.pv))) return f.apply(this, a); // v2 prompts: games started before they were carried (no pv in the setup) never recorded an answer for them
         const n = LIVE.nPrompt++;
         if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) {
             G.view = P.i; // so the game's own hot-seat check lets its panel open instead of asking to "pass the device"
@@ -259,6 +278,15 @@ function liveInstall() {
         if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, v: { ok: !!ok, t: sel.map(o => [o.uid, o.atkTo === undefined ? null : o.atkTo, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
         return liveWait(n, P.i, () => ({ ok: false, t: [] })).then(v => { (v.t || []).forEach(([uid, to, pw]) => { const o = onBf(uid); if (!o) return; if (to === null) delete o.atkTo; else o.atkTo = to; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
     });
+    // The attack-target dialog of a two-player game with a planeswalker or a battle on the table (added 2026-12-10, protocol 3): the attacker chooses, the other browser waits for the answer
+    liveWrap('chooseAttackTargets', f => function (sel, pws) {
+        if (!liveIsLive() || !(LIVE.cfg && LIVE.cfg.pv >= 3)) return f.apply(this, arguments);
+        const P = me(), n = LIVE.nPrompt++;
+        if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, v: { ok: !!ok, t: sel.map(o => [o.uid, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
+        return liveWait(n, P.i, () => ({ ok: false, t: [] })).then(v => { (v.t || []).forEach(([uid, pw]) => { const o = onBf(uid); if (!o) return; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
+    });
+    // At the start of every turn each browser tells the room a fingerprint of its game; the room compares them (16h-live-chat.js)
+    liveWrap('beginTurn', f => function (...a) { try { if (liveIsLive() && !LIVE.fast && !LIVE.viewer && G && !G.over && typeof liveSyncTurn === 'function') liveSyncTurn(); } catch (e) { console.warn('live: could not report the turn', e); } return f.apply(this, a); });
     liveWrapMulligan();
     Object.entries(LIVE_PROMPTS).forEach(([n, s]) => liveWrapPrompt(n, s));
     liveWrapPrompt('chooseTarget', { skip: a => !a[0] || !liveTargetList(a).length, enc: (r, a) => (r ? liveTargetList(a).findIndex(v => sameTarget(v, r)) : -1), dec: (v, a) => liveTargetList(a)[v] || null, def: a => (a[3] ? null : liveTargetList(a)[0] || null) });
@@ -388,11 +416,13 @@ async function liveGo(code) {
         liveRenderLobby();
     } catch (e) { say(e.message || String(e)); }
 }
-function liveSetDeck() {
+async function liveSetDeck() {
     const i = $('liveDeck') && $('liveDeck').value, d = profile.decks[i];
     if (!d) return;
     LIVE.deckIdx = String(i); // the lobby redraws when the server answers; keep the pick
-    liveSend({ t: 'info', info: { deck: { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null } } });
+    // The deck goes with a fingerprint of this browser's game files (`code`): the room does not start a game between players whose files differ (16h-live-chat.js)
+    const code = typeof liveCodeHash === 'function' ? await Promise.race([liveCodeHash(), new Promise(r => setTimeout(() => r(''), 8000))]) : '';
+    liveSend({ t: 'info', info: { deck: { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null }, ...(code ? { code } : {}) } });
 }
 // Computer seats: the host builds their decks once (random themed Commander decks, a different playstyle each, at most one quiet style) and sends them with the setup,
 // so every browser plays the same decks. The computer then decides the same way everywhere (seeded randomness), so nothing about it travels during the game.
@@ -429,22 +459,28 @@ async function liveStartClick() {
     const decks = LIVE.infos.map(x => x.info && x.info.deck).filter(Boolean), nb = liveBotCount(), seats = decks.length + nb;
     const allCmd = decks.length && decks.every(d => d.format === 'commander');
     if (seats > 2 && !allCmd) { toast('Tables of three or four play Commander: every player needs a Commander deck.'); return; }
+    const odd = typeof liveVersionOdd === 'function' ? liveVersionOdd() : [];
+    if (odd.length) { toast(`${odd.join(' and ')} ${odd.length > 1 ? 'are' : 'is'} not on the same version of the game as you. Everyone should open the same fresh-copy link, then join again.`); liveRenderLobby(); return; }
     const btn = document.getElementById('liveStartBtn'); if (btn) { btn.disabled = true; btn.textContent = nb ? 'Building the computer players...' : 'Starting...'; }
     let bots = [];
     try { bots = nb ? await liveBuildBots(nb) : []; } catch (e) { console.error(e); toast('Could not build the computer decks: ' + e.message); liveRenderLobby(); return; }
-    liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', pv: 2, bots, build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
+    liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', pv: 3, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
     liveSend({ t: 'start' });
 }
 function liveRenderLobby() {
     if (!LIVE.code || LIVE.on || LIVE.loading || LIVE.resume) return;
     const host = LIVE.seat === 0, nb = host ? liveBotCount() : Number(LIVE.cfg && LIVE.cfg.botCount) || 0, seats = LIVE.players.length + nb;
-    const ready = LIVE.players.length >= 2 && LIVE.players.every(p => p.ready);
+    const odd = typeof liveVersionOdd === 'function' ? liveVersionOdd() : [];
+    const ready = LIVE.players.length >= 2 && LIVE.players.every(p => p.ready) && !odd.length;
     const room = 4 - LIVE.players.length;
+    if (typeof liveCodeHash === 'function' && !LIVE.codeHash) liveCodeHash().then(() => { if (LIVE.codeHash && !LIVE.on) liveRenderLobby(); }); // fingerprint of this browser's game files, ready by the time a deck is chosen
     showModal(`<h2>🌐 Room <span style="letter-spacing:.15em;">${esc(LIVE.code)}</span></h2>
-        <p class="note">${host ? 'Share this code with your friends (up to 4 players). ' : ''}Everyone picks a deck, then the host starts. ${seats > 2 ? 'A table of three or four plays Commander.' : ''}</p>
+        <p class="note">${host ? 'Share this code with your friends (up to 4 players), or send them the invite link. ' : ''}Everyone picks a deck, then the host starts. ${seats > 2 ? 'A table of three or four plays Commander.' : ''}</p>
+        <div class="row" style="gap:8px; flex-wrap:wrap; margin:4px 0;"><button class="btn" onclick="liveInviteShare()">🔗 Share invite link</button><button class="btn" onclick="liveChatToggle(true)">💬 Table chat</button></div>
+        ${odd.length ? `<p class="note" style="color:var(--color-warning);">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} not on the same version of the game as the host, so the game cannot start yet. Everyone should open the same fresh-copy link (or tap Reload below), then join again.</p><div class="row"><button class="btn" onclick="liveReloadInto(LIVE.code)">🔄 Reload this page with the newest game files</button></div>` : ''}
         <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}${Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : '<li>🤖 Computer player</li>').join('')}</ul>
         ${host ? `<div class="row" style="gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0;"><label class="note" for="liveBots" style="margin:0;">Fill empty seats with computer players:</label><select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 computer player' : '2 computer players'}</option>`).join('')}</select></div>` : (nb ? `<p class="note">🤖 The host added ${nb} computer player${nb > 1 ? 's' : ''}.</p>` : '')}
-        <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks and the moves, with names replaced by seat numbers.</p>
+        <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks, the moves and the table chat (private messages too), with names replaced by seat numbers.</p>
         <div class="row" style="gap:8px; flex-wrap:wrap;"><select id="liveDeck" onchange="liveSetDeck()">${liveDeckOptions()}</select><button class="btn" onclick="liveSetDeck()">Use this deck</button>
             ${host ? `<button class="btn primary" id="liveStartBtn" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>Start the game</button>` : '<span class="note">Waiting for the host to start...</span>'}<button class="btn" onclick="liveLeave(); closeModal();">Leave</button></div>`);
 }
