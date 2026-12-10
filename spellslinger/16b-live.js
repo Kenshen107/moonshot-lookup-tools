@@ -50,8 +50,9 @@ function liveJoin(code, name) {
     return new Promise((resolve, reject) => {
         if (!liveServer()) { reject(new Error('Type the room server address first.')); return; }
         const tok = liveTokenGet(code);
+        if (LIVE.code && LIVE.code !== code) liveLeave(); // joining another room: leave the old one first (its socket, its game and its decision numbers)
         LIVE.name = name; LIVE.code = code; LIVE.leaving = false;
-        const since = LIVE.on && LIVE.nextSeq > 0 ? '&since=' + LIVE.nextSeq : ''; // a browser that only lost its connection asks for what it missed
+        const since = LIVE.on && LIVE.nextSeq > 0 ? '&since=' + LIVE.nextSeq : ''; // a browser that only lost its connection asks for what it missed (joining another room left the old one above, so this is only ever the same room)
         const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}${since}`);
         let opened = false;
         ws.onopen = () => { opened = true; LIVE.lastPong = Date.now(); LIVE.pingAt = 0; };
@@ -465,7 +466,7 @@ async function liveStartClick() {
     const allCmd = decks.length && decks.every(d => d.format === 'commander');
     if (seats > 2 && !allCmd) { toast('Tables of three or four play Commander: every player needs a Commander deck.'); return; }
     const odd = typeof liveVersionOdd === 'function' ? liveVersionOdd() : [];
-    if (odd.length) { toast(`${odd.join(' and ')} ${odd.length > 1 ? 'are' : 'is'} not on the same version of the game as you. Everyone should open the same fresh-copy link, then join again.`); liveRenderLobby(); return; }
+    if (odd.length) { toast(`${odd.join(' and ')} ${odd.length > 1 ? 'are' : 'is'} on an old or different copy of the game page. Everyone should open the same fresh-copy link, then join again.`); liveRenderLobby(); return; }
     const btn = document.getElementById('liveStartBtn'); if (btn) { btn.disabled = true; btn.textContent = nb ? 'Building the computer players...' : 'Starting...'; }
     let bots = [];
     try { bots = nb ? await liveBuildBots(nb) : []; } catch (e) { console.error(e); toast('Could not build the computer decks: ' + e.message); liveRenderLobby(); return; }
@@ -482,7 +483,7 @@ function liveRenderLobby() {
     showModal(`<h2>🌐 Room <span style="letter-spacing:.15em;">${esc(LIVE.code)}</span></h2>
         <p class="note">${host ? 'Share this code with your friends (up to 4 players), or send them the invite link. ' : ''}Everyone picks a deck, then the host starts. ${seats > 2 ? 'A table of three or four plays Commander.' : ''}</p>
         <div class="row" style="gap:8px; flex-wrap:wrap; margin:4px 0;"><button class="btn" onclick="liveInviteShare()">🔗 Share invite link</button><button class="btn" onclick="liveChatToggle(true)">💬 Table chat</button></div>
-        ${odd.length ? `<p class="note" style="color:var(--color-warning);">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} not on the same version of the game as the host, so the game cannot start yet. Everyone should open the same fresh-copy link (or tap Reload below), then join again.</p><div class="row"><button class="btn" onclick="liveReloadInto(LIVE.code)">🔄 Reload this page with the newest game files</button></div>` : ''}
+        ${odd.length ? `<p class="note" style="color:var(--color-warning);">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} on an old or different copy of the game page, so the game cannot start yet (a page opened before an update plays by older rules). Everyone should open the same fresh-copy link (or tap Reload below), then join again.</p><div class="row"><button class="btn" onclick="liveReloadInto(LIVE.code)">🔄 Reload this page with the newest game files</button></div>` : ''}
         <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}${Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : '<li>🤖 Computer player</li>').join('')}</ul>
         ${host ? `<div class="row" style="gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0;"><label class="note" for="liveBots" style="margin:0;">Fill empty seats with computer players:</label><select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 computer player' : '2 computer players'}</option>`).join('')}</select></div>` : (nb ? `<p class="note">🤖 The host added ${nb} computer player${nb > 1 ? 's' : ''}.</p>` : '')}
         <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks, the moves and the table chat (private messages too), with names replaced by seat numbers.</p>

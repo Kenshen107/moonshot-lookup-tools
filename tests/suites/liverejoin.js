@@ -124,26 +124,29 @@ const PREP = async ({ LIST }) => {
         const t2 = Date.now(); let ta = turnAtLeave;
         while (Date.now() - t2 < 90000) { const s = await state(A); ta = s.turn; if (ta >= turnAtLeave + 4 || s.over) break; await wait(1000); }
         ok('the game goes on with the computer in his seat (turn ' + turnAtLeave + ' -> ' + ta + ')', ta >= turnAtLeave + 3 || (await state(A)).over, [turnAtLeave, ta]);
-        // Bo returns once more: he sees the computer has his seat, and the rebuilt game agrees with Ana's
-        B3 = await openTestPage(h.ctx, h.server, 'format=none'); await setup(B3);
-        await B3.page.evaluate(([c, t]) => store.set('liveTok:' + c, t), [code, tokB]);
-        await B3.page.evaluate(c => liveJoin(c, 'Bo'), code);
-        await B3.page.waitForFunction(() => typeof G !== 'undefined' && G && LIVE.on && !LIVE.loading && !LIVE.fast, null, { timeout: 150000 });
-        const [sa3, sb3] = await Promise.all([state(A), state(B3)]);
-        ok('the returning player finds the computer in his seat', sb3.taken.includes(1) && sb3.ai[1] === true, sb3.taken);
-        ok('and the rebuilt game is in step with Ana\'s', Math.abs(sa3.turn - sb3.turn) <= 1, [sa3.turn, sb3.turn]);
-        const bad3 = []; for (let i = 0; i < Math.min(sa3.trace.length, sb3.trace.length); i++) if (sa3.trace[i] !== sb3.trace[i]) bad3.push({ i, a: sa3.trace[i], b: sb3.trace[i] });
-        ok('every turn matches, takeover included (' + Math.min(sa3.trace.length, sb3.trace.length) + ' turns)', bad3.length === 0, bad3.slice(0, 1));
-        ok('a banner tells him', await B3.page.evaluate(() => !!document.getElementById('liveSeatBanner')));
-        // a reloaded phone tab goes back into the game by itself (liveAutoResume, run from init())
-        const B4 = await openTestPage(h.ctx, h.server, 'format=none'); await setup(B4);
-        await B4.page.evaluate(([c, t]) => { window.__LIVE_AUTO = true; store.set('liveTok:' + c, t); store.set('liveGames', [{ code: c, name: 'Bo', at: Date.now() }]); }, [code, tokB]);
-        await B4.page.evaluate(() => liveAutoResume());
-        await B4.page.waitForFunction(() => typeof G !== 'undefined' && G && LIVE.on && !LIVE.loading && !LIVE.fast, null, { timeout: 150000 }).catch(() => {});
-        ok('a reloaded page rejoins the game on its own', await B4.page.evaluate(() => !!(LIVE.on && LIVE.code)));
-        await B4.page.close().catch(() => {});
-        errors = [...A.errors, ...B2.errors, ...B3.errors];
-    } catch (e) { ok('test ran', false, String(e && e.message)); console.log('LIVE LOG', JSON.stringify(clog.slice(-14))); try { console.log('PAGE ERRORS', JSON.stringify([A && A.errors, B2 && B2.errors, B3 && B3.errors]).slice(0, 800)); } catch (e2) { /* page gone */ } }
+        // Bo returns once more: he sees the computer has his seat, and the rebuilt game agrees with Ana's. (If the game already finished while the computer played, a rejoin has nothing to rebuild: skipped.)
+        if ((await state(A)).over) { ok('the game ended before the last rejoin (it finished with the computer in his seat): that step is skipped', true); } else {
+            B3 = await openTestPage(h.ctx, h.server, 'format=none'); await setup(B3);
+            await B3.page.evaluate(([c, t]) => store.set('liveTok:' + c, t), [code, tokB]);
+            await B3.page.evaluate(c => liveJoin(c, 'Bo'), code);
+            await B3.page.waitForFunction(() => typeof G !== 'undefined' && G && LIVE.on && !LIVE.loading && !LIVE.fast, null, { timeout: 150000 });
+            const [sa3, sb3] = await Promise.all([state(A), state(B3)]);
+            ok('the returning player finds the computer in his seat', sb3.taken.includes(1) && sb3.ai[1] === true, sb3.taken);
+            ok('and the rebuilt game is in step with Ana\'s', Math.abs(sa3.turn - sb3.turn) <= 1, [sa3.turn, sb3.turn]);
+            const bad3 = []; for (let i = 0; i < Math.min(sa3.trace.length, sb3.trace.length); i++) if (sa3.trace[i] !== sb3.trace[i]) bad3.push({ i, a: sa3.trace[i], b: sb3.trace[i] });
+            ok('every turn matches, takeover included (' + Math.min(sa3.trace.length, sb3.trace.length) + ' turns)', bad3.length === 0, bad3.slice(0, 1));
+            ok('a banner tells him', await B3.page.evaluate(() => !!document.getElementById('liveSeatBanner')));
+            // a reloaded phone tab goes back into the game by itself (liveAutoResume, run from init())
+            const B4 = await openTestPage(h.ctx, h.server, 'format=none'); await setup(B4);
+            await B4.page.evaluate(([c, t]) => { window.__LIVE_AUTO = true; store.set('liveTok:' + c, t); store.set('liveGames', [{ code: c, name: 'Bo', at: Date.now() }]); }, [code, tokB]);
+            await B4.page.evaluate(() => liveAutoResume());
+            await B4.page.waitForFunction(() => typeof G !== 'undefined' && G && LIVE.on && !LIVE.loading && !LIVE.fast, null, { timeout: 150000 }).catch(() => {});
+            ok('a reloaded page rejoins the game on its own', await B4.page.evaluate(() => !!(LIVE.on && LIVE.code)));
+            await B4.page.close().catch(() => {});
+        }
+        errors = [...A.errors, ...B2.errors, ...(B3 ? B3.errors : [])];
+    } catch (e) { ok('test ran', false, String(e && e.message)); console.log('LIVE LOG', JSON.stringify(clog.slice(-14)));
+        for (const [nm, pg] of [['B3', B3], ['B2', B2], ['A', A]]) { try { if (pg && !pg.page.isClosed()) console.log('PAGE', nm, JSON.stringify(await pg.page.evaluate(() => ({ modal: (document.getElementById('modalHost') || {}).innerText && document.getElementById('modalHost').innerText.slice(0, 400), on: typeof LIVE !== 'undefined' && LIVE.on, loading: LIVE.loading, fast: LIVE.fast, resume: !!LIVE.resume, turn: typeof G !== 'undefined' && G ? G.turn : null, phase: typeof G !== 'undefined' && G ? G.phase : null, queue: (LIVE.queue || []).slice(0, 2).map(m => JSON.stringify(m.d).slice(0, 160)), pend: [...LIVE.pend.keys()], taken: [...LIVE.taken] })))); } catch (e2) { console.log('PAGE', nm, 'unreadable', String(e2).slice(0, 80)); } } try { console.log('PAGE ERRORS', JSON.stringify([A && A.errors, B2 && B2.errors, B3 && B3.errors]).slice(0, 800)); } catch (e2) { /* page gone */ } }
     try { if (h) await h.close(); } catch (e) { /* closed */ }
     (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : dev.kill('SIGTERM'));
     const real = errors.filter(e => !/Failed to load resource|favicon|net::ERR|Scryfall|ERR_BLOCKED/i.test(e));
