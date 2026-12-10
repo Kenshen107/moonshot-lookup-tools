@@ -253,7 +253,7 @@ function bcSend(text, toPick) {
     return true;
 }
 function bcRecord(p, from, r) {
-    try { recEv({ e: 'chat', from, to: p.to, text: p.text, intent: p.intent, x: p.x, n: p.n, result: { ok: !!r.ok, reason: r.reason || '', deal: r.deal || null } }, G.players[from]); } catch (e) { /* records are best effort */ }
+    try { recEv({ e: 'chat', from, to: p.to, text: p.text, intent: p.intent, x: p.x, n: p.n, ch: p.to != null && G.players[p.to] && G.players[p.to].char ? G.players[p.to].char.key : undefined, result: { ok: !!r.ok, reason: r.reason || '', deal: r.deal || null } }, G.players[from]); } catch (e) { /* records are best effort */ }
 }
 // Online: the decision arrived (liveStep). Same call on every browser.
 function bcApplyLive(d, from) {
