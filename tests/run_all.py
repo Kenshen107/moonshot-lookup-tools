@@ -33,7 +33,7 @@ SUITES = os.path.join(HERE, 'suites')
 PLAY = ['engine', 'blocking', 'priority', 'aiblock', 'aireserve', 'pod', 'multiattack', 'tablesense', 'sequencing', 'attacklist', 'commander',
         'politics2', 'politics3', 'characters', 'votes', 'banter', 'tension', 'selftarget', 'stackgroup', 'lands', 'manafixes', 'signetfee', 'replicate',
         'explore', 'partners', 'records', 'extracombat', 'aifog', 'spellscores', 'casting', 'plans', 'stackguard', 'attackme', 'elimdraw', 'podfollow', 'deckgroups', 'recdry', 'discardmany', 'jadzi_othelm', 'aerid', 'bounceland', 'arenalife', 'cosmetics', 'addmoney', 'uiicons', 'cosmetics2', 'rk1', 'rk2', 'rk3', 'rk4', 'rk5', 'rk6', 'ag1', 'attachvis', 'edhrecpick', 'exhaust', 'fizzle', 'infmana', 'synbadge', 'discardchoice', 'trek2a', 'trek2b', 'trek2c', 'normalize']
-SCREENS = ['openboard', 'storage', 'redraw', 'layout', 'modes', 'precons', 'playpicker', 'about', 'home', 'podseats', 'looks', 'packlooks', 'owner1023']
+SCREENS = ['openboard', 'podui', 'storage', 'redraw', 'layout', 'modes', 'precons', 'playpicker', 'about', 'home', 'podseats', 'looks', 'packlooks', 'owner1023']
 ASCENT = ['ascent', 'ascentdecks', 'ascentupg', 'ascentpower', 'ascentui', 'ascentart', 'ascentart2']
 LIVE = ['randomdeck', 'themes', 'livedet', 'live', 'liverejoin', 'livechat', 'replayviewer', 'livepod', 'livebots', 'cloud', 'reports']  # need live Scryfall: they fail when it is slow or blocked, so they run with --cards and --full
 DECKS = ['cmdr', 'sw1', 'playerreports', 'soc', 'gishath', 'jenova', 'bertha', 'othelm', 'hugh', 'hughfood', 'grizzlegom', 'sixdecks', 'sixlists', 'spiderman', 'reed', 'nephilim', 'sevendecks', 'piru', 'roxanne', 'fixes1119', 'fivedecks', 'samutdf', 'uldaros',
