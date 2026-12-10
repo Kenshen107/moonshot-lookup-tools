@@ -12,6 +12,9 @@
     <link rel="apple-touch-icon" href="spellslinger/art/ui/nav-play.png">
     <title>Spellslinger Duels</title>
     <script>try { var l = JSON.parse(localStorage.getItem('spLook') || '{}'); if (l.name && l.name !== 'classic') document.documentElement.setAttribute('data-theme', l.name); document.documentElement.setAttribute('data-frames', l.frames === false ? 'off' : 'on'); } catch (e) { document.documentElement.setAttribute('data-frames', 'on'); }</script>
+    <!-- Hide the page until start-up has filled it in (player name, mode bar, coins, icons), so it doesn't show a half-built screen and then jump. spReveal() runs at the end of init(), or after 8 seconds / on a load error at the latest. Tests and the lab skip the veil. -->
+    <style>html.sp-loading body { visibility: hidden; } html.sp-loading { background: var(--bg-canvas, #0f141c); } html.sp-loading::after { content: "Loading Spellslinger Duels…"; visibility: visible; position: fixed; inset: 0; display: grid; place-items: center; color: var(--text-soft, #9fb0c8); font: 600 0.95em system-ui, sans-serif; }</style>
+    <script>(function () { var d = document.documentElement; if (!window.__TEST && !/[?&](autoplay|uilab|lab)(=|&|$)/.test(location.search)) { d.classList.add('sp-loading'); setTimeout(function () { d.classList.remove('sp-loading'); }, 8000); } window.spReveal = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.remove('sp-loading'); }); }); }; })();</script>
     <!-- Spellslinger Duels: a fan-made test game. Open packs (from MTGJSON's real booster
          odds) with free in-game coins, build Modern or Commander decks, and
          play against themed opponents. Cards come from Scryfall, Commander

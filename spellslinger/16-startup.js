@@ -13,6 +13,7 @@ async function init() {
     else if (needsOnboarding()) preconPicker(true);
     if (typeof liveInviteCheck === 'function') liveInviteCheck(); // an invite link (?join=CODE) opens Play online and joins that room
     if (typeof liveAutoResume === 'function') liveAutoResume();
+    if (window.spReveal) spReveal(); // the page was hidden while it filled in (Spellslinger_Duels.html)
 }
 
 // Testing hook (?autoplay&a=burn&b=stompy, or b=<commander slug> with

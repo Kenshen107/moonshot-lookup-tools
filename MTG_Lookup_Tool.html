@@ -1,6 +1,9 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- The banner's pixel lettering and Cardy are redrawn once their optional art has loaded; hide them until then (at most 2.5 s) so they don't change in front of the reader. -->
+    <style>html.px-wait:not([data-fx="off"]) .scene-copy, html.px-wait:not([data-fx="off"]) #cardy { opacity: 0; } .scene-copy, #cardy { transition: opacity 0.3s ease; } @media (prefers-reduced-motion: reduce) { .scene-copy, #cardy { transition: none; } }</style>
+    <script>(function () { var d = document.documentElement, left = { a: 1, b: 1, c: 1 }; d.classList.add('px-wait'); function done() { d.classList.remove('px-wait'); } setTimeout(done, 2500); window.pxArtDone = function (k) { delete left[k]; if (!Object.keys(left).length) done(); }; })();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MTG Card Lookup</title>
@@ -24557,7 +24560,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             pxBuildFrames();
         }
         document.addEventListener('pointerdown', e => { if (e.button === 0 || e.pointerType === 'touch') pxBurst(e.clientX, e.clientY); }, { passive: true });
-        document.addEventListener('DOMContentLoaded', () => { pxFlairRefresh(); pxProbeArt().then(() => { if (Object.keys(PX.art).length) pxFlairRefresh(); }); });
+        document.addEventListener('DOMContentLoaded', () => { pxFlairRefresh(); pxProbeArt().then(() => { if (Object.keys(PX.art).length) pxFlairRefresh(); }).then(() => window.pxArtDone && pxArtDone('a')); });
 
         // Rolling numbers: prices roll into place digit by digit, like a
         // flip clock (Effects: Full / Subtle). Screen readers get the plain text.
@@ -28071,7 +28074,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             ...['default', 'halloween', 'autumn', 'winter', 'christmas', 'spring', 'newyear'].map(n => load('frame-panel-' + n, i => { PX.art['frame-panel-' + n] = true; })),
             ...REALM.biomes.flatMap(b => ['far', 'mid', 'near'].map(l => new Promise(res => { const i = new Image(); i.onload = () => { REALM.art[b + '-' + l] = i; res(); }; i.onerror = res; i.src = `art/site/realm-${b}-${l}.png`; })))
         ];
-        return Promise.all(tasks).then(() => { if (Object.keys(PX.letterImg).length || Object.keys(PX.art).some(k => k.startsWith('frame-panel')) || Object.keys(REALM.art).length) pxrAll(); });
+        return Promise.all(tasks).then(() => { if (Object.keys(PX.letterImg).length || Object.keys(PX.art).some(k => k.startsWith('frame-panel')) || Object.keys(REALM.art).length) pxrAll(); }).then(() => window.pxArtDone && pxArtDone('b'));
     }
     function pxrAll() { pxfRefresh(); pxlRefresh(); pxrRefresh(); }
     {
@@ -28369,7 +28372,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         if (fxReducedMotion.matches) { CARDY.running = false; cardyRender(performance.now()); }
         else if (!CARDY.running) { CARDY.running = true; requestAnimationFrame(cardyLoop); }
     }
-    function cardyProbe() { const i = new Image(); i.onload = () => { CARDY.sheet = i; PX.art.cardy = true; cardyRefresh(); }; i.onerror = () => {}; i.src = 'art/site/cardy.png'; }
+    function cardyProbe() { const i = new Image(); i.onload = () => { CARDY.sheet = i; PX.art.cardy = true; cardyRefresh(); if (window.pxArtDone) pxArtDone('c'); }; i.onerror = () => { if (window.pxArtDone) pxArtDone('c'); }; i.src = 'art/site/cardy.png'; }
     function trailRefresh() { if (!trailOn() && TRAIL.cv) { TRAIL.pts = []; TRAIL.cv.getContext('2d').clearRect(0, 0, TRAIL.cv.width, TRAIL.cv.height); } }
     {
         const prev = window.pxFlairRefresh;
