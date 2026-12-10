@@ -128,7 +128,7 @@ function liveCodeHash() {
                 let h = 2166136261; fs.forEach(f => { h = liveHash(f.n, h); h = liveHash(f.t, h); });
                 LIVE.codeHash = liveHex(h); return LIVE.codeHash;
             }
-            const urls = [...document.scripts].map(s => s.src).filter(u => /\/spellslinger\/[^?#]+\.js(\?|#|$)/.test(u)).sort();
+            const urls = [...document.scripts].map(s => s.src).filter(u => /\/spellslinger\/[^?#]+\.js(\?|#|$)/.test(u) && !/\/spellslinger\/00-storage\.js(\?|#|$)/.test(u)).sort(); // the loader (00-storage.js) is not in loadGame([...]), so it is not in a stored build's script list either: leave it out, or this page's fingerprint never equals the stored build's id (tools/build_bundle.js)
             if (!urls.length) return '';
             const texts = new Array(urls.length); let next = 0;
             const worker = async () => { while (next < urls.length) { const i = next++; const r = await fetch(urls[i]); if (!r.ok) throw new Error('script ' + r.status); texts[i] = await r.text(); } };

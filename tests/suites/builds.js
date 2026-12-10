@@ -24,12 +24,14 @@ const { build, fingerprint } = require(path.join(ROOT, 'tools', 'build_bundle.js
     const errs = [];
     // 1. the normal page: its fingerprint is what the tool computes for the same texts (the test server patches the scripts a little, so use the texts the page got)
     let { page, errors } = await openTestPage(h.ctx, h.server);
-    const got = await page.evaluate(async () => {
-        const urls = [...document.scripts].map(s => s.src).filter(u => /\/spellslinger\/[^?#]+\.js(\?|#|$)/.test(u));
-        const files = []; for (const u of urls) files.push({ name: u.replace(/^.*\/spellslinger\//, '').replace(/\?.*$/, ''), text: await (await fetch(u)).text() });
-        return { files, hash: await liveCodeHash(), build: window.__BUILD };
-    });
-    ok('the tool computes the browser\'s fingerprint from the same texts', fingerprint(got.files) === got.hash, [fingerprint(got.files), got.hash]);
+    // The files the build tool packs are the ones in the page's loadGame([...]) list (the loader, 00-storage.js, is not among them); read exactly those through the page, as the page itself reads them.
+    const order = require(path.join(ROOT, 'tools', 'build_bundle.js')).scriptList(require('fs').readFileSync(path.join(ROOT, 'Spellslinger_Duels.html'), 'utf8'));
+    const got = await page.evaluate(async order => {
+        const files = []; for (const n of order) files.push({ name: n, text: await (await fetch('spellslinger/' + n)).text() });
+        return { files, hash: await liveCodeHash(), build: window.__BUILD, withLoader: [...document.scripts].some(s => /\/spellslinger\/00-storage\.js/.test(s.src)) };
+    }, order);
+    ok('the loader is on the page but not in the fingerprint (it is not in a stored build)', got.withLoader === true);
+    ok('the tool computes the page fingerprint from the loadGame list (so a stored build id is what a room stores as cfg.code)', fingerprint(got.files) === got.hash, [fingerprint(got.files), got.hash]);
     ok('a normal page is not in build mode', got.build === null);
     errs.push(...errors); await page.close();
     // 2. a page opened on build B
