@@ -267,7 +267,7 @@ function liveChatToggle(force) {
     LIVE.unread = 0;
     if (!el) {
         el = document.createElement('div'); el.id = 'liveChat'; el.className = 'live-chat'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Table chat');
-        el.innerHTML = `<div class="lc-head"><strong>💬 Table chat</strong><button type="button" class="btn small" onclick="liveChatToggle(false)" aria-label="Close the chat">✕</button></div>
+        el.innerHTML = `<div class="lc-head"><strong>💬 Table chat</strong>${typeof bcAiToggle === 'function' && G && G.players && G.players.some(P => P.isAI) ? `<button type="button" class="btn small" onclick="bcAiToggle()" title="Let an AI work out what you mean when the bots do not understand you (off by default)">🧠 AI: ${store.get('botAi', 'off') === 'on' ? 'on' : 'off'}</button>` : ''}<button type="button" class="btn small" onclick="liveChatToggle(false)" aria-label="Close the chat">✕</button></div>
             <div class="lc-list" id="liveChatList" aria-live="polite"></div>
             <div class="lc-quick">${typeof bcQuickHTML === 'function' && G && G.players.some(P => P.isAI) ? bcQuickHTML() : ['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
             <div class="lc-form"><select id="liveChatTo" aria-label="Send to"></select><input type="text" id="liveChatIn" maxlength="300" autocomplete="off" placeholder="Say something..." aria-label="Message"><button type="button" class="btn primary small" onclick="liveChatSend()">Send</button></div>

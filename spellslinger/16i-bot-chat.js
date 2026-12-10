@@ -171,6 +171,7 @@ function bcBotLine(P, text) { if (typeof LIVE !== 'undefined' && LIVE.fast) retu
 function bcSystem(text) { bcLog(-1, undefined, text); }
 
 // ---- What each intent does. Every one calls what the 🤝 Deals dialog, the 🗣️ Ask dialog and the emote buttons already call, so the game changes the same way.
+const BC_ASK_OK = intent => intent !== 'unknown' && intent !== 'help';
 const BC_ASK = { askCounter: 'counter', askRemoval: 'removal', askThreat: 'threat', askAttack: 'attack' };
 const BC_DEAL_NAME = { peace: 'peace', spare: 'hands off', pact: 'gang up', alliance: 'alliance', restraint: 'restraint' };
 function bcUsed() { return G.askUsed && G.askUsed.turn === G.turn ? G.askUsed.n : 0; }
@@ -228,6 +229,7 @@ function botChatApply(d, from) {
         else if (intent === 'gg' || intent === 'hello') { if (!bcMemory(B, V)) say(B, intent === 'gg' ? 'ggReply' : 'intro', 'cheerful', { foe: nm(V) }, intent === 'hello' ? `chat${from}` : null); res.ok = true; }
         else if (intent === 'cardInfo') { const c = bcCardText(d.card); if (c) { botSay(B, 'calm', c, null); res.ok = true; } else say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); }
         else { say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); bcSystem('The bots understand things like: ' + BC_SUGGEST.join(' · ')); res.reason = 'unknown'; }
+        if (d.say && (res.ok ? 1 : 0) === d.pre && BC_ASK_OK(intent) && !bcAiContradicts(bcAiClean(d.say), res.ok)) botSay(B, res.ok ? 'calm' : 'annoyed', bcAiClean(d.say), null); // the AI's line, only when it says what the game just did
         if (!res.ok && ['peace', 'spare', 'pact', 'alliance', 'restraint', 'combo'].includes(intent) && res.reason !== 'tension' && res.reason !== 'target' && res.reason !== 'duel') bcMemory(B, V, true); // a bot with a grudge says why
         if (d.rude && intent !== 'unknown') say(B, 'chatRude', 'annoyed', { foe: nm(V) }, `rude${from}`);
     }
@@ -307,7 +309,78 @@ function bcSend(text, toPick) {
     const from = bcMySeat();
     const d = bcParse(text, from, toPick);
     const payload = { k: 'talk', s: from, to: d.to == null ? null : d.to, intent: d.intent, x: d.x == null ? null : d.x, n: d.n, card: d.card || null, rude: !!d.rude, text: text.slice(0, 120) };
+    // Words the parser cannot place go to the AI when the person has switched it on (Phase 5). The message shows at once; the AI's reading follows within a couple of seconds, or the parser's "huh?" does.
+    const B0 = payload.to != null ? G.players[payload.to] : bcBots(from).length === 1 ? bcBots(from)[0] : null;
+    if (d.intent === 'unknown' && B0 && B0.isAI && !B0.out && bcAiOn()) {
+        const live = !!(G.hotseat && G.hotseat.live);
+        if (live) { if (!LIVE.ws || LIVE.ws.readyState !== 1) { toast('Not connected right now. Your message was not sent.'); return false; } liveSend({ t: 'say', text, ...(toPick !== '' && toPick != null ? { to: Number(toPick) } : {}) }); }
+        else bcLog(from, payload.to == null ? undefined : payload.to, text);
+        bcAiSend(payload, B0, from, text);
+        return true;
+    }
     return bcDispatch(payload, text, toPick);
+}
+// ---- Phase 5: free-form talk (docs/spellslinger-bot-chat-plan.md section 6). The AI (the room server's POST /api/talk, Cloudflare Workers AI through AI Gateway) only turns words into one of the
+// intents above and writes the bot's reply text; the game's own code decides everything, and falls back to the parser and the lines whenever the AI is off, slow (2.5 s), over its limits or wrong.
+// Online, the person's browser asks once and the answer travels inside the ordered decision (intent and reply text), so every browser does and says the same.
+const BC_AI = { offUntil: 0, n: 0, g: null };
+function bcAiOn() {
+    if (!BC_NEED || (typeof window !== 'undefined' && window.__LAB)) return false;
+    let on = false; try { on = store.get('botAi', 'off') === 'on'; } catch (e) { /* no storage */ }
+    if (!on || Date.now() < BC_AI.offUntil) return false;
+    if (BC_AI.g !== G) { BC_AI.g = G; BC_AI.n = 0; }
+    return BC_AI.n < 40; // a cap per game on this browser (the room server has its own)
+}
+function bcAiToggle() {
+    const on = store.get('botAi', 'off') === 'on';
+    if (on) { store.set('botAi', 'off'); toast('AI talk is off. The bots use their own word list.'); liveChatToggle(false); liveChatToggle(true); return; }
+    menuSheet('🧠 Understand free-form talk', `<p class="note">When a computer player does not understand what you typed, the sentence is sent to the room server, which asks Cloudflare's AI what you meant and, afterwards, for one line in the bot's voice. Nothing else about you or your game goes with it (no deck, no account name), and the server does not keep it. If the AI is off, slow or unsure, the bots use their own word list as before. It can only pick one of the things the bots already understand; it never plays for them.</p>
+        <div class="menu-list"><button class="btn primary" onclick="store.set('botAi', 'on'); closeSheet(); toast('AI talk is on.'); liveChatToggle(false); liveChatToggle(true)">Turn it on</button><button class="btn" onclick="closeSheet()">Not now</button></div>`);
+}
+const bcAiBase = () => (window.__AI_BASE ? String(window.__AI_BASE).replace(/\/+$/, '') : typeof buildBase === 'function' ? buildBase() : '');
+async function bcAiCall(body, ms) {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = setTimeout(() => { if (ctl) ctl.abort(); }, ms);
+    try {
+        const r = await fetch(bcAiBase() + '/api/talk', { method: 'POST', body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined, headers: { 'content-type': 'text/plain' } });
+        if (r.status === 503 || r.status === 429) BC_AI.offUntil = Date.now() + 5 * 60000; // switched off or over its limits: leave it alone for a while
+        else if (!r.ok) BC_AI.offUntil = Date.now() + 15000;
+        return r.ok ? await r.json() : null;
+    } catch (e) { BC_AI.offUntil = Date.now() + 60000; return null; } finally { clearTimeout(timer); }
+}
+// A cheap check that the line does not say the opposite of what the game did (the model was told the outcome, but may not obey): an agreeing opening after a refusal, a refusing one after a yes
+const bcAiContradicts = (text, ok) => (ok ? /^\W*(no\b|nope|never|not a chance|absolutely not|forget it|i refuse|i won't|i will not)/i : /^\W*(deal\b|you have a deal|it's a deal|agreed|yes\b|yeah|sure thing|sure\b|gladly|accepted|done\b|fine, peace|peace it is)/i).test(String(text));
+const bcAiClean = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+// What the game itself will most likely answer, worked out without changing anything, so the reply text matches the outcome
+function bcPreview(p, B, V) {
+    try {
+        if (['peace', 'spare', 'pact'].includes(p.intent) && !(G.players.length < 3)) { const r = dealScore(B, V, p.intent, p.x == null ? undefined : p.x); return { ok: r.score >= 1 && !dealBetween(V.i, B.i, p.intent), reason: r.score >= 1 ? '' : r.reason }; }
+        if (['taunt', 'compliment'].includes(p.intent)) return { ok: emoteReady(B), reason: '' };
+        if (BC_POD_ONLY.has(p.intent) && G.players.length < 3) return { ok: false, reason: 'there are only two players, so no deals' };
+    } catch (e) { /* the preview is a hint only */ }
+    return { ok: true, reason: '' };
+}
+async function bcAiSend(payload, B, from, text) {
+    const V = G.players[from], g = G;
+    BC_AI.n++;
+    const ctxPlayers = bcPlayersCtx(from), names = ctxPlayers.map(p => (p.aliases[0] || '').replace(/^./, c => c.toUpperCase())).filter(Boolean);
+    const room = typeof LIVE !== 'undefined' && LIVE.code ? LIVE.code : '';
+    const ch = { name: who(B), voice: B.char ? B.char.voice : '', blurb: B.char ? B.char.blurb : '', mood: (typeof botMood === 'function' ? botMood(B).mood : 'calm') };
+    const intents = BC_INTENTS.filter(i => i !== 'cardInfo' || bcCardsCtx().length).filter(i => !BC_POD_ONLY.has(i) || G.players.length >= 3);
+    let out = payload, usedAi = false;
+    const u = await bcAiCall({ mode: 'understand', room, message: text, character: ch, intents, players: names, recent: (B.heard || []).slice(-3) }, 2500);
+    if (G === g && u && typeof u.intent === 'string' && u.intent !== 'unknown' && BC_INTENTS.includes(u.intent) && intents.includes(u.intent)) {
+        const target = u.target ? ctxPlayers.find(p => p.aliases.some(a => a === String(u.target).toLowerCase())) : null;
+        out = { ...payload, intent: u.intent, x: target ? target.seat : null, n: [1, 2, 3].includes(u.turns) ? u.turns : 1, ai: 1 };
+        usedAi = true;
+        // one line in the bot's voice, written about the outcome the game will most likely reach
+        const pre = bcPreview(out, B, V);
+        const rp = await bcAiCall({ mode: 'reply', room, message: text, character: ch, intents, players: names, recent: (B.heard || []).slice(-3), decision: { intent: out.intent, ok: pre.ok, reason: pre.reason } }, 2000);
+        const say = rp && bcAiClean(rp.text);
+        if (say && say.length >= 3) { out.say = say; out.pre = pre.ok ? 1 : 0; }
+    }
+    if (G !== g || G.over) return;
+    bcDispatch(out, null, '');
+    if (!usedAi && typeof BC_AI !== 'undefined') BC_AI.lastFallback = Date.now();
 }
 // Online, anything addressed to a bot also travels as an ordered decision; solo it is applied at once. `chatText` (the words as typed) goes through the room's chat so the room saves it.
 function bcDispatch(payload, chatText, toPick) {
@@ -329,7 +402,7 @@ function bcDispatch(payload, chatText, toPick) {
     return true;
 }
 function bcRecord(p, from, r) {
-    try { recEv({ e: 'chat', from, to: p.to, text: p.text, intent: p.intent, x: p.x, n: p.n, ch: p.to != null && G.players[p.to] && G.players[p.to].char ? G.players[p.to].char.key : undefined, result: { ok: !!r.ok, reason: r.reason || '', deal: r.deal || null } }, G.players[from]); } catch (e) { /* records are best effort */ }
+    try { recEv({ e: 'chat', from, to: p.to, text: p.text, intent: p.intent, ...(p.ai ? { ai: 1 } : {}), x: p.x, n: p.n, ch: p.to != null && G.players[p.to] && G.players[p.to].char ? G.players[p.to].char.key : undefined, result: { ok: !!r.ok, reason: r.reason || '', deal: r.deal || null } }, G.players[from]); } catch (e) { /* records are best effort */ }
 }
 // Online: the decision arrived (liveStep). Same call on every browser.
 function bcApplyLive(d, from) {
