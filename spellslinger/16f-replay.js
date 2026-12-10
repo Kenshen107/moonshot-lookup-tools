@@ -59,6 +59,7 @@ function liveBuildGo(id) {
     if (!id || !LIVE.code || window.__BUILD) return false;
     try { if (typeof toast === 'function') toast('This game was started on an older version. Opening that version...'); } catch (e) { /* no toast yet */ }
     const base = location.href.split('#')[0].split('?')[0];
+    try { if (typeof STORAGE !== 'undefined' && STORAGE.flush) STORAGE.flush(); } catch (e) { /* the saves are written on the way out anyway */ }
     setTimeout(() => { location.href = `${base}?build=${encodeURIComponent(id)}&join=${encodeURIComponent(LIVE.code)}`; }, 700);
     return true;
 }

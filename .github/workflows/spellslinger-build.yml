@@ -1,0 +1,54 @@
+# Keeps every release of Spellslinger Duels, packed into one file, in the room server's R2 bucket (Phase 2 of docs/spellslinger-bot-chat-plan.md).
+# A live game can only be rebuilt by the code it started on; GitHub Pages serves only the newest files, so a player who comes back after an update is sent to ?build=<id>, served from here.
+#
+# One-time setup, done by the owner (never paste a token into chat):
+#   1. Create the bucket:   npx wrangler r2 bucket create spellslinger-builds      (or Dashboard > R2 > Create bucket). Do this BEFORE the room server's main is deployed with the R2 binding.
+#   2. Create an API token (Dashboard > My Profile > API Tokens > Create Token > Custom) with "Account > Workers R2 Storage > Edit".
+#   3. In this repository: Settings > Secrets and variables > Actions > New repository secret, twice:
+#        CLOUDFLARE_API_TOKEN   (the token)       CLOUDFLARE_ACCOUNT_ID   (Dashboard > Workers & Pages > Account ID)
+# Without the secrets this workflow only builds the bundle and says so; nothing fails and nothing is uploaded.
+name: Store the game build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Spellslinger_Duels.html'
+      - 'spellslinger/**'
+      - 'tools/build_bundle.js'
+      - '.github/workflows/spellslinger-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pack this release
+        id: pack
+        run: |
+          id=$(node tools/build_bundle.js build-out)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          gzip -9 -k "build-out/$id/bundle.json"
+          ls -l "build-out/$id"
+          echo "Build id: $id"
+      - name: Upload to R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set, so this release was packed but not stored. See the setup notes at the top of this workflow."
+            exit 0
+          fi
+          id="${{ steps.pack.outputs.id }}"
+          npx --yes wrangler@4 r2 object put "spellslinger-builds/builds/$id/bundle.json" \
+            --file "build-out/$id/bundle.json.gz" --content-type application/json --content-encoding gzip \
+            --cache-control "public, max-age=31536000, immutable" --remote
+          echo "Stored build $id"

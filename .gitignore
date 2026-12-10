@@ -4,3 +4,4 @@ tests/data/
 tools/.art-cache/
 __pycache__/
 *.pyc
+build-out/
