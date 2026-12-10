@@ -586,11 +586,19 @@ Object.assign(CMD, {
         const tok = tokenCopyOf(P, x.card); tok.tapped = true;
     },
     async tkHolodeck(P, e, t, src) {
-        const pool = P.gy.filter(x => !['instant', 'sorcery'].includes(Rx(x).kind) && Rx(x).support !== 'none');
+        // "Play" a permanent card from the graveyard: a land is played as your land drop, anything else is cast and its mana cost is paid (owner's report 2026-12-10: Holodeck cast for free)
+        const pool = P.gy.filter(x => !['instant', 'sorcery'].includes(Rx(x).kind) && Rx(x).support !== 'none' && (Rx(x).kind === 'land' ? P.landsPlayed < landLimit(P) : canPay(P, x)));
         const pick = await pickOwn(P, pool, `${src.card.name}: play a permanent card from your graveyard`, { optional: true });
         if (!pick) { src.usedOnce = {}; log('No permanent card to play.'); return; }
-        if (Rx(pick).kind === 'land') { if (P.landsPlayed < landLimit(P)) { putOntoBattlefield(P, pick); P.landsPlayed++; } }
-        else await castFreeFrom(P, pick);
+        if (Rx(pick).kind === 'land') { if (P.landsPlayed < landLimit(P)) { putOntoBattlefield(P, pick); P.landsPlayed++; } return; }
+        const te = firstTargetEffect(pick), tg = te ? await chooseTarget(P, te, pick, true) : null;
+        if (te && !tg) { src.usedOnce = {}; return; }
+        if (!payFor(P, pick)) { src.usedOnce = {}; log(`${P.name} can't pay for ${pick.card.name}.`); return; }
+        pull(P.gy, pick);
+        G.stack.push({ id: stackSeq++, kind: 'spell', o: pick, P, target: tg, name: pick.card.name, x: 0 });
+        (G.castBy = G.castBy || Z())[P.i]++; G.castThisTurn = (G.castThisTurn || 0) + 1;
+        log(`${P.name} ${you(P) ? 'cast' : 'casts'} ${pick.card.name} from the graveyard, paying its mana cost.`);
+        fire('cast', { P, o: pick });
     },
     async tkMoonlight3(P, e, t, src) {
         const pool = P.bf.filter(tkIsCreatureOrArt);
