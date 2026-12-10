@@ -63,7 +63,10 @@
     };
 })();
 
-const nfBestOwn = P => P.bf.filter(x => !x.token && frEtbValue(x) >= 3).sort((a, b) => frEtbValue(b) - frEtbValue(a))[0] || null;
+// Never a permanent whose own enter ability blinks (two Felidar Guardians would blink each other forever; lab seed 1303, 2026-12-10)
+const NF_BLINK_IDS = ['nf_blinkOwn', 'nf_flicker', 'fr_blinkNow'];
+const nfBlinks = x => { const r = Rx(x); return (r.etb || []).some(e => e && NF_BLINK_IDS.includes(e.id)) || (r.trig || []).some(t => (t.effects || []).some(e => e && NF_BLINK_IDS.includes(e.id))); };
+const nfBestOwn = P => P.bf.filter(x => !x.token && !nfBlinks(x) && frEtbValue(x) >= 3).sort((a, b) => frEtbValue(b) - frEtbValue(a))[0] || null;
 
 Object.assign(CMD, {
     async nf_tutor(P, e, t, src) {
