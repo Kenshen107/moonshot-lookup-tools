@@ -88,6 +88,23 @@ const PREP = async ({ LIST }) => {
         await A.page.evaluate(() => setManaMode('manual')); await B.page.evaluate(() => setManaMode('manual'));
         await Promise.all([A, B].map(p => p.page.waitForFunction(() => LIVE.mana[0] === 'manual' && LIVE.mana[1] === 'manual', null, { timeout: 15000 })));
         ok('manual mana is chosen per seat and reaches both browsers', true);
+        // a panel for one seat (Turnabout's and Queen's Diamond's choices used to open on BOTH browsers; owner's report 2026-12-10) opens only on that seat's browser and its answer reaches the other
+        await Promise.all([A, B].map(p => p.page.evaluate(() => { window.__botOn = false; })));
+        await new Promise(r => setTimeout(r, 800));
+        for (const [name, call, click, want] of [
+            ['pickWord', "pickWord(G.players[1], 'Test choice', ['red', 'blue', 'green'])", "window.__word(1)", 'blue'],
+            ['pickPlayers', "pickPlayers(G.players[1], 'Test players', G.players, [0]).then(r => r.map(x => x.i).join(','))", "{ document.querySelector('#modalHost input[name=pp][value=\"1\"]').checked = true; window.__ppOk(); }", '0,1'],
+            ['askName', "askName(G.players[1], 'Test name?', {})", "{ document.getElementById('askNameBox').value = 'Sol Ring'; window.__ask(true); }", 'Sol Ring']]) {
+            await Promise.all([A, B].map(p => p.page.evaluate(c => { window.__got = undefined; Promise.resolve(eval(c)).then(v => { window.__got = v; }); }, call)));
+            await new Promise(r => setTimeout(r, 700));
+            const shown = await Promise.all([A, B].map(p => p.page.evaluate(() => !!document.querySelector('#modalHost h2, #modalHost .ask'))));
+            ok(name + ': the panel opens only for the seat that must decide', !shown[0] && shown[1], shown);
+            await B.page.evaluate(c => eval(c), click);
+            await Promise.all([A, B].map(p => p.page.waitForFunction(() => window.__got !== undefined, null, { timeout: 15000 })));
+            const got = await Promise.all([A, B].map(p => p.page.evaluate(() => window.__got)));
+            ok(name + ': both browsers get the same answer', got[0] === want && got[1] === want, got);
+        }
+        await Promise.all([A, B].map(p => p.page.evaluate(() => { window.__botOn = true; })));
         // let them play
         const t0 = Date.now();
         while (Date.now() - t0 < 150000) {

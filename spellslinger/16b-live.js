@@ -158,6 +158,12 @@ const LIVE_PROMPTS = {
     pickMode: { enc: r => r, dec: v => v, def: () => 0 },
     pickModes: { enc: r => (r === undefined ? null : r), dec: v => v, def: () => null },
     pickScry: { enc: r => r, dec: v => v, def: a => (a[1] || []).map(() => true) },
+    // Added 2026-12-10 after replaying the first online games: these also put a panel in front of a person, but were not carried, so the other player's browser opened the same panel
+    // (Turnabout's and Queen's Diamond's choices were shown to both players, and the two browsers could answer differently)
+    pickWord: { v2: true, enc: (r, a) => a[2].indexOf(r), dec: (v, a) => a[2][v], def: a => a[2][0] },
+    pickPlayers: { v2: true, enc: r => (r || []).map(x => x.i), dec: (v, a) => a[2].filter(x => (v || []).includes(x.i)), def: a => a[2].filter(x => (a[3] || []).includes(x.i)) },
+    askName: { v2: true, enc: r => (r === undefined ? null : r), dec: v => v, def: a => (a[2] && a[2].def !== undefined ? a[2].def : null) },
+    pickDiscardMany: { v2: true, enc: (r, a) => (r || []).map(o => a[0].hand.indexOf(o)), dec: (v, a) => (v || []).map(i => a[0].hand[i]).filter(Boolean), def: a => a[0].hand.slice().sort((x, y) => (y.card.cmc || 0) - (x.card.cmc || 0)).slice(0, a[1]) },
     pickCard: { skip: a => !a[1] || !a[1].length, enc: (r, a) => (r ? a[1].indexOf(r) : -1), dec: (v, a) => a[1][v] || null, def: a => (a[3] && a[3].required ? a[1][0] : null) }
 };
 function liveTargetList(a) { const [P, e, source, , exclude = []] = a; return validTargets(P, e, source).filter(v => !exclude.some(x => sameTarget(x, v))); }
@@ -168,7 +174,7 @@ const liveFromLog = (P, n) => LIVE.answers.has(n) || (LIVE.replaying && LIVE.log
 function liveWrapPrompt(name, spec) {
     liveWrap(name, f => function (...a) {
         const P = a[0];
-        if (!liveIsLive() || !P || P.isAI || (spec.skip && spec.skip(a))) return f.apply(this, a);
+        if (!liveIsLive() || !P || P.isAI || (spec.skip && spec.skip(a)) || (spec.v2 && !(LIVE.cfg && LIVE.cfg.pv >= 2))) return f.apply(this, a); // v2 prompts: games started before they were carried (no pv in the setup) never recorded an answer for them
         const n = LIVE.nPrompt++;
         if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) {
             G.view = P.i; // so the game's own hot-seat check lets its panel open instead of asking to "pass the device"
@@ -426,7 +432,7 @@ async function liveStartClick() {
     const btn = document.getElementById('liveStartBtn'); if (btn) { btn.disabled = true; btn.textContent = nb ? 'Building the computer players...' : 'Starting...'; }
     let bots = [];
     try { bots = nb ? await liveBuildBots(nb) : []; } catch (e) { console.error(e); toast('Could not build the computer decks: ' + e.message); liveRenderLobby(); return; }
-    liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', bots, build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
+    liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', pv: 2, bots, build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
     liveSend({ t: 'start' });
 }
 function liveRenderLobby() {

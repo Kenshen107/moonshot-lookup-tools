@@ -2003,6 +2003,7 @@ async function resolveTop() {
 function putOntoBattlefield(P, o, tapped) {
     removeFromZones(o);
     resetObj(o);
+    if (!tapped && Rx(o).entersTapped && Rx(o).kind !== 'land') tapped = true; // "This artifact enters tapped." (Command Chair: owner's report 2026-12-10; lands are decided by landTappedOnEntry)
     o.owner = P.i;
     o.tapped = !!tapped;
     o.enteredTurn = G.turn;
