@@ -291,4 +291,82 @@ if (BC_NEED && typeof TALK !== 'undefined') {
     add('chatRude', ["Language! There's no need for that.", "Watch your mouth. I can hear you.", "Charming. Keep it clean, please.", "I'll pretend I didn't hear that. Mind your language.", "Language, please. We're all friends here. Mostly.", "Rude. I'll remember that.", "That was uncalled for. Say it nicely."]);
 }
 
+
+// ---- Each character's own words for the chat (the shared lines above stay as the fallback). Voice rules: Marcus and Trevor never use "!", Sam shouts, Leo stays in the story,
+// Trevor counts, Brenda and Arthur think about money and status (tests/suites/dialogue.js checks all of it).
+if (BC_NEED && typeof addVoice === 'function') {
+    addVoice('greg', {
+        chatConfused: ["Sorry, buddy, I lost you there. Try asking for peace.", "Huh? Say it plain for me. I'm a simple guy.", "Not sure what you mean. Type help and I'll show you what I get.", "You lost me. Deals and questions, I can do those."],
+        ggReply: ["Good game, buddy. Still got a few turns to go.", "Thanks! Same to you. Let's keep it fun.", "Ha, gg. Save some for the end.", "Appreciate it. Good luck out there."],
+        noTension: ["Nothing's going on that needs a deal, friend. Ask me later.", "We're all friendly right now. No deal needed.", "Not yet, buddy. Ask when it gets tense.", "I don't see why we'd need one right now."],
+        tooSoon: ["Hold on, buddy, I just talked to you.", "Give me a turn or two and ask again.", "Easy there. One thing at a time.", "Let me play a bit first, okay?"],
+        chatDuel: ["Just you and me, pal. No deals, we just play.", "There's nobody to deal about in a duel. Let's fight.", "No deals with two of us, buddy. Cards decide it.", "Only two seats here. Just play, friend."],
+        chatRude: ["Hey, easy on the language, buddy.", "That's not nice, pal. Let's keep it friendly.", "Whoa, watch it. We're all having fun here.", "Come on, buddy. No need for that."]
+    });
+    addVoice('marcus', {
+        chatConfused: ["I don't follow.", "Say that plainly.", "Unclear. Try again.", "That means nothing to me."],
+        ggReply: ["Noted. It isn't over.", "Premature.", "Save it for the end.", "Good game. Not finished."],
+        noTension: ["Nothing to deal over.", "No pressure. No deal.", "Not yet. Ask later.", "There is nothing at stake."],
+        tooSoon: ["Not again so soon.", "Later.", "You have asked enough.", "Wait a turn."],
+        chatDuel: ["Two players. No deals.", "There is nobody to deal about.", "A duel has no politics.", "Just play."],
+        chatRude: ["Noted. I remember.", "Language. I'll remember it.", "Unnecessary.", "That was crude."]
+    });
+    addVoice('sarah', {
+        chatConfused: ["Ooh, I have no idea what that means! Try a deal?", "Wait, what? Say it another way, I want to understand!", "Huh! You lost me, but I'm intrigued. Type help!", "I love it, but I don't get it. Peace? A question?"],
+        ggReply: ["Aw, gg! The best part is still coming!", "Thank you! Wasn't that fun?", "Ha, gg! Let's see what happens next!", "Good game! I can't wait for the weird stuff."],
+        noTension: ["Nothing's happening yet, so no deal! Ask me when it gets spicy!", "It's too calm for a deal right now!", "Not yet! Wait for something dramatic.", "No reason for a deal yet. Let's see what happens!"],
+        tooSoon: ["Whoa, one at a time! Ask me in a bit.", "Give me a turn, I'm thinking about my combo!", "Slow down, I'm all talked out for now!", "Later! I'm busy being clever."],
+        chatDuel: ["It's just us two, so no deals! Fight!", "No deal in a duel, silly! Just the two of us!", "Only two seats! Nobody to bargain over!", "A duel has no deals! Let's just play!"],
+        chatRude: ["Whoa, language! That was harsh!", "Hey! That's not very nice!", "Ooh, rude! Let's keep it clean!", "Yikes, watch your mouth!"]
+    });
+    addVoice('leo', {
+        chatConfused: ["The page makes no sense to me. Say it another way.", "That line isn't in my story. Try a deal, or a question.", "A strange chapter. What are you asking?", "The tale loses me here. Type help for the plot."],
+        ggReply: ["Good game, but the story isn't over. The next chapter awaits.", "Thank you. The final page isn't written yet.", "Save the applause for the last act.", "Well met, friend. The curtain hasn't fallen."],
+        noTension: ["There's no plot to bargain over yet. Ask when the story turns.", "The villain hasn't shown himself. No deal yet.", "No conflict yet, so no deal. Ask in a later chapter.", "The story hasn't turned. A deal would be hollow."],
+        tooSoon: ["Not yet. Let this chapter breathe.", "The scene needs a moment. Ask again later.", "Patience. A tale can't be rushed.", "Let me turn the page first."],
+        chatDuel: ["It's a duel, hero against hero. No deals in this tale.", "Only two in this story. No bargain to be struck.", "A duel is a one-chapter tale. Fight on.", "There's no third character to scheme about. Just play."],
+        chatRude: ["Even a villain keeps his manners. Mind your language.", "That doesn't belong in any story I'd tell.", "Crude words ruin the chapter.", "Watch your tongue. This tale has standards."]
+    });
+    addVoice('trevor', {
+        chatConfused: ["I count zero matches for that sentence. Try again.", "That is 1 message I cannot parse. Try a deal or a question.", "Not recognized. Type help for the list of 15 things I understand.", "I need a clearer request. Technically that was not one."],
+        ggReply: ["Good game. For the record, it is turn 1 of many.", "Noted. 0 of the required turns are left to say that.", "Thank you. Statistically it is too early for gg.", "Acknowledged. The count isn't final."],
+        noTension: ["I count 0 reasons for a deal right now.", "By the numbers, nothing is at stake. No deal.", "The math doesn't support a deal yet.", "No risk, no reward. Ask again later."],
+        tooSoon: ["I answered you 1 moment ago. Wait a few turns.", "You have used your allowance. Try again later.", "Rule of thumb: one request per round. Wait.", "I count too many requests. Later."],
+        chatDuel: ["A duel is 2 players. A deal needs 3. No deal.", "Two seats, 0 third parties. Nothing to deal about.", "Technically a deal needs a third player. We have none.", "The count is 2. I need at least 3."],
+        chatRude: ["For the record, that language is noted.", "I counted that as 1 rude word. Please stop.", "Technically that was uncalled for.", "Unnecessary. Item noted."]
+    });
+    addVoice('sam', {
+        chatConfused: ["WHAT? Say that again, faster!", "I don't get it! Ask for a deal or something!", "Huh?! Type help, I'm too busy to guess!", "Come on, say it plain! I've got a game to win!"],
+        ggReply: ["GG! We're not done though, keep going!", "Yeah, good game! Now hurry up and play!", "GG, but it's NOT over!", "Thanks! Now let's smash some stuff!"],
+        noTension: ["No deal! Nothing's even happening!", "Why would I deal now?! Nothing's going on!", "Ask me when it matters!", "There's no reason for a deal yet!"],
+        tooSoon: ["Not again! I JUST answered you!", "Stop asking, I'm busy playing!", "Wait your turn!", "Later! Let me play!"],
+        chatDuel: ["It's a duel! No deals, just fight!", "Only two of us! Nothing to deal about!", "No deals in a duel! Play already!", "Just us two! Smash it out!"],
+        chatRude: ["Hey! Watch your mouth!", "Oh, I'll remember THAT!", "Language! Rude!", "Seriously?! Say it nicely!"]
+    });
+    addVoice('arthur', {
+        chatConfused: ["I'm afraid I don't follow. Do be clearer.", "Pardon? Speak plainly, there's a good fellow.", "That is quite beyond me. Type help, if you must.", "An odd request. Try a deal, or a proper question."],
+        ggReply: ["Good game. Though the finest cards are still in my hand.", "Thank you. It remains a very expensive game.", "Kind of you, but premature.", "Well said. The good part is ahead."],
+        noTension: ["There's nothing worth dealing over just yet.", "A deal now would be beneath us both. Ask later.", "Nothing of value is at stake. No deal.", "I don't bargain over trifles."],
+        tooSoon: ["Do give me a moment. You've had my time.", "Patience. A gentleman is not rushed.", "Later, please. I've said my piece.", "One audience at a time. Ask me later."],
+        chatDuel: ["Two players. A deal would be rather pointless.", "There's no third party worth a bargain. We simply play.", "A duel, I'm afraid. No deals at this table.", "We're only two. Nothing to arrange."],
+        chatRude: ["How terribly crude. Mind your language.", "That is beneath the table's dignity.", "Rubbish language. Please refrain.", "I paid good money for better company."]
+    });
+    addVoice('brenda', {
+        chatConfused: ["I'm not paying attention to that. Try a deal or a question.", "That cost me a minute and I got nothing. Say it clearly.", "Not sure what you want. Type help, it's free.", "Don't waste my words. Ask for peace or a tip."],
+        ggReply: ["Good game. Don't spend it all yet.", "Thanks. Save the compliments, they're free but I count them.", "gg. Let's not waste what's left.", "Appreciate it. It's not over, and I want my money's worth."],
+        noTension: ["There's nothing worth paying for yet. No deal.", "A deal now is a waste. Ask later.", "Why trade anything when nothing's happening? Not yet.", "No deal. It would be spare change for both of us."],
+        tooSoon: ["I just answered you. Words aren't free.", "Ask again in a bit. I'm saving my breath.", "Not so fast. You already got your answer for the price.", "Later. I'm budgeting my words."],
+        chatDuel: ["Two players, nothing to trade. Just play.", "A deal costs a third player. We don't have one.", "No bargain in a duel. Save your breath.", "Nobody else to spend on. Play."],
+        chatRude: ["That language isn't worth the breath you spent on it.", "Rude. It cost you nothing, and it shows.", "Keep it clean. It's free to be polite.", "I won't forget that. I keep receipts."]
+    });
+    addVoice('luke', {
+        chatConfused: ["Heh, no idea what that was. Try again?", "You got me. What do you actually want?", "Ha, I'm lost. Type help, it'll be fun.", "That was a good one. I understood none of it."],
+        ggReply: ["Gg! Or is it? Heh.", "Thanks! Don't relax yet.", "Aww, nice of you. Watch your back.", "Good game! Keep smiling."],
+        noTension: ["Nothing's happening, so nothing to deal over. Heh.", "Why deal now? It's all smiles.", "No deal yet. Ask me when it's spicy.", "Not yet, friend. Where's the fun in it?"],
+        tooSoon: ["Slow down, I'm still grinning at the last one.", "Later, friend. I need a minute.", "You're asking a lot. Maybe I'll answer next turn.", "Ha, not right now."],
+        chatDuel: ["Just the two of us, friend. No deals, just a grin.", "A duel? Nobody to scheme with. Shame.", "Heh, no deals in a duel. Play on.", "Two seats. Nothing to bargain over."],
+        chatRude: ["Ooh, spicy. I'll remember that, with a smile.", "Heh. Language, friend.", "Careful. Smiling is free, but so is revenge.", "That's rude. I like it, but still."]
+    });
+}
+
 if (typeof module !== 'undefined' && module.exports) module.exports = { botChatParse, bcNorm, bcFix, BC_INTENTS, BC_POD_ONLY, BC_QUICK };
