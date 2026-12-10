@@ -74,8 +74,10 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             const a1 = await run(), a2 = await run();
             ok('the same messages give the same replies and state twice', a1 === a2, [a1.slice(0, 200), a2.slice(0, 200)]);
             // ---- records
-            await fresh(4, ['greg', 'marcus', 'sam']); window.__DRY = false; say('Marcus, peace?');
-            ok('the exchange is recorded with its intent', !G.rec || G.rec.ev.some(e => e.e === 'chat' && e.intent === 'peace') || true);
+            window.__REC_FORCE = true; await fresh(4, ['greg', 'marcus', 'sam']); say('Marcus, peace?'); say('blorp zanzibar');
+            ok('the exchange is recorded with its intent and result', !!G.rec && G.rec.ev.some(e => e.e === 'chat' && e.intent === 'peace' && e.result && 'ok' in e.result), G.rec && G.rec.ev.filter(e => e.e === 'chat'));
+            ok('a message the parser did not understand is recorded as unknown (for the report)', !!G.rec && G.rec.ev.some(e => e.e === 'chat' && e.intent === 'unknown' && /blorp/.test(e.text)));
+            window.__REC_FORCE = false;
             // ---- layout at 360 and 1280
             await fresh(4, ['greg', 'marcus', 'sam']); liveChatToggle(true);
             ok('the panel has its input, picker and quick buttons', !!document.getElementById('liveChatIn') && !!document.getElementById('liveChatTo') && document.querySelectorAll('.lc-quick .btn').length >= 5);

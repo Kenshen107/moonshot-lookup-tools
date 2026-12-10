@@ -75,3 +75,18 @@ if (v2.length) {
     const pr = Object.entries(prompts).sort((a, b) => b[1].n - a[1].n).slice(0, 8);
     if (pr.length) { console.log('Questions a person answered most (share of yes):'); pr.forEach(([k, x]) => console.log(`  ${k.padEnd(60)} ${pct(x.yes, x.n).padStart(6)} of ${x.n}`)); }
 }
+
+// ---- Talking with the bots (2026-12-10, docs/spellslinger-bot-chat-plan.md 2.5): what people said to the computer players
+{
+    const chats = []; games.forEach(g => (g.ev || []).forEach(e => { if (e.e === 'chat') chats.push(e); }));
+    if (chats.length) {
+        console.log(`\nChat with the bots: ${chats.length} messages in ${games.filter(g => (g.ev || []).some(e => e.e === 'chat')).length} games`);
+        const byIntent = {}, deal = {}, unknown = {};
+        chats.forEach(c => { bump(byIntent, c.intent || '?'); if (c.result && c.result.deal) { const d = deal[c.result.deal] = deal[c.result.deal] || { n: 0, yes: 0, why: {} }; d.n++; if (c.result.ok) d.yes++; else bump(d.why, c.result.reason || 'no'); } if (c.intent === 'unknown') bump(unknown, String(c.text || '').toLowerCase().slice(0, 80)); });
+        console.log('Intents used:', top(byIntent, 20).map(([k, n]) => `${k} ${n}`).join(', '));
+        console.log('Acceptance by deal type:'); Object.entries(deal).forEach(([k, d]) => console.log(`  ${k.padEnd(10)} ${pct(d.yes, d.n).padStart(6)} of ${d.n}   refusals: ${top(d.why, 3).map(([w, n]) => `${w.slice(0, 40)} x${n}`).join('; ') || '-'}`));
+        const unk = top(unknown, 25);
+        console.log(`Messages the parser did not understand (${chats.filter(c => c.intent === 'unknown').length}; the main input for improving it):`);
+        unk.forEach(([t, n]) => console.log(`  ${String(n).padStart(3)}  ${t}`));
+    }
+}
