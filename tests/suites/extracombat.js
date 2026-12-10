@@ -16,7 +16,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
         try {
             const ok = (label, cond, detail) => out.push([label, !!cond, detail]);
             const raw = await (await fetch('/__cards.json')).json(); const C = {};
-            const want = ['Island', 'Mountain', 'Grizzly Bears', 'Tyrox, Saurid Tyrant', 'Hill Giant', 'Relentless Assault', 'Seize the Day', 'Aggravated Assault', 'Waves of Aggression'];
+            const want = ['Island', 'Mountain', 'Grizzly Bears', 'Tyrox, Saurid Tyrant', 'Hill Giant', 'Serra Angel', 'Relentless Assault', 'Seize the Day', 'Aggravated Assault', 'Waves of Aggression'];
             raw.forEach(c => { if (want.includes(c.name) && !C[c.name] && c.type_line) { const sc = slimCard(c); CARDS.set(sc.id, sc); C[c.name] = sc; } });
             manaMode = 'auto';
             const mk = () => ({ name: 'T', format: 'commander', commander: C['Tyrox, Saurid Tyrant'], entries: [{ card: C['Island'], n: 98 }], source: 'test' });
@@ -28,7 +28,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             };
             // 1. The computer: an additional combat waiting at the start (made before combat, nothing attacked yet) is played
             const lifeAfter = async (extra, main2Extra) => {
-                const [A, B, put] = await fresh(); [put(A, 'Hill Giant'), put(A, 'Grizzly Bears')].forEach(o => o.tkw.push('vigilance')); // vigilance stands in for "untap all creatures"
+                const [A, B, put] = await fresh(); put(A, 'Serra Angel'); put(A, 'Serra Angel'); // real vigilance stands in for "untap all creatures" (temporary keywords are cleared when the turn starts)
                 G.active = A.i; G.phase = 'main1'; G.extraCombat = extra;
                 let calls = 0; const real = window.aiMain;
                 window.aiMain = async P => { await real(P); if (main2Extra && ++calls === 2) G.extraCombat = 1; };
@@ -36,9 +36,10 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
                 return { life: B.life, left: G.extraCombat, calls };
             };
             const base = await lifeAfter(0, false), pre = await lifeAfter(1, false), post = await lifeAfter(0, true);
-            ok('a normal turn: the creatures hit once (3 + 2 = 5)', base.life === 35, base);
-            ok('an additional combat made before combat is played (hits twice)', pre.life === 30 && pre.left === 0, pre);
-            ok('an additional combat made in the second main phase is played after it (hits twice)', post.life === 30 && post.left === 0, post);
+            ok('a normal turn: the creatures hit once (4 + 4 = 8)', base.life === 32, base);
+            ok('an additional combat made before combat is played (hits twice)', pre.life === 24 && pre.left === 0, pre);
+            ok('an additional combat made in the second main phase is played after it (hits twice)', post.life === 24 && post.left === 0, post);
+            await new Promise(r => setTimeout(r, 3000)); // let the computer turns above finish handing over (a late timer would move the next game's turn counter)
             // 2. A person: End turn with an additional combat waiting starts it instead of ending the turn
             { const [A, B, put] = await fresh(); A.isAI = false; put(A, 'Grizzly Bears'); G.active = 0; G.view = 0; G.phase = 'main2'; G.extraCombat = 1; const turn0 = G.turn;
               ok('the turn button says an additional combat is coming', /Extra combat/.test(turnButtonHTML()), turnButtonHTML().slice(0, 200));

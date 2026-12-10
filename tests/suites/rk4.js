@@ -20,7 +20,7 @@ const NAMES = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'data', 'rk4_n
             const put = async (P, n, extra) => { const x = makeObj(C[n], P.i); putOntoBattlefield(P, x); x.sick = false; if (extra) Object.assign(x, extra); await settle(); return x; };
             const mkc = (P, n) => makeObj(C[n], P.i);
             const lib = (P, ...ns) => { P.library.length = 0; ns.forEach(n => P.library.push(mkc(P, n))); };
-            const step = async (label, fn) => { try { clear(); await fn(); } catch (er) { ok(label + ' (threw ' + er.message + ')', false, String(er.stack).slice(0, 300)); } };
+            const step = async (label, fn) => { try { clear(); G.mode = null; try { closeModal(); } catch (e) {} A.isAI = false; await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out (a prompt was waiting?)')), 6000))]); } catch (er) { ok(label + ' (threw ' + er.message + ')', false, String(er.stack).slice(0, 300)); } };
             const names_ = P => P.bf.map(x => x.card.name);
                         await step('Bowmasters', async () => {
                 const bear = await put(B, 'Grizzly Bears'); const l0 = B.life;
