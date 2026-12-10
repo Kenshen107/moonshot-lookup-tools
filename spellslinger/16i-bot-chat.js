@@ -133,4 +133,162 @@ const BC_QUICK = [
     ['👏 Nice play', 'Nice play']
 ];
 
+
+// ======================================================================================================================================
+// Everything below needs the page and the game (it is skipped when the file is loaded by node for the parser test).
+// ======================================================================================================================================
+const BC_NEED = typeof document !== 'undefined' && typeof G !== 'undefined';
+
+// ---- Who can talk, and to whom
+// Chat with the bots is on in any game with a computer seat, in the lab never, in autoplay never; one device with two people (hotseat without a room) stays quiet, as table talk always was.
+function bcLocal() { return BC_NEED && !!G && !G.over && (!AUTOPLAY || !!window.__TEST) && !(window.__LAB) && !G.hotseat && G.players.some(P => P.isAI); }
+function bcMySeat() { return G && G.hotseat && G.hotseat.live ? LIVE.seat : 0; }
+function bcBots(from) { return (G ? G.players : []).filter(P => P.isAI && !P.out && P.i !== from); }
+function bcPlayersCtx(from) {
+    return (G ? G.players : []).filter(P => P.i !== from).map(P => {
+        const nameFull = (P.name || '').toLowerCase(), first = nameFull.split(',')[0].trim(), aliases = [first, P.char ? P.char.name : ''].filter(Boolean);
+        const cm = typeof playerCmdr === 'function' ? playerCmdr(P) : null; // the commander's name and its first word ("Atraxa")
+        if (cm && cm.name) { aliases.push(cm.name); aliases.push(String(cm.name).split(/[ ,]/)[0]); }
+        if (P.command && P.command[0] && P.command[0].card) { const n = P.command[0].card.name || ''; aliases.push(n); aliases.push(n.split(/[ ,]/)[0]); }
+        aliases.push('player ' + (P.i + 1), 'seat ' + (P.i + 1));
+        return { seat: P.i, aliases: [...new Set(aliases.map(a => String(a).toLowerCase().trim()).filter(a => a.length >= 3))], out: !!P.out };
+    });
+}
+function bcCardsCtx() { const s = new Set(); (G ? G.players : []).forEach(P => { (P.bf || []).forEach(o => o.card && s.add(o.card.name.toLowerCase())); (P.command || []).forEach(o => o.card && s.add(o.card.name.toLowerCase())); }); return [...s]; }
+function bcParse(text, from, to) { return botChatParse(text, { players: bcPlayersCtx(from), cards: bcCardsCtx(), to: to === '' || to === undefined || to === null ? null : Number(to) }); }
+
+// ---- The chat list: everything said, by people and bots, in one place
+function bcLog(from, to, text) {
+    if (!text) return;
+    if (typeof liveChatAdd === 'function') liveChatAdd({ from, to: to === undefined ? undefined : to, text, at: Date.now() }, true);
+}
+// Called by botSay: what a bot says also goes in the chat list, from that seat
+function bcBotLine(P, text) { if (typeof LIVE !== 'undefined' && LIVE.fast) return; if (bcLocal() || (G && G.hotseat && G.hotseat.live && !G.over)) bcLog(P.i, undefined, text); }
+function bcSystem(text) { bcLog(-1, undefined, text); }
+
+// ---- What each intent does. Every one calls what the 🤝 Deals dialog, the 🗣️ Ask dialog and the emote buttons already call, so the game changes the same way.
+const BC_ASK = { askCounter: 'counter', askRemoval: 'removal', askThreat: 'threat', askAttack: 'attack' };
+const BC_DEAL_NAME = { peace: 'peace', spare: 'hands off', pact: 'gang up', alliance: 'alliance', restraint: 'restraint' };
+function bcUsed() { return G.askUsed && G.askUsed.turn === G.turn ? G.askUsed.n : 0; }
+// Applies one parsed message from seat `from`. Runs on every browser at the same point of the game (online) or at once (solo), so it uses no random numbers and no page state.
+// Returns the record of what happened: { ok, reason, deal }.
+function botChatApply(d, from) {
+    const V = G && G.players[from];
+    if (!V || G.over) return { ok: false, reason: 'no game' };
+    const intent = d.intent, small = G.players.length < 3;
+    const res = { ok: false, reason: '', deal: null };
+    const bots = bcBots(from);
+    if (intent === 'help') { bcSystem(bcHelpText()); return { ...res, ok: true }; }
+    // the bots that were spoken to: the named or picked one; with nobody named, every bot for table-wide things, the only bot in a duel, otherwise ask who
+    const wide = ['peace', 'spare', 'draw', 'hello', 'gg'].includes(intent);
+    let targets = d.to != null ? bots.filter(B => B.i === d.to) : wide || bots.length === 1 ? bots : [];
+    if (!targets.length) {
+        if (d.to != null && !G.players[d.to]) { res.reason = 'nobody'; return res; }
+        if (d.to != null) { res.reason = 'human'; return res; } // spoken to a person: only the chat shows it
+        bcSystem('Who are you talking to? Pick a name above the box, or start with it ("Marcus, peace?").'); res.reason = 'who'; return res;
+    }
+    if (intent === 'draw') {
+        if (G.players.some(P => !P.isAI && !P.out && P.i !== from)) { bcSystem('Draws between people are settled in the chat. The computer players cannot answer for them.'); res.reason = 'people'; return res; }
+        const before = G.over; if (typeof offerDraw === 'function') offerDraw(V); res.ok = !before && !!G.over; res.reason = 'draw'; return res;
+    }
+    for (const B of targets) {
+        if (BC_POD_ONLY.has(intent) && small) { say(B, 'chatDuel', 'calm', { foe: nm(V) }, null); res.reason = 'duel'; continue; }
+        if (['pact', 'alliance'].includes(intent)) {
+            const X = G.players[d.x];
+            if (!X || X.out || X === V || X === B) { say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); bcSystem(`Against whom? Try: "${intent === 'pact' ? 'gang up on' : 'alliance against'} ${(G.players.find(P => P !== V && P !== B && !P.out) || V).name.split(',')[0]}".`); res.reason = 'target'; continue; }
+        }
+        if (typeof dealsRelevant === 'function' && ['peace', 'spare', 'pact', 'alliance', 'restraint'].includes(intent) && !dealsRelevant(B, V)) { // deals only matter when something is at stake (07h-deal-tension.js): say so in the bot's voice
+            say(B, 'noTension', 'calm', { foe: nm(V) }, null); res.reason = 'tension'; res.deal = intent; continue;
+        }
+        if (intent === 'peace') { const r = d.n >= 3 && typeof proposeDeal2 === 'function' ? proposeDeal2(V, B, 'peace3') : proposeDeal(V, B, 'peace'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = d.n >= 3 ? 'peace3' : 'peace'; }
+        else if (intent === 'spare') { const r = proposeDeal(V, B, 'spare'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'spare'; }
+        else if (intent === 'pact') { const r = proposeDeal(V, B, 'pact', d.x); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'pact'; }
+        else if (intent === 'alliance') { const r = proposeDeal2(V, B, 'alliance', d.x); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'alliance'; }
+        else if (intent === 'restraint') { const r = proposeDeal2(V, B, 'restraint'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'restraint'; }
+        else if (BC_ASK[intent]) {
+            if (intent === 'askThreat' && small) { say(B, 'chatDuel', 'calm', { foe: nm(V) }, null); res.reason = 'duel'; continue; }
+            const used = bcUsed();
+            if (used >= ASK_MAX) { say(B, 'tooSoon', 'annoyed', { foe: nm(V) }, null); res.reason = 'limit'; continue; }
+            G.askUsed = { turn: G.turn, n: used + 1 };
+            const a = botAnswer(B, V, BC_ASK[intent]);
+            log(`🗣️ ${you(V) ? 'You ask' : `${nm(V)} asks`} ${who(B)}: ${QUESTIONS.find(x => x[0] === BC_ASK[intent])[1]}`);
+            botSay(B, a.mood, a.text, null); res.ok = true;
+        }
+        else if (intent === 'taunt' || intent === 'compliment') { const r = emote(B.i, intent, from); res.ok = r !== false; if (!res.ok) res.reason = 'limit'; }
+        else if (intent === 'gg' || intent === 'hello') { say(B, intent === 'gg' ? 'ggReply' : 'intro', 'cheerful', { foe: nm(V) }, intent === 'hello' ? `chat${from}` : null); res.ok = true; }
+        else if (intent === 'cardInfo') { const c = bcCardText(d.card); if (c) { botSay(B, 'calm', c, null); res.ok = true; } else say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); }
+        else { say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); bcSystem('The bots understand things like: ' + BC_SUGGEST.join(' · ')); res.reason = 'unknown'; }
+        if (d.rude && intent !== 'unknown') say(B, 'chatRude', 'annoyed', { foe: nm(V) }, `rude${from}`);
+    }
+    renderGame();
+    return res;
+}
+const BC_SUGGEST = ['peace?', 'hands off my stuff', 'gang up on <name>', 'will you attack me?', 'do you have a counterspell?', "who's the biggest threat?", 'nice play'];
+function bcHelpText() {
+    return 'Talk to the bots in your own words. Start with a name ("Marcus, ...") or pick one. Try: ' + BC_SUGGEST.join(' · ') + '. Also: alliance against <name>, no counterspells, draw?, what does <card> do?, hi, gg. Deals and the draw offer need a table of three or more.';
+}
+function bcCardText(name) {
+    for (const P of G.players) for (const o of [...(P.bf || []), ...(P.command || [])]) if (o.card && o.card.name.toLowerCase() === name) { const c = o.card; return `${c.name}: ${c.type || ''}. ${String(c.text || 'No rules text.').replace(/\n+/g, ' ')}`.slice(0, 260); }
+    return '';
+}
+
+// ---- Sending: the same box for people and bots
+// Online, anything addressed to a bot also travels as an ordered decision ({k:'talk'}), so every browser runs it at the same point of the game (16b-live.js liveStep); the words themselves go
+// through the room's chat as before, so the room saves them. The parsed intent travels with it, so browsers never have to agree on parsing.
+function bcSend(text, toPick) {
+    text = String(text || '').trim().slice(0, 300); if (!text || !G) return false;
+    const from = bcMySeat(), live = !!(G.hotseat && G.hotseat.live);
+    const d = bcParse(text, from, toPick);
+    const toBot = d.to != null ? !!(G.players[d.to] && G.players[d.to].isAI) : bcBots(from).length > 0 && d.intent !== 'unknown' || (d.to == null && bcBots(from).length === 1);
+    const payload = { k: 'talk', s: from, to: d.to == null ? null : d.to, intent: d.intent, x: d.x == null ? null : d.x, n: d.n, card: d.card || null, rude: !!d.rude, text: text.slice(0, 120) };
+    if (live) {
+        if (!LIVE.ws || LIVE.ws.readyState !== 1) { toast('Not connected right now. Your message was not sent.'); return false; }
+        liveSend({ t: 'say', text, ...(toPick !== '' && toPick != null ? { to: Number(toPick) } : {}) });
+        if (toBot && LIVE.cfg && LIVE.cfg.pv >= 4) liveSendDec(payload);
+        return true;
+    }
+    bcLog(from, d.to == null ? undefined : d.to, text);
+    const r = botChatApply(payload, from);
+    bcRecord(payload, from, r);
+    return true;
+}
+function bcRecord(p, from, r) {
+    try { recEv({ e: 'chat', from, to: p.to, text: p.text, intent: p.intent, x: p.x, n: p.n, result: { ok: !!r.ok, reason: r.reason || '', deal: r.deal || null } }, G.players[from]); } catch (e) { /* records are best effort */ }
+}
+// Online: the decision arrived (liveStep). Same call on every browser.
+function bcApplyLive(d, from) {
+    const r = botChatApply(d, d.s !== undefined ? d.s : from);
+    bcRecord(d, d.s !== undefined ? d.s : from, r);
+}
+
+// ---- The panel's pieces (16h-live-chat.js draws the panel; these fill it in)
+function bcQuickHTML() {
+    return BC_QUICK.map(([label, text]) => `<button type="button" class="btn small" onclick="bcQuick(${JSON.stringify(text).replace(/"/g, '&quot;')})">${label}</button>`).join('') + '<button type="button" class="btn small" onclick="bcDeals()">📋 My deals</button>';
+}
+function bcQuick(text) {
+    const inp = document.getElementById('liveChatIn'); if (!inp) return;
+    if (/^gang up on$/i.test(text)) { inp.value = 'Gang up on '; inp.focus(); return; } // needs a name: leave it for the person to finish
+    inp.value = text; liveChatSend();
+}
+function bcDeals() {
+    if (!G) return;
+    const v = G.players[bcMySeat()], ds = typeof dealsOf === 'function' ? dealsOf(v.i) : [];
+    bcSystem(ds.length ? 'Your deals: ' + ds.map(d => { const o = G.players[d.a === v.i ? d.b : d.a]; return `${DEAL_TYPES[d.type].name} with ${nm(o)}${d.type === 'pact' ? ` against ${nm(G.players[d.x])}` : ''}`; }).join('; ') + '.' : 'You have no deals right now.');
+}
+// The button that replaces 🤝 Deals and 🗣️ Ask in the opponent strip (owner, 2026-12-10)
+function bcTalkButtonHTML(mine) {
+    return `<button type="button" class="pod-chip pod-act" onclick="liveChatToggle(true)" title="Talk to the bots: make deals, ask questions, taunt, compliment. Type in your own words."><b>💬<span class="lbl"> Talk</span></b>${mine ? `<span class="pod-badge">${mine}</span>` : ''}</button>`;
+}
+
+// ---- New lines for the chat (shared by every character for now; per-character voices come next, see docs/spellslinger-bot-chat-plan.md section 2.3)
+if (BC_NEED && typeof TALK !== 'undefined') {
+    const add = (ev, arr) => { const t = TALK[ev] = TALK[ev] || {}; t._ = (t._ || []).concat(arr); };
+    add('chatConfused', ["Sorry, I didn't catch that. Try asking for peace, or whether I'm holding a counterspell.", "I'm not sure what you mean. Type help and I'll list what I understand.", "Say that again, a bit plainer? I know deals, questions, taunts and compliments.", "That one went over my head. Try something like peace, or who's winning.", "Hm? I only follow table talk: deals, questions, a taunt or a kind word.", "I lost the thread. Ask me for a deal, or ask what I'm holding.", "Not sure what you're after. Try a name and a deal, like peace for three turns.", "Could you put that another way? Type help for ideas.", "I don't follow. Deals and questions I can do. Riddles, not so much.", "Come again? Peace, hands off, gang up, or a question. Pick one.", "That didn't parse for me. Type help and I'll show you what works.", "I'm listening, but I don't understand. Try a short deal or a question."]);
+    add('ggReply', ["Good game. We're not done yet, though.", "Thanks. Let's see how it ends.", "Good game to you too. Keep playing.", "Likewise. Good luck at the end of it.", "Good game so far. I'm enjoying this table.", "Ha, thanks. Save the gg for the final turn.", "Appreciated. May the best deck win.", "Good game. I'll remember the manners.", "Thanks. Back to the board.", "Same to you. The game isn't over yet."]);
+    add('noTension', ["There's nothing to deal over right now.", "Nothing is going on that needs a deal. Ask me again when something is.", "We're both fine for now. No deal needed.", "I see no reason to deal at the moment. Ask when the table heats up.", "Nobody is threatening anybody yet. A deal would be pointless.", "Come back when somebody's about to win. Then we'll talk.", "There's no pressure on me, so there's nothing to bargain with.", "Not yet. Deals are for when the table gets tense.", "Right now a deal means nothing. Ask me again later.", "Nothing to deal over. Play your game and ask again if that changes."]);
+    add('tooSoon', ["Give me a minute. I just answered you.", "Not so fast. Ask me again in a few turns.", "I've said enough for now. Ask again later.", "One thing at a time. Try again in a few turns.", "You've asked plenty this turn. Let me think.", "I'm not in the mood to talk again yet.", "Too many questions. I'll answer next turn.", "Easy. Give it a few turns before you ask me again.", "Hold on. I'm busy with the game.", "Let me play first. Ask me again later."]);
+    add('chatDuel', ["It's only the two of us, so there's nobody to deal about. Just play.", "A deal needs a third player. In a duel we just fight.", "No deals in a duel. One of us wins, and that's that.", "There's nobody else at this table to bargain over. Let's just play.", "With two players there's nothing to trade. Fight on.", "Peace in a duel means a draw, and I don't do those. Play on.", "No deals here. It's a duel. Cards decide it.", "There's only you and me, so there's nobody to ask about. Play on."]);
+    add('chatRude', ["Language! There's no need for that.", "Watch your mouth. I can hear you.", "Charming. Keep it clean, please.", "I'll pretend I didn't hear that. Mind your language.", "Language, please. We're all friends here. Mostly.", "Rude. I'll remember that.", "That was uncalled for. Say it nicely."]);
+}
+
 if (typeof module !== 'undefined' && module.exports) module.exports = { botChatParse, bcNorm, bcFix, BC_INTENTS, BC_POD_ONLY, BC_QUICK };
