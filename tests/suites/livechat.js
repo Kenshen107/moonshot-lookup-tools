@@ -66,12 +66,12 @@ const PREP = async ({ LIST }) => {
 
 (async () => {
     if (!fs.existsSync(path.join(SERVER_REPO, 'wrangler.toml'))) { console.log('SKIP: room server repo not found at ' + SERVER_REPO); process.exit(0); }
-    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--persist-to', fs.mkdtempSync(require('os').tmpdir() + '/chat-'), '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, stdio: ['ignore', 'pipe', 'pipe'] });
+    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--persist-to', fs.mkdtempSync(require('os').tmpdir() + '/chat-'), '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
     let devLog = '', ready = false;
     dev.stdout.on('data', d => { devLog += d; if (/Ready on/.test(devLog)) ready = true; });
     dev.stderr.on('data', d => { devLog += d; });
     for (let i = 0; i < 120 && !ready; i++) await new Promise(r => setTimeout(r, 500));
-    if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); dev.kill(); process.exit(1); }
+    if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : dev.kill('SIGTERM')); process.exit(1); }
     const out = [], ok = (label, cond, detail) => out.push([label, !!cond, detail]);
     const wait = ms => new Promise(r => setTimeout(r, ms));
     let h, errors = [], A, B;
@@ -115,8 +115,8 @@ const PREP = async ({ LIST }) => {
         await A.page.evaluate(() => liveChatToggle(false)); await B.page.evaluate(() => liveChatToggle(false));
         // a connection that stopped answering is replaced, and only the missed decisions are asked for
         const before = wsUrls.length;
-        await B.page.evaluate(() => { LIVE.lastPong = Date.now() - 60000; });
-        await B.page.waitForFunction(() => LIVE.reconnecting === false && LIVE.link === 'ok' && LIVE.ws && LIVE.ws.readyState === 1 && Date.now() - LIVE.lastPong < 5000, null, { timeout: 40000 });
+        await B.page.evaluate(() => { window.__oldWs = LIVE.ws; LIVE.ws.onmessage = null; LIVE.lastPong = Date.now() - 20000; }); // the socket stops delivering anything: no pongs, no decisions
+        await B.page.waitForFunction(() => LIVE.ws && LIVE.ws !== window.__oldWs && LIVE.reconnecting === false && LIVE.link === 'ok' && LIVE.ws.readyState === 1, null, { timeout: 60000 });
         const re = wsUrls.slice(before).filter(u => /token=/.test(u));
         ok('a dead connection is replaced by itself, asking only for what was missed', re.length >= 1 && /since=\d+/.test(re[re.length - 1]), re.slice(-1));
         ok('the chat survived the reconnect without doubles', await B.page.evaluate(() => LIVE.chat.filter(e => e.text === 'only you').length === 1));
@@ -140,7 +140,7 @@ const PREP = async ({ LIST }) => {
         errors = [...A.errors, ...B.errors];
     } catch (e) { ok('test ran', false, String(e && e.message)); try { console.log('PAGE ERRORS', JSON.stringify([A && A.errors, B && B.errors]).slice(0, 800)); } catch (e2) { /* page gone */ } }
     try { if (h) await h.close(); } catch (e) { /* closed */ }
-    dev.kill('SIGTERM');
+    (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : dev.kill('SIGTERM'));
     const real = errors.filter(e => !/Failed to load resource|favicon|net::ERR|Scryfall|ERR_BLOCKED/i.test(e));
     ok('no page errors', real.length === 0, real.slice(0, 3));
     out.forEach(([l, c, d]) => console.log((c ? 'PASS ' : 'FAIL ') + l + (c ? '' : ' ' + JSON.stringify(d))));
