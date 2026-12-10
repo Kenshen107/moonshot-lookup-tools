@@ -30,18 +30,20 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
                 return G.players;
             };
             const say = text => bcSend(text, '');
+            window.__said = []; { const s0 = window.say; window.say = function (P, ev, ...r) { window.__said.push(P.i + ':' + ev); return s0.call(this, P, ev, ...r); }; }
+            const saidEv = (seat, ev) => window.__said.includes(seat + ':' + ev);
             const sayTo = (text, seat) => bcSend(text, String(seat));
             const deals = () => (G.deals || []).filter(d => !d.over);
             // ---- why me?
             let [A, B, Cc, D] = await fresh(4, ['greg', 'marcus', 'sam']);
             B.lastWhy = { turn: G.turn, defender: 0, reason: 'archenemy' };
             sayTo('why did you attack me?', B.i);
-            ok('"why did you attack me?" is answered from the stored reason (archenemy)', LIVE.chat.some(e => e.from === B.i && /running away|archenemy|far ahead|biggest problem/i.test(e.text)), LIVE.chat.map(e => e.text));
+            ok('"why did you attack me?" is answered from the stored reason (archenemy)', saidEv(B.i, 'whyArchenemy') && LIVE.chat.some(e => e.from === B.i), window.__said);
             [A, B, Cc, D] = await fresh(4, ['greg', 'marcus', 'sam']);
             B.lastWhy = { turn: G.turn, defender: Cc.i, reason: 'lethal' }; sayTo('why me?', B.i);
-            ok('a bot that hit somebody else says so, by name', LIVE.chat.some(e => e.from === B.i && /Charlie|Bravo|Alpha/.test(e.text) && /not you|weren't my target|problem|picked/i.test(e.text)), LIVE.chat.map(e => e.text));
+            ok('a bot that hit somebody else says so, by name', saidEv(B.i, 'whyOther') && LIVE.chat.some(e => e.from === B.i && /Charlie|Bravo|Alpha/.test(e.text)), [window.__said, LIVE.chat.map(e => e.text)]);
             [A, B, Cc, D] = await fresh(4, ['greg', 'marcus', 'sam']); sayTo('why did you attack me?', B.i);
-            ok('a bot that has not attacked anyone says so', LIVE.chat.some(e => e.from === B.i && /haven't|not that i recall|don't know/i.test(e.text)), LIVE.chat.map(e => e.text));
+            ok('a bot that has not attacked anyone says so', saidEv(B.i, 'whyNone'), window.__said);
             // the reason is really stored by the attack choice
             [A, B, Cc, D] = await fresh(4, ['greg', 'marcus', 'sam']); G.arch = A.i; T.put(B, C['Grizzly Bears']); B.bf.forEach(o => { o.sick = false; });
             const picked = aiPickDefender(B);
@@ -72,20 +74,20 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             // ---- deals said in the open and leaked
             [A, B, Cc, D] = await fresh(4, ['greg', 'marcus', 'sam']); LIVE.chat = []; LIVE.chatSeen = new Set();
             makeDeal(B, Cc, 'peace');
-            ok('a bot-to-bot peace is said to the table', LIVE.chat.some(e => e.from === B.i && /understanding|made peace|bothering|at peace/i.test(e.text)), LIVE.chat.map(e => e.text));
-            let leaks = 0; for (let t = 1; t <= 12; t++) { [A, B, Cc, D] = await fresh(4, ['greg', 'marcus', 'sam']); G.turn = t; makeDeal(B, Cc, 'peace'); if (LIVE.chat.some(e => e.from === D.i && /hear|friendly|going on|stopped fighting/i.test(e.text))) leaks++; }
+            ok('a bot-to-bot peace is said to the table', saidEv(B.i, 'openPeace') && LIVE.chat.some(e => e.from === B.i), window.__said);
+            let leaks = 0; for (let t = 1; t <= 12; t++) { [A, B, Cc, D] = await fresh(4, ['greg', 'marcus', 'sam']); G.turn = t; makeDeal(B, Cc, 'peace'); window.__said.length = 0; makeDeal(G.players[1], G.players[2], 'spare'); if (window.__said.some(x => /:leakDeal$/.test(x))) leaks++; }
             ok('some bot-to-bot deals leak, but not all (by a hash of turn and seats)', leaks > 0 && leaks < 12, leaks);
-            const lk = []; for (let r = 0; r < 2; r++) { let n = 0; for (let t = 1; t <= 12; t++) { await fresh(4, ['greg', 'marcus', 'sam']); G.turn = t; makeDeal(G.players[1], G.players[2], 'peace'); if (LIVE.chat.some(e => e.from === 3 && /hear|friendly|going on|stopped fighting/i.test(e.text))) n++; } lk.push(n); }
+            const lk = []; for (let r = 0; r < 2; r++) { let n = 0; for (let t = 1; t <= 12; t++) { await fresh(4, ['greg', 'marcus', 'sam']); G.turn = t; makeDeal(G.players[1], G.players[2], 'peace'); window.__said.length = 0; makeDeal(G.players[1], G.players[2], 'spare'); if (window.__said.some(x => /:leakDeal$/.test(x))) n++; } lk.push(n); }
             ok('the same turns leak the same way twice (no random numbers)', lk[0] === lk[1], lk);
             // ---- reminders
             [A, B, Cc, D] = await fresh(4, ['greg', 'marcus', 'sam']); makeDeal(A, B, 'peace'); LIVE.chat = []; LIVE.chatSeen = new Set();
             bcReminders(A);
-            ok('a bot with a deal reminds the person at the start of their turn', LIVE.chat.some(e => e.from === B.i && /deal|arrangement|word/i.test(e.text)), LIVE.chat.map(e => e.text));
+            ok('a bot with a deal reminds the person at the start of their turn', saidEv(B.i, 'dealReminder'), window.__said);
             const before = LIVE.chat.length; bcReminders(A);
             ok('and only once per deal', LIVE.chat.length === before);
             // ---- being named in a gang-up
             [A, B, Cc, D] = await fresh(4, ['greg', 'marcus', 'sam']); LIVE.chat = []; LIVE.chatSeen = new Set(); sayTo('gang up on Charlie', B.i);
-            ok('a bot named as the target hears it and answers', LIVE.chat.some(e => e.from === D.i && /heard|hear|Talking about me|Plotting/.test(e.text)), LIVE.chat.map(e => e.from + ':' + e.text));
+            ok('a bot named as the target hears it and answers', saidEv(D.i, 'overheard') && LIVE.chat.some(e => e.from === D.i), window.__said);
         } catch (e) { out.push(['no exception: ' + e.message, false, String(e.stack).slice(0, 500)]); }
         return out;
     });

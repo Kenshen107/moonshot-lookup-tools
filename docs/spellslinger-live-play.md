@@ -122,3 +122,14 @@ Owner's request: "build them all and turn on the logs ... a chat function so tha
 - **In the open.** `makeDeal` calls `bcBotDeal` when both sides are computer players: one says it to the table, and a third bot sometimes lets it slip (`leakDeal`; chosen by a hash of turn and seats, no random numbers). `bcReminders` (from `dealsTick` at the start of a person's turn) makes a bot remind the person of a deal, once per deal. A bot named as the target of a gang-up hears it (`overheard`); online a message to a person that names a bot travels as `{k:'talk', intent:'overhear'}`.
 - **Tests.** `suites/botchat2.js` (20 checks). `window.__ASK_UI` lets a test get the real `askYes` in autoplay.
 - **Not done.** A bot cannot stop a person from breaking a deal (the attack is already declared when `dealsOnAttack` runs), so the reminder comes at the start of the turn and `breakDeal` still calls out the break.
+
+## Deeper personalities (Phase 6 of the bot-chat plan, 2026-12-10)
+
+- **Time-limited and two-part deals.** "peace for 2 turns" (`bcPeaceFor`, scored like the three-turn peace, made with `{len: 2}`); "don't attack me and I won't counter your spells" is the `combo` intent (`bcCombo`: peace and restraint scored together; the bot takes both, only the peace, or neither).
+- **Threats from the person** ("attack me and I'll wrath the board", intent `threat`, `bcThreat`). A bot takes it seriously only when it can see something behind it (three or more open mana) and a hash of turn and seats says so; then it makes a one-turn peace it keeps. Otherwise it shrugs or calls the bluff and holds a little grudge. Bots never look at the person's hand.
+- **Bluffs.** `bcBluffs` (from `dealsTick`, at the start of a computer player's turn): characters with `lie >= 0.2` now and then say "I'm not holding anything" or "I might be holding a counterspell", true or false by `wouldLie`; each is a `pendingTip`, so the log says later whether it held up.
+- **Memory across games.** `bcMemory`: a bot greeted by a person it holds a grudge against (`profile.rivals`) says so; a refused deal mentions it. Only in a game on one screen, because online every browser holds its own profile and what bots say must not depend on it.
+- **Lines.** Every character has its own lines for the Phase 4 and 6 events (about 45 each with the Phase 1 ones, 400 chat lines in all).
+- **Fixed on the way.** `talkSeen` (the "same kind of line at most once every 6 turns" stamps) was never reset between games, so after a long game the bots stayed quiet for the first turns of the next; it now resets with the game.
+- **Tests.** `suites/botchat3.js` (13 checks); parser table is at 125 phrases.
+- **Not done.** Threats keep as a one-turn peace; the bot does not hold a sweeper back to make its own threats good (that would mean changing the AI's casting rules).

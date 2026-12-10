@@ -13,9 +13,9 @@
 //
 // Intents: peace spare pact alliance restraint askCounter askRemoval askThreat askAttack taunt compliment draw cardInfo hello gg help unknown
 
-const BC_INTENTS = ['peace', 'spare', 'pact', 'alliance', 'restraint', 'askCounter', 'askRemoval', 'askThreat', 'askAttack', 'askWhy', 'taunt', 'compliment', 'draw', 'cardInfo', 'hello', 'gg', 'help', 'unknown'];
+const BC_INTENTS = ['peace', 'spare', 'pact', 'alliance', 'restraint', 'askCounter', 'askRemoval', 'askThreat', 'askAttack', 'askWhy', 'combo', 'threat', 'taunt', 'compliment', 'draw', 'cardInfo', 'hello', 'gg', 'help', 'unknown'];
 // Which intents need a table of three or more (deals and the draw offer), as in the 🤝 Deals and 🗣️ Ask dialogs
-const BC_POD_ONLY = new Set(['peace', 'spare', 'pact', 'alliance', 'restraint', 'askThreat', 'draw', 'askWhy']);
+const BC_POD_ONLY = new Set(['peace', 'spare', 'pact', 'alliance', 'restraint', 'askThreat', 'draw', 'askWhy', 'combo', 'threat']);
 const BC_RUDE = ['fuck', 'fucking', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'dick', 'piss', 'damn', 'crap', 'wtf', 'stfu', 'dumbass', 'jackass'];
 
 // Lower case, accents off, apostrophes dropped ("don't" -> "dont"), anything else that is not a letter or digit becomes a space
@@ -43,7 +43,7 @@ function bcFix(norm) {
 function bcTurns(s) {
     const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, a: 1, single: 1 };
     const m = s.match(/\b(?:for|next|the next|over)\s+(\d+|one|two|three|four|five|six)\s+(?:turn|turns|round|rounds)\b/) || s.match(/\b(\d+|one|two|three|four|five|six)\s+(?:turn|turns|round|rounds)\b/);
-    if (m) { const v = /^\d+$/.test(m[1]) ? Number(m[1]) : words[m[1]]; return v >= 2 ? 3 : 1; }
+    if (m) { const v = /^\d+$/.test(m[1]) ? Number(m[1]) : words[m[1]]; return v >= 3 ? 3 : v === 2 ? 2 : 1; }
     if (/\b(a full round|whole round|few turns|couple of turns|couple turns|longer)\b/.test(s)) return 3;
     return 1;
 }
@@ -95,6 +95,9 @@ function botChatParse(text, ctx) {
     // 3. Alliance and gang-up (before peace, because "team up" would otherwise read as friendly)
     if (has(/\b(alliance|allies|ally with me|be my ally|join forces|team up|teamup|work together|partner up|pair up)\b/)) return done('alliance');
     if (has(/\b(gang up|gang up on|help me (kill|take out|attack|beat|hit|stop|go after)|attack .* with me|kill .* with me|take out .* with me|lets (both |all )?(hit|kill|attack|take out|go after|gang)|go after .* with me|dogpile|focus (on )?(him|her|them)|both attack|both hit)\b/)) return done('pact');
+    // 3b. A threat from the person ("attack me and I'll wrath the board") and a two-part deal ("don't attack me and I won't counter your spells")
+    if (!has(/\b(dont|do not|never) (attack|hit|touch|hurt) me\b/) && has(/\b(attack me and|if you attack me|touch me and|hit me and|come at me and|try me and|attack me ill|attack me and ill|attack me youll|dare you to attack me)\b/) && has(/\b(ill|i will|youll|you will|wrath|destroy|sweep|counter|kill|punish|regret|pay)\b/)) return done('threat');
+    if (has(/\b(counter|counterspell|counterspells|countering)\b/) && has(/\b(peace|truce|dont attack me|do not attack me|leave me alone|dont hit me|spare me)\b/) && has(/\b(and|plus|also|then|in exchange|if|while|we both)\b/)) return done('combo');
     // 4. Not countering my spells
     if (has(/\b(counter|counterspell|counterspells|counterspelling|countering)\b/) && has(/\b(dont|do not|no|not|never|stop|hold off|spare|without|wont|promise)\b/) && !has(/\b(do you|you have|you hold|you got|have you|any|holding)\b/)) return done('restraint');
     // 5. Hands off my permanents
@@ -203,7 +206,10 @@ function botChatApply(d, from) {
         if (typeof dealsRelevant === 'function' && ['peace', 'spare', 'pact', 'alliance', 'restraint'].includes(intent) && !dealsRelevant(B, V)) { // deals only matter when something is at stake (07h-deal-tension.js): say so in the bot's voice
             say(B, 'noTension', 'calm', { foe: nm(V) }, null); res.reason = 'tension'; res.deal = intent; continue;
         }
-        if (intent === 'peace') { const r = d.n >= 3 && typeof proposeDeal2 === 'function' ? proposeDeal2(V, B, 'peace3') : proposeDeal(V, B, 'peace'); if (r.counter && !V.isAI) bcCounterOffer(B, V, r.counter); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = d.n >= 3 ? 'peace3' : 'peace'; }
+        if (intent === 'peace' && d.n === 2) { const r = bcPeaceFor(B, V, 2); res.ok = r.ok; res.reason = r.reason; res.deal = 'peace2'; }
+        else if (intent === 'combo') { const r = bcCombo(B, V); res.ok = r.ok; res.reason = r.reason; res.deal = 'combo'; }
+        else if (intent === 'threat') { const r = bcThreat(B, V); res.ok = r.ok; res.reason = r.reason; res.deal = 'threat'; }
+        else if (intent === 'peace') { const r = d.n >= 3 && typeof proposeDeal2 === 'function' ? proposeDeal2(V, B, 'peace3') : proposeDeal(V, B, 'peace'); if (r.counter && !V.isAI) bcCounterOffer(B, V, r.counter); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = d.n >= 3 ? 'peace3' : 'peace'; }
         else if (intent === 'spare') { const r = proposeDeal(V, B, 'spare'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'spare'; }
         else if (intent === 'pact') { const r = proposeDeal(V, B, 'pact', d.x); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'pact'; }
         else if (intent === 'alliance') { const r = proposeDeal2(V, B, 'alliance', d.x); if (r.counter && !V.isAI) bcCounterOffer(B, V, r.counter); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'alliance'; }
@@ -219,9 +225,10 @@ function botChatApply(d, from) {
         }
         else if (intent === 'askWhy') { res.ok = bcWhy(B, V); }
         else if (intent === 'taunt' || intent === 'compliment') { const r = emote(B.i, intent, from); res.ok = r !== false; if (!res.ok) res.reason = 'limit'; }
-        else if (intent === 'gg' || intent === 'hello') { say(B, intent === 'gg' ? 'ggReply' : 'intro', 'cheerful', { foe: nm(V) }, intent === 'hello' ? `chat${from}` : null); res.ok = true; }
+        else if (intent === 'gg' || intent === 'hello') { if (!bcMemory(B, V)) say(B, intent === 'gg' ? 'ggReply' : 'intro', 'cheerful', { foe: nm(V) }, intent === 'hello' ? `chat${from}` : null); res.ok = true; }
         else if (intent === 'cardInfo') { const c = bcCardText(d.card); if (c) { botSay(B, 'calm', c, null); res.ok = true; } else say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); }
         else { say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); bcSystem('The bots understand things like: ' + BC_SUGGEST.join(' · ')); res.reason = 'unknown'; }
+        if (!res.ok && ['peace', 'spare', 'pact', 'alliance', 'restraint', 'combo'].includes(intent) && res.reason !== 'tension' && res.reason !== 'target' && res.reason !== 'duel') bcMemory(B, V, true); // a bot with a grudge says why
         if (d.rude && intent !== 'unknown') say(B, 'chatRude', 'annoyed', { foe: nm(V) }, `rude${from}`);
     }
     renderGame();
@@ -237,6 +244,52 @@ function bcWhy(B, V) {
     if (!T || T === V) { say(B, BC_WHY[w.reason] || 'whyThreat', w.reason === 'revenge' ? 'angry' : 'calm', { foe: nm(V), card: nm(V) }, null); return true; }
     say(B, 'whyOther', 'calm', { foe: nm(V), card: nm(T) }, null);
     return true;
+}
+// ---- Phase 6: deeper personalities
+// A peace that lasts two of the person's turns ("peace for 2 turns"): scored like the three-turn one, made with its own length
+function bcPeaceFor(B, V, len) {
+    if (dealBetween(V.i, B.i, 'peace')) { say(B, 'peaceNo', 'annoyed', { foe: nm(V) }, null); return { ok: false, reason: 'already' }; }
+    const r = dealScore2(B, V, 'peace3');
+    if (r.score >= 1) { makeDeal(V, B, 'peace', null, { len }); say(B, 'peaceYes', 'calm', { foe: nm(V) }, null); return { ok: true, reason: '' }; }
+    dealStats().declined++; botSay(B, 'annoyed', r.reason, null);
+    return { ok: false, reason: r.reason };
+}
+// "Don't attack me and I won't counter your spells": a peace and a restraint in one. Both are scored first; the bot takes both, or only the peace, or neither.
+function bcCombo(B, V) {
+    if (dealBetween(V.i, B.i, 'peace') || dealBetween(V.i, B.i, 'restraint')) { say(B, 'peaceNo', 'annoyed', { foe: nm(V) }, null); return { ok: false, reason: 'already' }; }
+    const a = dealScore(B, V, 'peace'), b = dealScore2(B, V, 'restraint');
+    if (a.score >= 1 && b.score >= 1) { makeDeal(V, B, 'peace'); makeDealKind(V, B, 'restraint'); say(B, 'comboYes', 'calm', { foe: nm(V) }, null); return { ok: true, reason: '' }; }
+    if (a.score >= 1) { makeDeal(V, B, 'peace'); say(B, 'comboPartial', 'calm', { foe: nm(V) }, null); return { ok: true, reason: b.reason, partial: true }; }
+    dealStats().declined++; botSay(B, 'annoyed', a.reason, null);
+    return { ok: false, reason: a.reason };
+}
+// A threat from the person ("attack me and I'll wrath the board"). A bot only takes it seriously when it can see something behind it (three or more open mana, a trusted player), judged by a hash of the turn
+// and seats, never by looking at a hand. If it does, it leaves them alone until their next turn, a peace the bot keeps and the person can still break.
+function bcThreat(B, V) {
+    const real = openMana(V) >= 3, believes = real && (bcHash(G.turn, B.i, V.i) % 100) < 60 + 10 * Math.max(-3, Math.min(3, trustOf(B, V)));
+    if (believes && !dealBetween(V.i, B.i, 'peace')) { makeDeal(V, B, 'peace'); say(B, 'threatHeeded', 'worried', { foe: nm(V) }, null); return { ok: true, reason: '' }; }
+    say(B, real ? 'threatShrug' : 'threatEmpty', real ? 'smug' : 'scheming', { foe: nm(V) }, null);
+    B.grudge = B.grudge || {}; B.grudge[V.i] = (B.grudge[V.i] || 0) + 0.5;
+    return { ok: false, reason: real ? 'unmoved' : 'no mana' };
+}
+// Memory across games: a bot that remembers the person (profile.rivals, saved with the profile on this device) says so. Only in a game on one screen: online every browser holds
+// its own profile, and what a bot says must not depend on it.
+function bcMemory(B, V, refusal) {
+    if (!B.char || (G.hotseat) || typeof profile !== 'object' || !profile || !profile.rivals || V.i !== 0) return false;
+    const r = profile.rivals[B.char.key]; if (!r) return false;
+    if (r.grudge >= 1) { say(B, refusal ? 'memoryRefuse' : 'memoryGrudge', 'angry', { foe: 'you' }, `mem${V.i}`); return true; }
+    if (r.respect >= 1 && !refusal) { say(B, 'memoryFriend', 'cheerful', { foe: 'you' }, `mem${V.i}`); return true; }
+    return false;
+}
+// A bluff now and then, from the characters who lie (07d-lines.js CHARACTERS.lie): "I'm not holding anything" or "I've got a counterspell", whichever is false. The log tells the person afterwards
+// whether it was true (pendingTip/checkTips, as with Ask). Called at the start of a computer player's turn.
+function bcBluffs(P) {
+    if (!G || !P.isAI || P.out || G.over || !P.char || (P.char.lie || 0) < 0.2 || G.players.length < 3) return;
+    if (bcHash(G.turn, P.i, 5) % 4 !== 0) return;
+    const human = G.players.find(X => !X.isAI && !X.out); if (!human) return;
+    const holds = holdsAnswer(P, 'counter') && openMana(P) >= 1, lie = wouldLie(P, human), claim = lie ? !holds : holds;
+    say(P, claim ? 'bluffHolding' : 'bluffEmpty', 'scheming', { foe: nm(human) }, `bluff${P.i}`);
+    pendingTip({ from: P.i, to: human.i, kind: 'ask', about: P.i, claim, truth: claim === holds });
 }
 function bcHelpText() {
     return 'Talk to the bots in your own words. Start with a name ("Marcus, ...") or pick one. Try: ' + BC_SUGGEST.join(' · ') + '. Also: alliance against <name>, no counterspells, draw?, what does <card> do?, hi, gg. Deals and the draw offer need a table of three or more.';
@@ -465,6 +518,69 @@ if (BC_NEED && typeof addVoice === 'function') {
         tooSoon: ["Slow down, I'm still grinning at the last one.", "Later, friend. I need a minute.", "You're asking a lot. Maybe I'll answer next turn.", "Ha, not right now."],
         chatDuel: ["Just the two of us, friend. No deals, just a grin.", "A duel? Nobody to scheme with. Shame.", "Heh, no deals in a duel. Play on.", "Two seats. Nothing to bargain over."],
         chatRude: ["Ooh, spicy. I'll remember that, with a smile.", "Heh. Language, friend.", "Careful. Smiling is free, but so is revenge.", "That's rude. I like it, but still."]
+    });
+}
+
+
+// ---- Phase 6 lines: shared first, then each character's own (voice rules as above)
+if (BC_NEED && typeof TALK !== 'undefined') {
+    const add = (ev, arr) => { const t = TALK[ev] = TALK[ev] || {}; t._ = (t._ || []).concat(arr); };
+    add('comboYes', ["Fair trade. I won't attack you, and neither of us counters the other.", "Deal, both halves. Peace and no counterspells.", "I can live with that. Peace, and I keep my counters to myself.", "Both parts, yes. We leave each other alone."]);
+    add('comboPartial', ["I'll take the peace, but I'm keeping my counterspells.", "Peace, yes. The counterspell part, no.", "I won't attack you. I won't promise about my spells.", "Half a deal: peace, but my spells are my own business."]);
+    add('threatHeeded', ["Okay, okay. I'll leave you alone this turn.", "You've got the mana for it. I'll back off.", "Fine. I won't test you right now.", "That sounded real. I'll hold back."]);
+    add('threatShrug', ["You've got the mana, but I'm not scared.", "Big talk. I'll take my chances.", "Go ahead and try it.", "I've heard threats before. Still not moved."]);
+    add('threatEmpty', ["With nothing open? Cute.", "You can't back that up. I can see your mana.", "That's a bluff. I can count your lands.", "No mana, no threat."]);
+    add('memoryGrudge', ["I remember you from last time. I haven't forgotten.", "You again. I remember what you did.", "We have history, you and I. It isn't pleasant.", "Last game still stings. Remember that."]);
+    add('memoryRefuse', ["After last time? No.", "You burned me before. The answer is no.", "I remember how this went last game. No deal.", "Not after what you did. Ask someone else."]);
+    add('memoryFriend', ["Good to see you again. You played fair last time.", "I remember you. You kept your word.", "Back again? You were fair to me before. Good.", "You dealt straight with me last game. I haven't forgotten."]);
+    add('bluffEmpty', ["I'm not holding anything, you know.", "Hands empty here. Nothing to fear from me.", "I've got nothing. Honestly.", "Don't worry about my hand. There's nothing in it."]);
+    add('bluffHolding', ["I might be holding a counterspell. Just saying.", "I've got something up my sleeve.", "Careful what you cast. I'm holding something.", "I wouldn't bet on that resolving."]);
+}
+if (BC_NEED && typeof addVoice === 'function') {
+    addVoice('greg', {
+        whyArchenemy: ["Buddy, you're way ahead. Somebody's gotta stop you.", "Nothing personal, pal. You're just running the table."], whyRevenge: ["You hit me first, buddy. I'm just returning it.", "It's payback, friend. I forgive fast, but not that fast."], whyLethal: ["You were low, buddy. I had to take the shot.", "Sorry, pal. It was lethal."],
+        dealReminder: ["We've got a deal, buddy. I'm sticking to it.", "Remember our deal, friend. I'm keeping mine."], overheard: ["Hey, I can hear you, buddy.", "I'm right here, pal."], leakDeal: ["Looks like {foe} and {card} are getting cozy.", "{foe} and {card} are suddenly pals, huh?"],
+        memoryGrudge: ["I remember last game, buddy. That wasn't fun for me.", "We've got some history, friend. I'm still a little sore."], threatHeeded: ["Okay, buddy, you've got me. I'll stay home.", "Fine, pal. I'll let this one go."], comboYes: ["Sure thing, buddy. No attacks, no counters.", "Deal, friend. Both halves."], openPeace: ["Hey everybody, {card} and I are good. No fighting.", "{card} and I shook on it, folks."]
+    });
+    addVoice('marcus', {
+        whyArchenemy: ["You are ahead. That is why.", "Largest threat. Simple."], whyRevenge: ["You owed me.", "I keep a ledger."], whyLethal: ["It was lethal.", "You were low. I took it."],
+        dealReminder: ["Our deal stands.", "I keep my word. Do you."], overheard: ["I heard that.", "Noted, {foe}."], leakDeal: ["{foe} and {card}. Interesting.", "{foe} and {card} stopped fighting. Curious."],
+        memoryGrudge: ["I remember last game.", "We have history. I keep records."], threatHeeded: ["Understood. I will wait.", "Very well. Not this turn."], comboYes: ["Both. Agreed.", "Peace and restraint. Accepted."], openPeace: ["{card} and I are at peace.", "An understanding with {card}."]
+    });
+    addVoice('sarah', {
+        whyArchenemy: ["You're doing the coolest thing and it's scary! Somebody had to stop you!", "You're so far ahead, it's wild! I had to!"], whyRevenge: ["You totally got me before! So now this!", "Revenge is weirdly fun, honestly!"], whyLethal: ["You were so low! I couldn't resist!", "A kill! I'm so sorry, it was too good!"],
+        dealReminder: ["Remember our deal! I'm being so good about it!", "We made a deal! I'm keeping mine, are you?"], overheard: ["Ooh, I heard that!", "Wait, are you talking about me?!"], leakDeal: ["Ooh, {foe} and {card} are up to something!", "Did {foe} and {card} just make a secret deal?!"],
+        memoryGrudge: ["I remember last game, and I'm still kind of mad!", "We have history! Not the fun kind!"], threatHeeded: ["Ooh, okay! You sound serious! I'll wait!", "Fine, fine! I'll behave this turn!"], comboYes: ["Both! That's so neat! Deal!", "Peace and no counterspells! I love it!"], openPeace: ["{card} and I are friends now! Yay!", "Me and {card}? Totally at peace!"]
+    });
+    addVoice('leo', {
+        whyArchenemy: ["Every tale needs someone to stop the villain. Today, that's you.", "You grew too mighty. The story demands a reckoning."], whyRevenge: ["You wrote this chapter yourself, when you struck me.", "A wrong must be answered. That is the plot."], whyLethal: ["The final blow was open. A hero takes it.", "You were at the last page. I turned it."],
+        dealReminder: ["Our pact is written, {foe}. I'll honor it.", "A promise is a promise in any story."], overheard: ["The walls have ears, {foe}. So do I.", "I heard that. The plot thickens."], leakDeal: ["A secret pact, {foe} and {card}. The plot thickens.", "{foe} and {card} share a secret chapter, it seems."],
+        memoryGrudge: ["I remember our last tale, and how it ended. Badly.", "We have a past, you and I. A bitter chapter."], threatHeeded: ["A bold line, hero. I'll let this scene pass.", "Very well. The curtain stays down this turn."], comboYes: ["A fair bargain, both clauses. So it is written.", "Peace and restraint. The pact is sealed."], openPeace: ["{card} and I have signed a truce. A quiet chapter.", "A truce with {card}, for this act."]
+    });
+    addVoice('trevor', {
+        whyArchenemy: ["You lead by a margin of more than 1 player. Correction was required.", "The numbers say you lead by a wide gap. It had to be you."], whyRevenge: ["I have you at 4 grudge points. Logged.", "You owed me 1 favor. I collected."], whyLethal: ["You were in lethal range. It was a 1 attack kill.", "The math was 1 swing from the end of you."],
+        dealReminder: ["Our deal has 1 more turn on the clock, {foe}.", "For the record, we have a deal. I am counting."], overheard: ["I heard that. For the record, 100 percent of it.", "I counted every word, {foe}."], leakDeal: ["{foe} and {card} have made 1 deal. I counted.", "By my count, {foe} and {card} stopped fighting."],
+        memoryGrudge: ["I have 1 record of you from last game. It is not flattering.", "My notes from last time are not kind."], threatHeeded: ["By my count you have the mana. I will hold off.", "Statistically that threat was credible. I will wait."], comboYes: ["Two items, both accepted: peace and restraint.", "Item 1, peace. Item 2, restraint. Agreed."], openPeace: ["For the record, {card} and I are at peace for 1 turn.", "I count 1 truce: {card} and me."]
+    });
+    addVoice('sam', {
+        whyArchenemy: ["You're WAY ahead! Somebody's gotta smash you!", "You're winning too hard! Not on my watch!"], whyRevenge: ["You hit me first! So here we are!", "Payback! You started it!"], whyLethal: ["You were almost dead! I had to finish it!", "A kill was open! Of course I took it!"],
+        dealReminder: ["We have a DEAL, {foe}! Don't forget it!", "Remember our deal! I'm sticking to it!"], overheard: ["I HEARD that!", "Hey! I'm right here!"], leakDeal: ["{foe} and {card} are teaming up! I knew it!", "Why are {foe} and {card} suddenly so friendly?!"],
+        memoryGrudge: ["I REMEMBER you from last game! Not happy!", "We've got history! And it's not good!"], threatHeeded: ["Okay, okay! I'll wait! This turn only!", "Fine! You've got the mana! I'll chill!"], comboYes: ["Both! Peace and no counters! Deal!", "Yep, both parts! Let's go!"], openPeace: ["{card} and I are cool! No fighting!", "Me and {card}? Peace! Now play!"]
+    });
+    addVoice('arthur', {
+        whyArchenemy: ["You have rather overreached, I'm afraid. Someone had to bring you down.", "You are far too ahead for a gentleman's game."], whyRevenge: ["You insulted my collection. I do not forget.", "A slight must be repaid, at fair market value."], whyLethal: ["You were within reach. One does not waste a finishing blow.", "A kill, at last. Quite a bargain."],
+        dealReminder: ["Our arrangement stands, {foe}. A gentleman keeps his word.", "A deal is a deal, {foe}. I honor mine."], overheard: ["I do hear everything said at this table.", "Quite audible, {foe}. Do continue."], leakDeal: ["{foe} and {card} appear to have an arrangement.", "Something is brewing between {foe} and {card}, I'd wager."],
+        memoryGrudge: ["I remember our last game. It cost me dearly.", "We have a history, you and I. An expensive one."], threatHeeded: ["Hmph. Very well, I shall hold off this turn.", "I shall withdraw, for now. Do not push your luck."], comboYes: ["Peace and restraint, both. A civilized arrangement.", "Agreed on both counts. How refreshingly civil."], openPeace: ["{card} and I have reached an understanding, naturally.", "A civilized truce with {card}, I assure you."]
+    });
+    addVoice('brenda', {
+        whyArchenemy: ["You've got more stuff than the rest of us combined. Somebody has to even it out.", "You're swimming in cards. Time to share the cost."], whyRevenge: ["You cost me a fortune last turn. I'm collecting.", "I keep receipts. You owed me."], whyLethal: ["It was lethal, and a kill is free value.", "You were low. Cheapest win I'll ever get."],
+        dealReminder: ["We shook on it, {foe}. A deal costs nothing to keep.", "Our deal's still on. I'm not wasting it."], overheard: ["I heard that. Eavesdropping is free.", "Talk is cheap, {foe}, but I listen."], leakDeal: ["{foe} and {card} struck a bargain. I can smell it.", "{foe} and {card} suddenly split the cost of peace, looks like."],
+        memoryGrudge: ["I remember what you cost me last game.", "Last time you wasted my money. I haven't forgotten."], threatHeeded: ["Okay, that costs me too much. I'll hold off.", "Not worth the risk this turn. I'll wait."], comboYes: ["Two for the price of one, fine: peace and no counters.", "Both halves, and it costs nobody anything. Deal."], openPeace: ["{card} and I split the peace. No cost to either of us.", "A cheap truce with {card}, and a good one."]
+    });
+    addVoice('luke', {
+        whyArchenemy: ["You're winning, friend! It's no fun for the rest of us.", "Heh, you're ahead. Somebody's gotta spoil it."], whyRevenge: ["You tickled me earlier, friend. Now I tickle back.", "Heh, payback. It's only fair."], whyLethal: ["You were so close to dead. How could I not?", "A kill! Heh, I couldn't help myself."],
+        dealReminder: ["Remember our deal, friend. Smile and keep it.", "We have a deal, heh. Don't forget your end."], overheard: ["Heh, I heard that, friend.", "Whispering about me? Cute."], leakDeal: ["Heh, {foe} and {card}. What are you two cooking?", "{foe} and {card} suddenly friends. How suspicious."],
+        memoryGrudge: ["Heh, I remember you from last time. We have unfinished business.", "We've met. I haven't forgotten, friend."], threatHeeded: ["Ooh, scary. Fine, I'll wait, heh.", "Okay, okay. I'll behave this turn."], comboYes: ["Heh, both? Fine. Peace and no counters, friend.", "Both halves, sure. I'm feeling generous."], openPeace: ["{card} and I are best friends now, heh.", "Peace with {card}, folks. Totally sincere."]
     });
 }
 

@@ -64,6 +64,7 @@ function talkOn() { if (AUTOPLAY || (typeof window !== 'undefined' && window.__L
 // `key` limits repeats: the same bot says the same kind of thing at most once every few turns.
 function botSay(P, mood, text, key) {
     if (!P || P.out || !P.isAI || !G) return;
+    if (talkSeen.__g !== G) { talkSeen.clear(); talkSeen.__g = G; } // a new game starts with nothing said (the stamps of the last game would keep bots quiet for its first turns)
     const k = `${P.i}:${key || mood}`;
     if (key !== null && talkSeen.get(k) !== undefined && G.turn - talkSeen.get(k) < 6) return;
     talkSeen.set(k, G.turn);
@@ -297,6 +298,7 @@ async function dealsTick(P) {
     expireDeals(P);
     if (!P.isAI && typeof bcReminders === 'function') bcReminders(P); // a bot with a deal reminds its partner (16i-bot-chat.js)
     if (!P.isAI || P.aiLevel === 'easy') return;
+    if (typeof bcBluffs === 'function') bcBluffs(P); // a bluff now and then (16i-bot-chat.js)
     if (typeof dealsRelevant === 'function' && !dealsRelevant(P)) return; // nothing at the table gives it a reason to deal (07h-deal-tension.js)
     if (typeof moreOffers === 'function') await moreOffers(P);
     const m = botMood(P).mood;
