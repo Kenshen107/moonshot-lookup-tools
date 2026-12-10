@@ -1,0 +1,372 @@
+// Spellslinger Duels - talking with the bots (Phase 1 of docs/spellslinger-bot-chat-plan.md, 2026-12-10).
+// Owner's goal: "improve my bots interactions ... a chat function is huge for this not just for human to human".
+//
+// This file starts with the PARSER: plain keyword and phrase rules, no AI, no random numbers. It is a pure function (no page, no game state), so
+// `node tests/botchat_parse.js` can check it in a second, and every browser gets the same answer from the same words.
+//
+//   botChatParse(text, ctx) -> { intent, to, x, n, rude, confidence }
+//     ctx.players: [{ seat, aliases: ['marcus', 'guan yu'], out }]  the other seats (aliases are lower case; the picker's recipient is `ctx.to`)
+//     ctx.to:      the seat chosen in the recipient picker, or null for Everyone
+//     ctx.cards:   lower-case names of cards on the table (for "what does Sol Ring do?")
+//     to / x:      the seat the words were addressed to (a name inside the text wins over the picker) and the seat the words are about (a gang-up target)
+//     n:           turns for a peace deal: 1 or 3
+//
+// Intents: peace spare pact alliance restraint askCounter askRemoval askThreat askAttack taunt compliment draw cardInfo hello gg help unknown
+
+const BC_INTENTS = ['peace', 'spare', 'pact', 'alliance', 'restraint', 'askCounter', 'askRemoval', 'askThreat', 'askAttack', 'taunt', 'compliment', 'draw', 'cardInfo', 'hello', 'gg', 'help', 'unknown'];
+// Which intents need a table of three or more (deals and the draw offer), as in the 🤝 Deals and 🗣️ Ask dialogs
+const BC_POD_ONLY = new Set(['peace', 'spare', 'pact', 'alliance', 'restraint', 'askThreat', 'draw']);
+const BC_RUDE = ['fuck', 'fucking', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'dick', 'piss', 'damn', 'crap', 'wtf', 'stfu', 'dumbass', 'jackass'];
+
+// Lower case, accents off, apostrophes dropped ("don't" -> "dont"), anything else that is not a letter or digit becomes a space
+function bcNorm(text) {
+    let s = String(text == null ? '' : text).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    s = s.replace(/[‘’'`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+    return s;
+}
+// A word that is one letter off a keyword counts (a typo such as "peeace"), for words of 5 letters or more
+function bcClose(a, b) {
+    if (a === b) return true;
+    if (b.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+    const x = a.length > b.length ? a : b, y = a.length > b.length ? b : a;
+    if (x.length === y.length) { let d = 0; for (let i = 0; i < x.length; i++) if (x[i] !== y[i] && ++d > 1) return false; return d <= 1 || bcSwap(x, y); }
+    for (let i = 0; i < x.length; i++) if (x.slice(0, i) + x.slice(i + 1) === y) return true;
+    return false;
+}
+function bcSwap(a, b) { for (let i = 0; i < a.length - 1; i++) if (a[i] !== b[i]) return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2); return false; }
+// Repairs typos word by word against the words the rules know, so the rules themselves can be written plainly
+const BC_WORDS = ['peace', 'truce', 'ceasefire', 'attack', 'counter', 'counterspell', 'counterspells', 'removal', 'alliance', 'creatures', 'permanents', 'target', 'threat', 'winning', 'together', 'compliment', 'terrible', 'trash', 'garbage', 'hello', 'draw', 'please', 'deal', 'hands', 'leave', 'alone', 'gang', 'hold', 'holding', 'kill', 'attacking', 'biggest'];
+function bcFix(norm) {
+    return norm.split(' ').map(w => { if (w.length < 5) return w; const k = BC_WORDS.find(k => bcClose(w, k)); return k || w; }).join(' ');
+}
+
+function bcTurns(s) {
+    const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, a: 1, single: 1 };
+    const m = s.match(/\b(?:for|next|the next|over)\s+(\d+|one|two|three|four|five|six)\s+(?:turn|turns|round|rounds)\b/) || s.match(/\b(\d+|one|two|three|four|five|six)\s+(?:turn|turns|round|rounds)\b/);
+    if (m) { const v = /^\d+$/.test(m[1]) ? Number(m[1]) : words[m[1]]; return v >= 2 ? 3 : 1; }
+    if (/\b(a full round|whole round|few turns|couple of turns|couple turns|longer)\b/.test(s)) return 3;
+    return 1;
+}
+// The seat a name in the text points at. Names are matched as whole words; the longest alias wins ("guan yu" before "guan").
+function bcFindSeats(s, players) {
+    const found = [];
+    (players || []).forEach(p => {
+        let best = -1;
+        (p.aliases || []).forEach(a => { a = bcNorm(a); if (!a) return; const m = (' ' + s + ' ').indexOf(' ' + a + ' '); if (m >= 0 && a.length > best) best = a.length; });
+        if (best >= 0) found.push({ seat: p.seat, len: best, at: (' ' + s + ' ').indexOf(' ' + bcNorm((p.aliases || []).find(a => bcNorm(a).length === best)) + ' ') });
+    });
+    return found.sort((a, b) => a.at - b.at);
+}
+
+function botChatParse(text, ctx) {
+    ctx = ctx || {};
+    const raw = String(text == null ? '' : text);
+    const n0 = bcNorm(raw), s = bcFix(n0);
+    const players = (ctx.players || []).filter(p => !p.out);
+    const rude = n0.split(' ').some(w => BC_RUDE.includes(w));
+    const out = (intent, extra, confidence) => ({ intent, to: ctx.to == null ? null : ctx.to, x: null, n: 1, rude, confidence: confidence === undefined ? 1 : confidence, ...extra });
+    if (!n0) return out('unknown', {}, 0);
+
+    // Who is named, and who is the one addressed: a name at the start ("Marcus, peace?") or "you" with a picked recipient is the addressee; the others are targets
+    const seats = bcFindSeats(s, players);
+    let to = ctx.to == null ? null : ctx.to, target = null;
+    if (seats.length) {
+        const first = seats[0], atStart = first.at <= 1; // the name opens the message
+        const aboutOthers = /\b(kill|killing|take out|attack|attacking|hit|beat|destroy|stop|against|vs|on|at|hurt|go after|target)\b/.test(s);
+        if (to == null) { if (atStart || seats.length === 1 && !/\b(with|against|vs|kill|take out|gang up on|go after|hit|beat|both|attack)\b/.test(s)) to = first.seat; }
+        const others = seats.filter(x => x.seat !== to);
+        if (others.length && aboutOthers) target = others[others.length - 1].seat;
+        else if (to != null && ctx.to != null && seats.some(x => x.seat !== ctx.to)) target = (seats.find(x => x.seat !== ctx.to) || {}).seat;
+        else if (to == null && seats.length === 1 && /\b(kill|take out|gang up on|go after|attack|against|vs|hit|beat|both)\b/.test(s)) target = first.seat;
+        else if (to == null && seats.length >= 2) { to = seats[0].seat; target = seats[1].seat; }
+    }
+    const turns = bcTurns(s);
+    const done = (intent, extra, c) => { const r = out(intent, { to, x: target, n: turns, ...extra }, c); return r; };
+    const words = s.split(' ');
+    const has = re => re.test(s);
+
+    // 1. Help
+    if (has(/^(help|help me|commands|what can i say|what can i do|what do you understand|what can you do|how does this work|how do i talk to you|options)$/) || has(/\bwhat (can|should) i (say|type|ask)\b/) || n0 === '' ) return done('help');
+    // 2. Card text: "what does Sol Ring do?" (a name on the table)
+    if (has(/\b(what does|what is|whats|what do|explain|how does|how do|tell me about|what about|what are)\b/) || /\b(card|text)\b/.test(s)) {
+        const hit = (ctx.cards || []).map(c => bcNorm(c)).filter(c => c && (' ' + s + ' ').includes(' ' + c + ' ')).sort((a, b) => b.length - a.length)[0];
+        if (hit) return done('cardInfo', { card: hit });
+    }
+    // 3. Alliance and gang-up (before peace, because "team up" would otherwise read as friendly)
+    if (has(/\b(alliance|allies|ally with me|be my ally|join forces|team up|teamup|work together|partner up|pair up)\b/)) return done('alliance');
+    if (has(/\b(gang up|gang up on|help me (kill|take out|attack|beat|hit|stop|go after)|attack .* with me|kill .* with me|take out .* with me|lets (both |all )?(hit|kill|attack|take out|go after|gang)|go after .* with me|dogpile|focus (on )?(him|her|them)|both attack|both hit)\b/)) return done('pact');
+    // 4. Not countering my spells
+    if (has(/\b(counter|counterspell|counterspells|counterspelling|countering)\b/) && has(/\b(dont|do not|no|not|never|stop|hold off|spare|without|wont|promise)\b/) && !has(/\b(do you|you have|you hold|you got|have you|any|holding)\b/)) return done('restraint');
+    // 5. Hands off my permanents
+    if (has(/\b(hands off|leave my \w+( \w+)? alone|dont target|do not target|dont touch|spare my|leave my (creatures|stuff|permanents|things|board|lands|commander|cards)|dont kill my|dont destroy my|dont remove my|keep your hands off|no targeting)\b/)) return done('spare');
+    // 6. Peace
+    if (has(/\b(peace|truce|ceasefire|cease fire|non aggression|nonaggression|armistice|dont attack me|do not attack me|dont hit me|dont hurt me|dont kill me|leave me alone|spare me|let me live|lets be friends|be friends|make a deal|a deal|deal\?|deal$|pact of peace|nap\b)\b/) || has(/^(deal|peace|truce|friends|pls|please)$/)) return done('peace');
+    // 7. Questions about cards held, threats, who will attack
+    if (has(/\b(counter|counterspell|counterspells|negate|cancel|mana leak)\b/) && has(/\b(do you|you have|you hold|you got|got a|have you|any|holding|hold a|hold any|are you holding|you packing|got any)\b/)) return done('askCounter');
+    if (has(/\b(removal|kill spell|wrath|sweeper|board wipe|boardwipe|removal spell|destroy spell|doom blade|swords)\b/) && has(/\b(do you|you have|you hold|you got|got a|have you|any|holding|hold a|hold any|are you holding|you packing|got any)\b/)) return done('askRemoval');
+    if (has(/\b(whos winning|who is winning|whos ahead|who is ahead|whos the biggest|who is the biggest|biggest threat|whos the threat|who is the threat|who should i (worry|watch|attack|kill|target)|who do i (worry|watch|attack|kill|target)|who to (attack|kill|watch|target)|most dangerous|scariest|who is scariest|whos strongest|who is strongest)\b/)) return done('askThreat');
+    if (has(/\b(will you attack me|are you (going to |gonna )?attack(ing)? me|you (going to |gonna )?attack me|going to attack me|gonna attack me|coming for me|attacking me|attack me (next|this|soon)|are you (going to |gonna )?hit me|will you hit me|am i your target|am i the target|you targeting me|are you after me|going after me)\b/)) return done('askAttack');
+    // 8. A draw (to the table)
+    if (!has(/\b(draw (a|an|the|some|two|three|\d+) (card|cards)|draw step|draw phase|draws a card)\b/) && words.length <= 8 && has(/\b(draw|call it a draw|tie game|stalemate|agree to a draw|offer a draw|end in a draw|end this in a draw|go for a draw)\b/) && !has(/\b(you|your) draw\b/)) return done('draw');
+    // 9. Greetings
+    if (has(/^(gg|good game|ggs|gg ez|ggwp|gg wp)$/) && !/wp|well played|ez/.test(n0)) return done('gg');
+    // 10. Compliments and taunts
+    const comp = /\b(well played|wp|gg wp|ggwp|nice play|nice one|nice move|good play|good move|great play|great move|good one|good job|gj|nicely done|well done|well played|impressive|clever|smart play|smart move|big brain|respect|that was good|that was great|that was nice|love that|love this|loved that|awesome|amazing|beautiful|brilliant|well deserved|fair play|nice deck|great deck|cool deck|nice board|nice combo|good deck|you are good|youre good|youre great|youre the best|youre awesome|youre amazing|youre smart|youre clever|good luck with that|thank you|thanks|ty)\b/;
+    const taunt = /\b(youre going down|going down|you suck|sucks|trash|garbage|scrub|loser|noob|newbie|bad|terrible|dumb|stupid|idiot|rekt|get rekt|ez|easy game|too easy|pathetic|weak|cry|crybaby|bozo|clown|worst|useless|hopeless|donkey|fool|moron|lame|boring|cheater|try harder|you will lose|youll lose|youre done|youre dead|youre finished|im coming for you|coming for you|ill crush you|ill destroy you|prepare to die|bow down|lol|lmao|haha|hahaha|heh|rofl)\b/;
+    if (has(comp) && !has(taunt)) return done('compliment');
+    if (has(taunt)) return done('taunt', {}, /\b(lol|lmao|haha|hahaha|heh|rofl)\b/.test(s) && !has(/\b(you|your|youre)\b/) ? 0.5 : 1);
+    if (has(comp)) return done('compliment');
+    if (has(/^(gg|good game|ggs)\b/) || has(/\b(good game)\b/)) return done('gg');
+    // 11. Hello and good luck
+    if (has(/\b(hi|hello|hey|yo|sup|howdy|greetings|hiya|heya|hola|good luck|gl|hf|have fun|glhf|gl hf|goodluck|good morning|good evening|good afternoon|whats up|how are you|how are things|how you doing|how is it going|nice to meet you|welcome|pleasure)\b/)) return done('hello');
+    // 12. Weak signals: a deal word, a bare name, a question about attacking
+    if (has(/\b(deal|bargain|trade|offer|agree|agreement|truce|friends|friendly)\b/)) return done('peace', {}, 0.6);
+    return done('unknown', {}, 0);
+}
+
+// Phrases the quick buttons send (they go through the same parser, so a button and the typed words always agree)
+const BC_QUICK = [
+    ['🕊️ Peace?', 'Peace?'],
+    ['✋ Hands off', 'Hands off my stuff'],
+    ['⚔️ Gang up…', 'Gang up on'],
+    ['❓ Will you attack me?', 'Will you attack me?'],
+    ['👏 Nice play', 'Nice play']
+];
+
+
+// ======================================================================================================================================
+// Everything below needs the page and the game (it is skipped when the file is loaded by node for the parser test).
+// ======================================================================================================================================
+const BC_NEED = typeof document !== 'undefined' && typeof G !== 'undefined';
+
+// ---- Who can talk, and to whom
+// Chat with the bots is on in any game with a computer seat, in the lab never, in autoplay never; one device with two people (hotseat without a room) stays quiet, as table talk always was.
+function bcLocal() { return BC_NEED && !!G && !G.over && (!AUTOPLAY || !!window.__TEST) && !(window.__LAB) && !G.hotseat && G.players.some(P => P.isAI); }
+function bcMySeat() { return G && G.hotseat && G.hotseat.live ? LIVE.seat : 0; }
+function bcBots(from) { return (G ? G.players : []).filter(P => P.isAI && !P.out && P.i !== from); }
+function bcPlayersCtx(from) {
+    return (G ? G.players : []).filter(P => P.i !== from).map(P => {
+        const nameFull = (P.name || '').toLowerCase(), first = nameFull.split(',')[0].trim(), aliases = [first, P.char ? P.char.name : ''].filter(Boolean);
+        const cm = typeof playerCmdr === 'function' ? playerCmdr(P) : null; // the commander's name and its first word ("Atraxa")
+        if (cm && cm.name) { aliases.push(cm.name); aliases.push(String(cm.name).split(/[ ,]/)[0]); }
+        if (P.command && P.command[0] && P.command[0].card) { const n = P.command[0].card.name || ''; aliases.push(n); aliases.push(n.split(/[ ,]/)[0]); }
+        aliases.push('player ' + (P.i + 1), 'seat ' + (P.i + 1));
+        return { seat: P.i, aliases: [...new Set(aliases.map(a => String(a).toLowerCase().trim()).filter(a => a.length >= 3))], out: !!P.out };
+    });
+}
+function bcCardsCtx() { const s = new Set(); (G ? G.players : []).forEach(P => { (P.bf || []).forEach(o => o.card && s.add(o.card.name.toLowerCase())); (P.command || []).forEach(o => o.card && s.add(o.card.name.toLowerCase())); }); return [...s]; }
+function bcParse(text, from, to) { return botChatParse(text, { players: bcPlayersCtx(from), cards: bcCardsCtx(), to: to === '' || to === undefined || to === null ? null : Number(to) }); }
+
+// ---- The chat list: everything said, by people and bots, in one place
+function bcLog(from, to, text) {
+    if (!text) return;
+    if (typeof liveChatAdd === 'function') liveChatAdd({ from, to: to === undefined ? undefined : to, text, at: Date.now() }, true);
+}
+// Called by botSay: what a bot says also goes in the chat list, from that seat
+function bcBotLine(P, text) { if (typeof LIVE !== 'undefined' && LIVE.fast) return; if (bcLocal() || (G && G.hotseat && G.hotseat.live && !G.over)) bcLog(P.i, undefined, text); }
+function bcSystem(text) { bcLog(-1, undefined, text); }
+
+// ---- What each intent does. Every one calls what the 🤝 Deals dialog, the 🗣️ Ask dialog and the emote buttons already call, so the game changes the same way.
+const BC_ASK = { askCounter: 'counter', askRemoval: 'removal', askThreat: 'threat', askAttack: 'attack' };
+const BC_DEAL_NAME = { peace: 'peace', spare: 'hands off', pact: 'gang up', alliance: 'alliance', restraint: 'restraint' };
+function bcUsed() { return G.askUsed && G.askUsed.turn === G.turn ? G.askUsed.n : 0; }
+// Applies one parsed message from seat `from`. Runs on every browser at the same point of the game (online) or at once (solo), so it uses no random numbers and no page state.
+// Returns the record of what happened: { ok, reason, deal }.
+function botChatApply(d, from) {
+    const V = G && G.players[from];
+    if (!V || G.over) return { ok: false, reason: 'no game' };
+    const intent = d.intent, small = G.players.length < 3;
+    const res = { ok: false, reason: '', deal: null };
+    const bots = bcBots(from);
+    if (intent === 'help') { bcSystem(bcHelpText()); return { ...res, ok: true }; }
+    // the bots that were spoken to: the named or picked one; with nobody named, every bot for table-wide things, the only bot in a duel, otherwise ask who
+    const wide = ['peace', 'spare', 'draw', 'hello', 'gg'].includes(intent);
+    let targets = d.to != null ? bots.filter(B => B.i === d.to) : wide || bots.length === 1 ? bots : [];
+    if (!targets.length) {
+        if (d.to != null && !G.players[d.to]) { res.reason = 'nobody'; return res; }
+        if (d.to != null) { res.reason = 'human'; return res; } // spoken to a person: only the chat shows it
+        bcSystem('Who are you talking to? Pick a name above the box, or start with it ("Marcus, peace?").'); res.reason = 'who'; return res;
+    }
+    if (intent === 'draw') {
+        if (G.players.some(P => !P.isAI && !P.out && P.i !== from)) { bcSystem('Draws between people are settled in the chat. The computer players cannot answer for them.'); res.reason = 'people'; return res; }
+        const before = G.over; if (typeof offerDraw === 'function') offerDraw(V); res.ok = !before && !!G.over; res.reason = 'draw'; return res;
+    }
+    for (const B of targets) {
+        if (BC_POD_ONLY.has(intent) && small) { say(B, 'chatDuel', 'calm', { foe: nm(V) }, null); res.reason = 'duel'; continue; }
+        if (['pact', 'alliance'].includes(intent)) {
+            const X = G.players[d.x];
+            if (!X || X.out || X === V || X === B) { say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); bcSystem(`Against whom? Try: "${intent === 'pact' ? 'gang up on' : 'alliance against'} ${(G.players.find(P => P !== V && P !== B && !P.out) || V).name.split(',')[0]}".`); res.reason = 'target'; continue; }
+        }
+        if (typeof dealsRelevant === 'function' && ['peace', 'spare', 'pact', 'alliance', 'restraint'].includes(intent) && !dealsRelevant(B, V)) { // deals only matter when something is at stake (07h-deal-tension.js): say so in the bot's voice
+            say(B, 'noTension', 'calm', { foe: nm(V) }, null); res.reason = 'tension'; res.deal = intent; continue;
+        }
+        if (intent === 'peace') { const r = d.n >= 3 && typeof proposeDeal2 === 'function' ? proposeDeal2(V, B, 'peace3') : proposeDeal(V, B, 'peace'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = d.n >= 3 ? 'peace3' : 'peace'; }
+        else if (intent === 'spare') { const r = proposeDeal(V, B, 'spare'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'spare'; }
+        else if (intent === 'pact') { const r = proposeDeal(V, B, 'pact', d.x); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'pact'; }
+        else if (intent === 'alliance') { const r = proposeDeal2(V, B, 'alliance', d.x); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'alliance'; }
+        else if (intent === 'restraint') { const r = proposeDeal2(V, B, 'restraint'); res.ok = !!r.ok; res.reason = r.reason || ''; res.deal = 'restraint'; }
+        else if (BC_ASK[intent]) {
+            if (intent === 'askThreat' && small) { say(B, 'chatDuel', 'calm', { foe: nm(V) }, null); res.reason = 'duel'; continue; }
+            const used = bcUsed();
+            if (used >= ASK_MAX) { say(B, 'tooSoon', 'annoyed', { foe: nm(V) }, null); res.reason = 'limit'; continue; }
+            G.askUsed = { turn: G.turn, n: used + 1 };
+            const a = botAnswer(B, V, BC_ASK[intent]);
+            log(`🗣️ ${you(V) ? 'You ask' : `${nm(V)} asks`} ${who(B)}: ${QUESTIONS.find(x => x[0] === BC_ASK[intent])[1]}`);
+            botSay(B, a.mood, a.text, null); res.ok = true;
+        }
+        else if (intent === 'taunt' || intent === 'compliment') { const r = emote(B.i, intent, from); res.ok = r !== false; if (!res.ok) res.reason = 'limit'; }
+        else if (intent === 'gg' || intent === 'hello') { say(B, intent === 'gg' ? 'ggReply' : 'intro', 'cheerful', { foe: nm(V) }, intent === 'hello' ? `chat${from}` : null); res.ok = true; }
+        else if (intent === 'cardInfo') { const c = bcCardText(d.card); if (c) { botSay(B, 'calm', c, null); res.ok = true; } else say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); }
+        else { say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); bcSystem('The bots understand things like: ' + BC_SUGGEST.join(' · ')); res.reason = 'unknown'; }
+        if (d.rude && intent !== 'unknown') say(B, 'chatRude', 'annoyed', { foe: nm(V) }, `rude${from}`);
+    }
+    renderGame();
+    return res;
+}
+const BC_SUGGEST = ['peace?', 'hands off my stuff', 'gang up on <name>', 'will you attack me?', 'do you have a counterspell?', "who's the biggest threat?", 'nice play'];
+function bcHelpText() {
+    return 'Talk to the bots in your own words. Start with a name ("Marcus, ...") or pick one. Try: ' + BC_SUGGEST.join(' · ') + '. Also: alliance against <name>, no counterspells, draw?, what does <card> do?, hi, gg. Deals and the draw offer need a table of three or more.';
+}
+function bcCardText(name) {
+    for (const P of G.players) for (const o of [...(P.bf || []), ...(P.command || [])]) if (o.card && o.card.name.toLowerCase() === name) { const c = o.card; return `${c.name}: ${c.type || ''}. ${String(c.text || 'No rules text.').replace(/\n+/g, ' ')}`.slice(0, 260); }
+    return '';
+}
+
+// ---- Sending: the same box for people and bots
+// Online, anything addressed to a bot also travels as an ordered decision ({k:'talk'}), so every browser runs it at the same point of the game (16b-live.js liveStep); the words themselves go
+// through the room's chat as before, so the room saves them. The parsed intent travels with it, so browsers never have to agree on parsing.
+function bcSend(text, toPick) {
+    text = String(text || '').trim().slice(0, 300); if (!text || !G) return false;
+    const from = bcMySeat(), live = !!(G.hotseat && G.hotseat.live);
+    const d = bcParse(text, from, toPick);
+    const toBot = d.to != null ? !!(G.players[d.to] && G.players[d.to].isAI) : bcBots(from).length > 0 && d.intent !== 'unknown' || (d.to == null && bcBots(from).length === 1);
+    const payload = { k: 'talk', s: from, to: d.to == null ? null : d.to, intent: d.intent, x: d.x == null ? null : d.x, n: d.n, card: d.card || null, rude: !!d.rude, text: text.slice(0, 120) };
+    if (live) {
+        if (!LIVE.ws || LIVE.ws.readyState !== 1) { toast('Not connected right now. Your message was not sent.'); return false; }
+        liveSend({ t: 'say', text, ...(toPick !== '' && toPick != null ? { to: Number(toPick) } : {}) });
+        if (toBot && LIVE.cfg && LIVE.cfg.pv >= 4) liveSendDec(payload);
+        return true;
+    }
+    bcLog(from, d.to == null ? undefined : d.to, text);
+    const r = botChatApply(payload, from);
+    bcRecord(payload, from, r);
+    return true;
+}
+function bcRecord(p, from, r) {
+    try { recEv({ e: 'chat', from, to: p.to, text: p.text, intent: p.intent, x: p.x, n: p.n, result: { ok: !!r.ok, reason: r.reason || '', deal: r.deal || null } }, G.players[from]); } catch (e) { /* records are best effort */ }
+}
+// Online: the decision arrived (liveStep). Same call on every browser.
+function bcApplyLive(d, from) {
+    const r = botChatApply(d, d.s !== undefined ? d.s : from);
+    bcRecord(d, d.s !== undefined ? d.s : from, r);
+}
+
+// ---- The panel's pieces (16h-live-chat.js draws the panel; these fill it in)
+function bcQuickHTML() {
+    return BC_QUICK.map(([label, text]) => `<button type="button" class="btn small" onclick="bcQuick(${JSON.stringify(text).replace(/"/g, '&quot;')})">${label}</button>`).join('') + '<button type="button" class="btn small" onclick="bcDeals()">📋 My deals</button>';
+}
+function bcQuick(text) {
+    const inp = document.getElementById('liveChatIn'); if (!inp) return;
+    if (/^gang up on$/i.test(text)) { inp.value = 'Gang up on '; inp.focus(); return; } // needs a name: leave it for the person to finish
+    inp.value = text; liveChatSend();
+}
+function bcDeals() {
+    if (!G) return;
+    const v = G.players[bcMySeat()], ds = typeof dealsOf === 'function' ? dealsOf(v.i) : [];
+    bcSystem(ds.length ? 'Your deals: ' + ds.map(d => { const o = G.players[d.a === v.i ? d.b : d.a]; return `${DEAL_TYPES[d.type].name} with ${nm(o)}${d.type === 'pact' ? ` against ${nm(G.players[d.x])}` : ''}`; }).join('; ') + '.' : 'You have no deals right now.');
+}
+// The button that replaces 🤝 Deals and 🗣️ Ask in the opponent strip (owner, 2026-12-10)
+function bcTalkButtonHTML(mine) {
+    return `<button type="button" class="pod-chip pod-act" onclick="liveChatToggle(true)" title="Talk to the bots: make deals, ask questions, taunt, compliment. Type in your own words."><b>💬<span class="lbl"> Talk</span></b>${mine ? `<span class="pod-badge">${mine}</span>` : ''}</button>`;
+}
+
+// ---- New lines for the chat (shared by every character for now; per-character voices come next, see docs/spellslinger-bot-chat-plan.md section 2.3)
+if (BC_NEED && typeof TALK !== 'undefined') {
+    const add = (ev, arr) => { const t = TALK[ev] = TALK[ev] || {}; t._ = (t._ || []).concat(arr); };
+    add('chatConfused', ["Sorry, I didn't catch that. Try asking for peace, or whether I'm holding a counterspell.", "I'm not sure what you mean. Type help and I'll list what I understand.", "Say that again, a bit plainer? I know deals, questions, taunts and compliments.", "That one went over my head. Try something like peace, or who's winning.", "Hm? I only follow table talk: deals, questions, a taunt or a kind word.", "I lost the thread. Ask me for a deal, or ask what I'm holding.", "Not sure what you're after. Try a name and a deal, like peace for three turns.", "Could you put that another way? Type help for ideas.", "I don't follow. Deals and questions I can do. Riddles, not so much.", "Come again? Peace, hands off, gang up, or a question. Pick one.", "That didn't parse for me. Type help and I'll show you what works.", "I'm listening, but I don't understand. Try a short deal or a question."]);
+    add('ggReply', ["Good game. We're not done yet, though.", "Thanks. Let's see how it ends.", "Good game to you too. Keep playing.", "Likewise. Good luck at the end of it.", "Good game so far. I'm enjoying this table.", "Ha, thanks. Save the gg for the final turn.", "Appreciated. May the best deck win.", "Good game. I'll remember the manners.", "Thanks. Back to the board.", "Same to you. The game isn't over yet."]);
+    add('noTension', ["There's nothing to deal over right now.", "Nothing is going on that needs a deal. Ask me again when something is.", "We're both fine for now. No deal needed.", "I see no reason to deal at the moment. Ask when the table heats up.", "Nobody is threatening anybody yet. A deal would be pointless.", "Come back when somebody's about to win. Then we'll talk.", "There's no pressure on me, so there's nothing to bargain with.", "Not yet. Deals are for when the table gets tense.", "Right now a deal means nothing. Ask me again later.", "Nothing to deal over. Play your game and ask again if that changes."]);
+    add('tooSoon', ["Give me a minute. I just answered you.", "Not so fast. Ask me again in a few turns.", "I've said enough for now. Ask again later.", "One thing at a time. Try again in a few turns.", "You've asked plenty this turn. Let me think.", "I'm not in the mood to talk again yet.", "Too many questions. I'll answer next turn.", "Easy. Give it a few turns before you ask me again.", "Hold on. I'm busy with the game.", "Let me play first. Ask me again later."]);
+    add('chatDuel', ["It's only the two of us, so there's nobody to deal about. Just play.", "A deal needs a third player. In a duel we just fight.", "No deals in a duel. One of us wins, and that's that.", "There's nobody else at this table to bargain over. Let's just play.", "With two players there's nothing to trade. Fight on.", "Peace in a duel means a draw, and I don't do those. Play on.", "No deals here. It's a duel. Cards decide it.", "There's only you and me, so there's nobody to ask about. Play on."]);
+    add('chatRude', ["Language! There's no need for that.", "Watch your mouth. I can hear you.", "Charming. Keep it clean, please.", "I'll pretend I didn't hear that. Mind your language.", "Language, please. We're all friends here. Mostly.", "Rude. I'll remember that.", "That was uncalled for. Say it nicely."]);
+}
+
+
+// ---- Each character's own words for the chat (the shared lines above stay as the fallback). Voice rules: Marcus and Trevor never use "!", Sam shouts, Leo stays in the story,
+// Trevor counts, Brenda and Arthur think about money and status (tests/suites/dialogue.js checks all of it).
+if (BC_NEED && typeof addVoice === 'function') {
+    addVoice('greg', {
+        chatConfused: ["Sorry, buddy, I lost you there. Try asking for peace.", "Huh? Say it plain for me. I'm a simple guy.", "Not sure what you mean. Type help and I'll show you what I get.", "You lost me. Deals and questions, I can do those."],
+        ggReply: ["Good game, buddy. Still got a few turns to go.", "Thanks! Same to you. Let's keep it fun.", "Ha, gg. Save some for the end.", "Appreciate it. Good luck out there."],
+        noTension: ["Nothing's going on that needs a deal, friend. Ask me later.", "We're all friendly right now. No deal needed.", "Not yet, buddy. Ask when it gets tense.", "I don't see why we'd need one right now."],
+        tooSoon: ["Hold on, buddy, I just talked to you.", "Give me a turn or two and ask again.", "Easy there. One thing at a time.", "Let me play a bit first, okay?"],
+        chatDuel: ["Just you and me, pal. No deals, we just play.", "There's nobody to deal about in a duel. Let's fight.", "No deals with two of us, buddy. Cards decide it.", "Only two seats here. Just play, friend."],
+        chatRude: ["Hey, easy on the language, buddy.", "That's not nice, pal. Let's keep it friendly.", "Whoa, watch it. We're all having fun here.", "Come on, buddy. No need for that."]
+    });
+    addVoice('marcus', {
+        chatConfused: ["I don't follow.", "Say that plainly.", "Unclear. Try again.", "That means nothing to me."],
+        ggReply: ["Noted. It isn't over.", "Premature.", "Save it for the end.", "Good game. Not finished."],
+        noTension: ["Nothing to deal over.", "No pressure. No deal.", "Not yet. Ask later.", "There is nothing at stake."],
+        tooSoon: ["Not again so soon.", "Later.", "You have asked enough.", "Wait a turn."],
+        chatDuel: ["Two players. No deals.", "There is nobody to deal about.", "A duel has no politics.", "Just play."],
+        chatRude: ["Noted. I remember.", "Language. I'll remember it.", "Unnecessary.", "That was crude."]
+    });
+    addVoice('sarah', {
+        chatConfused: ["Ooh, I have no idea what that means! Try a deal?", "Wait, what? Say it another way, I want to understand!", "Huh! You lost me, but I'm intrigued. Type help!", "I love it, but I don't get it. Peace? A question?"],
+        ggReply: ["Aw, gg! The best part is still coming!", "Thank you! Wasn't that fun?", "Ha, gg! Let's see what happens next!", "Good game! I can't wait for the weird stuff."],
+        noTension: ["Nothing's happening yet, so no deal! Ask me when it gets spicy!", "It's too calm for a deal right now!", "Not yet! Wait for something dramatic.", "No reason for a deal yet. Let's see what happens!"],
+        tooSoon: ["Whoa, one at a time! Ask me in a bit.", "Give me a turn, I'm thinking about my combo!", "Slow down, I'm all talked out for now!", "Later! I'm busy being clever."],
+        chatDuel: ["It's just us two, so no deals! Fight!", "No deal in a duel, silly! Just the two of us!", "Only two seats! Nobody to bargain over!", "A duel has no deals! Let's just play!"],
+        chatRude: ["Whoa, language! That was harsh!", "Hey! That's not very nice!", "Ooh, rude! Let's keep it clean!", "Yikes, watch your mouth!"]
+    });
+    addVoice('leo', {
+        chatConfused: ["The page makes no sense to me. Say it another way.", "That line isn't in my story. Try a deal, or a question.", "A strange chapter. What are you asking?", "The tale loses me here. Type help for the plot."],
+        ggReply: ["Good game, but the story isn't over. The next chapter awaits.", "Thank you. The final page isn't written yet.", "Save the applause for the last act.", "Well met, friend. The curtain hasn't fallen."],
+        noTension: ["There's no plot to bargain over yet. Ask when the story turns.", "The villain hasn't shown himself. No deal yet.", "No conflict yet, so no deal. Ask in a later chapter.", "The story hasn't turned. A deal would be hollow."],
+        tooSoon: ["Not yet. Let this chapter breathe.", "The scene needs a moment. Ask again later.", "Patience. A tale can't be rushed.", "Let me turn the page first."],
+        chatDuel: ["It's a duel, hero against hero. No deals in this tale.", "Only two in this story. No bargain to be struck.", "A duel is a one-chapter tale. Fight on.", "There's no third character to scheme about. Just play."],
+        chatRude: ["Even a villain keeps his manners. Mind your language.", "That doesn't belong in any story I'd tell.", "Crude words ruin the chapter.", "Watch your tongue. This tale has standards."]
+    });
+    addVoice('trevor', {
+        chatConfused: ["I count zero matches for that sentence. Try again.", "That is 1 message I cannot parse. Try a deal or a question.", "Not recognized. Type help for the list of 15 things I understand.", "I need a clearer request. Technically that was not one."],
+        ggReply: ["Good game. For the record, it is turn 1 of many.", "Noted. 0 of the required turns are left to say that.", "Thank you. Statistically it is too early for gg.", "Acknowledged. The count isn't final."],
+        noTension: ["I count 0 reasons for a deal right now.", "By the numbers, nothing is at stake. No deal.", "The math doesn't support a deal yet.", "No risk, no reward. Ask again later."],
+        tooSoon: ["I answered you 1 moment ago. Wait a few turns.", "You have used your allowance. Try again later.", "Rule of thumb: one request per round. Wait.", "I count too many requests. Later."],
+        chatDuel: ["A duel is 2 players. A deal needs 3. No deal.", "Two seats, 0 third parties. Nothing to deal about.", "Technically a deal needs a third player. We have none.", "The count is 2. I need at least 3."],
+        chatRude: ["For the record, that language is noted.", "I counted that as 1 rude word. Please stop.", "Technically that was uncalled for.", "Unnecessary. Item noted."]
+    });
+    addVoice('sam', {
+        chatConfused: ["WHAT? Say that again, faster!", "I don't get it! Ask for a deal or something!", "Huh?! Type help, I'm too busy to guess!", "Come on, say it plain! I've got a game to win!"],
+        ggReply: ["GG! We're not done though, keep going!", "Yeah, good game! Now hurry up and play!", "GG, but it's NOT over!", "Thanks! Now let's smash some stuff!"],
+        noTension: ["No deal! Nothing's even happening!", "Why would I deal now?! Nothing's going on!", "Ask me when it matters!", "There's no reason for a deal yet!"],
+        tooSoon: ["Not again! I JUST answered you!", "Stop asking, I'm busy playing!", "Wait your turn!", "Later! Let me play!"],
+        chatDuel: ["It's a duel! No deals, just fight!", "Only two of us! Nothing to deal about!", "No deals in a duel! Play already!", "Just us two! Smash it out!"],
+        chatRude: ["Hey! Watch your mouth!", "Oh, I'll remember THAT!", "Language! Rude!", "Seriously?! Say it nicely!"]
+    });
+    addVoice('arthur', {
+        chatConfused: ["I'm afraid I don't follow. Do be clearer.", "Pardon? Speak plainly, there's a good fellow.", "That is quite beyond me. Type help, if you must.", "An odd request. Try a deal, or a proper question."],
+        ggReply: ["Good game. Though the finest cards are still in my hand.", "Thank you. It remains a very expensive game.", "Kind of you, but premature.", "Well said. The good part is ahead."],
+        noTension: ["There's nothing worth dealing over just yet.", "A deal now would be beneath us both. Ask later.", "Nothing of value is at stake. No deal.", "I don't bargain over trifles."],
+        tooSoon: ["Do give me a moment. You've had my time.", "Patience. A gentleman is not rushed.", "Later, please. I've said my piece.", "One audience at a time. Ask me later."],
+        chatDuel: ["Two players. A deal would be rather pointless.", "There's no third party worth a bargain. We simply play.", "A duel, I'm afraid. No deals at this table.", "We're only two. Nothing to arrange."],
+        chatRude: ["How terribly crude. Mind your language.", "That is beneath the table's dignity.", "Rubbish language. Please refrain.", "I paid good money for better company."]
+    });
+    addVoice('brenda', {
+        chatConfused: ["I'm not paying attention to that. Try a deal or a question.", "That cost me a minute and I got nothing. Say it clearly.", "Not sure what you want. Type help, it's free.", "Don't waste my words. Ask for peace or a tip."],
+        ggReply: ["Good game. Don't spend it all yet.", "Thanks. Save the compliments, they're free but I count them.", "gg. Let's not waste what's left.", "Appreciate it. It's not over, and I want my money's worth."],
+        noTension: ["There's nothing worth paying for yet. No deal.", "A deal now is a waste. Ask later.", "Why trade anything when nothing's happening? Not yet.", "No deal. It would be spare change for both of us."],
+        tooSoon: ["I just answered you. Words aren't free.", "Ask again in a bit. I'm saving my breath.", "Not so fast. You already got your answer for the price.", "Later. I'm budgeting my words."],
+        chatDuel: ["Two players, nothing to trade. Just play.", "A deal costs a third player. We don't have one.", "No bargain in a duel. Save your breath.", "Nobody else to spend on. Play."],
+        chatRude: ["That language isn't worth the breath you spent on it.", "Rude. It cost you nothing, and it shows.", "Keep it clean. It's free to be polite.", "I won't forget that. I keep receipts."]
+    });
+    addVoice('luke', {
+        chatConfused: ["Heh, no idea what that was. Try again?", "You got me. What do you actually want?", "Ha, I'm lost. Type help, it'll be fun.", "That was a good one. I understood none of it."],
+        ggReply: ["Gg! Or is it? Heh.", "Thanks! Don't relax yet.", "Aww, nice of you. Watch your back.", "Good game! Keep smiling."],
+        noTension: ["Nothing's happening, so nothing to deal over. Heh.", "Why deal now? It's all smiles.", "No deal yet. Ask me when it's spicy.", "Not yet, friend. Where's the fun in it?"],
+        tooSoon: ["Slow down, I'm still grinning at the last one.", "Later, friend. I need a minute.", "You're asking a lot. Maybe I'll answer next turn.", "Ha, not right now."],
+        chatDuel: ["Just the two of us, friend. No deals, just a grin.", "A duel? Nobody to scheme with. Shame.", "Heh, no deals in a duel. Play on.", "Two seats. Nothing to bargain over."],
+        chatRude: ["Ooh, spicy. I'll remember that, with a smile.", "Heh. Language, friend.", "Careful. Smiling is free, but so is revenge.", "That's rude. I like it, but still."]
+    });
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { botChatParse, bcNorm, bcFix, BC_INTENTS, BC_POD_ONLY, BC_QUICK };

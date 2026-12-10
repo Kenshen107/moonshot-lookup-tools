@@ -57,7 +57,9 @@ function botMood(P) {
 const talkSeen = new Map();
 // Counters for the test lab: how political a game was (talk lines, archenemy swings, who hit whom, who was last at the table and when players left)
 const pol = () => (G.pol = G.pol || { talk: 0, arch: 0, hits: {}, worst: {}, outAt: [], steals: 0 });
-function talkOn() { return !AUTOPLAY && !(typeof window !== 'undefined' && window.__LAB) && !!G && !G.over && !G.hotseat && !$('game').classList.contains('hidden'); }
+// Live rooms (G.hotseat.live) talk too since 2026-12-10 (bot chat, docs/spellslinger-bot-chat-plan.md). The rule must not read the page: every browser has to decide the same, because
+// whether a bot offers a deal to a person changes the game. What only one browser sees (the bubble) is held back in botSay.
+function talkOn() { if (AUTOPLAY || (typeof window !== 'undefined' && window.__LAB) || !G || G.over) return false; if (G.hotseat) return !!G.hotseat.live; return !$('game').classList.contains('hidden'); }
 // A bot says something: it goes in the log, and a bubble with its mood pops up near the top of the table.
 // `key` limits repeats: the same bot says the same kind of thing at most once every few turns.
 function botSay(P, mood, text, key) {
@@ -69,8 +71,10 @@ function botSay(P, mood, text, key) {
     const m = MOODS[mood] || MOODS.calm;
     G.log.push(`${m.emoji} ${who(P)}: "${text}"`);
     if (G.log.length > 80) G.log.shift();
+    if (typeof bcBotLine === 'function') bcBotLine(P, text, mood); // the chat list shows it too (16i-bot-chat.js)
     if (!talkOn()) return;
     P.lastMood = mood;
+    if (G.hotseat && ((typeof LIVE !== 'undefined' && LIVE.fast) || $('game').classList.contains('hidden'))) return; // a rebuilt game or another tab: nobody sees a bubble
     showBubble(P, mood, text);
 }
 function showBubble(P, mood, text) {

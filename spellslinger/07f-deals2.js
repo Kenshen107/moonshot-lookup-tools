@@ -84,7 +84,7 @@ function proposeDeal2(from, to, kind, x) {
     }
     dealStats().declined++;
     const counter = counterFor(to, from, kind, x);
-    if (counter) say(to, 'counterOffer', 'scheming', { foe: nm(from), card: counter.x != null ? who(G.players[counter.x]) : '' }, null);
+    if (counter && counter.x != null) say(to, 'counterOffer', 'scheming', { foe: nm(from), card: counter.x != null ? who(G.players[counter.x]) : '' }, null);
     else botSay(to, 'annoyed', r.reason, null);
     return { ok: false, reason: r.reason, counter };
 }

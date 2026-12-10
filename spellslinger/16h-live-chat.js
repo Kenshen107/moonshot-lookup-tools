@@ -17,6 +17,8 @@ function liveHash(str, h) { h = h === undefined ? 2166136261 : h >>> 0; for (let
 const liveHex = n => (n >>> 0).toString(16).padStart(8, '0');
 const liveSeatName = seat => { const p = (LIVE.players || []).find(x => x.seat === seat); return p ? p.name : (G && G.players && G.players[seat] ? G.players[seat].name : `Player ${seat + 1}`); };
 const liveInRoom = () => !!(LIVE.joined && LIVE.code && !LIVE.leaving && !LIVE.viewer);
+// The chat panel is also open in a game against the computer with nobody else in it (16i-bot-chat.js): then there is no connection light and nothing leaves the browser
+const liveChatHere = () => liveInRoom() || (typeof bcLocal === 'function' && bcLocal());
 
 // ---- The heartbeat and the connection light
 const LIVE_PING_MS = 8000, LIVE_DEAD_MS = 24000;
@@ -66,9 +68,10 @@ function liveDockEl() {
     return el;
 }
 function liveDockUpdate() {
-    const show = liveInRoom() && !(LIVE.on && G && G.over);
+    const show = liveChatHere() && !(G && G.over);
     const el = liveDockEl(); el.classList.toggle('hidden', !show);
-    if (!show) { if (LIVE.chatOpen && !liveInRoom()) liveChatToggle(false); return; }
+    const lb = document.getElementById('liveLinkBtn'); if (lb) lb.classList.toggle('hidden', !liveInRoom());
+    if (!show) { if (LIVE.chatOpen && !liveChatHere()) liveChatToggle(false); return; }
     const dot = document.getElementById('liveDot'), rtt = document.getElementById('liveRtt'), b = document.getElementById('liveBadge');
     if (dot) dot.className = 'live-dot ' + (LIVE.link === 'ok' || LIVE.link === 'wait' || LIVE.link === 'down' ? LIVE.link : 'off');
     if (rtt) rtt.textContent = LIVE.link === 'ok' && LIVE.rtt ? `${LIVE.rtt} ms` : LIVE.link === 'wait' ? 'reconnecting' : LIVE.link === 'down' ? 'offline' : '';
@@ -236,16 +239,17 @@ function liveChatDraw() {
     const box = document.getElementById('liveChatList'); if (!box) return;
     const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.innerHTML = LIVE.chat.length ? LIVE.chat.map(e => {
-        const mine = e.from === LIVE.seat, priv = e.to !== undefined && e.to !== null;
-        const who = mine ? 'You' : liveSeatName(e.from), to = priv ? (mine ? ` → ${liveSeatName(e.to)}` : ' → you') : '';
-        return `<div class="lc-msg${mine ? ' mine' : ''}${priv ? ' priv' : ''}"><span class="lc-who">${priv ? '🤫 ' : ''}${esc(who)}${esc(to)}</span> <span class="lc-text">${esc(e.text)}</span></div>`;
+        const me0 = !liveInRoom() && typeof bcMySeat === 'function' ? bcMySeat() : LIVE.seat, mine = e.from === me0, priv = e.to !== undefined && e.to !== null;
+        const who = mine ? 'You' : e.from < 0 ? 'Table' : liveSeatName(e.from), to = priv ? (mine ? ` → ${liveSeatName(e.to)}` : ' → you') : '';
+        return `<div class="lc-msg${mine ? ' mine' : ''}${priv ? ' priv' : ''}"><span class="lc-who">${priv ? (G && G.players[e.to] && G.players[e.to].isAI ? '' : '🤫 ') : ''}${e.from >= 0 && G && G.players[e.from] && G.players[e.from].isAI ? '🤖 ' : ''}${esc(who)}${esc(to)}</span> <span class="lc-text">${esc(e.text)}</span></div>`;
     }).join('') : '<p class="note">No messages yet. Say hello, or make a deal.</p>';
     if (stick) box.scrollTop = box.scrollHeight;
 }
 function liveChatOptions() {
     const sel = document.getElementById('liveChatTo'); if (!sel) return;
     const keep = sel.value;
-    sel.innerHTML = '<option value="">Everyone</option>' + (LIVE.players || []).filter(p => p.seat !== LIVE.seat).map(p => `<option value="${p.seat}">🤫 ${esc(p.name)} only</option>`).join('');
+    const mySeat = typeof bcMySeat === 'function' ? bcMySeat() : LIVE.seat;
+    sel.innerHTML = '<option value="">Everyone</option>' + (G && G.players && G.players.some(P => P.isAI) ? G.players.filter(p => p.i !== mySeat && !p.out).map(p => `<option value="${p.i}">${p.isAI ? '🤖' : '🤫'} ${esc(p.name.split(',')[0])}${p.isAI ? '' : ' only'}</option>`) : (LIVE.players || []).filter(p => p.seat !== LIVE.seat).map(p => `<option value="${p.seat}">🤫 ${esc(p.name)} only</option>`)).join('');
     sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
 }
 function liveChatToggle(force) {
@@ -253,15 +257,15 @@ function liveChatToggle(force) {
     LIVE.chatOpen = open;
     let el = document.getElementById('liveChat');
     if (!open) { if (el) el.remove(); liveDockUpdate(); return; }
-    if (!liveInRoom()) { LIVE.chatOpen = false; return; }
+    if (!liveChatHere()) { LIVE.chatOpen = false; return; }
     LIVE.unread = 0;
     if (!el) {
         el = document.createElement('div'); el.id = 'liveChat'; el.className = 'live-chat'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Table chat');
         el.innerHTML = `<div class="lc-head"><strong>💬 Table chat</strong><button type="button" class="btn small" onclick="liveChatToggle(false)" aria-label="Close the chat">✕</button></div>
             <div class="lc-list" id="liveChatList" aria-live="polite"></div>
-            <div class="lc-quick">${['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
+            <div class="lc-quick">${typeof bcQuickHTML === 'function' && G && G.players.some(P => P.isAI) ? bcQuickHTML() : ['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
             <div class="lc-form"><select id="liveChatTo" aria-label="Send to"></select><input type="text" id="liveChatIn" maxlength="300" autocomplete="off" placeholder="Say something..." aria-label="Message"><button type="button" class="btn primary small" onclick="liveChatSend()">Send</button></div>
-            <p class="lc-note">The chat is saved with the game, private messages too, with names replaced by seat numbers, to help teach the computer players how people bargain.</p>`;
+            <p class="lc-note">${liveInRoom() ? 'The chat is saved with the game, private messages too, with names replaced by seat numbers, to help teach the computer players how people bargain.' : 'Type in your own words (try "help"). What you say to the computer players is saved with the game record, to help teach them.'}</p>`;
         document.body.appendChild(el);
         const inp = el.querySelector('#liveChatIn');
         inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); liveChatSend(); } else if (ev.key === 'Escape') liveChatToggle(false); });
@@ -274,6 +278,7 @@ function liveChatSend() {
     const inp = document.getElementById('liveChatIn'), sel = document.getElementById('liveChatTo');
     if (!inp) return;
     const text = inp.value.trim(); if (!text) return;
+    if (typeof bcSend === 'function' && G && G.players && G.players.some(P => P.isAI) && (liveInRoom() ? true : bcLocal())) { if (bcSend(text, sel ? sel.value : '')) { inp.value = ''; inp.focus(); } return; } // a message to a computer player (16i-bot-chat.js)
     if (!LIVE.ws || LIVE.ws.readyState !== 1) { toast('Not connected right now. Your message was not sent.'); return; }
     liveSend({ t: 'say', text, ...(sel && sel.value !== '' ? { to: Number(sel.value) } : {}) });
     inp.value = ''; inp.focus();
