@@ -31,11 +31,11 @@ SUITES = os.path.join(HERE, 'suites')
 
 # Groups of suites (file names in tests/suites). Every suite is in exactly one group.
 PLAY = ['engine', 'blocking', 'priority', 'aiblock', 'aireserve', 'pod', 'multiattack', 'tablesense', 'sequencing', 'attacklist', 'commander',
-        'politics2', 'politics3', 'characters', 'votes', 'banter', 'tension', 'selftarget', 'stackgroup', 'lands', 'manafixes', 'signetfee', 'replicate',
+        'politics2', 'politics3', 'characters', 'botchat', 'botchat2', 'botchat3', 'botchatai', 'votes', 'banter', 'tension', 'selftarget', 'stackgroup', 'lands', 'manafixes', 'signetfee', 'replicate',
         'explore', 'partners', 'records', 'extracombat', 'aifog', 'spellscores', 'casting', 'plans', 'stackguard', 'attackme', 'elimdraw', 'podfollow', 'deckgroups', 'recdry', 'discardmany', 'jadzi_othelm', 'aerid', 'bounceland', 'arenalife', 'cosmetics', 'addmoney', 'uiicons', 'cosmetics2', 'rk1', 'rk2', 'rk3', 'rk4', 'rk5', 'rk6', 'ag1', 'attachvis', 'edhrecpick', 'exhaust', 'fizzle', 'infmana', 'synbadge', 'discardchoice', 'trek2a', 'trek2b', 'trek2c', 'normalize']
-SCREENS = ['openboard', 'storage', 'redraw', 'layout', 'modes', 'precons', 'playpicker', 'about', 'home', 'podseats', 'looks', 'packlooks', 'owner1023']
+SCREENS = ['builds', 'openboard', 'storage', 'redraw', 'layout', 'modes', 'precons', 'playpicker', 'about', 'home', 'podseats', 'looks', 'packlooks', 'owner1023']
 ASCENT = ['ascent', 'ascentdecks', 'ascentupg', 'ascentpower', 'ascentui', 'ascentart', 'ascentart2']
-LIVE = ['randomdeck', 'themes', 'livedet', 'live', 'liverejoin', 'livechat', 'replayviewer', 'livepod', 'livebots', 'cloud', 'reports']  # need live Scryfall: they fail when it is slow or blocked, so they run with --cards and --full
+LIVE = ['randomdeck', 'themes', 'livedet', 'live', 'liverejoin', 'livechat', 'replayviewer', 'livepod', 'livebots', 'livebotchat', 'livebotrejoin', 'livebotai', 'livebuild', 'cloud', 'reports']  # need live Scryfall: they fail when it is slow or blocked, so they run with --cards and --full
 DECKS = ['cmdr', 'sw1', 'soc', 'gishath', 'jenova', 'bertha', 'othelm', 'hugh', 'hughfood', 'grizzlegom', 'sixdecks', 'sixlists', 'spiderman', 'reed', 'nephilim', 'sevendecks', 'piru', 'roxanne', 'fixes1119', 'fivedecks', 'samutdf', 'uldaros',
          'trek', 'trekdecks', 'odric', 'cmdr300', 'cmdr300b', 'cmdr300c', 'cmdr300d', 'cmdr300e', 'cmdr300f', 'cmdr300g', 'cmdr300h', 'cmdr300i', 'cmdr300j', 'cores', 'combatwindows', 'manaabilities', 'samsondeck', 'dialogue']
 NEEDS_CARDS = set(PLAY) - {'engine', 'blocking', 'priority', 'aiblock', 'aireserve'} | set(DECKS)  # read tests/data/cards_all.json or live cards

@@ -85,3 +85,15 @@ Results are also written to `tests/.out/*.json` (not committed).
 - `node tests/theme_sweep.js group-hug politics ...`: the unread sentences that block the most cards of those themes.
 - `node tests/lab.js --kind commander --players 4 --themes tagged --n 200`: a different tagged theme at every seat (`--themes tag:infect,tag:toxic,tag:proliferate,tag:group-hug` names them); the report adds "Wins by theme". Needs `tests/data/theme_names.json`.
 - `node tests/suites/themes.js` (in `run_all.py`): the theme table and live builds (skipped when Scryfall can't be reached). `politics3.js` covers the group hug, kingmaking, goad and poison cards.
+
+## Talking with the bots, stored builds and AI talk (2026-12-10)
+
+| File | What it checks |
+|---|---|
+| `botchat_parse.js` | Not a browser test: `node tests/botchat_parse.js` runs the bot-chat parser over 125 phrases (intent, addressee, target, turns), typos, names, determinism. |
+| `suites/botchat.js` | Phase 1: the chat box in a game against the computer, each intent calling the deal / ask / emote code, the Talk button, duel rules, rude words, determinism, records, the panel at 360 and 1280px. |
+| `suites/botchat2.js` | Phase 4: "why me?" from the stored reason, offers and counter-offers answered in the chat, deals said in the open and leaked, reminders, overhearing. |
+| `suites/botchat3.js` | Phase 6: peace for 2 turns, two-part deals, threats, bluffs, memory across games. |
+| `suites/botchatai.js` | Phase 5 client: a fake `/api/talk`; opt-in, only unknown words are sent, every failure falls back, no game state depends on the AI's words. |
+| `suites/builds.js` | Phase 2: `tools/build_bundle.js` gives the browser's fingerprint, a page opened with `?build=<id>` runs that bundle's scripts, data and style sheet, a missing build falls back with a warning. |
+| `suites/livebotchat.js`, `livebotrejoin.js`, `livebotai.js`, `livebuild.js` | Two browsers and a computer seat on a local room server: a message to a bot gives the same deal and answer on both and every turn matches; a rebuilt page replays it; the AI's reading and line travel inside the decision (only the sender asks); a player returning on newer files is sent to the build the game started on (needs the room server repo; `livebuild` also seeds its local R2). |
