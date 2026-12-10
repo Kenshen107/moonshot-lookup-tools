@@ -123,6 +123,11 @@ function liveCodeHash() {
     if (liveCodeP) return liveCodeP;
     liveCodeP = (async () => {
         try {
+            if (window.__BUILD && window.__BUILD.files) { // loaded from a stored build: its scripts are inline, the fingerprint comes from the same names and texts (tools/build_bundle.js)
+                const fs = window.__BUILD.files.map(([n, t]) => ({ n, t, u: 'https://x/spellslinger/' + n })).sort((a, b) => (a.u < b.u ? -1 : a.u > b.u ? 1 : 0));
+                let h = 2166136261; fs.forEach(f => { h = liveHash(f.n, h); h = liveHash(f.t, h); });
+                LIVE.codeHash = liveHex(h); return LIVE.codeHash;
+            }
             const urls = [...document.scripts].map(s => s.src).filter(u => /\/spellslinger\/[^?#]+\.js(\?|#|$)/.test(u)).sort();
             if (!urls.length) return '';
             const texts = new Array(urls.length); let next = 0;
