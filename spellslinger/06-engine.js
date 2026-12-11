@@ -18,10 +18,13 @@ function makeObj(card, owner, extra) {
 }
 const Rx = o => { const r = o.card._r || rulesFor(o.card); return r.msProps ? msView(o, r) : r; }; // msProps: flags that only work at max speed (15n-samutdf.js)
 // The player holding the device (G.view; always 0 except in a pass-and-play game) and the other one
-const me = () => G.players[G.view || 0];
+// Fixed seat (live-play redesign, 2026-12-11): in an online game everything this browser's person does or sees belongs to LIVE.seat, whatever G.view says.
+// G.view only says who is acting while another seat's replayed action runs (LIVE.inAct) and, in pass-and-play, whose turn at the device it is.
+const seatNow = () => (typeof LIVE !== 'undefined' && LIVE.actor != null) ? LIVE.actor : (typeof LIVE !== 'undefined' && LIVE.on && !LIVE.viewer && !LIVE.inAct && LIVE.seat >= 0 && G && G.hotseat && G.hotseat.live) ? LIVE.seat : (G.view || 0);
+const me = () => G.players[seatNow() || 0];
 // The opponent whose board and bar are shown: the only one in a 1v1; in a pod, the one you tapped, else whose turn it is, else the one being attacked
 const foe = () => {
-    const v = G.view || 0;
+    const v = seatNow() || 0;
     if (G.players.length === 2) return G.players[1 - v];
     const pick = G.players[G.focusPick];
     if (pick && pick.i !== v && !pick.out) return pick;
@@ -1249,7 +1252,7 @@ function helpsPay(P, o) {
 function tapForMana(uid, color) {
     const P = me(), o = onBf(uid);
     closeSheet();
-    if (!G || G.over || !o || o.owner !== G.view || !manaSources(P).includes(o)) return;
+    if (!G || G.over || !o || o.owner !== seatNow() || !manaSources(P).includes(o)) return;
     const m = manaOf(o), cols = landColorsOf(o);
     if (!color && !m.fixed && cols.length > 1) { pickManaColor(o, cols); return; }
     const pick = color || cols[0];
@@ -1837,14 +1840,15 @@ async function combatWindow(label) {
 }
 // Go through combat without attacking (owner, 2026-11-18): beginning-of-combat abilities and triggers happen, the others get their stops, then the second main phase
 async function throughCombat() {
-    if (!G || G.over || G.active !== G.view || G.busy) return;
+    const seat0 = seatNow(); // the acting seat, fixed at the start: an await below must not change who is acting
+    if (!G || G.over || G.active !== seat0 || G.busy) return;
     if (G.phase !== 'main1' && !(G.phase === 'declareAttackers' && G.mode && G.mode.type === 'attack')) return;
-    if (G.phase === 'main1' && forcedCombatNote(me())) { await goToCombat(); return; }
+    if (G.phase === 'main1' && forcedCombatNote(G.players[seat0])) { await goToCombat(); return; }
     if (G.mode && G.mode.type === 'attack' && [...(G.mode.sel || [])].some(u => { const o = onBf(u); return o && canAttackWith(o) && forcedAttack(o); })) { toast('Some of your creatures have to attack: press Attack.'); return; }
     G.mode = null; G.combatCk = null; G.busy = true;
     emptyPools();
     if (!G.combatFired) { G.combatFired = true; fire('combat'); await settle(); }
-    if (!G.over) { G.phase = 'declareAttackers'; log(`${me().name} ${G.hotseat ? 'moves' : 'move'} through combat without attacking.`); renderGame(); await combatWindow('Beginning of combat'); await combatWindow('End of combat'); }
+    if (!G.over) { G.phase = 'declareAttackers'; log(`${G.players[seat0].name} ${G.hotseat ? 'moves' : 'move'} through combat without attacking.`); renderGame(); await combatWindow('Beginning of combat'); await combatWindow('End of combat'); }
     if (G.over) return;
     G.phase = 'main2';
     fireMain2(); await settle();
@@ -4866,15 +4870,16 @@ async function humanPlayLand(uid) {
     settle().then(() => { G.busy = false; renderGame(); });
 }
 async function humanEquip(uid) {
+    const seat0 = seatNow(); // the acting seat, fixed at the start: an await below must not change who is acting
     closeSheet();
     const eq = onBf(uid);
-    const P = me();
-    if (!eq || G.active !== G.view || !MAIN.includes(G.phase)) { toast('Equip at sorcery speed: in your main phase.'); return; }
+    const P = G.players[seat0];
+    if (!eq || G.active !== seat0 || !MAIN.includes(G.phase)) { toast('Equip at sorcery speed: in your main phase.'); return; }
     const mine = P.bf.filter(c => isCreature(c) && equipOk(eq, c));
     if (!mine.length) { toast(Rx(eq).equipOnly ? `${eq.card.name} can only equip a ${Rx(eq).equipOnly}.` : 'You have no creature to equip.'); return; }
     if (!planPayment(P, equipCost(P, eq, null), 0, null, { forType: eq.card.type }) && !mine.some(c => planPayment(P, equipCost(P, eq, c), 0, null, { forType: eq.card.type }))) { toast('Not enough mana to equip.'); return; }
     const t = await chooseTarget(P, { target: 'creature', ...(Rx(eq).equipOnly === 'legendary creature' ? { only: 'legendary creature' } : {}) }, eq, true);
-    if (!t || !t.o || t.o.owner !== G.view) { if (t) toast('Equip your own creature.'); renderGame(); return; }
+    if (!t || !t.o || t.o.owner !== seat0) { if (t) toast('Equip your own creature.'); renderGame(); return; }
     if (!equipOk(eq, t.o)) { toast(`${eq.card.name} can only equip a ${Rx(eq).equipOnly}.`); renderGame(); return; }
     if (!(await humanPay(P, equipCost(P, eq, t.o), 0, { forType: eq.card.type }, `Equip ${eq.card.name}`))) return;
     await equip(P, eq, t.o);
@@ -4884,17 +4889,18 @@ function forcedAttack(o) {
     return !!(Rx(o).mustAttack || isGoaded(o) || (hasType(o, 'Juggernaut') && G.players[o.owner].bf.some(a => Rx(a).juggernautsAttack && !lostAbilities(a))) || o.mustAttackTurn === G.turn || (hasType(o, 'Goblin') && G.players[o.owner].bf.some(l => l !== o && Rx(l).forceGoblins && !lostAbilities(l))));
 }
 async function goToCombat() {
-    if (G.active !== G.view || G.phase !== 'main1' || G.busy) { // say why, instead of doing nothing (a silent button looked broken: Perry's report 2026-12-10)
-        if (G && !G.over && G.active === G.view && !(typeof AUTOPLAY !== 'undefined' && AUTOPLAY)) toast(G.busy ? 'Wait for the current action to finish, then go to combat.' : G.phase === 'main2' ? 'Combat is over for this turn (you are in your second main phase).' : G.mode ? 'Finish what you are choosing first.' : 'You can go to combat from your first main phase.');
+    const seat0 = seatNow(); // the acting seat, fixed at the start: an await below must not change who is acting
+    if (G.active !== seat0 || G.phase !== 'main1' || G.busy) { // say why, instead of doing nothing (a silent button looked broken: Perry's report 2026-12-10)
+        if (G && !G.over && G.active === seat0 && !(typeof AUTOPLAY !== 'undefined' && AUTOPLAY)) toast(G.busy ? 'Wait for the current action to finish, then go to combat.' : G.phase === 'main2' ? 'Combat is over for this turn (you are in your second main phase).' : G.mode ? 'Finish what you are choosing first.' : 'You can go to combat from your first main phase.');
         return;
     }
-    if (me().skip && me().skip.turn === G.turn && me().skip.what === 'combat') { toast('You skip combat this turn (Fatespinner).'); return; }
+    if (G.players[seat0].skip && G.players[seat0].skip.turn === G.turn && G.players[seat0].skip.what === 'combat') { toast('You skip combat this turn (Fatespinner).'); return; }
     G.combatCk = typeof slCheckpoint === 'function' && !G.stack.length ? slCheckpoint() : null; // so cancelling the attack can walk everything back (15x-casting.js)
     emptyPools();
     if (!G.combatFired) { G.combatFired = true; fire('combat'); G.busy = true; await settle(); G.busy = false; }
-    if (!me().bf.some(canAttackWith)) { if (G.combatCk && typeof slRestore === 'function') { slRestore(G.combatCk); G.combatFired = false; } G.combatCk = null; toast('None of your creatures can attack - use ⏭️ Through combat to Main 2 to move on (summoning sickness, tapped or defender).'); renderGame(); return; }
+    if (!G.players[seat0].bf.some(canAttackWith)) { if (G.combatCk && typeof slRestore === 'function') { slRestore(G.combatCk); G.combatFired = false; } G.combatCk = null; toast('None of your creatures can attack - use ⏭️ Through combat to Main 2 to move on (summoning sickness, tapped or defender).'); renderGame(); return; }
     G.phase = 'declareAttackers';
-    G.mode = { type: 'attack', sel: new Set(me().bf.filter(o => canAttackWith(o) && (forcedAttack(o) || me().mustAttackTurn === G.turn)).map(o => o.uid)) };
+    G.mode = { type: 'attack', sel: new Set(G.players[seat0].bf.filter(o => canAttackWith(o) && (forcedAttack(o) || G.players[seat0].mustAttackTurn === G.turn)).map(o => o.uid)) };
     renderGame();
 }
 // Each attacker attacks the player or one of their planeswalkers (508.1b)
@@ -4963,9 +4969,10 @@ function logBlocks() {
     log(lines.length ? `Blocks: ${lines.join('; ')}.` : 'No blocks.');
 }
 async function dealDamage() {
-    if (G.phase !== 'afterBlocks' || G.active !== G.view) return;
+    const seat0 = seatNow(); // the acting seat, fixed at the start: an await below must not change who is acting
+    if (G.phase !== 'afterBlocks' || G.active !== seat0) return;
     G.busy = true;
-    combatDamage(me());
+    combatDamage(G.players[seat0]);
     await settle();
     await combatWindow('Combat damage dealt');
     if (!G.over && G.extraCombat > 0) { await startExtraCombat(); return; }
@@ -5012,23 +5019,24 @@ async function startExtraCombat() {
 function mustAttackers(P) { return !G || G.combatFired || !P ? [] : P.bf.filter(o => canAttackWith(o) && forcedAttack(o)); }
 function forcedCombatNote(P) { const f = mustAttackers(P); if (!f.length) return false; toast(`${f.length === 1 ? f[0].card.name + ' has' : f.length + ' creatures have'} to attack this turn (goaded or "attacks each combat if able"), so combat comes first.`); return true; }
 async function endMyTurn() {
-    if (!G || G.active !== G.view || G.over) return;
+    const seat0 = seatNow(); // the acting seat, fixed at the start: an await below must not change who is acting
+    if (!G || G.active !== seat0 || G.over) return;
     if (!['main1', 'main2', 'declareAttackers', 'afterBlocks'].includes(G.phase)) return; // the turn hasn't reached its main phase yet
-    if (G.mode && G.mode.type === 'attack' && mustAttackers(me()).length === 0 && !(G.mode.sel && [...G.mode.sel].some(u => { const o = onBf(u); return o && forcedAttack(o); }))) { G.mode = null; G.phase = G.extraCombatOn ? 'main2' : 'main1'; }
+    if (G.mode && G.mode.type === 'attack' && mustAttackers(G.players[seat0]).length === 0 && !(G.mode.sel && [...G.mode.sel].some(u => { const o = onBf(u); return o && forcedAttack(o); }))) { G.mode = null; G.phase = G.extraCombatOn ? 'main2' : 'main1'; }
     else if (G.mode && G.mode.type === 'attack') { toast('Some of your creatures have to attack: press Attack.'); return; }
-    if (G.phase === 'main1' && !G.busy && !G.mode && forcedCombatNote(me())) { await goToCombat(); return; }
+    if (G.phase === 'main1' && !G.busy && !G.mode && forcedCombatNote(G.players[seat0])) { await goToCombat(); return; }
     if (G.busy || G.mode) { toast(G.mode ? 'Finish what you\'re choosing first.' : 'Wait for the current action to finish.'); return; }
-    if (G.phase === 'afterBlocks') { await dealDamage(); if (G.over || G.active !== G.view) return; if (G.phase === 'declareAttackers') return; /* an additional combat began */ }
+    if (G.phase === 'afterBlocks') { await dealDamage(); if (G.over || G.active !== seat0) return; if (G.phase === 'declareAttackers') return; /* an additional combat began */ }
     // An additional combat phase is waiting (Relentless Assault, Waves of Aggression, Seize the Day...): it comes before the turn can end,
     // even when it was made in the second main phase or the first combat was skipped
     if (G.extraCombat > 0 && !G.over && ['main1', 'main2'].includes(G.phase)) { G.busy = true; await startExtraCombat(); return; }
-    endTurn(me());
+    endTurn(G.players[seat0]);
 }
 function concede() {
     if (!G || G.over) return;
     if (!G.confirmConcede) { G.confirmConcede = true; toast('Click Concede again to concede the game.'); setTimeout(() => { if (G) G.confirmConcede = false; }, 4000); return; }
     log(`${G.hotseat ? me().name : 'You'} ${G.hotseat ? 'concedes' : 'concede'}.`);
-    endGame(1 - G.view, G.hotseat ? `${me().name} conceded.` : 'You conceded.');
+    endGame(1 - seatNow(), G.hotseat ? `${me().name} conceded.` : 'You conceded.');
 }
 // Blocking: tap one of your creatures, then the attacker it blocks.
 function confirmBlocks() {
@@ -5042,24 +5050,21 @@ function permClick(uid) {
     if (!G || G.over) return;
     const o = onBf(uid);
     if (!o) return;
-    // Live play: another seat's replayed action can leave G.view on that seat, and a tap on your own creature was then ignored without a word
-    // (owner and Perry, 2026-12-11: attackers were hard to pick, then the attack came out empty). On your own turn, your seat is the view.
-    if (typeof LIVE !== 'undefined' && LIVE.on && !LIVE.viewer && G.active === LIVE.seat && G.view !== LIVE.seat && typeof decider === 'function' && decider() === LIVE.seat) G.view = LIVE.seat;
     const m = G.mode;
     if (m && m.type === 'target') { pickTarget({ o }); return; }
     if (m && m.type === 'pay') {
-        if (o.owner === G.view && o !== m.exclude && manaSources(me()).includes(o)) tapForMana(uid);
-        else toast(o.owner === G.view && o === m.exclude ? `${o.card.name} taps as part of this cost.` : 'Tap your untapped lands or other mana sources to pay.');
+        if (o.owner === seatNow() && o !== m.exclude && manaSources(me()).includes(o)) tapForMana(uid);
+        else toast(o.owner === seatNow() && o === m.exclude ? `${o.card.name} taps as part of this cost.` : 'Tap your untapped lands or other mana sources to pay.');
         return;
     }
     if (m && m.type === 'attack') {
-        if (o.owner !== G.view || !canAttackWith(o)) { if (o.owner === G.view) toast(`${o.card.name} can't attack now.`); return; }
+        if (o.owner !== seatNow() || !canAttackWith(o)) { if (o.owner === seatNow()) toast(`${o.card.name} can't attack now.`); return; }
         if (m.sel.has(uid)) m.sel.delete(uid); else m.sel.add(uid);
         renderGame();
         return;
     }
     if (m && m.type === 'block') {
-        if (o.owner === G.view && isCreature(o)) {
+        if (o.owner === seatNow() && isCreature(o)) {
             const existing = Object.entries(G.blocks).find(([, bs]) => bs.includes(uid));
             const twice = (has(o, 'blockany') || (has(o, 'extrablock') && Object.values(G.blocks).filter(bs => bs.includes(uid)).length === 1)) && m.picked !== uid;
             if (existing && !twice) { G.blocks[existing[0]] = existing[1].filter(u => u !== uid); if (!G.blocks[existing[0]].length) delete G.blocks[existing[0]]; m.picked = null; renderGame(); return; }
@@ -5068,7 +5073,7 @@ function permClick(uid) {
             renderGame();
             return;
         }
-        if (o.owner !== G.view && G.attackers.includes(uid) && m.picked) {
+        if (o.owner !== seatNow() && G.attackers.includes(uid) && m.picked) {
             const b = onBf(m.picked);
             if (!canBlock(b, o)) { toast(`${b.card.name} can't block ${o.card.name}${has(o, 'flying') ? ' (it has flying)' : ''}.`); return; }
             (G.blocks[uid] = G.blocks[uid] || []).push(m.picked);

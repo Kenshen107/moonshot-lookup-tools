@@ -12,7 +12,7 @@
 // prompts other than the ones in LIVE_PROMPTS. Added 2026-12-10: a player who drops out (or closes the page) comes back with their token and catches up by replaying
 // the stored decisions as fast as the engine can run (16f-replay.js, liveReplayGame); a seat that stays away for 5 minutes is played by the computer (the server writes
 // { k:'t', seat } into the ordered decisions, liveTakeApply); a dropped connection is retried by itself (liveReconnect).
-const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0,
+const LIVE = { actor: null, mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0,
     // 2026-12-10 (16h-live-chat.js): the link's health, the next decision this browser expects, table chat
     joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0 };
 const LIVE_SERVER_DEFAULT = 'wss://spellslinger-rooms.herroovi.workers.dev'; // the deployed room server (Cloudflare Worker, deployed 2026-12-09); players can type another address in
@@ -233,12 +233,18 @@ const LIVE_PAYLOAD = {
 };
 const LIVE_PAY_ACTS = new Set(['tapForMana', 'autoPayRest', 'cancelPay']);
 const LIVE_TURN_ACTS = new Set(['endMyTurn', 'goToCombat', 'throughCombat', 'dealDamage']);
+// Run fn as the player at `seat` until its promise settles (an action goes on awaiting after the call returns): seatNow() answers with that seat meanwhile
+function liveAs(seat, fn) {
+    const prev = LIVE.actor; LIVE.actor = seat; let r;
+    try { r = fn(); } catch (e) { LIVE.actor = prev; throw e; }
+    if (r && typeof r.finally === 'function') return r.finally(() => { if (LIVE.actor === seat) LIVE.actor = prev; });
+    LIVE.actor = prev; return r;
+}
 function liveWrapAct(name) {
     liveWrap(name, f => function (...a) {
         if (!liveIsLive() || LIVE.inAct) return f.apply(this, a);
         if (LIVE.viewer) { if (liveIsUserEvent()) toast('You are watching a replay.'); return; }
         if (!liveIsUserEvent()) return f.apply(this, a);
-        if (G.view !== LIVE.seat) { toast(`Waiting for ${G.players[G.view].name}...`); return; }
         // Mirror liveStep()'s preconditions before broadcasting: a double-tap while G.busy is true (or in the wrong mode) is a no-op locally,
         // so broadcasting it would leave a phantom decision at the head of LIVE.queue that deadlocks replay/catch-up.
         const dec = liveDecider();
@@ -249,8 +255,8 @@ function liveWrapAct(name) {
         if ((name === 'confirmAttack' || name === 'cancelAttack') && !(G.mode && G.mode.type === 'attack')) return;
         if (LIVE_TURN_ACTS.has(name) && G.mode && G.mode.type !== 'attack') { toast('Finish what you\'re choosing first.'); return; }
         liveSendDec({ k: 'a', fn: name, a: a.filter(x => x === null || ['number', 'string', 'boolean'].includes(typeof x)), s: LIVE.seat, ...(LIVE_PAYLOAD[name] ? LIVE_PAYLOAD[name]() : {}) });
-        LIVE.inAct = true;
-        try { return f.apply(this, a); } finally { LIVE.inAct = false; }
+        LIVE.inAct = true; G.view = LIVE.seat; // the action runs as this browser's own seat
+        try { return liveAs(LIVE.seat, () => f.apply(this, a)); } finally { LIVE.inAct = false; }
     });
 }
 // The opening hand: keep or mulligan, then put cards on the bottom. Decisions are carried as "how many mulligans" and "which cards went to the bottom".
@@ -419,7 +425,7 @@ function liveRunAct(m) {
     const f = window[d.fn];
     if (typeof f !== 'function') { console.warn('live: unknown action', d.fn); return; }
     LIVE.inAct = true;
-    try { const r = f(...(d.a || [])); if (r && r.catch) r.catch(e => console.error('live action failed', d.fn, e)); } catch (e) { console.error('live action failed', d.fn, e); } finally { LIVE.inAct = false; }
+    try { const r = liveAs(d.s, () => f(...(d.a || []))); if (r && r.catch) r.catch(e => console.error('live action failed', d.fn, e)); } catch (e) { console.error('live action failed', d.fn, e); } finally { LIVE.inAct = false; }
     if (typeof renderGame === 'function') renderGame();
 }
 // For tests and scripts: do something as if the player clicked it

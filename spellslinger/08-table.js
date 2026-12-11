@@ -77,11 +77,11 @@ function permHTML(o, count = 1) {
     if (blocking) cls.push('blocking');
     let selectable = false;
     if (m && m.type === 'target') selectable = m.valid.some(v => v.o && v.o.uid === o.uid);
-    if (m && m.type === 'attack') { selectable = o.owner === G.view && canAttackWith(o); if (m.sel.has(o.uid)) cls.push('attacking'); }
-    if (m && m.type === 'block') selectable = (o.owner === G.view && isCreature(o) && !o.tapped) || (o.owner !== G.view && G.attackers.includes(o.uid) && !!m.picked);
-    if (m && m.type === 'pay' && o.owner === G.view) selectable = helpsPay(me(), o);
+    if (m && m.type === 'attack') { selectable = o.owner === seatNow() && canAttackWith(o); if (m.sel.has(o.uid)) cls.push('attacking'); }
+    if (m && m.type === 'block') selectable = (o.owner === seatNow() && isCreature(o) && !o.tapped) || (o.owner !== seatNow() && G.attackers.includes(o.uid) && !!m.picked);
+    if (m && m.type === 'pay' && o.owner === seatNow()) selectable = helpsPay(me(), o);
     if (selectable) cls.push('selectable');
-    if (m && m.type === 'attack' && o.owner === G.view && canAttackWith(o) && !m.sel.has(o.uid)) cls.push('can-atk');
+    if (m && m.type === 'attack' && o.owner === seatNow() && canAttackWith(o) && !m.sel.has(o.uid)) cls.push('can-atk');
     if (m && m.type === 'block' && m.picked === o.uid) cls.push('picked');
     const isSick = isCreature(o) && o.sick && !has(o, 'haste') && o.owner === G.active;
     if (isSick) cls.push('sick-card');
@@ -119,9 +119,9 @@ function groupPerms(list, min) {
     list.forEach(o => {
         const mCanPick = m && (
             (m.type === 'target' && (m.valid || []).some(v => v.o && v.o.uid === o.uid))
-            || (m.type === 'attack' && o.owner === G.view && canAttackWith(o))
-            || (m.type === 'block' && ((o.owner === G.view && isCreature(o) && !o.tapped) || (o.owner !== G.view && G.attackers.includes(o.uid))))
-            || (m.type === 'pay' && o.owner === G.view && helpsPay(me(), o))
+            || (m.type === 'attack' && o.owner === seatNow() && canAttackWith(o))
+            || (m.type === 'block' && ((o.owner === seatNow() && isCreature(o) && !o.tapped) || (o.owner !== seatNow() && G.attackers.includes(o.uid))))
+            || (m.type === 'pay' && o.owner === seatNow() && helpsPay(me(), o))
         );
         const isBlocked = !!(G.blocks && G.blocks[o.uid] && G.blocks[o.uid].length);
         const isAtk = G.attackers.includes(o.uid);
@@ -284,7 +284,7 @@ function barHTML(P) {
     const cmd = P.command.map(o => {
         const t = P.commanderUid2 ? (P.cmdCastN[o.cmdSlot || 0] || 0) : P.tax;
         const art = o.card.imgS || o.card.img;
-        const castable = P === me() && G.active === G.view && !G.busy && canCastNow(P, o) && canPay(P, o);
+        const castable = P === me() && G.active === seatNow() && !G.busy && canCastNow(P, o) && canPay(P, o);
         return `<button type="button" class="btn small cmd-chip${castable ? ' playable' : ''}" onclick="showGameCard(${o.uid})" title="${esc(o.card.name)}${t ? ` (commander tax +${t * 2})` : ''} — tap to inspect or cast">${art ? `<span class="cmd-thumb-wrap"><img class="cmd-thumb" src="${art}" alt=""></span>` : '<span class="cmd-ico">👑</span>'}<span class="cmd-nm">${esc(o.card.name.split(',')[0])}</span>${t ? `<span class="cmd-tax">+${t * 2}</span>` : ''}</button>`;
     }).join('');
     const cmdrObj = playerCmdr(P);
@@ -533,14 +533,14 @@ const PHASE_STEPS = [['Upkeep', ['beginning', 'upkeep']], ['Main 1', ['main1']],
 function turnName() { const A = G.players[G.active]; return A ? (A.char ? `${who(A)} (${A.name.split(',')[0]})` : A.name) : ''; }
 function phaseStripHTML() {
     if (G.over || G.phase === 'setup') return '';
-    return `<ol class="phase-strip ${G.active === G.view ? 'mine' : 'theirs'}" aria-label="Turn ${G.turn}: ${G.active === G.view ? 'your turn' : `${esc(turnName())}'s turn`}">
-        <li class="whose">${G.active === G.view ? 'Your turn' : `${esc(turnName())}'s turn`}</li>${PHASE_STEPS.map(([label, ids], pi) => `<li${ids.includes(G.phase) ? ' class="now" aria-current="step"' : ''}>${typeof ascIco === 'function' ? ascIco(['phase-upkeep', 'phase-main', 'phase-combat', 'phase-main', 'phase-end'][pi], '', 16) : ''}${label}</li>`).join('')}</ol>`;
+    return `<ol class="phase-strip ${G.active === seatNow() ? 'mine' : 'theirs'}" aria-label="Turn ${G.turn}: ${G.active === seatNow() ? 'your turn' : `${esc(turnName())}'s turn`}">
+        <li class="whose">${G.active === seatNow() ? 'Your turn' : `${esc(turnName())}'s turn`}</li>${PHASE_STEPS.map(([label, ids], pi) => `<li${ids.includes(G.phase) ? ' class="now" aria-current="step"' : ''}>${typeof ascIco === 'function' ? ascIco(['phase-upkeep', 'phase-main', 'phase-combat', 'phase-main', 'phase-end'][pi], '', 16) : ''}${label}</li>`).join('')}</ol>`;
 }
 function turnButtonHTML() {
     if (G.over) return '';
     const m = G.mode;
     let label = 'End turn', sub = '', dis = false, title = 'End your turn';
-    if (G.active !== G.view) { label = 'Their turn'; sub = m && m.type === 'block' ? 'Block, then Done' : m && m.type === 'respond' ? 'Respond or let it resolve' : 'Opponent is playing'; dis = true; title = `${turnName()} is taking their turn`; }
+    if (G.active !== seatNow()) { label = 'Their turn'; sub = m && m.type === 'block' ? 'Block, then Done' : m && m.type === 'respond' ? 'Respond or let it resolve' : 'Opponent is playing'; dis = true; title = `${turnName()} is taking their turn`; }
     else if (m && ['target', 'pay', 'block', 'respond'].includes(m.type)) { dis = true; sub = m.type === 'pay' ? 'Finish paying first' : 'Finish choosing first'; title = 'Finish or cancel what you are choosing first'; }
     else if (G.busy) { dis = true; sub = 'Resolving…'; }
     else if (m && m.type === 'attack') sub = 'Skips combat';
@@ -548,12 +548,12 @@ function turnButtonHTML() {
     else if (G.extraCombat > 0 && (G.phase === 'main1' || G.phase === 'main2')) { sub = 'Additional combat first'; label = 'Extra combat'; title = 'You have an additional combat phase coming'; }
     else if (G.phase === 'main1') sub = 'Skips combat';
     const nudge = !dis && typeof MAIN !== 'undefined' && MAIN.includes(G.phase) && !m && !G.busy && !nextStepHint();
-    return `<button type="button" id="turnBtn" class="turn-btn${dis ? '' : ' ready'}${nudge ? ' nudge' : ''}" ${dis ? 'disabled' : ''} onclick="endMyTurn()" title="${esc(title)}"><span class="tb-label">${label}${G.active === G.view ? ` ${uiIco('act-end-turn', '⏭', 18)}` : ''}</span>${sub ? `<span class="tb-sub">${esc(sub)}</span>` : ''}</button>`;
+    return `<button type="button" id="turnBtn" class="turn-btn${dis ? '' : ' ready'}${nudge ? ' nudge' : ''}" ${dis ? 'disabled' : ''} onclick="endMyTurn()" title="${esc(title)}"><span class="tb-label">${label}${G.active === seatNow() ? ` ${uiIco('act-end-turn', '⏭', 18)}` : ''}</span>${sub ? `<span class="tb-sub">${esc(sub)}</span>` : ''}</button>`;
 }
 // A short hint about what you can do right now
 function nextStepHint() {
     const P = me();
-    if (G.active !== G.view || G.busy || G.mode || !MAIN.includes(G.phase)) return '';
+    if (G.active !== seatNow() || G.busy || G.mode || !MAIN.includes(G.phase)) return '';
     const land = P.hand.some(o => canPlayLand(P, o));
     const cast = [...P.hand, ...P.command].some(o => Rx(o).kind !== 'land' && canCastNow(P, o) && canPay(P, o));
     if (land && cast) return 'Play a land, or tap a glowing card to cast it.';
@@ -596,7 +596,7 @@ function midControlsHTML() {
     if (m && m.type === 'block') {
         return `${phase}<span class="prompt">🛡️ ${m.picked && onBf(m.picked) ? `Now tap the attacker ${esc(onBf(m.picked).card.name.split(',')[0])} should block` : 'Tap one of your creatures, then the attacker it blocks. You can cast instants now.'}</span><button class="btn primary" onclick="confirmBlocks()">${uiIco('act-block', '✔', 18)} Done blocking</button>`;
     }
-    if (G.active === G.view && !G.busy) {
+    if (G.active === seatNow() && !G.busy) {
         const hint = nextStepHint();
         const hintHTML = hint ? `<span class="hint">${esc(hint)}</span>` : '';
         if (G.phase === 'main1') return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
@@ -604,7 +604,7 @@ function midControlsHTML() {
         if (G.phase === 'main2') return hintHTML || '<span class="hint">Second main phase: cast anything else, then end your turn.</span>';
     }
     const apActive = G.autoPassTurn === G.turn ? `<button type="button" class="btn small gold" onclick="toggleAutoPass()" title="Click to stop auto-passing">⏩ Auto-passing (Cancel)</button>` : '';
-    return `${apActive}<span class="note">${G.players[G.active] && G.players[G.active].isAI && G.active !== G.view ? `${esc(turnName())} is thinking…` : ''}</span>`;
+    return `${apActive}<span class="note">${G.players[G.active] && G.players[G.active].isAI && G.active !== seatNow() ? `${esc(turnName())} is thinking…` : ''}</span>`;
 }
 
 function handHTML() {
@@ -612,7 +612,7 @@ function handHTML() {
     // Cards you may play from exile this turn sit at the end of your hand, marked
     const top = P.library[P.library.length - 1];
     const topCard = top && (topCastOk(P, top) || pitTop(P) === top) ? [top] : [];
-    const extraLands = MAIN.includes(G.phase) && G.active === G.view ? extraLandZones(P).filter(o => !topCard.includes(o)) : [];
+    const extraLands = MAIN.includes(G.phase) && G.active === seatNow() ? extraLandZones(P).filter(o => !topCard.includes(o)) : [];
     const gyModes = P.gy.filter(o => castAsOk(P, o, 'blitz') || castAsOk(P, o, 'disturb') || castAsOk(P, o, 'retrace') || castAsOk(P, o, 'beam') || lockerOk(P, o));
     return [...P.hand, ...P.exile.filter(o => o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn)), ...topCard, ...extraLands, ...gyModes].map(o => {
         const r = Rx(o);

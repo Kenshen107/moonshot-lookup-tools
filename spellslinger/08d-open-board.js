@@ -34,9 +34,9 @@ function boardToggleHTML(reopen) {
         list.forEach(o => {
             const mCanPick = m && (
                 (m.type === 'target' && (m.valid || []).some(v => v.o && v.o.uid === o.uid))
-                || (m.type === 'attack' && o.owner === G.view && canAttackWith(o))
-                || (m.type === 'block' && ((o.owner === G.view && isCreature(o) && !o.tapped) || (o.owner !== G.view && G.attackers.includes(o.uid))))
-                || (m.type === 'pay' && o.owner === G.view && helpsPay(me(), o))
+                || (m.type === 'attack' && o.owner === seatNow() && canAttackWith(o))
+                || (m.type === 'block' && ((o.owner === seatNow() && isCreature(o) && !o.tapped) || (o.owner !== seatNow() && G.attackers.includes(o.uid))))
+                || (m.type === 'pay' && o.owner === seatNow() && helpsPay(me(), o))
             );
             const isBlocked = !!(G.blocks && G.blocks[o.uid] && G.blocks[o.uid].length);
             const isAtk = G.attackers.includes(o.uid);
@@ -79,7 +79,7 @@ function railIcoNow(pi) { const id = RAIL_NOW_ICO[G.phase]; const def = ['phase-
     const base = phaseStripHTML;
     phaseStripHTML = function () {
         if (!openBoard() || G.over || G.phase === 'setup') return base.apply(this, arguments);
-        const mine = G.active === G.view, whose = mine ? 'Your turn' : `${turnName()}'s turn`;
+        const mine = G.active === seatNow(), whose = mine ? 'Your turn' : `${turnName()}'s turn`;
         return `<ol class="phase-strip rail ${mine ? 'mine' : 'theirs'}" aria-label="Turn ${G.turn}: ${esc(whose)}">
             <li class="whose" title="${esc(whose)}"><span class="rail-dot" aria-hidden="true"></span>${mine ? 'You' : esc(String(turnName()).split(/[ ,(]/)[0])}</li>${PHASE_STEPS.map(([label, ids], pi) => {
                 const now = ids.includes(G.phase);

@@ -58,7 +58,7 @@ function ovBody() {
 }
 function boardOverview(i) {
     if (!G) return;
-    if (i != null) { if (i !== OV.who) OV.sel = null; OV.who = i; } else if (OV.who == null) OV.who = G.view || 0;
+    if (i != null) { if (i !== OV.who) OV.sel = null; OV.who = i; } else if (OV.who == null) OV.who = seatNow() || 0;
     const tabs = G.players.map(X => `<button type="button" class="btn small${X.i === OV.who ? ' primary' : ''}" onclick="boardOverview(${X.i})">${X.out ? '💀 ' : ''}${esc(who(X))} <span class="note">${X.bf.filter(isCreature).length}</span></button>`).join('');
     const seg = (key, opts) => `<span class="seg">${opts.map(([v, t]) => `<button type="button" aria-pressed="${OV[key] === v}" onclick="ovSet('${key}','${v}')">${t}</button>`).join('')}</span>`;
     showModal(`<div class="ov"><div class="row" style="justify-content:space-between; gap:8px; flex-wrap:wrap;"><h2 style="margin:0;">👁 Board</h2><button class="btn small" onclick="closeModal()">Close</button></div>

@@ -91,7 +91,7 @@
         if (!el || !G || G.over || G.phase === 'setup' || reduced()) return;
         const A = G.players[G.active];
         if (!A) return;
-        const mine = G.active === G.view;
+        const mine = G.active === seatNow();
         const cmdr = typeof playerCmdr === 'function' ? playerCmdr(A) : null;
         const col = mine ? 'var(--gold)' : (cmdr && cmdr.col ? cmdr.col : 'var(--brand-light)');
         const title = mine ? 'Your Turn' : `${who(A)}'s Turn`;
@@ -171,7 +171,7 @@
         // Turn handoff glow
         const tk = `${G.turn}|${G.active}`;
         if (FX.seeded && tk !== FX.turnKey && !G.over && G.phase !== 'setup') {
-            flashTurn(G.active === G.view);
+            flashTurn(G.active === seatNow());
         }
         FX.turnKey = tk;
 

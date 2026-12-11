@@ -1043,7 +1043,7 @@ const sxSplitSecond = () => !!G && G.stack.some(it => it.kind === 'spell' && Rx(
         if (!m || !m.combo) return bTap.apply(this, arguments);
         const P = me();
         closeSheet();
-        if (!G || G.over || o.owner !== G.view || !manaSources(P).includes(o)) return;
+        if (!G || G.over || o.owner !== seatNow() || !manaSources(P).includes(o)) return;
         if (!color || color.length !== 2) { pickManaColor(o, m.colors); return; }
         const tag = m.onlyType ? `:${m.onlyType}` : '';
         tapSource(P, o);
