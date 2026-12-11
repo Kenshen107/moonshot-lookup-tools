@@ -229,7 +229,10 @@ function botChatApply(d, from) {
         else if (intent === 'gg' || intent === 'hello') { if (!bcMemory(B, V)) say(B, intent === 'gg' ? 'ggReply' : 'intro', 'cheerful', { foe: nm(V) }, intent === 'hello' ? `chat${from}` : null); res.ok = true; }
         else if (intent === 'cardInfo') { const c = bcCardText(d.card); if (c) { botSay(B, 'calm', c, null); res.ok = true; } else say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); }
         else { say(B, 'chatConfused', 'calm', { foe: nm(V) }, null); bcSystem('The bots understand things like: ' + BC_SUGGEST.join(' · ')); res.reason = 'unknown'; }
-        if (d.say && (res.ok ? 1 : 0) === d.pre && BC_ASK_OK(intent) && !bcAiContradicts(bcAiClean(d.say), res.ok)) botSay(B, res.ok ? 'calm' : 'annoyed', bcAiClean(d.say), null); // the AI's line, only when it says what the game just did
+        if (d.say && (res.ok ? 1 : 0) === d.pre && BC_ASK_OK(intent) && !bcAiContradicts(bcAiClean(d.say), res.ok)) {
+            if (typeof LIVE !== 'undefined' && LIVE.chat && LIVE.chat.length && LIVE.chat[LIVE.chat.length - 1].from === B.i && !LIVE.chat[LIVE.chat.length - 1].offer && !LIVE.chat[LIVE.chat.length - 1].counter) LIVE.chat.pop();
+            botSay(B, res.ok ? 'calm' : 'annoyed', bcAiClean(d.say), null); // replace the canned line with the AI's line when it matches the outcome
+        }
         if (!res.ok && ['peace', 'spare', 'pact', 'alliance', 'restraint', 'combo'].includes(intent) && res.reason !== 'tension' && res.reason !== 'target' && res.reason !== 'duel') bcMemory(B, V, true); // a bot with a grudge says why
         if (d.rude && intent !== 'unknown') say(B, 'chatRude', 'annoyed', { foe: nm(V) }, `rude${from}`);
     }
@@ -359,6 +362,23 @@ function bcPreview(p, B, V) {
     } catch (e) { /* the preview is a hint only */ }
     return { ok: true, reason: '' };
 }
+// Compact, privacy-safe snapshot of the current board for AI reply context (turn, life totals, biggest creatures, active deals)
+function bcAiBoard(B) {
+    try {
+        if (!G || !G.players) return '';
+        const alive = G.players.filter(P => !P.out);
+        const label = P => (P.isAI ? who(P) : (P.name || 'Player').split(',')[0].slice(0, 16));
+        const life = alive.map(P => `${label(P)} ${P.life}`).join(', ');
+        const big = [];
+        for (const P of alive) {
+            const top = (P.bf || []).filter(o => o.card && /\bCreature\b/.test(o.card.type || '')).sort((a, b) => (powOf(b) + tghOf(b)) - (powOf(a) + tghOf(a)))[0];
+            if (top) big.push(`${label(P)}: ${top.card.name.split(',')[0]} (${powOf(top)}/${tghOf(top)})`);
+        }
+        const arch = G.arch != null && G.players[G.arch] && !G.players[G.arch].out ? ` Ahead: ${label(G.players[G.arch])}.` : '';
+        const deals = (G.deals || []).filter(d => !d.over && (d.a === B.i || d.b === B.i)).slice(0, 2).map(d => `${d.type} w/${label(G.players[d.a === B.i ? d.b : d.a])}`).join(', ');
+        return `Turn ${G.turn || 1}. Life: ${life}.${big.length ? ' Key creatures: ' + big.slice(0, 3).join('; ') + '.' : ''}${arch}${deals ? ' Deals: ' + deals + '.' : ''}`.slice(0, 260);
+    } catch (e) { return ''; }
+}
 async function bcAiSend(payload, B, from, text) {
     const V = G.players[from], g = G;
     BC_AI.n++;
@@ -374,7 +394,7 @@ async function bcAiSend(payload, B, from, text) {
         usedAi = true;
         // one line in the bot's voice, written about the outcome the game will most likely reach
         const pre = bcPreview(out, B, V);
-        const rp = await bcAiCall({ mode: 'reply', room, message: text, character: ch, intents, players: names, recent: (B.heard || []).slice(-3), decision: { intent: out.intent, ok: pre.ok, reason: pre.reason } }, 2000);
+        const rp = await bcAiCall({ mode: 'reply', room, message: text, character: ch, intents, players: names, recent: (B.heard || []).slice(-3), decision: { intent: out.intent, ok: pre.ok, reason: pre.reason }, board: bcAiBoard(B) }, 2000);
         const say = rp && bcAiClean(rp.text);
         if (say && say.length >= 3) { out.say = say; out.pre = pre.ok ? 1 : 0; }
     }
