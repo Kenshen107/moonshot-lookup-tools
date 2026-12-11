@@ -8,7 +8,7 @@ const VOICE_IDLE_MS = 10 * 60 * 1000;     // no mic use and no tap for this long
 const VOICE_RENEW_BEFORE_MS = 3 * 60 * 1000;
 const VOICE = { st: 'off', meeting: null, until: 0, gameEnds: 0, active: Date.now(), ptt: true, held: false, err: '', timer: null, joining: false, talk: new Set() };
 
-const voiceHere = () => typeof liveInRoom === 'function' && liveInRoom() && LIVE.status === 'playing' && !(G && G.over) && !LIVE.viewer;
+const voiceHere = () => typeof liveInRoom === 'function' && liveInRoom() && (LIVE.status === 'lobby' || LIVE.status === 'playing') && !(G && G.over) && !LIVE.viewer;
 const voiceTouch = () => { VOICE.active = Date.now(); };
 function voiceLoadSdk() {
     if (window.RealtimeKitClient) return Promise.resolve(window.RealtimeKitClient);
@@ -26,7 +26,7 @@ async function voicePass(op) {
 }
 async function voiceJoin() {
     if (VOICE.joining || VOICE.st === 'on') return;
-    if (!voiceHere()) { toast('Voice works in a started online game.'); return; }
+    if (!voiceHere()) { toast('Voice works in an online room.'); return; }
     VOICE.joining = true; VOICE.err = ''; VOICE.st = 'joining'; voiceDraw();
     try {
         const pass = await voicePass('join');
@@ -74,7 +74,7 @@ function voiceLeft() { // minutes left in this game's voice, for display
     return Math.max(0, Math.round((VOICE.gameEnds - Date.now()) / 60000));
 }
 function voicePanel() {
-    if (!voiceHere()) { toast('Voice works in a started online game.'); return; }
+    if (!voiceHere()) { toast('Voice works in an online room.'); return; }
     voiceDraw(true);
 }
 function voiceDraw(open) {
