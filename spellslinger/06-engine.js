@@ -645,6 +645,7 @@ function damage(target, n, src) {
         const S = G.players[src.owner], tOwner = target.life !== undefined ? target.i : target.owner, toOpp = tOwner !== S.i;
         S.bf.forEach(a => { const dp = Rx(a).dmgPlus; if (dp && toOpp && !lostAbilities(a) && (src.card.colors || []).includes(dp.color)) n += dp.n; });
         S.bf.forEach(a => { if (Rx(a).thorPlus && a !== src && toOpp && !lostAbilities(a)) n += 1; }); // Thor, Asgard's Avenger
+        if (target.life !== undefined && toOpp && !G.inCombatDamage) S.bf.forEach(a => { const nc = Rx(a).dsNoncombatPlus; if (nc && !lostAbilities(a)) n += nc; }); // Torture Pit: noncombat damage to an opponent plus 2
         S.bf.forEach(a => { const dm = Rx(a).dmgMult; if (dm && (!dm.oppOnly || toOpp) && (!dm.creatureSrc || (src.card && isCreature(src))) && (!dm.redSpell || (src.card.colors || []).includes('R') && /\b(Instant|Sorcery)\b/.test(src.card.type) && !onBf(src.uid)) && !lostAbilities(a)) n *= dm.n; });
     }
     // Calamity Bearer: damage from a Giant source you control is doubled
