@@ -2706,7 +2706,7 @@ async function applyEffect(P, e, t, src) {
         return;
     }
     const O = e._O || (e.target === 'player' && t && t.p ? t.p : opp(P)); // "target player": the player that was chosen, yourself included
-    if (G.players.length > 2 && t && t.o && t.o.owner !== P.i && ['destroy', 'exile', 'bounce', 'dmg', 'tap', 'steal'].includes(e.t)) politicsTargeted(P, G.players[t.o.owner], t.o);
+    if ((G.players.length > 2 || (G.deals && G.deals.length)) && t && t.o && t.o.owner !== P.i && ['destroy', 'exile', 'bounce', 'dmg', 'tap', 'steal'].includes(e.t)) politicsTargeted(P, G.players[t.o.owner], t.o);
     const name = src.card.name;
     switch (e.t) {
         case 'dmg':
@@ -4415,7 +4415,7 @@ function declareAttackers(P, list) {
     G.attackedN = { turn: G.turn, p: P.i, n: list.length };
     const hitPlayers = G.players.length === 2 ? [opp(P)] : [...new Set(list.map(o => o.atkTo))].map(i => G.players[i]);
     if (list.length) hitPlayers.filter(Boolean).forEach(D => { D.attackedAt = G.turn; D.attackedBy = P.i; }); // "a player attacked you during their last turn"
-    if (G.players.length > 2 && list.length) hitPlayers.forEach(D => politicsAttacked(P, D, list.filter(o => o.atkTo === D.i).length));
+    if ((G.players.length > 2 || (G.deals && G.deals.length)) && list.length) hitPlayers.forEach(D => politicsAttacked(P, D, list.filter(o => o.atkTo === D.i).length));
     G.attackers = list.map(o => o.uid);
     list.forEach(o => { o.attackedTurn = G.turn; if (has(o, 'decayed')) o.sacEndCombat = true; }); // decayed: sacrificed at end of combat
     list.forEach(o => { if (!has(o, 'vigilance')) { o.tapped = true; fire('tapped', { o }); } });
@@ -4942,7 +4942,7 @@ async function confirmAttack() {
             if (hasPeace(me().i, i) && !(await askYes(me(), `You have a peace deal with ${nm(F)}. Attack anyway? (You break your word and they will remember.)`, { card: F.command[0] && F.command[0].card, yes: 'Break the deal and attack', no: 'Cancel the attack' }))) { sel.forEach(o => { delete o.atkTo; delete o.attackPW; }); G.busy = false; G.defender = null; G.phase = 'main1'; renderGame(); return; }
         }
     } else if (G.players.length > 2) G.defender = foe().i; // a pod: the opponent whose bar you have selected
-    if (!pod && G.players.length > 2 && hasPeace(me().i, G.defender) && !(await askYes(me(), `You have a peace deal with ${nm(foe())}. Attack anyway? (You break your word and they will remember.)`, { card: foe().command[0] && foe().command[0].card, yes: 'Break the deal and attack', no: 'Cancel the attack' }))) { G.busy = false; G.defender = null; G.phase = 'main1'; renderGame(); return; }
+    if (!pod && (G.players.length > 2 || (G.deals && G.deals.length)) && hasPeace(me().i, G.players.length > 2 ? G.defender : opp(me()).i) && !(await askYes(me(), `You have a peace deal with ${nm(foe())}. Attack anyway? (You break your word and they will remember.)`, { card: foe().command[0] && foe().command[0].card, yes: 'Break the deal and attack', no: 'Cancel the attack' }))) { G.busy = false; G.defender = null; G.phase = 'main1'; renderGame(); return; }
     if (typeof hhAnnexAsk === 'function') await hhAnnexAsk(me(), sel); // Norn's Annex: pay {W}, pay 2 life or don't attack
     G.combatCk = null; // the attack is declared: combat can't be walked back any more
     declareAttackers(me(), sel);

@@ -84,3 +84,47 @@ function liveStopsPanel() {
         <label style="display:flex; gap:8px; align-items:center;"><input type="checkbox" id="spAll" ${mine.all ? 'checked' : ''}> Always ask me before the other player's spell resolves, even if I have nothing to cast</label></div>
         <div class="row" style="margin-top:10px; gap:8px;"><button class="btn primary" onclick="liveStopsSet(document.getElementById('spEnd').checked, document.getElementById('spAll').checked); closeModal();">Save</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
 }
+
+// ---- Deals between two people ---------------------------------------------------------------------------------------------------------------------
+// The deals of a pod are made with computer players. Two people at a table (a duel included) make them like this: one proposes ({k:'dl', to, type}), the other answers
+// ({k:'da', ref: <seq of the proposal>, yes}); a yes makes the deal at the same point on every browser, and from then on it is the same deal the computer's are: attacking
+// a peace partner asks "break the deal?", it is logged, and it runs out when the one who proposed starts their next turn.
+const LIVE_DEAL_TYPES = ['peace', 'spare'];
+function liveDealPeers() { return (LIVE.players || []).filter(p => p.seat !== LIVE.seat && G && G.players[p.seat] && !G.players[p.seat].isAI && !G.players[p.seat].out); }
+function liveDealsPanel() {
+    if (!liveIsLive() || LIVE.viewer || G.over) return;
+    const mine = (typeof dealsOf === 'function' ? dealsOf(LIVE.seat) : []).map(d => { const o = G.players[d.a === LIVE.seat ? d.b : d.a]; return `<li>${DEAL_TYPES[d.type].emoji} ${DEAL_TYPES[d.type].name} with <b>${esc(o.name)}</b></li>`; }).join('');
+    const peers = liveDealPeers();
+    showModal(`<h2>🤝 Make a deal</h2><p class="note">A deal lasts until the end of the round: it runs out when the one who proposed it starts their next turn. Break one and it is written in the game log. The other player decides; nothing is forced.</p>
+        ${mine ? `<p><b>Active deals</b></p><ul class="deal-active">${mine}</ul>` : ''}
+        ${peers.length ? peers.map(p => `<div class="panel" style="margin:8px 0;"><b>${esc(G.players[p.seat].name)}</b><div class="row" style="flex-wrap:wrap; gap:6px; margin-top:6px;">${LIVE_DEAL_TYPES.map(t => `<button class="btn small" title="${esc(DEAL_TYPES[t].desc)}" onclick="liveDealPropose(${p.seat}, '${t}')">${DEAL_TYPES[t].emoji} ${DEAL_TYPES[t].name}</button>`).join('')}</div></div>`).join('') : '<p class="note">There is nobody else to make a deal with.</p>'}
+        <div class="row" style="justify-content:center; margin-top:10px;"><button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+function liveDealPropose(seat, type) {
+    if (!LIVE_DEAL_TYPES.includes(type) || !liveIsLive() || LIVE.viewer) return;
+    if (dealBetween(LIVE.seat, seat, type)) { toast('You already have that deal.'); return; }
+    liveSendDec({ k: 'dl', to: seat, type });
+    closeModal();
+    toast(`Asked ${G.players[seat].name} for a ${DEAL_TYPES[type].name.toLowerCase()} deal.`);
+}
+function liveOnDealMsg(m) {
+    const d = m.d || {};
+    if (d.k === 'dl') {
+        if (m.from === LIVE.seat || d.to !== LIVE.seat || LIVE.viewer || !LIVE.on || LIVE.loading || !DEAL_TYPES[d.type]) return;
+        const who = G.players[m.from] ? G.players[m.from].name : 'The other player';
+        showModal(`<h2>🤝 ${esc(who)} offers a deal</h2><p><b>${DEAL_TYPES[d.type].emoji} ${esc(DEAL_TYPES[d.type].name)}</b>: ${esc(DEAL_TYPES[d.type].desc.replace(/my next turn/, `${who}'s next turn`))}</p><div class="row" style="margin-top:10px; gap:8px;"><button class="btn primary" onclick="liveDealAnswer(${m.seq}, true)">Accept</button><button class="btn" onclick="liveDealAnswer(${m.seq}, false)">No deal</button></div>`);
+    } else if (d.k === 'da' && !d.yes) {
+        const req = LIVE.log.find(x => x.seq === d.ref && x.d && x.d.k === 'dl');
+        if (req && req.from === LIVE.seat && !LIVE.loading) toast(`${G.players[m.from] ? G.players[m.from].name : 'They'} said no to the deal.`);
+    }
+}
+function liveDealAnswer(ref, yes) { if (typeof closeModal === 'function') closeModal(); liveSendDec({ k: 'da', ref, yes: !!yes }); }
+// Carried out at the same point everywhere: the deal exists from here on
+function liveDealApply(d, from) {
+    const req = LIVE.log.find(x => x.seq === d.ref && x.d && x.d.k === 'dl');
+    if (!req || req.from === from || req.d.to !== from) return;
+    const A = G.players[req.from], B = G.players[from];
+    if (!A || !B || A.out || B.out || !LIVE_DEAL_TYPES.includes(req.d.type) || dealBetween(A.i, B.i, req.d.type)) return;
+    makeDeal(A, B, req.d.type);
+    if (typeof renderGame === 'function' && !LIVE.fast) renderGame();
+}

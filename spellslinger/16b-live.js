@@ -129,6 +129,8 @@ function liveOnDec(m) {
     }
     LIVE.log.push(m);
     if (m.d && (m.d.k === 'ur' || m.d.k === 'ua') && !LIVE.loading && typeof liveOnUndoMsg === 'function') { liveOnUndoMsg(m); return; }
+    if (m.d && (m.d.k === 'dl' || (m.d.k === 'da' && !m.d.yes)) && typeof liveOnDealMsg === 'function') { if (!LIVE.loading) liveOnDealMsg(m); return; }
+    if (m.d && m.d.k === 'da' && m.d.yes && typeof liveOnDealMsg === 'function' && !LIVE.loading) liveOnDealMsg(m);
     if (LIVE.loading) { LIVE.buffered.push(m); return; }
     liveFeed(m, false);
 }
@@ -136,6 +138,7 @@ function liveOnDec(m) {
 // replay = true when it is a stored decision of a game being rebuilt (then this seat's own decisions are fed too, and a concede waits its turn in the queue).
 function liveFeed(m, replay) {
     const d = m.d || {};
+    if (d.k === 'da' && d.yes) { LIVE.queue.push(m); if (!replay) liveDrive(); return; } // an accepted deal: made at the same point everywhere (16l-live-extras.js)
     if (d.k === 'sp') { LIVE.queue.push(m); if (!replay) liveDrive(); return; } // a stops change: carried out at the same point everywhere (16l-live-extras.js)
     if (d.k === 'talk') { LIVE.queue.push(m); if (!replay) liveDrive(); return; } // a message to a computer player: carried out at the same point on every browser, mine included (16i-bot-chat.js)
     if (m.from === LIVE.seat && !replay) return; // my own decisions were already carried out here
@@ -366,6 +369,7 @@ function liveStep() {
     if (d.k === 'm') { LIVE.queue.shift(); LIVE.mana[m.from] = d.v === 'manual' ? 'manual' : 'auto'; return true; }
     if (d.k === 'c') { LIVE.queue.shift(); liveConcedeApply(d.s !== undefined ? d.s : m.from); return true; }
     if (d.k === 't') { if (!liveHumanWait()) return false; LIVE.queue.shift(); liveTakeApply(d.seat); return true; }
+    if (d.k === 'da') { if (!liveHumanWait()) return false; LIVE.queue.shift(); liveDealApply(d, m.from); return true; }
     if (d.k === 'sp') { if (!liveHumanWait()) return false; LIVE.queue.shift(); liveStopsApply(d, m.from); return true; }
     if (d.k === 'talk') { if (!liveHumanWait()) return false; LIVE.queue.shift(); if (typeof bcApplyLive === 'function') bcApplyLive(d, m.from); return true; } // the same point as a takeover: the first time the game stands waiting for a person
     const paying = ['tapForMana', 'autoPayRest', 'cancelPay'].includes(d.fn); // these only make sense inside that seat's payment step

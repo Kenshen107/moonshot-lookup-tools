@@ -168,6 +168,7 @@ function politicsTargeted(P, victim, obj) {
 }
 // Called at the start of every turn in a pod
 function politicsTick(P) {
+    if (G && G.players.length < 3 && G.deals && G.deals.length) expireDeals(P); // a deal between two people in a duel (16l-live-extras.js) still runs out
     if (!G || G.players.length < 3) return;
     updateArchenemy();
     banterTurnStart(P);
