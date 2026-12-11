@@ -5340,4 +5340,75 @@ function leaveGame() {
     closeSheet();
     renderCoins();
 }
+// Emergency failsafe: force-closes a stuck/crashed match (or playtester) and returns cleanly to the app,
+// even if G is corrupted, renderGame() threw, or a modal/online room is wedged.
+let _lastMatchErr = '';
+function hideCrashBar() {
+    const bar = document.getElementById('gameCrashBar');
+    if (bar) { bar.classList.add('hidden'); bar.innerHTML = ''; }
+}
+function copyMatchErr() {
+    if (!_lastMatchErr) return;
+    try {
+        navigator.clipboard.writeText(_lastMatchErr).then(() => {
+            if (typeof toast === 'function') toast('Error details copied — paste into Discord #bug-reports.');
+        }).catch(() => {});
+    } catch (e) { /* clipboard unavailable */ }
+}
+function showMatchCrashBar(err) {
+    if (window.__TEST || (typeof AUTOPLAY !== 'undefined' && AUTOPLAY)) return;
+    const gameEl = document.getElementById('game');
+    const ptEl = document.getElementById('playtest');
+    const inGame = (gameEl && !gameEl.classList.contains('hidden')) || (ptEl && !ptEl.classList.contains('hidden'));
+    if (!inGame) return;
+    const msg = (err && (err.message || String(err))) || 'Unexpected error';
+    const stack = (err && err.stack) ? `\n${String(err.stack).split('\n').slice(0, 6).join('\n')}` : '';
+    const turnInfo = (typeof G !== 'undefined' && G) ? `Turn ${G.turn || '?'} · ${G.step || G.phase || '?'}` : 'No active G';
+    _lastMatchErr = `Spellslinger Duels match error (${turnInfo}): ${msg}${stack}`;
+    const bar = document.getElementById('gameCrashBar');
+    if (!bar) return;
+    const safeMsg = typeof esc === 'function' ? esc(msg.slice(0, 120)) : msg.slice(0, 120).replace(/[<>&"]/g, '');
+    bar.innerHTML = `<span class="crash-msg">⚠️ Match hit an error: <code>${safeMsg}</code></span>
+        <span class="crash-acts">
+            <button type="button" class="btn small danger" onclick="forceExitGame('Exited after match error.')">🚪 Exit to menu</button>
+            <button type="button" class="btn small" onclick="copyMatchErr()">📋 Copy error</button>
+            <button type="button" class="btn small" onclick="hideCrashBar()" aria-label="Dismiss">✕</button>
+        </span>`;
+    bar.classList.remove('hidden');
+}
+function forceExitGame(reason) {
+    try { if (typeof G !== 'undefined' && G) { G.over = true; G.mode = null; } } catch (e) {}
+    try {
+        if (typeof actTimer !== 'undefined' && actTimer) { clearTimeout(actTimer); actTimer = null; }
+        if (typeof actQ !== 'undefined' && Array.isArray(actQ)) actQ.length = 0;
+        if (typeof actCur !== 'undefined') actCur = null;
+        if (typeof actWaiters !== 'undefined' && Array.isArray(actWaiters)) { actWaiters.splice(0).forEach(fn => { try { fn(); } catch (e) {} }); }
+    } catch (e) {}
+    try { if (typeof LIVE !== 'undefined' && (LIVE.on || LIVE.ws || LIVE.code) && typeof liveLeave === 'function') liveLeave(); } catch (e) {}
+    try { if (typeof liveCleanUrl === 'function') liveCleanUrl(); } catch (e) {}
+    try { if (typeof GAME_RNG !== 'undefined') GAME_RNG = null; } catch (e) {}
+    try { const g = document.getElementById('game'); if (g) g.classList.add('hidden'); } catch (e) {}
+    try { const pt = document.getElementById('playtest'); if (pt) pt.classList.add('hidden'); } catch (e) {}
+    try { const hs = document.getElementById('hsCover'); if (hs) hs.classList.add('hidden'); } catch (e) {}
+    try { const pk = document.getElementById('cardPeek'); if (pk) pk.classList.add('hidden'); } catch (e) {}
+    try { const ab = document.getElementById('actBanner'); if (ab) { ab.classList.remove('show'); ab.innerHTML = ''; } } catch (e) {}
+    try { const gear = document.getElementById('arenaGear'); if (gear) gear.removeAttribute('open'); } catch (e) {}
+    try { const mh = document.getElementById('modalHost'); if (mh) mh.innerHTML = ''; } catch (e) {}
+    try { const sh = document.getElementById('sheetHost'); if (sh) sh.innerHTML = ''; } catch (e) {}
+    try { hideCrashBar(); } catch (e) {}
+    try { document.body.style.overflow = ''; document.documentElement.classList.remove('sp-loading'); } catch (e) {}
+    try { if (typeof renderCoins === 'function') renderCoins(); } catch (e) {}
+    try { if (typeof toast === 'function') toast(reason || 'Exited match and returned to menu.'); } catch (e) {}
+}
+window.addEventListener('error', e => { showMatchCrashBar(e.error || e.message); });
+window.addEventListener('unhandledrejection', e => { showMatchCrashBar(e.reason); });
+document.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.shiftKey && e.key === 'Escape') {
+        const g = document.getElementById('game'), pt = document.getElementById('playtest');
+        if ((g && !g.classList.contains('hidden')) || (pt && !pt.classList.contains('hidden'))) {
+            e.preventDefault();
+            forceExitGame('Emergency exit triggered (Ctrl+Shift+Esc).');
+        }
+    }
+});
 

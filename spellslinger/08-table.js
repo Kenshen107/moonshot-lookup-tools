@@ -326,7 +326,7 @@ function barMenu(i) {
     const P = G.players[i];
     menuSheet(you(P) ? 'You' : esc(P.name), `<div class="menu-list">
         <button class="btn" onclick="closeSheet(); playerSheet(${i})">🧮 Life, poison, energy and experience</button>
-        ${you(P) ? `<button class="btn danger" onclick="closeSheet(); concede()">${uiIco('act-concede', '🏳️', 18)} Concede</button>` : `<p class="note">${esc(P.deckName)}${P.source ? ` · ${esc(P.source)}` : ''}</p>`}</div>`);
+        ${you(P) ? `<button class="btn danger" onclick="closeSheet(); concede()">${uiIco('act-concede', '🏳️', 18)} Concede</button><button class="btn" onclick="forceExitGame()">🚪 Exit to menu (failsafe)</button>` : `<p class="note">${esc(P.deckName)}${P.source ? ` · ${esc(P.source)}` : ''}</p>`}</div>`);
 }
 // Phones: the game menu (log, trackers, paying mana, concede) and the full log
 function gameMenu() {
@@ -340,7 +340,8 @@ function gameMenu() {
         <div class="seg" role="group" aria-label="Stops at the end of their turn" style="width:100%;"><button type="button" style="flex:1; padding:10px;" aria-pressed="${endStops === 'on'}" onclick="setEndStops('on'); gameMenu()" title="Ask me at the end of an opponent's turn when I can still cast an instant or use an ability">⏸ Ask at their end step</button><button type="button" style="flex:1; padding:10px;" aria-pressed="${endStops === 'off'}" onclick="setEndStops('off'); gameMenu()">⏩ Don't ask</button></div>
         ${speedToggleHTML('gameMenu()')}
         <p class="note">${esc(foe().deckName)}${foe().source ? ` · ${esc(foe().source)}` : ''}</p>
-        <button class="btn danger" onclick="closeSheet(); concede()">${uiIco('act-concede', '🏳️', 18)} Concede</button></div>`);
+        <button class="btn danger" onclick="closeSheet(); concede()">${uiIco('act-concede', '🏳️', 18)} Concede</button>
+        <button class="btn" onclick="forceExitGame()">🚪 Exit to menu (failsafe)</button></div>`);
 }
 // Telepathy (Magic 2010): a player who controls it sees the opponent's hand
 function handRevealed(P) { return !!G && foes(P).some(F => F.bf.some(x => Rx(x).telepathy && !lostAbilities(x))); }

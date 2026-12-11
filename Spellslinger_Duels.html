@@ -368,6 +368,7 @@
                         <div class="gear-row"><span class="gear-lbl">Speed</span><span class="seg speed-seg" role="group" aria-label="Game speed" title="Playback speed for opponent turns and play-by-play"><button type="button" data-sp="1" onclick="setGameSpeed(1)">1×</button><button type="button" data-sp="2" onclick="setGameSpeed(2)">2×</button><button type="button" data-sp="4" onclick="setGameSpeed(4)">⚡</button></span></div>
                         <div class="gear-row"><span class="gear-lbl">Board</span><button type="button" class="btn small" id="boardBtn" onclick="setBoardStyle(openBoard() ? 'classic' : 'open')" title="Switch between the open board (piles, art-first cards, one mat) and the classic board">▦<span class="mm-word"> Classic board</span></button></div>
                         <div class="gear-row"><span class="gear-lbl">Mat</span><select id="matSelect" aria-label="Interactive battlefield theme" onchange="setArenaMat(this.value)"><option value="auto">✨ Match Deck</option><option value="sanctum">🏛️ Sanctum</option><option value="plains">☀️ Citadel (W)</option><option value="island">🌊 Tidepool (U)</option><option value="swamp">💀 Crypt (B)</option><option value="mountain">🌋 Caldera (R)</option><option value="forest">🌲 Wildwood (G)</option></select></div>
+                        <div class="gear-row"><span class="gear-lbl">Exit</span><button type="button" class="btn small danger" onclick="forceExitGame()" title="Force-close this match and return to the menu if the game gets stuck">🚪 Exit to menu</button></div>
                     </div>
                 </details>
             </div>
@@ -398,6 +399,7 @@
 <div id="sheetHost"></div>
 <div id="modalHost"></div>
 <div class="toast" id="toast"></div>
+<div id="gameCrashBar" class="crash-bar hidden" role="alert"></div>
 <script>document.write('<script src="spellslinger/00-storage.js' + SPV + '"><\/script>');</script>
 <script>
 // The saved data is read from IndexedDB first; then these load one after another, in this order (they share one global scope)
