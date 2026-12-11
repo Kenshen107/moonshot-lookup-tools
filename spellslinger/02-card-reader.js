@@ -647,6 +647,7 @@ function rulesRead(card, norm) {
         // "Choose one. If you control a commander as you cast ~, you may choose both instead." (Akroma's Will)
         if (/^Choose one\. If an opponent has eight or more cards in their graveyard, you may choose both instead\.$/.test(line)) lines[li] = 'Choose one —', R.modeBothOppGy8 = true;
         if (/^Choose one\. If you control a commander as you cast ~, you may choose both instead\.$/.test(line)) lines[li] = 'Choose one —', R.modeCmdBoth = true;
+        if (/^Choose one\. If ~ was kicked, choose any number instead\.$/.test(line)) lines[li] = 'Choose one —', R.modeKickAny = true;
         if ((m = lines[li].match(/^(?:(When ~ enters(?: the battlefield)?|At the beginning of your upkeep), )?choose (one|one or both|two|three|one or more|up to one|up to two) ?—$/i))) {
             const bullets = [];
             while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z0-9'-]*(?: [A-Za-z0-9'-]+){0,3} — /, ''));
