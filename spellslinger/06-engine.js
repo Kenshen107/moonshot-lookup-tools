@@ -2584,6 +2584,7 @@ async function applyChoiceEffect(P, e, src, t) {
         top.forEach(o => pull(P.library, o));
         const kept = top.filter((o, i) => keep[i]), away = top.filter((o, i) => !keep[i]);
         if (e.t === 'surveil') P.gy.push(...away); else P.library.unshift(...away);
+        if (e.t === 'surveil' && away.length) fire('libToGy', { P, cards: away }); // "cards put into your graveyard from your library" (Polluted Cistern)
         P.library.push(...kept.reverse());
         log(`${P.name} ${you(P) ? e.t : e.t === 'scry' ? 'scries' : 'surveils'} ${e.n}: ${kept.length} on top, ${away.length} ${e.t === 'surveil' ? 'to the graveyard' : 'to the bottom'}.`);
         return;

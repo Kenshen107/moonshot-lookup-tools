@@ -623,7 +623,7 @@ function fire(ev, ctx = {}) {
             if (tr.anyMine && tr.ctxTarget && !tr.alone) { ctx.list.filter(x => x.owner === o.owner && (!tr.color || (x.card.colors || []).includes(tr.color)) && (!tr.withCounter || x.counters > 0)).forEach(x => (G.trigQ = G.trigQ || []).push({ P: G.players[o.owner], o, effects: tr.effects, ctx: x })); continue; }
             const lkiOf = (ev === 'dies' || ev === 'creatureDies' || ev === 'leaves') && ctx.o ? { pow: pow(ctx.o), tou: tou(ctx.o), counters: ctx.o.counters, ctr: { ...ctx.o.ctr }, card: ctx.o.card } : null; // last known information
             const timesTotal = times * (1 + (typeof cmdExtraTriggers === 'function' ? cmdExtraTriggers(ev, o, tr, ctx) : 0)); // Windcrag Siege (Mardu), Annie Joins Up
-            for (let k = 0; k < timesTotal; k++) (G.trigQ = G.trigQ || []).push({ P: G.players[o.owner], o, effects: tr.effects, ctx: ctxObj, ctxCount, raw: { P: ctx.P, o: ctx.o, by: ctx.by, n: ctx.n !== undefined ? ctx.n : ctx.n, src: ctx.src, list: ctx.list, hit: ctx.hit, lki: lkiOf } });
+            for (let k = 0; k < timesTotal; k++) (G.trigQ = G.trigQ || []).push({ P: G.players[o.owner], o, effects: tr.effects, ctx: ctxObj, ctxCount, raw: { P: ctx.P, o: ctx.o, by: ctx.by, n: ctx.n !== undefined ? ctx.n : ctx.n, src: ctx.src, list: ctx.list, hit: ctx.hit, lki: lkiOf, cards: ctx.cards } });
         }
     }
 }
