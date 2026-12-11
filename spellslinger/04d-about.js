@@ -164,8 +164,8 @@ function aboutPanel() {
         <div class="about-grid">${ABOUT_FEATURES.map(([t, d]) => `<div class="about-card"><strong>${t}</strong><p>${esc(d)}</p></div>`).join('')}</div>
         <h3>Update log</h3>
         ${ABOUT_LOG.map(([d, items], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(d)}</summary><ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
-        <h3>Community</h3>
-        <p class="about-credit">Find multiplayer pods, share decks, or report bugs on our <a href="https://discord.gg/cQdamztpV3" target="_blank" rel="noopener">💬 Spellslinger Duels Discord</a>.</p>
+        <h3>Community &amp; Support</h3>
+        <p class="about-credit">Find multiplayer pods, share decks, or report bugs on our <a href="https://discord.gg/cQdamztpV3" target="_blank" rel="noopener">💬 Spellslinger Duels Discord</a>. Spellslinger Duels is 100% free with no paywalls—if you'd like to help cover server hosting and development, you can optionally <a href="https://www.patreon.com/Spellslinger_Duels" target="_blank" rel="noopener">❤️ support the project on Patreon</a>.</p>
         <h3>Credits</h3>
         <p class="about-credit">Cards, images and prices from Scryfall; pack contents from MTGJSON; Commander decks from EDHREC; rules from Wizards' Comprehensive Rules. Spellslinger Duels is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
         <div class="actions"><button class="btn primary" onclick="closeModal()">Got it</button></div>
