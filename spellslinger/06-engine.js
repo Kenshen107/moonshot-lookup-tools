@@ -4884,7 +4884,10 @@ function forcedAttack(o) {
     return !!(Rx(o).mustAttack || isGoaded(o) || (hasType(o, 'Juggernaut') && G.players[o.owner].bf.some(a => Rx(a).juggernautsAttack && !lostAbilities(a))) || o.mustAttackTurn === G.turn || (hasType(o, 'Goblin') && G.players[o.owner].bf.some(l => l !== o && Rx(l).forceGoblins && !lostAbilities(l))));
 }
 async function goToCombat() {
-    if (G.active !== G.view || G.phase !== 'main1' || G.busy) return;
+    if (G.active !== G.view || G.phase !== 'main1' || G.busy) { // say why, instead of doing nothing (a silent button looked broken: Perry's report 2026-12-10)
+        if (G && !G.over && G.active === G.view && !(typeof AUTOPLAY !== 'undefined' && AUTOPLAY)) toast(G.busy ? 'Wait for the current action to finish, then go to combat.' : G.phase === 'main2' ? 'Combat is over for this turn (you are in your second main phase).' : G.mode ? 'Finish what you are choosing first.' : 'You can go to combat from your first main phase.');
+        return;
+    }
     if (me().skip && me().skip.turn === G.turn && me().skip.what === 'combat') { toast('You skip combat this turn (Fatespinner).'); return; }
     G.combatCk = typeof slCheckpoint === 'function' && !G.stack.length ? slCheckpoint() : null; // so cancelling the attack can walk everything back (15x-casting.js)
     emptyPools();
@@ -4916,7 +4919,7 @@ async function confirmAttack() {
     const sel = [...G.mode.sel].map(onBf).filter(o => o && canAttackWith(o));
     me().bf.filter(o => canAttackWith(o) && forcedAttack(o) && !sel.includes(o)).forEach(o => sel.push(o)); // they must attack if able
     G.mode = null;
-    if (!sel.length) { cancelAttack(); return; }
+    if (!sel.length) { toast('No creatures were chosen to attack, so combat was cancelled. Tap your creatures first, then Attack.'); cancelAttack(); return; }
     const pod = G.players.length > 2 && foes(me()).length > 1;
     const pws = pod ? [...foes(me()).flatMap(F => F.bf.filter(isPlaneswalker).filter(w => !jaceNoAttack(w, me()))), ...me().bf.filter(isBattle)] : [...foe().bf.filter(isPlaneswalker).filter(w => !jaceNoAttack(w, me())), ...me().bf.filter(isBattle)];
     if (pod) { const ok = await choosePodTargets(sel, foes(me()), pws); if (!ok) { cancelAttack(); return; } }
@@ -5039,6 +5042,9 @@ function permClick(uid) {
     if (!G || G.over) return;
     const o = onBf(uid);
     if (!o) return;
+    // Live play: another seat's replayed action can leave G.view on that seat, and a tap on your own creature was then ignored without a word
+    // (owner and Perry, 2026-12-11: attackers were hard to pick, then the attack came out empty). On your own turn, your seat is the view.
+    if (typeof LIVE !== 'undefined' && LIVE.on && !LIVE.viewer && G.active === LIVE.seat && G.view !== LIVE.seat && typeof decider === 'function' && decider() === LIVE.seat) G.view = LIVE.seat;
     const m = G.mode;
     if (m && m.type === 'target') { pickTarget({ o }); return; }
     if (m && m.type === 'pay') {
