@@ -628,6 +628,7 @@ function rulesRead(card, norm) {
         const line = lines[li].replace(/^(?!Choose\b)(?!(?:I|II|III|IV|V|VI)(?:,| —))[A-Z][A-Za-z'!-]*(?: [A-Za-z'!-]+){0,4} — (?=When|Whenever|At |\{|[A-Z~])/, '');
         let m;
         if (line === '§done') continue;
+        if (typeof DS_FIRST_CL !== 'undefined' && DS_FIRST_CL.test(lines[li])) { const fctx = { R, card, lines, t, line, li }; if (runLinePacks(fctx)) { li = fctx.li; continue; } }
         // Modal triggers: "Whenever you cast a creature spell, choose one —", "At the beginning of combat on your turn, choose up to one —"
         if ((m = lines[li].match(/^(.+?), choose (one|up to one) —$/)) && !(typeof DS_MODAL_CL !== 'undefined' && DS_MODAL_CL.some(r => r.test(lines[li]))) && !/^(?:When ~ enters(?: the battlefield)?|At the beginning of your upkeep)$/.test(m[1]) && lines[li + 1] && lines[li + 1].startsWith('•')) {
             const bullets = [];
