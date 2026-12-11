@@ -67,7 +67,7 @@ function liveJoin(code, name) {
     });
 }
 // A dropped connection in a game: keep trying (the server holds the seat), then catch up on what was missed
-function liveClosed() { if (!LIVE.leaving && LIVE.joined && LIVE.code && !LIVE.viewer && !(G && G.over && LIVE.on) && !LIVE.reconnecting) liveReconnect(0); }
+function liveClosed(ev) { if (ev && ev.code === 4001) return; if (!LIVE.leaving && LIVE.joined && LIVE.code && !LIVE.viewer && !(G && G.over && LIVE.on) && !LIVE.reconnecting) liveReconnect(0); }
 async function liveReconnect(tries) {
     if (LIVE.leaving || !LIVE.joined || !LIVE.code || LIVE.viewer || (G && G.over && LIVE.on)) { LIVE.reconnecting = false; return; }
     if (tries === 0) { if (LIVE.reconnecting) return; LIVE.reconnecting = true; if (typeof liveLinkSet === 'function') liveLinkSet('wait'); toast('Lost the connection to the room server. Trying to get back...'); }
@@ -79,6 +79,7 @@ function liveMsg(m) {
     if (m.t === 'pong') { if (typeof livePong === 'function') livePong(); return; }
     if (m.t === 'say') { if (typeof liveChatAdd === 'function') liveChatAdd(m); return; }
     if (m.t === 'desync') { if (typeof liveOnDesync === 'function') liveOnDesync(m); return; }
+    if (m.t === 'kicked') { const code = LIVE.code; liveForget(code); liveLeave(); if (typeof closeModal === 'function') closeModal(); toast(m.reason || 'The host removed you from the lobby.'); return; }
     if (m.t === 'hello') {
         LIVE.seat = m.you; LIVE.token = m.token; LIVE.players = m.players; LIVE.infos = m.infos || []; LIVE.cfg = m.cfg; LIVE.status = m.status;
         LIVE.joined = true; LIVE.lastPong = Date.now();
@@ -109,7 +110,7 @@ function liveMsg(m) {
     } else if (m.t === 'logmore') {
         if (LIVE.resume) { LIVE.resume.log.push(...m.entries); if (m.last) liveResumeGo(); } else if (LIVE.on) m.entries.forEach(liveOnDec);
         return;
-    } else if (m.t === 'players') { LIVE.players = m.players; if (LIVE.on) liveSeatBanner(); if (typeof liveChatOptions === 'function') liveChatOptions(); }
+    } else if (m.t === 'players') { LIVE.players = m.players; if (m.you !== undefined) LIVE.seat = m.you; if (Array.isArray(m.infos)) LIVE.infos = m.infos; if (LIVE.on) liveSeatBanner(); if (typeof liveChatOptions === 'function') liveChatOptions(); }
     else if (m.t === 'info') { LIVE.players = m.players; LIVE.infos = LIVE.infos.filter(x => x.seat !== m.seat).concat([{ seat: m.seat, info: m.info }]); }
     else if (m.t === 'cfg') LIVE.cfg = m.cfg;
     else if (m.t === 'start') { LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return; }
@@ -491,6 +492,7 @@ function liveBotPickHTML(k) {
 function liveSetBotDeck(k, v) { (LIVE.botPicks = LIVE.botPicks || [])[k] = v; }
 function liveBotCount() { return Math.max(0, Math.min(LIVE.botCount || 0, 4 - LIVE.players.length)); }
 function liveSetBots(n) { LIVE.botCount = Number(n) || 0; liveSend({ t: 'cfg', cfg: { botCount: LIVE.botCount } }); liveRenderLobby(); }
+function liveKick(seat) { if (LIVE.seat !== 0 || LIVE.status !== 'lobby') return; liveSend({ t: 'kick', seat: Number(seat) }); }
 async function liveStartClick() {
     const decks = LIVE.infos.map(x => x.info && x.info.deck).filter(Boolean), nb = liveBotCount(), seats = decks.length + nb;
     const allCmd = decks.length && decks.every(d => d.format === 'commander');
@@ -514,7 +516,7 @@ function liveRenderLobby() {
         <p class="note">${host ? 'Share this code with your friends (up to 4 players), or send them the invite link. ' : ''}Everyone picks a deck, then the host starts. ${seats > 2 ? 'A table of three or four plays Commander.' : ''}</p>
         <div class="row" style="gap:8px; flex-wrap:wrap; margin:4px 0;"><button class="btn" onclick="liveInviteShare()">🔗 Share invite link</button><button class="btn" onclick="liveChatToggle(true)">💬 Table chat</button></div>
         ${odd.length ? `<p class="note" style="color:var(--color-warning);">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} on an old or different copy of the game page, so the game cannot start yet (a page opened before an update plays by older rules). Everyone should tap Reload below (your seat and deck are kept).</p><div class="row"><button class="btn" onclick="liveReloadInto(LIVE.code)">🔄 Reload this page with the newest game files</button></div>` : ''}
-        <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}${Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : '<li>🤖 Computer player</li>').join('')}</ul>
+        <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li style="margin:3px 0;">${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}${host && p.seat > 0 ? ` <button class="btn small" style="margin-left:6px; padding:2px 7px;" onclick="liveKick(${p.seat})" title="Remove this seat from the lobby">✕ Kick</button>` : ''}</li>`).join('')}${Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : '<li>🤖 Computer player</li>').join('')}</ul>
         ${host ? `<div class="row" style="gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0;"><label class="note" for="liveBots" style="margin:0;">Fill empty seats with computer players:</label><select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 computer player' : '2 computer players'}</option>`).join('')}</select></div>` : (nb ? `<p class="note">🤖 The host added ${nb} computer player${nb > 1 ? 's' : ''}.</p>` : '')}
         <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks, the moves and the table chat (private messages too), with names replaced by seat numbers.</p>
         <div class="row" style="gap:8px; flex-wrap:wrap;"><select id="liveDeck" onchange="liveSetDeck()">${liveDeckOptions()}</select><button class="btn" onclick="liveSetDeck()">Use this deck</button>
