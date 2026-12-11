@@ -1124,7 +1124,14 @@ async function payAddCost(P, o) {
     if (Rx(o).escalateTap && Array.isArray(o.mode) && o.mode.length > 1) { const k = o.mode.length - 1; const pool = P.bf.filter(x => isCreature(x) && !x.tapped); const taps = (P.isAI || AUTOPLAY) ? pool.sort((a, b) => creatureValue(a) - creatureValue(b)).slice(0, k) : await chooseSacN(P, pool, k, `${o.card.name} (escalate): tap creatures`); taps.forEach(x => { x.tapped = true; fire('tapped', { o: x }); }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${taps.map(x => x.card.name).join(', ')} (escalate).`); }
     if (o.kicked && Rx(o).kickSac) { const ks = Rx(o).kickSac; const ls = await chooseSacN(P, P.bf.filter(x => /\bLand\b/.test(x.card.type)), ks.n, `${o.card.name} (entwine)`); ls.forEach(l => { fire('sacrificed', { o: l }); dieOrLeave(l, 'gy'); }); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${ls.length} lands (entwine).`); }
     if (o.altCast && Rx(o).alt) {
-        const al = Rx(o).alt, x = al.exile ? altExileCard(P, o) : null;
+        const al = Rx(o).alt;
+        let x = null;
+        if (al.exile) {
+            const pool = P.hand.filter(c => c !== o && (c.card.colors || []).includes(al.exile));
+            x = (!P.isAI && (!AUTOPLAY || window.__PICK_UI) && pool.length > 1)
+                ? ((await pickCard(P, pool, `${o.card.name}: choose a card to exile from hand`, { required: true })) || altExileCard(P, o))
+                : altExileCard(P, o);
+        }
         if (al.life) P.life -= al.life;
         if (al.tapFly) altTapFliers(P, o, al.tapFly).forEach(f => { f.tapped = true; fire('tapped', { o: f }); });
         if (al.sacKind && al.sacN > 1) { const fs = await chooseSacN(P, sacCandidates(P, o, al.sacKind).filter(x => x !== o), al.sacN, o.card.name); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')} to cast ${o.card.name}.`); }
@@ -1148,7 +1155,14 @@ async function payAddCost(P, o) {
         if (a.sacX) o.xVal = fs.length; else o.sacCopies = fs.length;
         return;
     }
-    if (a.returnLand) { const l = P.bf.filter(x => /\bLand\b/.test(x.card.type)).sort((x, y) => (y.tapped - x.tapped))[0]; leaveBattlefield(l, 'hand'); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${l.card.name} to hand to cast ${o.card.name}.`); return; }
+    if (a.returnLand) {
+        const lands = P.bf.filter(x => /\bLand\b/.test(x.card.type)).sort((x, y) => (y.tapped - x.tapped));
+        const l = (!P.isAI && (!AUTOPLAY || window.__PICK_UI) && lands.length > 1)
+            ? ((await pickCard(P, lands, `${o.card.name}: choose a land to return to hand`, { required: true })) || lands[0])
+            : lands[0];
+        if (l) { leaveBattlefield(l, 'hand'); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${l.card.name} to hand to cast ${o.card.name}.`); }
+        return;
+    }
     if (a.sac && a.orPay) {
         const f = sacFodder(P, o, a.sac), plan = planPayment(P, a.orPay);
         const sac = f && (!plan || (P.isAI ? f.token || permValue(f) < 3 : await askYes(P, `${o.card.name}: sacrifice ${/^[aeiou]/.test(a.sac) ? 'an' : 'a'} ${a.sac}? (Cancel = pay the extra mana instead)`, { card: o.card, yes: 'Sacrifice', no: 'Pay the mana' })));
@@ -1519,10 +1533,25 @@ function pickChosenColor(P, not) {
     return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || COLORS.find(c => c !== not);
 }
 async function chooseColorFor(P, o, not) {
-    if (P.isAI || AUTOPLAY) return pickChosenColor(P, not);
+    if (P.isAI || (AUTOPLAY && !window.__PICK_UI)) return pickChosenColor(P, not);
     const cols = COLORS.filter(c => c !== not);
     const i = await pickMode(P, cols.map(() => []), { card: { ...o.card, text: cols.map(c => `• ${COLOR_NAMES[c]}`).join('\n') } });
     return cols[i >= 0 && i < cols.length ? i : 0] || pickChosenColor(P, not);
+}
+async function chooseTypeFor(P, o) {
+    if (P.isAI || (AUTOPLAY && !window.__PICK_UI)) return commonType(P);
+    const cnt = {};
+    [...P.bf, ...P.hand, ...P.library, ...(P.command || [])].filter(x => /Creature/.test(x.card.type)).forEach(x => ((x.card.type.split('—')[1] || '').trim().split(/\s+/)).filter(Boolean).forEach(t => { cnt[t] = (cnt[t] || 0) + 1; }));
+    const types = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 10);
+    if (!types.length) types.push('Human', 'Wizard', 'Elf', 'Goblin', 'Soldier', 'Dragon', 'Warrior', 'Zombie');
+    const i = await pickMode(P, types.map(() => []), { card: { ...o.card, text: types.map(t => `• ${t}`).join('\n') } });
+    return types[i >= 0 && i < types.length ? i : 0] || commonType(P);
+}
+async function chooseCardTypeFor(P, o) {
+    if (P.isAI || (AUTOPLAY && !window.__PICK_UI)) return commonCardType(P);
+    const types = ['Creature', 'Artifact', 'Enchantment', 'Instant', 'Sorcery', 'Planeswalker', 'Land', 'Battle'];
+    const i = await pickMode(P, types.map(() => []), { card: { ...o.card, text: types.map(t => `• ${t}`).join('\n') } });
+    return types[i >= 0 && i < types.length ? i : 0] || commonCardType(P);
 }
 // Does a land enter tapped? (reads R.entersTapped, entersTappedUnlessLands and the "unless ..." descriptor from parseTappedUnless)
 function permHasTerms(x, words) {
@@ -1569,6 +1598,7 @@ async function playLand(P, o) {
         if (pay) { P.life -= sl; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${sl} life for ${o.card.name}.`); } else o.tapped = true;
     }
     if (Rx(o).chooseColor) { o.chosenColor = await chooseColorFor(P, o, Rx(o).chooseColorNot); log(`${o.card.name}: chosen color ${COLOR_NAMES[o.chosenColor]}.`); }
+    if (Rx(o).chooseType) { o.chosenType = await chooseTypeFor(P, o); log(`${o.card.name}: chosen creature type ${o.chosenType}.`); }
     if (o.tapped && landsUntappedFor(P)) o.tapped = false;
     const cl = Rx(o).clone;
     if (cl && cl.what === 'land') { const was = o.card.name; await enterAsCopy(P, o, cl); if (o.copyOf && cl.tapped) o.tapped = true; if (o.copyOf) log(`(${was} entered as ${o.card.name}.)`); }
@@ -1630,7 +1660,22 @@ async function castSpell(P, o, presetTarget) {
     if (o._tgt && o._tgt.o) fire('targeted', { o: o._tgt.o, by: P.i });
     if (castAs === 'blitz' && Rx(o).blitz.life) { P.life -= Rx(o).blitz.life; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${Rx(o).blitz.life} life (blitz).`); }
     if (castAs === 'energy') { P.energy -= energyAltN(P); log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${energyAltN(P)} energy instead of the mana cost.`); }
-    if (castAs === 'escape') { const gone = P.gy.filter(x => x !== o).sort((a, b) => aiKeepValue(P, a) - aiKeepValue(P, b)).slice(0, Rx(o).escape ? Rx(o).escape.n : (P.lockerN || 4)); gone.forEach(x => { pull(P.gy, x); P.exile.push(x); }); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${gone.length} other cards from the graveyard (escape).`); }
+    if (castAs === 'escape') {
+        const need = Rx(o).escape ? Rx(o).escape.n : (P.lockerN || 4);
+        const pool = P.gy.filter(x => x !== o);
+        let gone = [];
+        if (!P.isAI && (!AUTOPLAY || window.__PICK_UI) && pool.length > need) {
+            const rem = pool.slice();
+            for (let k = 0; k < need && rem.length; k++) {
+                const pick = (await pickCard(P, rem, `${o.card.name}: exile a card from your graveyard (${k + 1} of ${need})`, { required: true })) || rem[0];
+                gone.push(pick); pull(rem, pick);
+            }
+        } else {
+            gone = pool.sort((a, b) => aiKeepValue(P, a) - aiKeepValue(P, b)).slice(0, need);
+        }
+        gone.forEach(x => { pull(P.gy, x); P.exile.push(x); });
+        log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${gone.length} other cards from the graveyard (escape).`);
+    }
     if (pitCast) {
         const pool = P.bf.filter(x => !/\bLand\b/.test(x.card.type));
         const f = (P.isAI ? null : await pickCard(P, pool, `${o.card.name}: sacrifice a nonland permanent (Into the Pit)`)) || pool.slice().sort((a, b) => (a.token ? -5 : 0) + permValue(a) - ((b.token ? -5 : 0) + permValue(b)))[0];
@@ -2012,10 +2057,10 @@ async function resolveTop() {
             }
             if (r.clone) await enterAsCopy(item.P, o, r.clone);
             if (r.saga) { if (r.readAhead) { o.ctr.lore = 1; await readAheadPick(item.P, o); sagaChapter(item.P, o); } else { o.ctr.lore = 0; sagaLore(item.P, o, 1); } }
-            if (r.chooseType) { o.chosenType = commonType(item.P); log(`${o.card.name}: chosen creature type ${o.chosenType}.`); }
+            if (r.chooseType) { o.chosenType = await chooseTypeFor(item.P, o); log(`${o.card.name}: chosen creature type ${o.chosenType}.`); }
             if (r.chooseNumber && typeof tkChooseNumber === 'function') await tkChooseNumber(item.P, o);
             if (r.needle) await needleName(item.P, o);
-            if (r.chooseCardType) { o.chosenCardType = commonCardType(item.P); log(`${o.card.name}: chosen card type ${o.chosenCardType}.`); }
+            if (r.chooseCardType) { o.chosenCardType = await chooseCardTypeFor(item.P, o); log(`${o.card.name}: chosen card type ${o.chosenCardType}.`); }
             o.enteredTurn = G.turn;
             if (o.hasteOnEnter === G.turn) { o.tkw.push('haste'); log(`${o.card.name} gains haste (Dragon mana).`); }
             if (r.chooseColor) { o.chosenColor = await chooseColorFor(item.P, o, r.chooseColorNot); log(`${o.card.name}: chosen color ${COLOR_NAMES[o.chosenColor]}.`); }
@@ -2784,7 +2829,7 @@ async function applyEffect(P, e, t, src) {
             break;
         }
         case 'wipeNotType': {
-            const ty = commonType(P);
+            const ty = await chooseTypeFor(P, src);
             const hit = allPerms().filter(x => isCreature(x) && !hasType(x, ty));
             log(`${name}: chosen type ${ty}; ${e.how === 'destroy' ? 'destroy' : 'return'} ${hit.length} creature${hit.length === 1 ? '' : 's'}.`);
             hit.forEach(x => { if (e.how === 'destroy') { if (!has(x, 'indestructible')) dieOrLeave(x, 'gy'); } else leaveBattlefield(x, 'hand'); });
@@ -2966,7 +3011,7 @@ async function applyEffect(P, e, t, src) {
             break;
         }
         case 'smallHitDraw': P.drawOnSmallHit = G.turn; log(`This turn, ${you(P) ? 'your' : `${P.name}'s`} creatures with power 2 or less draw a card when they hit a player.`); break;
-        case 'handToBottom': if (P.hand.length) { const d = P.hand.slice().sort((a, b) => aiKeepValue(P, a) - aiKeepValue(P, b))[0]; pull(P.hand, d); P.library.unshift(d); log(`${P.name} ${you(P) ? 'put' : 'puts'} a card on the bottom of the library.`); } break;
+        case 'handToBottom': if (P.hand.length) { const low = P.hand.slice().sort((a, b) => aiKeepValue(P, a) - aiKeepValue(P, b))[0]; const d = (!P.isAI && (!AUTOPLAY || window.__PICK_UI) && P.hand.length > 1) ? ((await pickCard(P, P.hand, `${name}: put a card from your hand on the bottom of your library`, { required: true })) || low) : low; pull(P.hand, d); P.library.unshift(d); log(`${P.name} ${you(P) ? 'put' : 'puts'} a card on the bottom of the library.`); } break;
         case 'removeNamed': if (onBf(src.uid) && (src.ctr[e.kind] || 0) > 0) { src.ctr[e.kind]--; G.lastDo = true; log(`${name}: a ${e.kind} counter is removed.`); } else G.lastDo = false; break;
         case 'removeAnyCounter': { const x = P.bf.find(c => c.counters > 0 || Object.values(c.ctr || {}).some(v => v > 0)); if (x) { if (x.counters > 0) x.counters--; else { const k = Object.keys(x.ctr).find(k2 => x.ctr[k2] > 0); x.ctr[k]--; } G.lastDo = true; log(`A counter is removed from ${x.card.name}.`); } else G.lastDo = false; break; }
         case 'revealTop': { const top = P.library[P.library.length - 1]; G.revealed = top || null; if (top) log(`${P.name} ${you(P) ? 'reveal' : 'reveals'} ${top.card.name}.`); break; }
@@ -3329,7 +3374,36 @@ async function applyEffect(P, e, t, src) {
             break;
         }
         case 'addMana': {
-            let cols = e.fromN ? Array(Math.max(0, e.n || 0)).fill(e.color) : e.opts ? e.opts.slice().sort((a, b) => b.reduce((n, c) => n + (c === bestPoolColor(P) ? 2 : bestPoolColor(P, a.concat(b)) === c ? 1 : 0), 0) - a.reduce((n, c) => n + (c === bestPoolColor(P) ? 2 : bestPoolColor(P, a.concat(b)) === c ? 1 : 0), 0))[0].slice() : e.mana || (e.count ? Array(countFn(e.count)(src)).fill(e.color) : e.choice ? Array(e.each ? Math.max(0, e.n || 0) : 1).fill(bestPoolColor(P, e.choice)) : Array(e.anyPow ? Math.max(0, pow(src)) : e.anyN ? Math.max(0, e.n || 0) : e.any).fill(bestPoolColor(P, e.identity && cmdrIdentity(P).filter(c => COLORS.includes(c)).length ? cmdrIdentity(P).filter(c => COLORS.includes(c)) : COLORS)));
+            const askCol = !P.isAI && (!AUTOPLAY || window.__PICK_UI);
+            let cols;
+            if (e.fromN) cols = Array(Math.max(0, e.n || 0)).fill(e.color);
+            else if (e.opts) {
+                if (askCol && e.opts.length > 1) {
+                    const i = await pickMode(P, e.opts.map(() => []), { card: { ...src.card, text: e.opts.map(opt => `• Add ${opt.map(c => `{${c}}`).join('')}`).join('\n') } });
+                    cols = (e.opts[i >= 0 && i < e.opts.length ? i : 0] || e.opts[0]).slice();
+                } else {
+                    cols = e.opts.slice().sort((a, b) => b.reduce((n, c) => n + (c === bestPoolColor(P) ? 2 : bestPoolColor(P, a.concat(b)) === c ? 1 : 0), 0) - a.reduce((n, c) => n + (c === bestPoolColor(P) ? 2 : bestPoolColor(P, a.concat(b)) === c ? 1 : 0), 0))[0].slice();
+                }
+            } else if (e.mana) cols = e.mana.slice();
+            else if (e.count) cols = Array(countFn(e.count)(src)).fill(e.color);
+            else if (e.choice) {
+                const n = e.each ? Math.max(0, e.n || 0) : 1;
+                let pick = bestPoolColor(P, e.choice);
+                if (askCol && n > 0 && e.choice.length > 1) {
+                    const i = await pickMode(P, e.choice.map(() => []), { card: { ...src.card, text: e.choice.map(c => `• ${COLOR_NAMES[c] || c}`).join('\n') } });
+                    pick = e.choice[i >= 0 && i < e.choice.length ? i : 0] || pick;
+                }
+                cols = Array(n).fill(pick);
+            } else {
+                const n = e.anyPow ? Math.max(0, pow(src)) : e.anyN ? Math.max(0, e.n || 0) : (e.any || 0);
+                const poolCols = e.identity && cmdrIdentity(P).filter(c => COLORS.includes(c)).length ? cmdrIdentity(P).filter(c => COLORS.includes(c)) : COLORS;
+                let pick = bestPoolColor(P, poolCols);
+                if (askCol && n > 0 && poolCols.length > 1) {
+                    const i = await pickMode(P, poolCols.map(() => []), { card: { ...src.card, text: poolCols.map(c => `• ${COLOR_NAMES[c] || c}`).join('\n') } });
+                    pick = poolCols[i >= 0 && i < poolCols.length ? i : 0] || pick;
+                }
+                cols = Array(n).fill(pick);
+            }
             if (e.only) cols = cols.map(c => `${c}:${e.only}`);
             if (e.rider) cols = cols.map(c => `${c}!${e.rider}`);
             P.pool = (P.pool || []).concat(cols);

@@ -13,7 +13,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
     await installHelpers(page);
     const rows = await page.evaluate(async () => {
         const out = [], ok = (l, c, d) => out.push([l, !!c, d]);
-        const C = await T.cards(['Ruby Medallion', 'Sapphire Medallion', 'General Kreat, the Boltbringer', 'Opt', 'Lightning Bolt', 'Command Chair', 'Diregraf Ghoul', 'Grizzly Bears', 'Skyclave Relic', 'Turbulent Crater', 'Mountain', 'Swamp', 'Forest', 'Island', 'Plains', 'Doc Samson, Super Psychiatrist', 'Falcon, Winged Wonder', 'War Machine, Legacy of Iron', 'Throne of Eldraine', 'Snap']);
+        const C = await T.cards(['Ruby Medallion', 'Sapphire Medallion', 'General Kreat, the Boltbringer', 'Opt', 'Lightning Bolt', 'Command Chair', 'Diregraf Ghoul', 'Grizzly Bears', 'Skyclave Relic', 'Turbulent Crater', 'Mountain', 'Swamp', 'Forest', 'Island', 'Plains', 'Doc Samson, Super Psychiatrist', 'Falcon, Winged Wonder', 'War Machine, Legacy of Iron', 'Throne of Eldraine', 'Snap', 'Cavern of Souls']);
         const fresh = async () => { const [A, B] = await T.newGame(); T.clear(); A.isAI = true; B.isAI = true; G.combatFired = false; G.extraCombat = 0; return [A, B]; };
         let [A, B] = await fresh();
         // Medallions
@@ -103,6 +103,29 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
         pickCard = async (P, list) => { picks++; return picks === 1 ? f2 : picks === 2 ? f3 : null; };
         try { await applyEffect(A, { t: 'untapLandsN', n: 2 }, null, snap); } finally { pickCard = origPick; delete window.__PICK_UI; }
         ok('Snap lets a human player pick which 2 tapped lands to untap', f1.tapped === true && f2.tapped === false && f3.tapped === false && picks === 2, { f1: f1.tapped, f2: f2.tapped, f3: f3.tapped, picks });
+        // Human choice prompts for previously automated effects: Cavern of Souls (chooseType), addMana (any color), handToBottom
+        [A, B] = await fresh(); A.isAI = false;
+        T.put(A, C['Grizzly Bears']); T.put(A, C['Diregraf Ghoul']); T.put(A, C['Diregraf Ghoul']); // Zombies (2) > Bears (1)
+        const cav = makeObj(C['Cavern of Souls'], 0); A.hand.push(cav);
+        const origMode = pickMode; let modeSeen = null;
+        window.__PICK_UI = true;
+        pickMode = async (P, modes, cardObj) => { modeSeen = cardObj && cardObj.card && cardObj.card.text; return 1; }; // pick 2nd option (Bear, not auto-picked Zombie!)
+        try { await playLand(A, cav); } finally { pickMode = origMode; delete window.__PICK_UI; }
+        ok('Cavern of Souls lets a human player choose the creature type on entry', cav.chosenType === 'Bear' && String(modeSeen).includes('Zombie') && String(modeSeen).includes('Bear'), { chosen: cav.chosenType, modeSeen });
+        [A, B] = await fresh(); A.isAI = false;
+        const origMode2 = pickMode;
+        window.__PICK_UI = true;
+        pickMode = async () => 1; // COLORS[1] === 'U'
+        try { await applyEffect(A, { t: 'addMana', any: 3 }, null, makeObj(C['Throne of Eldraine'], 0)); } finally { pickMode = origMode2; delete window.__PICK_UI; }
+        ok('addMana (any one color) lets a human player pick the color', (A.pool || []).join('') === 'UUU', { pool: A.pool });
+        [A, B] = await fresh(); A.isAI = false;
+        const h1 = makeObj(C['Forest'], 0), h2 = makeObj(C['Lightning Bolt'], 0);
+        A.hand.push(h1, h2);
+        const origPick2 = pickCard;
+        window.__PICK_UI = true;
+        pickCard = async (P, list) => h2;
+        try { await applyEffect(A, { t: 'handToBottom' }, null, makeObj(C['Opt'], 0)); } finally { pickCard = origPick2; delete window.__PICK_UI; }
+        ok('handToBottom lets a human player pick which card to put on bottom', A.hand.includes(h1) && !A.hand.includes(h2) && A.library[0] === h2, { hand: A.hand.map(x => x.card.name), bottom: A.library[0] && A.library[0].card.name });
         return out;
     });
     await h.close();
