@@ -133,7 +133,8 @@ function playtestDeck(deck) {
     ptRestart();
 }
 function playtestSaved(i) { playtestDeck(profile.decks[i]); }
-function ptObj(card, extra) { return Object.assign({ uid: ptUid++, card, tapped: false, counters: 0, noUntap: false }, extra || {}); }
+function ptObj(card, extra) { return Object.assign({ uid: ptUid++, card, tapped: false, counters: 0, noUntap: false, flipped: false, faceDown: false }, extra || {}); }
+function ptFace(o) { return (o && o.flipped && o.card && o.card.back) ? o.card.back : (o && o.card); }
 
 function ptRestart() {
     Object.assign(PT, {
@@ -231,7 +232,7 @@ function ptMove(uid, to, where) {
     if (f.z === 'command' && to === 'bf') PT.cmdTax += 2;
     if ((f.z === 'hand' || f.z === 'command') && (to === 'bf' || to === 'gy') && !isLand) PT.storm++;
     if (to === 'bf' || to === 'gy') ptRecordUnautomated(o.card, PT.name);
-    if (to !== 'bf') { o.tapped = false; o.counters = 0; o.noUntap = false; }
+    if (to !== 'bf') { o.tapped = false; o.counters = 0; o.noUntap = false; o.flipped = false; o.faceDown = false; }
     if (o.token && to !== 'bf') { ptLog(`${o.card.name} (token) vanished.`); closePtMenu(); ptRender(); return; }
     if (to === 'library') { if (where === 'bottom') PT.library.push(o); else PT.library.unshift(o); }
     else PT[to].push(o);
@@ -253,7 +254,22 @@ function ptFreeze(uid) {
     if (!f || f.z !== 'bf') return;
     ptPushUndo();
     f.o.noUntap = !f.o.noUntap;
-    ptLog(`${f.o.card.name}: ${f.o.noUntap ? "won't untap" : 'untaps normally'}.`);
+    ptLog(`${ptFace(f.o).name}: ${f.o.noUntap ? "won't untap" : 'untaps normally'}.`);
+    closePtMenu();
+    ptRender();
+}
+function ptFlip(uid, forceFaceDown) {
+    const f = ptFind(uid);
+    if (!f) return;
+    ptPushUndo();
+    if (!forceFaceDown && f.o.card && f.o.card.back) {
+        f.o.faceDown = false;
+        f.o.flipped = !f.o.flipped;
+        ptLog(`Transformed ${f.o.card.name} → ${ptFace(f.o).name}.`);
+    } else {
+        f.o.faceDown = !f.o.faceDown;
+        ptLog(`${f.o.card.name}: turned ${f.o.faceDown ? 'face-down (2/2)' : 'face-up'}.`);
+    }
     closePtMenu();
     ptRender();
 }
@@ -447,7 +463,9 @@ function ptKeysModal() {
                 <p><kbd>L</kbd> / <kbd>Shift+L</kbd> Top / bottom of library</p>
                 <p><kbd>+</kbd> / <kbd>-</kbd> Add / remove +1/+1 counter</p>
                 <p><kbd>C</kbd> Create token copy</p>
-                <p><kbd>F</kbd> Toggle "Doesn't untap"</p>
+                <p><kbd>F</kbd> Flip / transform card</p>
+                <p><kbd>Shift+F</kbd> Turn face-down / face-up</p>
+                <p><kbd>Z</kbd> Toggle "Doesn't untap"</p>
             </div>
         </div>
         <div class="actions"><button type="button" class="btn primary" onclick="closeModal()">Got it</button></div>
@@ -461,28 +479,37 @@ function ptSetHover(uid) {
     if (!pv) return;
     if (!uid) { pv.classList.add('hidden'); return; }
     const f = ptFind(uid);
-    if (!f || !f.o || !f.o.card || !(f.o.card.img || f.o.card.imgS)) { pv.classList.add('hidden'); return; }
+    if (!f || !f.o || !f.o.card) { pv.classList.add('hidden'); return; }
+    const face = ptFace(f.o);
+    if (!(face.img || face.imgS)) { pv.classList.add('hidden'); return; }
     const sup = ptCardSupport(f.o.card);
-    pv.innerHTML = `<img src="${f.o.card.img || f.o.card.imgS}" alt="${esc(f.o.card.name)}">${sup.support !== 'full' ? `<div class="pt-pv-sup">${supportBadge(f.o.card)}</div>` : ''}`;
+    pv.innerHTML = `<img src="${face.img || face.imgS}" alt="${esc(face.name)}">${f.o.faceDown ? '<div class="pt-pv-sup note">Face-down (2/2) · only you see this</div>' : ''}${sup.support !== 'full' ? `<div class="pt-pv-sup">${supportBadge(f.o.card)}</div>` : ''}`;
     pv.classList.remove('hidden');
 }
 
 // ---- Card Rendering ----
 function ptCardHTML(o, zone) {
-    const land = /\bLand\b/.test(o.card.type || '') && !/\bCreature\b/.test(o.card.type || '');
-    const img = o.card.imgS || o.card.img;
+    const face = ptFace(o);
+    const land = !o.faceDown && /\bLand\b/.test(face.type || '') && !/\bCreature\b/.test(face.type || '');
+    const img = face.imgS || face.img;
     const sup = ptCardSupport(o.card);
-    const ptText = o.card.power !== undefined && o.card.toughness !== undefined
-        ? `${Number(o.card.power) + (o.counters || 0)}/${Number(o.card.toughness) + (o.counters || 0)}` : '';
-    return `<div class="pt-card${land && zone === 'bf' ? ' land' : ''}${o.tapped ? ' tapped' : ''}${o.noUntap ? ' frozen' : ''}" draggable="true" data-uid="${o.uid}"
+    const hasBack = !!(o.card && o.card.back);
+    const ptText = o.faceDown
+        ? `${2 + (o.counters || 0)}/${2 + (o.counters || 0)}`
+        : (face.power !== undefined && face.toughness !== undefined && !Number.isNaN(Number(face.power))
+            ? `${Number(face.power) + (o.counters || 0)}/${Number(face.toughness) + (o.counters || 0)}` : '');
+    return `<div class="pt-card${land && zone === 'bf' ? ' land' : ''}${o.tapped ? ' tapped' : ''}${o.noUntap ? ' frozen' : ''}${o.faceDown ? ' facedown' : ''}" draggable="true" data-uid="${o.uid}"
         onclick="ptCardClick(event, ${o.uid})" oncontextmenu="ptCardMenu(event, ${o.uid})" ondblclick="ptCardDouble(${o.uid})"
         onmouseenter="ptSetHover(${o.uid})" onmouseleave="if(ptHoverUid===${o.uid}) ptSetHover(null)"
-        ondragstart="ptDragStart(event, ${o.uid})" title="${esc(o.card.name)}" role="button" tabindex="0">
-        ${img ? `<img src="${zone === 'hand' ? (o.card.img || img) : img}" alt="${esc(o.card.name)}" draggable="false">` : `<span class="noimg">${esc(o.card.name)}${o.card.power !== undefined ? `<br>${esc(o.card.power)}/${esc(o.card.toughness)}` : ''}</span>`}
+        ondragstart="ptDragStart(event, ${o.uid})" title="${esc(o.faceDown ? `${face.name} (face-down)` : face.name)}" role="button" tabindex="0">
+        ${o.faceDown
+            ? `<span class="pt-back"><span>🃏</span><small>Face-down</small></span>`
+            : (img ? `<img src="${zone === 'hand' ? (face.img || img) : img}" alt="${esc(face.name)}" draggable="false">` : `<span class="noimg">${esc(face.name)}${face.power !== undefined ? `<br>${esc(face.power)}/${esc(face.toughness)}` : ''}</span>`)}
         ${o.counters ? `<span class="ctr">${o.counters > 0 ? `+${o.counters}` : o.counters}</span>` : ''}
         ${o.noUntap ? `<span class="pt-frz" title="Doesn't untap">❄️</span>` : ''}
         ${sup.support !== 'full' ? `<span class="pt-sup-dot sup-${sup.support}" title="Not fully automated: ${esc(sup.why || sup.support)}"></span>` : ''}
-        ${zone === 'bf' && ptText && !Number.isNaN(Number(o.card.power)) ? `<span class="pt-pt">${esc(ptText)}</span>` : ''}
+        ${zone === 'bf' && ptText ? `<span class="pt-pt">${esc(ptText)}</span>` : ''}
+        ${hasBack ? `<button type="button" class="pt-flip-btn" onclick="event.stopPropagation(); ptFlip(${o.uid})" aria-label="Flip card" title="Transform / Flip (F)">🔄</button>` : ''}
         <button type="button" class="pt-dots" onclick="ptCardMenu(event, ${o.uid})" aria-label="Card actions" title="Card menu">⋮</button>
     </div>`;
 }
@@ -542,8 +569,8 @@ function ptRenderDrawerList(precomputed) {
 // ---- Main Render ----
 function ptRender() {
     if (!PT || $('playtest').classList.contains('hidden')) return;
-    const lands = PT.bf.filter(o => /\bLand\b/.test(o.card.type || '') && !/\bCreature\b/.test(o.card.type || ''));
-    const creatures = PT.bf.filter(o => /\bCreature\b/.test(o.card.type || ''));
+    const lands = PT.bf.filter(o => !o.faceDown && /\bLand\b/.test(ptFace(o).type || '') && !/\bCreature\b/.test(ptFace(o).type || ''));
+    const creatures = PT.bf.filter(o => o.faceDown || /\bCreature\b/.test(ptFace(o).type || ''));
     const other = PT.bf.filter(o => !lands.includes(o) && !creatures.includes(o));
     const untappedLands = lands.filter(o => !o.tapped).length;
     const unautoCount = ptDeckUnautomated([...PT.cards, PT.commander, PT.commander2].filter(Boolean)).length;
@@ -640,11 +667,13 @@ function ptCardMenu(e, uid) {
     const f = ptFind(uid);
     if (!f) return;
     const items = [];
+    if (f.o.card && f.o.card.back) items.push(['🔄 Transform / flip face', 'F', `ptFlip(${uid})`]);
     if (f.z === 'bf') {
         items.push(['↻ Tap / untap', 'T', `ptTap(${uid})`]);
+        items.push([f.o.faceDown ? '🃏 Turn face-up' : '🃏 Turn face-down', f.o.card && f.o.card.back ? '⇧F' : 'F', `ptFlip(${uid}, true)`]);
         items.push(['＋1/＋1 counter', '+', `ptCounter(${uid}, 1)`]);
         items.push(['−1 counter', '-', `ptCounter(${uid}, -1)`]);
-        items.push([f.o.noUntap ? '☀️ Allow untap' : "❄️ Doesn't untap", 'F', `ptFreeze(${uid})`]);
+        items.push([f.o.noUntap ? '☀️ Allow untap' : "❄️ Doesn't untap", 'Z', `ptFreeze(${uid})`]);
         items.push(['🐑 Token copy', 'C', `ptClone(${uid})`]);
     }
     Object.entries(PT_ZONES).forEach(([z, label]) => {
@@ -724,7 +753,8 @@ document.addEventListener('keydown', e => {
             if (k === 'e' && f.z !== 'exile') { e.preventDefault(); ptMove(ptHoverUid, 'exile'); return; }
             if (k === 'l') { e.preventDefault(); ptMove(ptHoverUid, 'library', e.shiftKey ? 'bottom' : 'top'); return; }
             if (k === 'c' && f.z === 'bf') { e.preventDefault(); ptClone(ptHoverUid); return; }
-            if (k === 'f' && f.z === 'bf') { e.preventDefault(); ptFreeze(ptHoverUid); return; }
+            if (k === 'f') { e.preventDefault(); ptFlip(ptHoverUid, e.shiftKey); return; }
+            if (k === 'z' && f.z === 'bf') { e.preventDefault(); ptFreeze(ptHoverUid); return; }
             if ((e.key === '+' || e.key === '=') && f.z === 'bf') { e.preventDefault(); ptCounter(ptHoverUid, 1); return; }
             if (e.key === '-' && f.z === 'bf') { e.preventDefault(); ptCounter(ptHoverUid, -1); return; }
         }
