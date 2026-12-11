@@ -201,8 +201,19 @@ function ptMulligan() {
     PT.mulligans++;
     PT.hand = [];
     ptDraw(7, true, true);
-    PT.bottoming = PT.mulligans;
-    ptLog(`Mulligan ${PT.mulligans}: drew 7 — click ${PT.mulligans} card${PT.mulligans === 1 ? '' : 's'} in hand to bottom.`);
+    const freeFirst = PT.format === 'commander';
+    PT.bottoming = freeFirst ? Math.max(0, PT.mulligans - 1) : PT.mulligans;
+    PT.mullBanner = true;
+    ptLog(PT.bottoming
+        ? `Mulligan ${PT.mulligans}: drew 7 — click ↓ on ${PT.bottoming} card${PT.bottoming === 1 ? '' : 's'} to put on bottom.`
+        : `Mulligan 1 (free in Commander): drew 7, keep all 7!`);
+    ptRender();
+}
+function ptKeepHand() {
+    if (!PT) return;
+    PT.mullBanner = false;
+    PT.bottoming = 0;
+    ptLog(`Kept opening hand (${PT.hand.length} cards).`);
     ptRender();
 }
 function ptAdjustLife(d) { ptPushUndo(); PT.life += d; ptRender(); }
@@ -241,20 +252,27 @@ function ptMove(uid, to, where) {
     ptPushUndo();
     PT[f.z].splice(f.i, 1);
     const o = f.o;
-    const isLand = /\bLand\b/.test(o.card.type || '') && !/\bCreature\b/.test(o.card.type || '');
+    const face = ptFace(o);
+    const isLand = /\bLand\b/.test(face.type || '') && !/\bCreature\b/.test(face.type || '');
+    const isSpell = /\b(Instant|Sorcery)\b/.test(face.type || '') && !/\b(Creature|Artifact|Enchantment|Planeswalker|Land)\b/.test(face.type || '');
+    // Smart auto-laning: playing an Instant/Sorcery from hand resolves to Graveyard automatically
+    if (to === 'bf' && (f.z === 'hand' || f.z === 'exile') && isSpell && !where) {
+        to = 'gy';
+        toast(`Cast ${face.name} → Graveyard (Ctrl+Z to undo)`);
+    }
+    if (f.z === 'hand' || f.z === 'command') PT.mullBanner = false;
     if (f.z === 'command' && to === 'bf') PT.cmdTax += 2;
-    if ((f.z === 'hand' || f.z === 'command') && (to === 'bf' || to === 'gy') && !isLand) PT.storm++;
+    if ((f.z === 'hand' || f.z === 'command' || f.z === 'exile') && (to === 'bf' || to === 'gy') && !isLand) PT.storm++;
     if (to === 'bf' || to === 'gy') ptRecordUnautomated(o.card, PT.name);
     if (to !== 'bf') { o.tapped = false; o.counters = 0; o.noUntap = false; o.flipped = false; o.faceDown = false; o.phased = false; o.customPT = ''; o.cCounters = {}; o.tags = []; }
     if (to === 'bf' && f.z !== 'bf') {
-        const face = ptFace(o);
         if (face && face.loyalty && !Number.isNaN(Number(face.loyalty))) o.cCounters.Loyalty = Number(face.loyalty);
         if (face && /\bSaga\b/.test(face.type || '')) o.cCounters.Lore = 1;
     }
     if (o.token && to !== 'bf') { ptLog(`${o.card.name} (token) vanished.`); closePtMenu(); ptRender(); return; }
     if (to === 'library') { if (where === 'bottom') PT.library.push(o); else PT.library.unshift(o); }
     else PT[to].push(o);
-    ptLog(`${o.card.name}: ${PT_ZONES[f.z]} → ${to === 'library' ? `${where === 'bottom' ? 'bottom' : 'top'} of library` : PT_ZONES[to]}.`);
+    ptLog(`${face.name}: ${PT_ZONES[f.z]} → ${to === 'library' ? `${where === 'bottom' ? 'bottom' : 'top'} of library` : PT_ZONES[to]}.`);
     closePtMenu();
     ptRender();
 }
@@ -457,21 +475,43 @@ function ptPeekModal(mode, count) {
     const n = Math.min(PT.library.length, Math.max(1, count || 2));
     if (!n) { toast('Library is empty.'); return; }
     const top = PT.library.slice(0, n);
-    const title = mode === 'surveil' ? `👁️ Surveil ${n}` : `🔮 Scry ${n}`;
-    const destLabel = mode === 'surveil' ? 'Graveyard' : 'Bottom';
-    const destAction = mode === 'surveil' ? 'gy' : 'bottom';
-    showModal(`<h2>${title}</h2>
-        <p class="note">Click each card's action — remaining cards stay on top in order.</p>
+    const title = mode === 'surveil' ? `👁️ Surveil ${n}` : mode === 'peek' ? `🔎 Top ${n} of Library` : `🔮 Scry ${n}`;
+    showModal(`<div class="pt-peek-box">
+        <div class="pt-peek-head">
+            <h2 style="margin:0;">${title}</h2>
+            <button type="button" class="btn small pt-board-peek" onmouseenter="document.querySelector('#modalHost .modal').classList.add('pt-peek-clear')" onmouseleave="document.querySelector('#modalHost .modal').classList.remove('pt-peek-clear')" title="Hover to see the battlefield behind this dialog">👁️ Hover for board</button>
+        </div>
+        <p class="note">Choose where each card goes — remaining cards stay on top of your library in order. Shortcut: <kbd>Alt+1</kbd>–<kbd>Alt+9</kbd>.</p>
         <div class="pt-scry-grid">${top.map(o => `<div class="pt-scry-card" id="scry-${o.uid}">
             ${o.card.imgS || o.card.img ? `<img src="${o.card.img || o.card.imgS}" alt="${esc(o.card.name)}">` : `<div class="noimg">${esc(o.card.name)}</div>`}
             <div class="row" style="justify-content:center; gap:4px; margin-top:6px;">
                 <button type="button" class="btn small primary" onclick="ptScryPick(${o.uid}, 'top')">⬆ Top</button>
-                <button type="button" class="btn small" onclick="ptScryPick(${o.uid}, '${destAction}')">${mode === 'surveil' ? '🪦' : '⬇'} ${destLabel}</button>
+                <button type="button" class="btn small" onclick="ptScryPick(${o.uid}, 'bottom')">⬇ Bottom</button>
+                <button type="button" class="btn small" onclick="ptScryPick(${o.uid}, 'hand')" title="Put into Hand">✋ Hand</button>
+                <button type="button" class="btn small" onclick="ptScryPick(${o.uid}, 'gy')" title="Put into Graveyard">🪦 GY</button>
+                <button type="button" class="btn small" onclick="ptScryPick(${o.uid}, 'exile')" title="Exile">🚫</button>
             </div></div>`).join('')}</div>
-        <div class="row" style="justify-content:center; margin-top:12px; gap:8px;">
+        <div class="row" style="justify-content:center; margin-top:12px; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn small" onclick="ptPeekModal('${mode}', ${n + 1})">Look at +1</button>
+            <button type="button" class="btn small" onclick="ptBottomRestShuffled(${n})">🔀 Bottom remaining (shuffled)</button>
             <button type="button" class="btn primary" onclick="closeModal()">Done</button>
-        </div>`);
+        </div>
+    </div>`);
+}
+function ptBottomRestShuffled(n) {
+    const remaining = [...document.querySelectorAll('.pt-scry-card')].map(el => Number(el.id.replace('scry-', '')));
+    if (!remaining.length) { closeModal(); return; }
+    ptPushUndo();
+    const moved = [];
+    remaining.forEach(uid => {
+        const f = ptFind(uid);
+        if (f && f.z === 'library') { PT.library.splice(f.i, 1); moved.push(f.o); }
+    });
+    shuffle(moved);
+    PT.library.push(...moved);
+    ptLog(`Put ${moved.length} card${moved.length === 1 ? '' : 's'} on bottom in random order.`);
+    closeModal();
+    ptRender();
 }
 function ptScryPick(uid, where) {
     const f = ptFind(uid);
@@ -479,9 +519,11 @@ function ptScryPick(uid, where) {
     ptPushUndo();
     PT.library.splice(f.i, 1);
     if (where === 'gy') PT.gy.push(f.o);
+    else if (where === 'hand') PT.hand.push(f.o);
+    else if (where === 'exile') PT.exile.push(f.o);
     else if (where === 'bottom') PT.library.push(f.o);
     else PT.library.unshift(f.o);
-    ptLog(`${f.o.card.name} → ${where === 'gy' ? 'graveyard' : where === 'bottom' ? 'bottom of library' : 'top of library'}.`);
+    ptLog(`${f.o.card.name} → ${where === 'gy' ? 'graveyard' : where === 'hand' ? 'hand' : where === 'exile' ? 'exile' : where === 'bottom' ? 'bottom of library' : 'top of library'}.`);
     const cardEl = document.getElementById(`scry-${uid}`);
     if (cardEl) cardEl.remove();
     ptRender();
@@ -671,9 +713,18 @@ function ptCardHTML(o, zone) {
         ${zone === 'bf' && extraBadges ? `<span class="pt-tags">${extraBadges}</span>` : ''}
         ${sup.support !== 'full' ? `<span class="pt-sup-dot sup-${sup.support}" title="Not fully automated: ${esc(sup.why || sup.support)}"></span>` : ''}
         ${zone === 'bf' && ptText ? `<span class="pt-pt">${esc(ptText)}</span>` : ''}
+        ${zone === 'hand' && face.cost && typeof costHTML === 'function' ? `<span class="pt-hcost">${costHTML(face.cost)}</span>` : ''}
+        ${zone === 'hand' && PT && PT.bottoming ? `<button type="button" class="pt-bot-btn" onclick="event.stopPropagation(); ptBottomFromHand(${o.uid})" title="Put on bottom of library">↓ Bottom</button>` : ''}
         ${hasBack ? `<button type="button" class="pt-flip-btn" onclick="event.stopPropagation(); ptFlip(${o.uid})" aria-label="Flip card" title="Transform / Flip (F)">🔄</button>` : ''}
         <button type="button" class="pt-dots" onclick="ptCardMenu(event, ${o.uid})" aria-label="Card actions" title="Card menu">⋮</button>
     </div>`;
+}
+function ptBottomFromHand(uid) {
+    if (!PT || !PT.bottoming) return;
+    ptMove(uid, 'library', 'bottom');
+    PT.bottoming = Math.max(0, PT.bottoming - 1);
+    if (!PT.bottoming) PT.mullBanner = false;
+    ptRender();
 }
 
 // ---- Non-blocking Slide-over Zone / Tutor Drawer ----
@@ -780,7 +831,12 @@ function ptRender() {
         </div>`;
     };
     const upperHTML = `${creatures.length ? `<div class="pt-zone-sec"><div class="lane-label">⚔️ Creatures (${creatures.length})</div>${lane(creatures)}</div>` : ''}${other.length ? `<div class="pt-zone-sec"><div class="lane-label">✨ Artifacts, Enchantments &amp; Planeswalkers (${other.length})</div>${lane(other)}</div>` : ''}`;
-    $('ptField').innerHTML = (PT.bf.length
+    const mullBannerHTML = PT.mullBanner
+        ? `<div class="pt-mull-banner">${PT.bottoming
+            ? `<span>🔄 <strong>Mulligan ${PT.mulligans}:</strong> Put <strong>${PT.bottoming}</strong> card${PT.bottoming === 1 ? '' : 's'} on the bottom of your library (click <strong>↓ Bottom</strong> on any card in hand).</span><span class="row" style="gap:6px;"><button type="button" class="btn small" onclick="ptMulligan()">Mulligan again</button></span>`
+            : `<span>🔄 <strong>Mulligan 1 (Free in Commander):</strong> You keep all 7 cards!</span><span class="row" style="gap:6px;"><button type="button" class="btn small" onclick="ptMulligan()">Mulligan again</button><button type="button" class="btn small primary" onclick="ptKeepHand()">Keep hand</button></span>`
+        }</div>` : '';
+    $('ptField').innerHTML = mullBannerHTML + (PT.bf.length
         ? `<div class="pt-upper">${upperHTML || '<p class="note pt-upper-hint">Creatures, artifacts &amp; enchantments appear here.</p>'}</div>${lands.length ? landStacksHTML() : ''}`
         : '<div class="pt-empty-mat"><p class="note"><strong>Drag</strong> or <strong>double-click</strong> cards from your hand (or press <kbd>1</kbd>–<kbd>9</kbd>) to play them.</p><p class="note"><strong>Click</strong> permanents to tap · <strong>Right-click</strong> or hover + hotkey (<kbd>T</kbd> <kbd>G</kbd> <kbd>E</kbd> <kbd>+</kbd> <kbd>C</kbd>) · Press <kbd>?</kbd> for all shortcuts.</p></div>')
         + '<div id="ptPreview" class="pt-preview hidden" aria-hidden="true"></div>'
@@ -921,6 +977,7 @@ document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); if (e.shiftKey) ptRedo(); else ptUndo(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); ptRedo(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'f') { e.preventDefault(); PT.drawer = 'library'; PT.drawerQ = ''; ptRenderDrawer(); setTimeout(() => { const i = $('ptDrSearch'); if (i) i.focus(); }, 20); return; }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); ptPeekModal('peek', Number(e.key)); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (e.key === '?') { e.preventDefault(); ptKeysModal(); return; }
