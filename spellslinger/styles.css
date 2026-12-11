@@ -3904,3 +3904,14 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     .wrap .hg-ctl { font-size: 0.84rem; }
     .wrap .hg-ctl select, .wrap .hg-ctl input { min-height: 40px; }
 }
+
+/* ---- Playtest Mechanics Badges & Counter Modals ---- */
+.pt-card.phased { opacity: 0.45; }
+.pt-card.phased img { filter: grayscale(0.75); }
+.pt-phased-lbl { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 2px 8px; border-radius: 999px; background: rgba(10,14,20,0.9); border: 1px solid var(--brand-light); color: #fff; font-size: 0.72rem; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.pt-tags { position: absolute; left: 4px; right: 4px; bottom: 26px; display: flex; flex-wrap: wrap; gap: 3px; pointer-events: none; }
+.pt-tag { padding: 1px 5px; border-radius: 4px; font-size: 0.66rem; font-weight: 700; background: rgba(10,14,20,0.9); border: 1px solid var(--gold); color: var(--gold); }
+.pt-tag.kw { border-color: var(--brand-light); color: #d8eeff; }
+.pt-pile-acts { margin-top: 5px; font-size: 0.74rem; }
+.pt-ctr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.pt-ctr-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bg-inset); border: 1px solid var(--border-subtle); font-size: 0.88rem; }

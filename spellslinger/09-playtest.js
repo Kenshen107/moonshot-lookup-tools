@@ -79,12 +79,13 @@ window.getPlaytestUnautomated = function () {
 
 // ---- Snapshot Undo / Redo ----
 function ptSnap() {
-    const cloneList = arr => arr.map(o => Object.assign({}, o));
+    const cloneList = arr => arr.map(o => Object.assign({}, o, { cCounters: Object.assign({}, o.cCounters || {}), tags: (o.tags || []).slice() }));
     return {
         library: cloneList(PT.library), hand: cloneList(PT.hand), bf: cloneList(PT.bf),
         gy: cloneList(PT.gy), exile: cloneList(PT.exile), command: cloneList(PT.command),
         life: PT.life, turn: PT.turn, mulligans: PT.mulligans, bottoming: PT.bottoming,
-        storm: PT.storm, cmdTax: PT.cmdTax, mana: Object.assign({}, PT.mana), log: PT.log.slice()
+        storm: PT.storm, cmdTax: PT.cmdTax, mana: Object.assign({}, PT.mana),
+        pCounters: Object.assign({}, PT.pCounters), revealTop: !!PT.revealTop, log: PT.log.slice()
     };
 }
 function ptPushUndo() {
@@ -97,7 +98,9 @@ function ptRestore(s) {
     Object.assign(PT, {
         library: s.library, hand: s.hand, bf: s.bf, gy: s.gy, exile: s.exile, command: s.command,
         life: s.life, turn: s.turn, mulligans: s.mulligans, bottoming: s.bottoming,
-        storm: s.storm, cmdTax: s.cmdTax, mana: s.mana, log: s.log
+        storm: s.storm, cmdTax: s.cmdTax, mana: s.mana,
+        pCounters: s.pCounters || { poison: 0, energy: 0, exp: 0, rad: 0, monarch: false, initiative: false, dayNight: '' },
+        revealTop: !!s.revealTop, log: s.log
     });
     closePtMenu();
     ptRender();
@@ -133,7 +136,7 @@ function playtestDeck(deck) {
     ptRestart();
 }
 function playtestSaved(i) { playtestDeck(profile.decks[i]); }
-function ptObj(card, extra) { return Object.assign({ uid: ptUid++, card, tapped: false, counters: 0, noUntap: false, flipped: false, faceDown: false }, extra || {}); }
+function ptObj(card, extra) { return Object.assign({ uid: ptUid++, card, tapped: false, counters: 0, noUntap: false, flipped: false, faceDown: false, phased: false, customPT: '', cCounters: {}, tags: [] }, extra || {}); }
 function ptFace(o) { return (o && o.flipped && o.card && o.card.back) ? o.card.back : (o && o.card); }
 
 function ptRestart() {
@@ -143,6 +146,8 @@ function ptRestart() {
         command: PT.commander ? [ptObj(PT.commander), ...(PT.commander2 ? [ptObj(PT.commander2)] : [])] : [],
         life: FORMATS[PT.format].life, turn: 1, mulligans: 0, bottoming: 0,
         storm: 0, cmdTax: 0, mana: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 },
+        pCounters: { poison: 0, energy: 0, exp: 0, rad: 0, monarch: false, initiative: false, dayNight: '' },
+        revealTop: false,
         log: [], undo: [], redo: [], drawer: null, drawerQ: ''
     });
     ptDraw(7, true, true);
@@ -160,18 +165,26 @@ function ptDraw(n = 1, quiet, skipUndo) {
 }
 function ptUntap(skipUndo) {
     if (!skipUndo) ptPushUndo();
-    PT.bf.forEach(o => { if (!o.noUntap) o.tapped = false; });
+    PT.bf.forEach(o => { if (!o.noUntap && !o.phased) o.tapped = false; });
     ptLog('Untapped permanents.');
     ptRender();
 }
 function ptNextTurn() {
     ptPushUndo();
     PT.turn++;
-    PT.bf.forEach(o => { if (!o.noUntap) o.tapped = false; });
+    PT.bf.forEach(o => {
+        if (o.phased) { o.phased = false; return; }
+        if (o.tapped && o.cCounters && o.cCounters.Stun > 0) {
+            o.cCounters.Stun--;
+            if (!o.cCounters.Stun) delete o.cCounters.Stun;
+            return;
+        }
+        if (!o.noUntap) o.tapped = false;
+    });
     PT.storm = 0;
     PT.mana = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
     ptDraw(1, true, true);
-    ptLog(`Turn ${PT.turn}: untap, clear pool, draw.`);
+    ptLog(`Turn ${PT.turn}: phase in, untap, clear pool, draw.`);
     ptRender();
 }
 function ptShuffle(skipUndo) {
@@ -232,7 +245,12 @@ function ptMove(uid, to, where) {
     if (f.z === 'command' && to === 'bf') PT.cmdTax += 2;
     if ((f.z === 'hand' || f.z === 'command') && (to === 'bf' || to === 'gy') && !isLand) PT.storm++;
     if (to === 'bf' || to === 'gy') ptRecordUnautomated(o.card, PT.name);
-    if (to !== 'bf') { o.tapped = false; o.counters = 0; o.noUntap = false; o.flipped = false; o.faceDown = false; }
+    if (to !== 'bf') { o.tapped = false; o.counters = 0; o.noUntap = false; o.flipped = false; o.faceDown = false; o.phased = false; o.customPT = ''; o.cCounters = {}; o.tags = []; }
+    if (to === 'bf' && f.z !== 'bf') {
+        const face = ptFace(o);
+        if (face && face.loyalty && !Number.isNaN(Number(face.loyalty))) o.cCounters.Loyalty = Number(face.loyalty);
+        if (face && /\bSaga\b/.test(face.type || '')) o.cCounters.Lore = 1;
+    }
     if (o.token && to !== 'bf') { ptLog(`${o.card.name} (token) vanished.`); closePtMenu(); ptRender(); return; }
     if (to === 'library') { if (where === 'bottom') PT.library.push(o); else PT.library.unshift(o); }
     else PT[to].push(o);
@@ -290,6 +308,137 @@ function ptClone(uid) {
     closePtMenu();
     ptRender();
 }
+function ptPhase(uid) {
+    const f = ptFind(uid);
+    if (!f || f.z !== 'bf') return;
+    ptPushUndo();
+    f.o.phased = !f.o.phased;
+    ptLog(`${ptFace(f.o).name}: phased ${f.o.phased ? 'out' : 'in'}.`);
+    closePtMenu();
+    ptRender();
+}
+function ptSetPT(uid) {
+    const f = ptFind(uid);
+    if (!f) return;
+    closePtMenu();
+    const cur = f.o.customPT || (ptFace(f.o).power !== undefined ? `${ptFace(f.o).power}/${ptFace(f.o).toughness}` : '1/1');
+    const val = prompt(`Set custom Power/Toughness for ${ptFace(f.o).name} (leave blank to reset):`, cur);
+    if (val === null) return;
+    ptPushUndo();
+    f.o.customPT = val.trim().slice(0, 12);
+    ptLog(f.o.customPT ? `${ptFace(f.o).name} P/T set to ${f.o.customPT}.` : `${ptFace(f.o).name} P/T reset.`);
+    ptRender();
+}
+function ptCardCountersModal(uid) {
+    const f = ptFind(uid);
+    if (!f) return;
+    closePtMenu();
+    const o = f.o;
+    const presets = ['Loyalty', 'Lore', 'Charge', 'Stun', 'Shield', 'Oil', 'Finality', '-1/-1'];
+    const kws = ['Flying', 'Indestructible', 'Hexproof', 'Deathtouch', 'Lifelink', 'Trample', 'Vigilance', 'Goaded', 'Suspected'];
+    showModal(`<div class="about">
+        <h2>🏷️ Counters &amp; Tags — ${esc(ptFace(o).name)}</h2>
+        <div class="lane-label">Named counters</div>
+        <div class="pt-ctr-grid">${presets.map(name => {
+            const v = (o.cCounters && o.cCounters[name]) || 0;
+            return `<div class="pt-ctr-row"><span>${name}</span><span class="row" style="gap:4px;"><button type="button" class="btn small" onclick="ptSetCardCounter(${uid},'${name}',-1)">−</button><strong>${v}</strong><button type="button" class="btn small" onclick="ptSetCardCounter(${uid},'${name}',1)">+</button></span></div>`;
+        }).join('')}</div>
+        <div class="lane-label" style="margin-top:10px;">Keyword / status tags</div>
+        <div class="row" style="gap:6px; flex-wrap:wrap; margin-top:6px;">${kws.map(kw => {
+            const on = (o.tags || []).includes(kw);
+            return `<button type="button" class="chip${on ? ' on' : ''}" onclick="ptToggleCardTag(${uid},'${kw}')">${kw}</button>`;
+        }).join('')}</div>
+        <div class="actions"><button type="button" class="btn primary" onclick="closeModal()">Done</button></div>
+    </div>`);
+}
+function ptSetCardCounter(uid, name, delta) {
+    const f = ptFind(uid);
+    if (!f) return;
+    ptPushUndo();
+    if (!f.o.cCounters) f.o.cCounters = {};
+    const next = Math.max(0, (f.o.cCounters[name] || 0) + delta);
+    if (next) f.o.cCounters[name] = next; else delete f.o.cCounters[name];
+    ptRender();
+    ptCardCountersModal(uid);
+}
+function ptToggleCardTag(uid, kw) {
+    const f = ptFind(uid);
+    if (!f) return;
+    ptPushUndo();
+    if (!f.o.tags) f.o.tags = [];
+    const i = f.o.tags.indexOf(kw);
+    if (i >= 0) f.o.tags.splice(i, 1); else f.o.tags.push(kw);
+    ptRender();
+    ptCardCountersModal(uid);
+}
+function ptPlayerCountersModal() {
+    const pc = PT.pCounters || (PT.pCounters = { poison: 0, energy: 0, exp: 0, rad: 0, monarch: false, initiative: false, dayNight: '' });
+    const numRow = (k, lbl) => `<div class="pt-ctr-row"><span>${lbl}</span><span class="row" style="gap:4px;"><button type="button" class="btn small" onclick="ptSetPC('${k}',-1)">−</button><strong>${pc[k] || 0}</strong><button type="button" class="btn small" onclick="ptSetPC('${k}',1)">+</button></span></div>`;
+    showModal(`<div class="about">
+        <h2>📊 Player Counters &amp; Designations</h2>
+        <div class="pt-ctr-grid">
+            ${numRow('poison', '☠️ Poison')}
+            ${numRow('energy', '⚡ Energy')}
+            ${numRow('exp', '✨ Experience')}
+            ${numRow('rad', '☢️ Rad')}
+        </div>
+        <div class="row" style="justify-content:center; gap:8px; margin-top:12px; flex-wrap:wrap;">
+            <button type="button" class="chip${pc.monarch ? ' on' : ''}" onclick="ptTogglePC('monarch')">👑 Monarch</button>
+            <button type="button" class="chip${pc.initiative ? ' on' : ''}" onclick="ptTogglePC('initiative')">🗺️ Initiative</button>
+            <button type="button" class="chip${pc.dayNight === 'day' ? ' on' : ''}" onclick="ptCycleDayNight()">${pc.dayNight === 'day' ? '☀️ Day' : pc.dayNight === 'night' ? '🌙 Night' : '☀️/🌙 Day/Night'}</button>
+        </div>
+        <div class="actions"><button type="button" class="btn primary" onclick="closeModal()">Done</button></div>
+    </div>`);
+}
+function ptSetPC(k, d) { ptPushUndo(); PT.pCounters[k] = Math.max(0, (PT.pCounters[k] || 0) + d); ptRender(); ptPlayerCountersModal(); }
+function ptTogglePC(k) { ptPushUndo(); PT.pCounters[k] = !PT.pCounters[k]; ptRender(); ptPlayerCountersModal(); }
+function ptCycleDayNight() { ptPushUndo(); const cur = PT.pCounters.dayNight; PT.pCounters.dayNight = cur === '' ? 'day' : cur === 'day' ? 'night' : ''; ptRender(); ptPlayerCountersModal(); }
+
+// ---- Impulse Exile, Tap All Lands, Board Wipe, Dice Tray ----
+function ptExileTop(n = 1) {
+    if (!PT.library.length) { toast('Library is empty.'); return; }
+    ptPushUndo();
+    const names = [];
+    for (let k = 0; k < n && PT.library.length; k++) {
+        const o = PT.library.shift();
+        PT.exile.push(o);
+        names.push(o.card.name);
+    }
+    ptLog(`Exiled top ${names.length}: ${names.join(', ')}.`);
+    PT.drawer = 'exile';
+    ptRender();
+}
+function ptTapAllLands() {
+    const untapped = PT.bf.filter(o => !o.tapped && !o.phased && !o.faceDown && /\bLand\b/.test(ptFace(o).type || '') && !/\bCreature\b/.test(ptFace(o).type || ''));
+    if (!untapped.length) { toast('No untapped lands.'); return; }
+    ptPushUndo();
+    untapped.forEach(o => { o.tapped = true; ptAutoFloatFor(ptFace(o)); });
+    ptLog(`Tapped ${untapped.length} land${untapped.length === 1 ? '' : 's'}.`);
+    ptRender();
+}
+function ptBoardWipe() {
+    const creatures = PT.bf.filter(o => !o.phased && (o.faceDown || /\bCreature\b/.test(ptFace(o).type || '')));
+    if (!creatures.length) { toast('No creatures on the battlefield.'); return; }
+    ptPushUndo();
+    creatures.forEach(o => {
+        const idx = PT.bf.indexOf(o);
+        if (idx >= 0) PT.bf.splice(idx, 1);
+        if (!o.token) { o.tapped = false; o.counters = 0; o.noUntap = false; o.flipped = false; o.faceDown = false; o.customPT = ''; o.cCounters = {}; o.tags = []; PT.gy.push(o); }
+    });
+    ptLog(`Board wipe: destroyed ${creatures.length} creature${creatures.length === 1 ? '' : 's'}.`);
+    ptRender();
+}
+function ptDiceModal() {
+    showModal(`<div class="about">
+        <h2>🎲 Dice &amp; Coins</h2>
+        <div class="row" style="justify-content:center; gap:8px; flex-wrap:wrap; margin:12px 0;">
+            <button type="button" class="btn primary" onclick="ptRoll('coin')">🪙 Coin</button>
+            ${[4, 6, 8, 10, 12, 20].map(d => `<button type="button" class="btn" onclick="ptRoll(${d})">🎲 d${d}</button>`).join('')}
+            <button type="button" class="btn gold" onclick="ptRoll('planar')">🌀 Planar Die</button>
+        </div>
+        <div class="actions"><button type="button" class="btn" onclick="closeModal()">Close</button></div>
+    </div>`);
+}
 
 // ---- Scry, Surveil, Mill, Dice ----
 function ptMill(n = 1) {
@@ -339,8 +488,12 @@ function ptScryPick(uid, where) {
     if (!document.querySelector('.pt-scry-card')) closeModal();
 }
 function ptRoll(kind) {
-    const res = kind === 'coin' ? (Math.random() < 0.5 ? 'Heads' : 'Tails') : `${1 + Math.floor(Math.random() * kind)}`;
-    const label = kind === 'coin' ? `🪙 Coin flip: ${res}` : `🎲 d${kind}: ${res}`;
+    let label = '';
+    if (kind === 'coin') label = `🪙 Coin flip: ${Math.random() < 0.5 ? 'Heads' : 'Tails'}`;
+    else if (kind === 'planar') {
+        const r = Math.floor(Math.random() * 6);
+        label = r === 0 ? '🌀 Planar Die: Planeswalk!' : r === 1 ? '🌀 Planar Die: Chaos!' : '🌀 Planar Die: Blank';
+    } else label = `🎲 d${kind}: ${1 + Math.floor(Math.random() * kind)}`;
     ptLog(label);
     ptRender();
     toast(label);
@@ -465,6 +618,7 @@ function ptKeysModal() {
                 <p><kbd>C</kbd> Create token copy</p>
                 <p><kbd>F</kbd> Flip / transform card</p>
                 <p><kbd>Shift+F</kbd> Turn face-down / face-up</p>
+                <p><kbd>P</kbd> Phase out / in</p>
                 <p><kbd>Z</kbd> Toggle "Doesn't untap"</p>
             </div>
         </div>
@@ -494,11 +648,17 @@ function ptCardHTML(o, zone) {
     const img = face.imgS || face.img;
     const sup = ptCardSupport(o.card);
     const hasBack = !!(o.card && o.card.back);
-    const ptText = o.faceDown
-        ? `${2 + (o.counters || 0)}/${2 + (o.counters || 0)}`
-        : (face.power !== undefined && face.toughness !== undefined && !Number.isNaN(Number(face.power))
-            ? `${Number(face.power) + (o.counters || 0)}/${Number(face.toughness) + (o.counters || 0)}` : '');
-    return `<div class="pt-card${land && zone === 'bf' ? ' land' : ''}${o.tapped ? ' tapped' : ''}${o.noUntap ? ' frozen' : ''}${o.faceDown ? ' facedown' : ''}" draggable="true" data-uid="${o.uid}"
+    const ptText = o.customPT
+        ? o.customPT
+        : o.faceDown
+            ? `${2 + (o.counters || 0)}/${2 + (o.counters || 0)}`
+            : (face.power !== undefined && face.toughness !== undefined && !Number.isNaN(Number(face.power))
+                ? `${Number(face.power) + (o.counters || 0)}/${Number(face.toughness) + (o.counters || 0)}` : '');
+    const extraBadges = [
+        ...Object.entries(o.cCounters || {}).map(([k, v]) => `<span class="pt-tag">${esc(k)}: ${v}</span>`),
+        ...(o.tags || []).map(t => `<span class="pt-tag kw">${esc(t)}</span>`)
+    ].join('');
+    return `<div class="pt-card${land && zone === 'bf' ? ' land' : ''}${o.tapped ? ' tapped' : ''}${o.noUntap ? ' frozen' : ''}${o.faceDown ? ' facedown' : ''}${o.phased ? ' phased' : ''}" draggable="true" data-uid="${o.uid}"
         onclick="ptCardClick(event, ${o.uid})" oncontextmenu="ptCardMenu(event, ${o.uid})" ondblclick="ptCardDouble(${o.uid})"
         onmouseenter="ptSetHover(${o.uid})" onmouseleave="if(ptHoverUid===${o.uid}) ptSetHover(null)"
         ondragstart="ptDragStart(event, ${o.uid})" title="${esc(o.faceDown ? `${face.name} (face-down)` : face.name)}" role="button" tabindex="0">
@@ -507,6 +667,8 @@ function ptCardHTML(o, zone) {
             : (img ? `<img src="${zone === 'hand' ? (face.img || img) : img}" alt="${esc(face.name)}" draggable="false">` : `<span class="noimg">${esc(face.name)}${face.power !== undefined ? `<br>${esc(face.power)}/${esc(face.toughness)}` : ''}</span>`)}
         ${o.counters ? `<span class="ctr">${o.counters > 0 ? `+${o.counters}` : o.counters}</span>` : ''}
         ${o.noUntap ? `<span class="pt-frz" title="Doesn't untap">❄️</span>` : ''}
+        ${o.phased ? `<span class="pt-phased-lbl">👻 Phased</span>` : ''}
+        ${zone === 'bf' && extraBadges ? `<span class="pt-tags">${extraBadges}</span>` : ''}
         ${sup.support !== 'full' ? `<span class="pt-sup-dot sup-${sup.support}" title="Not fully automated: ${esc(sup.why || sup.support)}"></span>` : ''}
         ${zone === 'bf' && ptText ? `<span class="pt-pt">${esc(ptText)}</span>` : ''}
         ${hasBack ? `<button type="button" class="pt-flip-btn" onclick="event.stopPropagation(); ptFlip(${o.uid})" aria-label="Flip card" title="Transform / Flip (F)">🔄</button>` : ''}
@@ -581,16 +743,19 @@ function ptRender() {
         <span class="badge">Turn ${PT.turn}</span>
         <span class="pt-life"><button class="btn small" onclick="ptAdjustLife(-1)" aria-label="Lose 1 life">−</button><b aria-label="Life">♥ ${PT.life}</b><button class="btn small" onclick="ptAdjustLife(1)" aria-label="Gain 1 life">+</button></span>
         ${PT.commander ? `<span class="badge" title="Commander tax (+2 per cast from command zone)">👑 +${PT.cmdTax}</span>` : ''}
-        <button class="btn small primary" onclick="ptNextTurn()" title="Untap, clear pool & draw (N)">⏭ Next turn</button>
+        <button class="btn small primary" onclick="ptNextTurn()" title="Phase in, untap, clear pool & draw (N)">⏭ Next turn</button>
         <button class="btn small" onclick="ptDraw()" title="Draw a card (D)">${typeof uiIco === 'function' ? uiIco('phase-draw', '', 15) : ''}Draw</button>
+        <button class="btn small" onclick="ptTapAllLands()" title="Tap all untapped lands (auto-floats mana)">💧 Tap lands</button>
         <button class="btn small" onclick="ptUntap()" title="Untap all (U)">↺ Untap</button>
         <button class="btn small" onclick="ptPeekModal('scry', 2)" title="Scry top cards">🔮 Scry</button>
         <button class="btn small" onclick="ptPeekModal('surveil', 2)" title="Surveil top cards">👁 Surveil</button>
+        <button class="btn small" onclick="ptExileTop(1)" title="Impulse draw: exile top card of library">🔥 Exile top</button>
         <button class="btn small" onclick="ptMill(1)" title="Mill 1 card">🪦 Mill</button>
+        <button class="btn small" onclick="ptBoardWipe()" title="Destroy all creatures (test board wipe recovery)">💥 Wipe</button>
         <button class="btn small" onclick="ptShuffle()" title="Shuffle library (S)">🔀 Shuffle</button>
         <button class="btn small" onclick="ptToken()" title="Create a token">＋ Token</button>
-        <button class="btn small" onclick="ptRoll('coin')" title="Flip a coin">🪙</button>
-        <button class="btn small" onclick="ptRoll(20)" title="Roll d20">🎲</button>
+        <button class="btn small" onclick="ptPlayerCountersModal()" title="Poison, Energy, Experience, Rad, Monarch, Initiative, Day/Night">📊 Counters</button>
+        <button class="btn small" onclick="ptDiceModal()" title="Coin, d4–d20 & Planar Die">🎲 Dice</button>
         <button class="btn small" onclick="ptUndo()"${PT.undo.length ? '' : ' disabled'} title="Undo (Ctrl+Z)">↶</button>
         <button class="btn small" onclick="ptRedo()"${PT.redo.length ? '' : ' disabled'} title="Redo (Ctrl+Y)">↷</button>
         <button class="btn small${unautoCount ? ' gold' : ''}" onclick="ptAuditModal()" title="View cards needing full automation">🔬 Audit${unautoCount ? ` (${unautoCount})` : ''}</button>
@@ -622,9 +787,15 @@ function ptRender() {
         + '<aside id="ptDrawer" class="pt-drawer hidden" aria-label="Zone browser"></aside>';
 
     const pile = (z, label) => {
-        const top = PT[z][PT[z].length - 1];
-        const face = z === 'library' ? (PT.library.length ? '<div class="back"></div>' : '') : top ? `<img src="${top.card.imgS || top.card.img || ''}" alt="">` : '';
-        return `<div class="pt-pile${PT.drawer === z ? ' on' : ''}" data-zone="${z}" onclick="ptOpenZone('${z}')" ondragover="ptDragOver(event)" ondragleave="ptDragLeave(event)" ondrop="ptDrop(event, '${z}')"><span>${label} (${PT[z].length})</span>${face}</div>`;
+        const top = z === 'library' ? PT.library[0] : PT[z][PT[z].length - 1];
+        const showTop = z === 'library' && PT.revealTop && top;
+        const face = z === 'library'
+            ? (showTop ? `<img src="${top.card.imgS || top.card.img || ''}" alt="${esc(top.card.name)}" onmouseenter="ptSetHover(${top.uid})" onmouseleave="if(ptHoverUid===${top.uid}) ptSetHover(null)">` : (PT.library.length ? '<div class="back"></div>' : ''))
+            : (top ? `<img src="${top.card.imgS || top.card.img || ''}" alt="">` : '');
+        const extra = z === 'library'
+            ? `<div class="pt-pile-acts" onclick="event.stopPropagation()"><button type="button" class="linkish" onclick="PT.revealTop=!PT.revealTop; ptRender()">${PT.revealTop ? '🙈 Hide top' : '👁 Reveal top'}</button>${showTop ? ` · <button type="button" class="linkish" onclick="ptMove(${top.uid},'bf')">Play</button>` : ''}</div>`
+            : '';
+        return `<div class="pt-pile${PT.drawer === z ? ' on' : ''}" data-zone="${z}" onclick="ptOpenZone('${z}')" ondragover="ptDragOver(event)" ondragleave="ptDragLeave(event)" ondrop="ptDrop(event, '${z}')"><span>${label} (${PT[z].length})</span>${face}${extra}</div>`;
     };
     $('ptSide').innerHTML = (PT.command.length || PT.commander ? pile('command', '👑 Command') : '') + pile('library', '📚 Library') + pile('gy', '🪦 Graveyard') + pile('exile', '🚫 Exile');
     $('ptHand').innerHTML = PT.hand.map(o => ptCardHTML(o, 'hand')).join('') || '<span class="note">No cards in hand. Press D to draw.</span>';
@@ -636,8 +807,18 @@ function ptRender() {
         ${manaTotal || PT.storm ? `<button type="button" class="linkish" onclick="ptClearMana()">Clear</button>` : ''}
         <button type="button" class="linkish" onclick="ptToggleAutoMana()" title="Auto-add mana when tapping lands/rocks">${PT.autoMana ? '⚡Auto' : 'Manual'}</button>
     </span>`;
+    const pc = PT.pCounters || {};
+    const pcBadges = [
+        pc.poison ? `<span class="badge" onclick="ptPlayerCountersModal()" style="cursor:pointer;">☠️ ${pc.poison}</span>` : '',
+        pc.energy ? `<span class="badge" onclick="ptPlayerCountersModal()" style="cursor:pointer;">⚡ ${pc.energy}</span>` : '',
+        pc.exp ? `<span class="badge" onclick="ptPlayerCountersModal()" style="cursor:pointer;">✨ ${pc.exp}</span>` : '',
+        pc.rad ? `<span class="badge" onclick="ptPlayerCountersModal()" style="cursor:pointer;">☢️ ${pc.rad}</span>` : '',
+        pc.monarch ? `<span class="badge" onclick="ptPlayerCountersModal()" style="cursor:pointer;">👑 Monarch</span>` : '',
+        pc.initiative ? `<span class="badge" onclick="ptPlayerCountersModal()" style="cursor:pointer;">🗺️ Initiative</span>` : '',
+        pc.dayNight ? `<span class="badge" onclick="ptPlayerCountersModal()" style="cursor:pointer;">${pc.dayNight === 'day' ? '☀️ Day' : '🌙 Night'}</span>` : ''
+    ].filter(Boolean).join(' ');
     const handLands = PT.hand.filter(o => /\bLand\b/.test(o.card.type || '')).length;
-    $('ptFoot').innerHTML = `${manaHTML}<span>✋ ${PT.hand.length} (${handLands} land${handLands === 1 ? '' : 's'})</span>${PT.bottoming ? `<span class="warn">Click ${PT.bottoming} card${PT.bottoming === 1 ? '' : 's'} in hand to bottom</span>` : ''}<span class="muted" style="margin-left:auto;">${esc(PT.log[PT.log.length - 1] || '')}</span>`;
+    $('ptFoot').innerHTML = `${manaHTML}${pcBadges ? `<span>${pcBadges}</span>` : ''}<span>✋ ${PT.hand.length} (${handLands} land${handLands === 1 ? '' : 's'})</span>${PT.bottoming ? `<span class="warn">Click ${PT.bottoming} card${PT.bottoming === 1 ? '' : 's'} in hand to bottom</span>` : ''}<span class="muted" style="margin-left:auto;">${esc(PT.log[PT.log.length - 1] || '')}</span>`;
 
     ['ptField', 'ptHand'].forEach(id => {
         const el = $(id);
@@ -671,8 +852,11 @@ function ptCardMenu(e, uid) {
     if (f.z === 'bf') {
         items.push(['↻ Tap / untap', 'T', `ptTap(${uid})`]);
         items.push([f.o.faceDown ? '🃏 Turn face-up' : '🃏 Turn face-down', f.o.card && f.o.card.back ? '⇧F' : 'F', `ptFlip(${uid}, true)`]);
+        items.push([f.o.phased ? '👻 Phase in' : '👻 Phase out', 'P', `ptPhase(${uid})`]);
         items.push(['＋1/＋1 counter', '+', `ptCounter(${uid}, 1)`]);
         items.push(['−1 counter', '-', `ptCounter(${uid}, -1)`]);
+        items.push(['🏷️ Counters & keywords…', '', `ptCardCountersModal(${uid})`]);
+        items.push(['⚔️ Set custom P/T…', '', `ptSetPT(${uid})`]);
         items.push([f.o.noUntap ? '☀️ Allow untap' : "❄️ Doesn't untap", 'Z', `ptFreeze(${uid})`]);
         items.push(['🐑 Token copy', 'C', `ptClone(${uid})`]);
     }
@@ -754,6 +938,7 @@ document.addEventListener('keydown', e => {
             if (k === 'l') { e.preventDefault(); ptMove(ptHoverUid, 'library', e.shiftKey ? 'bottom' : 'top'); return; }
             if (k === 'c' && f.z === 'bf') { e.preventDefault(); ptClone(ptHoverUid); return; }
             if (k === 'f') { e.preventDefault(); ptFlip(ptHoverUid, e.shiftKey); return; }
+            if (k === 'p' && f.z === 'bf') { e.preventDefault(); ptPhase(ptHoverUid); return; }
             if (k === 'z' && f.z === 'bf') { e.preventDefault(); ptFreeze(ptHoverUid); return; }
             if ((e.key === '+' || e.key === '=') && f.z === 'bf') { e.preventDefault(); ptCounter(ptHoverUid, 1); return; }
             if (e.key === '-' && f.z === 'bf') { e.preventDefault(); ptCounter(ptHoverUid, -1); return; }
