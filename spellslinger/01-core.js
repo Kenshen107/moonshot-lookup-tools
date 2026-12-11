@@ -86,10 +86,11 @@ function setHTML(el, html) {
     el._html = html;
     return true;
 }
+const DISCORD_URL = 'https://discord.gg/cQdamztpV3';
 // Phones: one sheet for the rest of the tabs, one for the player and test buttons
 const isPhone = () => window.matchMedia('(max-width: 600px)').matches;
 function menuSheet(title, inner) { $('sheetHost').innerHTML = `<div class="sheet-bg" onclick="if (event.target === this) closeSheet()"><div class="sheet one" role="dialog" aria-label="${esc(title)}"><div><h3>${esc(title)}</h3>${inner}<div class="actions"><button class="btn" onclick="closeSheet()">Close</button></div></div></div></div>`; }
-function moreSheet() { menuSheet('More', `<div class="menu-list"><button class="btn" onclick="closeSheet(); lookPanel()">🎨 Locker (looks, sleeves, companions)</button><button class="btn" onclick="if(typeof toggleSfx==='function') toggleSfx(); moreSheet()">${store.get('sfxOn','1') !== '0' ? '🔊 Sound effects: ON' : '🔇 Sound effects: OFF'}</button>${MORE_VIEWS.filter(([k]) => modeAllows(k)).map(([k, label]) => `<button class="btn${$(`view-${k}`).classList.contains('hidden') ? '' : ' primary'}" onclick="showView('${k}')">${label}</button>`).join('')}<button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About</button><button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button></div>`); }
+function moreSheet() { menuSheet('More', `<div class="menu-list"><button class="btn" onclick="closeSheet(); lookPanel()">🎨 Locker (looks, sleeves, companions)</button><button class="btn" onclick="if(typeof toggleSfx==='function') toggleSfx(); moreSheet()">${store.get('sfxOn','1') !== '0' ? '🔊 Sound effects: ON' : '🔇 Sound effects: OFF'}</button>${MORE_VIEWS.filter(([k]) => modeAllows(k)).map(([k, label]) => `<button class="btn${$(`view-${k}`).classList.contains('hidden') ? '' : ' primary'}" onclick="showView('${k}')">${label}</button>`).join('')}<button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About</button><button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button><button class="btn" onclick="closeSheet(); window.open(DISCORD_URL, '_blank', 'noopener')">💬 Join our Discord</button></div>`); }
 function desktopMenuSheet() {
     const m = modeKey();
     menuSheet('Menu', `<div class="menu-list">
@@ -99,6 +100,7 @@ function desktopMenuSheet() {
         <button class="btn" onclick="closeSheet(); replayPanel()">🎞️ Replay a game</button>
         <button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button>
         <button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About Spellslinger Duels</button>
+        <button class="btn" onclick="closeSheet(); window.open(DISCORD_URL, '_blank', 'noopener')">💬 Join our Discord</button>
         <hr style="border:0; border-top:1px solid var(--border-subtle); margin:4px 0;">
         ${m !== 'sandbox' ? '<button class="btn" onclick="closeSheet(); addMoneyPanel()">＋ Add money (test build)</button>' : ''}
         ${m === 'sandbox' ? '<button class="btn" onclick="closeSheet(); addTestCoins()">＋🪙 Add coins (test build)</button><button class="btn danger" onclick="closeSheet(); restartPlayer()">↺ Start over (test build)</button>' : ''}
