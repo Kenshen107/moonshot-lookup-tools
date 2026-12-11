@@ -3486,6 +3486,8 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 @keyframes live-pulse { 50% { opacity: 0.35; } }
 .live-chat { position: fixed; right: 8px; top: 42px; width: min(340px, calc(100vw - 16px)); max-height: min(70vh, 480px); z-index: var(--z-toast, 100); display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
 .live-chat .lc-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border-subtle); }
+.live-chat .lc-tabs { display: flex; gap: 6px; padding: 6px 10px 4px; border-bottom: 1px solid var(--border-subtle); }
+.live-chat .lc-tabs .btn { flex: 1 1 0; }
 .live-chat .lc-list { flex: 1 1 auto; min-height: 120px; overflow-y: auto; padding: 6px 10px; }
 .live-chat .lc-msg { margin: 3px 0; font-size: 0.9em; overflow-wrap: anywhere; }
 .live-chat .lc-who { font-weight: 700; color: var(--brand-light); }

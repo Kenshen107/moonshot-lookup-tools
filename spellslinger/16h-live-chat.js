@@ -235,6 +235,19 @@ function liveDesyncBanner(who, what, turn) {
 }
 
 // ---- Table chat
+function liveHasMixedChat() { return liveInRoom() && !!(G && G.players && G.players.some(P => P.isAI)); }
+function liveChatTab() { return liveHasMixedChat() ? (LIVE.chatTab || 'players') : 'all'; }
+function liveChatSetTab(tab) {
+    LIVE.chatTab = tab === 'bots' ? 'bots' : 'players';
+    const el = document.getElementById('liveChat');
+    if (el) { el.remove(); LIVE.chatOpen = false; liveChatToggle(true); }
+}
+function liveChatIsBotMsg(e) {
+    if (!G || !G.players) return false;
+    if (e.from >= 0 && G.players[e.from] && G.players[e.from].isAI) return true;
+    if (e.to !== undefined && e.to !== null && G.players[e.to] && G.players[e.to].isAI) return true;
+    return !!(e.offer || e.counter || e.botOnly);
+}
 function liveChatAdd(e, quiet) {
     if (!e || typeof e.text !== 'string') return;
     const key = e.n === undefined ? `x${LIVE.chat.length}:${e.from}:${e.text}` : e.n;
@@ -242,27 +255,40 @@ function liveChatAdd(e, quiet) {
     LIVE.chatSeen.add(key);
     LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now(), ...(e.offer ? { offer: e.offer } : {}), ...(e.counter ? { counter: e.counter, forSeat: e.forSeat } : {}) });
     if (LIVE.chat.length > 500) LIVE.chat.shift();
+    if (e.offer && liveHasMixedChat()) LIVE.chatTab = 'bots';
     const mine = e.from === LIVE.seat;
-    if (!quiet && !mine && !LIVE.chatOpen) { LIVE.unread++; toast(`💬 ${liveSeatName(e.from)}${e.to !== undefined ? ' (private)' : ''}: ${e.text.slice(0, 80)}`); }
+    const ambientBot = liveHasMixedChat() && liveChatIsBotMsg(e) && !e.offer && !e.counter;
+    if (!quiet && !mine && !LIVE.chatOpen && !ambientBot) { LIVE.unread++; toast(`💬 ${liveSeatName(e.from)}${e.to !== undefined ? ' (private)' : ''}: ${e.text.slice(0, 80)}`); }
     liveChatDraw(); liveDockUpdate();
 }
 function liveChatHello(list) { (list || []).forEach(e => liveChatAdd(e, true)); }
-function liveChatReset() { LIVE.chat = []; LIVE.chatSeen = new Set(); LIVE.unread = 0; liveChatToggle(false); liveDockUpdate(); }
+function liveChatReset() { LIVE.chat = []; LIVE.chatSeen = new Set(); LIVE.unread = 0; LIVE.chatTab = 'players'; liveChatToggle(false); liveDockUpdate(); }
 function liveChatDraw() {
     const box = document.getElementById('liveChatList'); if (!box) return;
     const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-    box.innerHTML = LIVE.chat.length ? LIVE.chat.map(e => {
+    const tab = liveChatTab();
+    const list = tab === 'players' ? LIVE.chat.filter(e => !liveChatIsBotMsg(e))
+        : tab === 'bots' ? LIVE.chat.filter(e => liveChatIsBotMsg(e) || e.from < 0)
+        : LIVE.chat;
+    box.innerHTML = list.length ? list.map(e => {
         const me0 = !liveInRoom() && typeof bcMySeat === 'function' ? bcMySeat() : LIVE.seat, mine = e.from === me0, priv = e.to !== undefined && e.to !== null;
         const who = mine ? 'You' : e.from < 0 ? 'Table' : liveSeatName(e.from), to = priv ? (mine ? ` → ${liveSeatName(e.to)}` : ' → you') : '';
         return `<div class="lc-msg${mine ? ' mine' : ''}${priv ? ' priv' : ''}"><span class="lc-who">${priv ? (G && G.players[e.to] && G.players[e.to].isAI ? '' : '🤫 ') : ''}${e.from >= 0 && G && G.players[e.from] && G.players[e.from].isAI ? '🤖 ' : ''}${esc(who)}${esc(to)}</span> <span class="lc-text">${esc(e.text)}</span>${typeof bcEntryButtons === 'function' ? bcEntryButtons(e) : ''}</div>`;
-    }).join('') : '<p class="note">No messages yet. Say hello, or make a deal.</p>';
+    }).join('') : `<p class="note">${tab === 'players' ? 'Players-only chat. Bots cannot see or reply here.' : tab === 'bots' ? 'Talk to the bots here (make deals, ask questions, or type "help").' : 'No messages yet. Say hello, or make a deal.'}</p>`;
     if (stick) box.scrollTop = box.scrollHeight;
 }
 function liveChatOptions() {
     const sel = document.getElementById('liveChatTo'); if (!sel) return;
     const keep = sel.value;
     const mySeat = typeof bcMySeat === 'function' ? bcMySeat() : LIVE.seat;
-    sel.innerHTML = '<option value="">Everyone</option>' + (G && G.players && G.players.some(P => P.isAI) ? G.players.filter(p => p.i !== mySeat && !p.out).map(p => `<option value="${p.i}">${p.isAI ? '🤖' : '🤫'} ${esc(p.name.split(',')[0])}${p.isAI ? '' : ' only'}</option>`) : (LIVE.players || []).filter(p => p.seat !== LIVE.seat).map(p => `<option value="${p.seat}">🤫 ${esc(p.name)} only</option>`)).join('');
+    const tab = liveChatTab();
+    if (tab === 'players') {
+        sel.innerHTML = '<option value="">👥 All players</option>' + (LIVE.players || []).filter(p => p.seat !== LIVE.seat).map(p => `<option value="${p.seat}">🤫 ${esc(p.name)} only</option>`).join('');
+    } else if (tab === 'bots') {
+        sel.innerHTML = '<option value="">🤖 All bots</option>' + (G && G.players ? G.players.filter(p => p.isAI && !p.out).map(p => `<option value="${p.i}">🤖 ${esc(p.name.split(',')[0])}</option>`).join('') : '');
+    } else {
+        sel.innerHTML = '<option value="">Everyone</option>' + (G && G.players && G.players.some(P => P.isAI) ? G.players.filter(p => p.i !== mySeat && !p.out).map(p => `<option value="${p.i}">${p.isAI ? '🤖' : '🤫'} ${esc(p.name.split(',')[0])}${p.isAI ? '' : ' only'}</option>`) : (LIVE.players || []).filter(p => p.seat !== LIVE.seat).map(p => `<option value="${p.seat}">🤫 ${esc(p.name)} only</option>`)).join('');
+    }
     sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
 }
 function liveChatToggle(force) {
@@ -273,13 +299,16 @@ function liveChatToggle(force) {
     if (!open) { if (el) el.remove(); liveDockUpdate(); return; }
     if (!liveChatHere()) { LIVE.chatOpen = false; return; }
     LIVE.unread = 0;
+    const mixed = liveHasMixedChat(), tab = liveChatTab();
+    const showBotControls = !mixed ? !!(G && G.players && G.players.some(P => P.isAI)) : tab === 'bots';
     if (!el) {
         el = document.createElement('div'); el.id = 'liveChat'; el.className = 'live-chat'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Table chat');
-        el.innerHTML = `<div class="lc-head"><strong>💬 Table chat</strong>${typeof bcAiToggle === 'function' && G && G.players && G.players.some(P => P.isAI) ? `<button type="button" class="btn small" onclick="bcAiToggle()" title="Let an AI work out what you mean when the bots do not understand you (off by default)">🧠 AI: ${store.get('botAi', 'off') === 'on' ? 'on' : 'off'}</button>` : ''}<button type="button" class="btn small" onclick="liveChatToggle(false)" aria-label="Close the chat">✕</button></div>
+        el.innerHTML = `<div class="lc-head"><strong>💬 Table chat</strong>${typeof bcAiToggle === 'function' && showBotControls ? `<button type="button" class="btn small" onclick="bcAiToggle()" title="Let an AI work out what you mean when the bots do not understand you (off by default)">🧠 AI: ${store.get('botAi', 'off') === 'on' ? 'on' : 'off'}</button>` : ''}<button type="button" class="btn small" onclick="liveChatToggle(false)" aria-label="Close the chat">✕</button></div>
+            ${mixed ? `<div class="lc-tabs" role="tablist"><button type="button" class="btn small${tab === 'players' ? ' primary' : ''}" role="tab" aria-selected="${tab === 'players'}" onclick="liveChatSetTab('players')">👥 Players</button><button type="button" class="btn small${tab === 'bots' ? ' primary' : ''}" role="tab" aria-selected="${tab === 'bots'}" onclick="liveChatSetTab('bots')">🤖 Bots</button></div>` : ''}
             <div class="lc-list" id="liveChatList" aria-live="polite"></div>
-            <div class="lc-quick">${typeof bcQuickHTML === 'function' && G && G.players.some(P => P.isAI) ? bcQuickHTML() : ['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
-            <div class="lc-form"><select id="liveChatTo" aria-label="Send to"></select><input type="text" id="liveChatIn" maxlength="300" autocomplete="off" placeholder="Say something..." aria-label="Message"><button type="button" class="btn primary small" onclick="liveChatSend()">Send</button></div>
-            <p class="lc-note">${liveInRoom() ? 'The chat is saved with the game, private messages too, with names replaced by seat numbers, to help teach the computer players how people bargain.' : 'Type in your own words (try "help"). What you say to the computer players is saved with the game record, to help teach them.'}</p>`;
+            <div class="lc-quick">${typeof bcQuickHTML === 'function' && showBotControls ? bcQuickHTML() : ['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
+            <div class="lc-form"><select id="liveChatTo" aria-label="Send to"></select><input type="text" id="liveChatIn" maxlength="300" autocomplete="off" placeholder="${tab === 'players' ? 'Chat with players...' : 'Say something...'}" aria-label="Message"><button type="button" class="btn primary small" onclick="liveChatSend()">Send</button></div>
+            <p class="lc-note">${tab === 'players' ? 'Players-only channel: bots ignore messages here.' : liveInRoom() ? 'The chat is saved with the game, private messages too, with names replaced by seat numbers, to help teach the computer players how people bargain.' : 'Type in your own words (try "help"). What you say to the computer players is saved with the game record, to help teach them.'}</p>`;
         document.body.appendChild(el);
         const inp = el.querySelector('#liveChatIn');
         inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); liveChatSend(); } else if (ev.key === 'Escape') liveChatToggle(false); });
@@ -292,7 +321,8 @@ function liveChatSend() {
     const inp = document.getElementById('liveChatIn'), sel = document.getElementById('liveChatTo');
     if (!inp) return;
     const text = inp.value.trim(); if (!text) return;
-    if (typeof bcSend === 'function' && G && G.players && G.players.some(P => P.isAI) && (liveInRoom() ? true : bcLocal())) { if (bcSend(text, sel ? sel.value : '')) { inp.value = ''; inp.focus(); } return; } // a message to a computer player (16i-bot-chat.js)
+    const tab = liveChatTab();
+    if (tab !== 'players' && typeof bcSend === 'function' && G && G.players && G.players.some(P => P.isAI) && (liveInRoom() ? true : bcLocal())) { if (bcSend(text, sel ? sel.value : '')) { inp.value = ''; inp.focus(); } return; } // a message to a computer player (16i-bot-chat.js)
     if (!LIVE.ws || LIVE.ws.readyState !== 1) { toast('Not connected right now. Your message was not sent.'); return; }
     liveSend({ t: 'say', text, ...(sel && sel.value !== '' ? { to: Number(sel.value) } : {}) });
     inp.value = ''; inp.focus();

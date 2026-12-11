@@ -66,8 +66,13 @@ function botSay(P, mood, text, key) {
     if (!P || P.out || !P.isAI || !G) return;
     if (talkSeen.__g !== G) { talkSeen.clear(); talkSeen.__g = G; } // a new game starts with nothing said (the stamps of the last game would keep bots quiet for its first turns)
     const k = `${P.i}:${key || mood}`;
-    if (key !== null && talkSeen.get(k) !== undefined && G.turn - talkSeen.get(k) < 6) return;
+    if (key !== null && talkSeen.get(k) !== undefined && G.turn - talkSeen.get(k) < 12) return;
+    // Per-bot cooldown for unsolicited chatter (direct replies pass key === null and always go through)
+    const bk = `bot:${P.i}`;
+    const gap = Math.max(4, (G.players ? G.players.length : 2) * 2);
+    if (key !== null && talkSeen.get(bk) !== undefined && G.turn - talkSeen.get(bk) < gap) return;
     talkSeen.set(k, G.turn);
+    if (key !== null) talkSeen.set(bk, G.turn);
     pol().talk++;
     const m = MOODS[mood] || MOODS.calm;
     G.log.push(`${m.emoji} ${who(P)}: "${text}"`);
