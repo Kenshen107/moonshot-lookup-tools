@@ -294,9 +294,13 @@ function ptFreeze(uid) {
     closePtMenu();
     ptRender();
 }
-function ptFlip(uid, forceFaceDown) {
+function ptHasBack(c) { return !!(c && (c.back || / \/\/ /.test(c.fullName || c.name || ''))); }
+async function ptFlip(uid, forceFaceDown) {
     const f = ptFind(uid);
     if (!f) return;
+    if (!forceFaceDown && f.o.card && !f.o.card.back && / \/\/ /.test(f.o.card.fullName || f.o.card.name || '') && typeof cardsByIds === 'function') {
+        try { await cardsByIds([f.o.card.id]); const fresh = CARDS.get(f.o.card.id); if (fresh) f.o.card = fresh; } catch (e) {}
+    }
     ptPushUndo();
     if (!forceFaceDown && f.o.card && f.o.card.back) {
         f.o.faceDown = false;
@@ -689,7 +693,7 @@ function ptCardHTML(o, zone) {
     const land = !o.faceDown && /\bLand\b/.test(face.type || '') && !/\bCreature\b/.test(face.type || '');
     const img = face.imgS || face.img;
     const sup = ptCardSupport(o.card);
-    const hasBack = !!(o.card && o.card.back);
+    const hasBack = ptHasBack(o.card);
     const ptText = o.customPT
         ? o.customPT
         : o.faceDown
@@ -898,16 +902,34 @@ function ptCardClick(e, uid) {
     if (f.z === 'bf') { ptTap(uid); return; }
     ptCardMenu(e, uid);
 }
+function ptPlayFaceDown(uid) {
+    const f = ptFind(uid);
+    if (!f) return;
+    ptPushUndo();
+    PT[f.z].splice(f.i, 1);
+    const o = f.o;
+    o.faceDown = true;
+    o.tapped = false;
+    if (f.z === 'hand' || f.z === 'command') { PT.mullBanner = false; PT.storm++; }
+    PT.bf.push(o);
+    ptLog(`Played ${o.card.name} face-down (2/2).`);
+    closePtMenu();
+    ptRender();
+}
 function ptCardMenu(e, uid) {
     e.preventDefault();
     e.stopPropagation();
     const f = ptFind(uid);
     if (!f) return;
+    const hasBack = ptHasBack(f.o.card);
     const items = [];
-    if (f.o.card && f.o.card.back) items.push(['🔄 Transform / flip face', 'F', `ptFlip(${uid})`]);
+    if (hasBack) items.push(['🔄 Flip / transform face', 'F', `ptFlip(${uid})`]);
+    if (f.z === 'hand') {
+        items.push(['🃏 Play face-down (2/2)', '⇧F', `ptPlayFaceDown(${uid})`]);
+    }
     if (f.z === 'bf') {
         items.push(['↻ Tap / untap', 'T', `ptTap(${uid})`]);
-        items.push([f.o.faceDown ? '🃏 Turn face-up' : '🃏 Turn face-down', f.o.card && f.o.card.back ? '⇧F' : 'F', `ptFlip(${uid}, true)`]);
+        items.push([f.o.faceDown ? '🃏 Turn face-up' : '🃏 Turn face-down', hasBack ? '⇧F' : 'F', `ptFlip(${uid}, true)`]);
         items.push([f.o.phased ? '👻 Phase in' : '👻 Phase out', 'P', `ptPhase(${uid})`]);
         items.push(['＋1/＋1 counter', '+', `ptCounter(${uid}, 1)`]);
         items.push(['−1 counter', '-', `ptCounter(${uid}, -1)`]);
@@ -994,7 +1016,7 @@ document.addEventListener('keydown', e => {
             if (k === 'e' && f.z !== 'exile') { e.preventDefault(); ptMove(ptHoverUid, 'exile'); return; }
             if (k === 'l') { e.preventDefault(); ptMove(ptHoverUid, 'library', e.shiftKey ? 'bottom' : 'top'); return; }
             if (k === 'c' && f.z === 'bf') { e.preventDefault(); ptClone(ptHoverUid); return; }
-            if (k === 'f') { e.preventDefault(); ptFlip(ptHoverUid, e.shiftKey); return; }
+            if (k === 'f') { e.preventDefault(); if (f.z === 'hand' && e.shiftKey) ptPlayFaceDown(ptHoverUid); else ptFlip(ptHoverUid, e.shiftKey); return; }
             if (k === 'p' && f.z === 'bf') { e.preventDefault(); ptPhase(ptHoverUid); return; }
             if (k === 'z' && f.z === 'bf') { e.preventDefault(); ptFreeze(ptHoverUid); return; }
             if ((e.key === '+' || e.key === '=') && f.z === 'bf') { e.preventDefault(); ptCounter(ptHoverUid, 1); return; }
