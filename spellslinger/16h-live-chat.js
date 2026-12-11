@@ -100,8 +100,15 @@ async function liveInviteShare() {
     window.prompt('Copy this invite link and send it to your friends:', url);
 }
 // Reloads this page with a new fresh-copy stamp and joins the room again (with the seat token kept on this device): the way to pick up newer game files and to rebuild a game from the saved moves
-function liveReloadInto(code) {
+async function liveReloadInto(code) {
     if (!code) { location.reload(); return; }
+    if (LIVE.token && typeof liveTokenSet === 'function') liveTokenSet(code, LIVE.token, LIVE.name);
+    LIVE.leaving = true;
+    const ws = LIVE.ws; LIVE.ws = null;
+    if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch (e) { /* already closed */ } }
+    if (typeof STORAGE !== 'undefined' && STORAGE.flush) {
+        try { await Promise.race([STORAGE.flush(), new Promise(r => setTimeout(r, 300))]); } catch (e) { /* ignore */ }
+    }
     location.href = `${location.href.split('#')[0].split('?')[0]}?v=${Date.now().toString(36)}&join=${encodeURIComponent(code)}`;
 }
 function liveInviteCheck() {
@@ -128,13 +135,14 @@ function liveCodeHash() {
                 let h = 2166136261; fs.forEach(f => { h = liveHash(f.n, h); h = liveHash(f.t, h); });
                 LIVE.codeHash = liveHex(h); return LIVE.codeHash;
             }
-            const urls = [...document.scripts].map(s => s.src).filter(u => /\/spellslinger\/[^?#]+\.js(\?|#|$)/.test(u) && !/\/spellslinger\/00-storage\.js(\?|#|$)/.test(u)).sort(); // the loader (00-storage.js) is not in loadGame([...]), so it is not in a stored build's script list either: leave it out, or this page's fingerprint never equals the stored build's id (tools/build_bundle.js)
+            const nameOf = u => u.replace(/^.*\/spellslinger\//, '').replace(/[?#].*$/, '');
+            const urls = [...document.scripts].map(s => s.src).filter(u => /\/spellslinger\/[^?#]+\.js(\?|#|$)/.test(u) && !/\/spellslinger\/00-storage\.js(\?|#|$)/.test(u)).sort((a, b) => { const na = nameOf(a), nb = nameOf(b); return na < nb ? -1 : na > nb ? 1 : 0; }); // the loader (00-storage.js) is not in loadGame([...]), so it is not in a stored build's script list either: leave it out, or this page's fingerprint never equals the stored build's id (tools/build_bundle.js)
             if (!urls.length) return '';
             const texts = new Array(urls.length); let next = 0;
             const worker = async () => { while (next < urls.length) { const i = next++; const r = await fetch(urls[i]); if (!r.ok) throw new Error('script ' + r.status); texts[i] = await r.text(); } };
             await Promise.all(Array.from({ length: 8 }, worker)); // the browser already holds these files, so this mostly reads its saved copies
             let h = 2166136261;
-            urls.forEach((u, i) => { h = liveHash(u.replace(/^.*\/spellslinger\//, '').replace(/\?.*$/, ''), h); h = liveHash(texts[i], h); });
+            urls.forEach((u, i) => { h = liveHash(nameOf(u), h); h = liveHash(texts[i], h); });
             LIVE.codeHash = liveHex(h);
             return LIVE.codeHash;
         } catch (e) { console.warn('live: could not fingerprint the game files', e); return ''; }

@@ -38,13 +38,17 @@ async function liveCreateRoom() {
 }
 function liveSend(obj) { if (LIVE.ws && LIVE.ws.readyState === 1) LIVE.ws.send(JSON.stringify(obj)); }
 function liveSendDec(d) { liveSend({ t: 'dec', d }); }
-// The seat token is kept on this device (not only in this tab), so a closed page can come back to the same seat
-function liveTokenGet(code) { let t = ''; try { t = store.get('liveTok:' + code, '') || sessionStorage.getItem('liveTok:' + code) || ''; } catch (e) { /* storage blocked */ } return t; }
+// The seat token is kept on this device (not only in this tab), so a closed page or fresh-copy reload comes back to the same seat
+function liveTokenGet(code) {
+    let t = '';
+    try { t = sessionStorage.getItem('liveTok:' + code) || store.get('liveTok:' + code, '') || ''; } catch (e) { /* storage blocked */ }
+    return t;
+}
 function liveTokenSet(code, token, name) {
-    try { store.set('liveTok:' + code, token); sessionStorage.setItem('liveTok:' + code, token); } catch (e) { /* storage blocked */ }
+    try { sessionStorage.setItem('liveTok:' + code, token); store.set('liveTok:' + code, token); } catch (e) { /* storage blocked */ }
     try { const gs = (store.get('liveGames', []) || []).filter(g => g.code !== code); gs.unshift({ code, name, at: Date.now() }); store.set('liveGames', gs.slice(0, 12)); } catch (e) { /* ignore */ }
 }
-function liveForget(code) { try { store.remove('liveTok:' + code); store.set('liveGames', (store.get('liveGames', []) || []).filter(g => g.code !== code)); } catch (e) { /* ignore */ } }
+function liveForget(code) { try { sessionStorage.removeItem('liveTok:' + code); store.remove('liveTok:' + code); store.set('liveGames', (store.get('liveGames', []) || []).filter(g => g.code !== code)); } catch (e) { /* ignore */ } }
 function liveJoin(code, name) {
     code = String(code || '').trim().toUpperCase();
     return new Promise((resolve, reject) => {
@@ -88,6 +92,19 @@ function liveMsg(m) {
             if (LIVE.resume.log.length >= LIVE.resume.total) liveResumeGo();
             else if (typeof showModal === 'function') showModal('<h2>Catching up...</h2><p class="loading">Getting the moves so far...</p>');
             return;
+        }
+        // Rejoining a lobby after tapping Reload: if this seat already picked a deck earlier, refresh its game-file fingerprint automatically so the version warning clears
+        if (typeof liveCodeHash === 'function') {
+            const mine = LIVE.infos.find(x => x.seat === LIVE.seat);
+            if (mine && mine.info && mine.info.deck) {
+                liveCodeHash().then(code => {
+                    if (!code || LIVE.on || LIVE.loading || LIVE.status !== 'lobby') return;
+                    const cur = LIVE.infos.find(x => x.seat === LIVE.seat);
+                    if (cur && cur.info && cur.info.deck && cur.info.code !== code) {
+                        liveSend({ t: 'info', info: { ...cur.info, code } });
+                    }
+                });
+            }
         }
     } else if (m.t === 'logmore') {
         if (LIVE.resume) { LIVE.resume.log.push(...m.entries); if (m.last) liveResumeGo(); } else if (LIVE.on) m.entries.forEach(liveOnDec);
@@ -485,7 +502,7 @@ function liveRenderLobby() {
     showModal(`<h2>🌐 Room <span style="letter-spacing:.15em;">${esc(LIVE.code)}</span></h2>
         <p class="note">${host ? 'Share this code with your friends (up to 4 players), or send them the invite link. ' : ''}Everyone picks a deck, then the host starts. ${seats > 2 ? 'A table of three or four plays Commander.' : ''}</p>
         <div class="row" style="gap:8px; flex-wrap:wrap; margin:4px 0;"><button class="btn" onclick="liveInviteShare()">🔗 Share invite link</button><button class="btn" onclick="liveChatToggle(true)">💬 Table chat</button></div>
-        ${odd.length ? `<p class="note" style="color:var(--color-warning);">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} on an old or different copy of the game page, so the game cannot start yet (a page opened before an update plays by older rules). Everyone should open the same fresh-copy link (or tap Reload below), then join again.</p><div class="row"><button class="btn" onclick="liveReloadInto(LIVE.code)">🔄 Reload this page with the newest game files</button></div>` : ''}
+        ${odd.length ? `<p class="note" style="color:var(--color-warning);">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} on an old or different copy of the game page, so the game cannot start yet (a page opened before an update plays by older rules). Everyone should tap Reload below (your seat and deck are kept).</p><div class="row"><button class="btn" onclick="liveReloadInto(LIVE.code)">🔄 Reload this page with the newest game files</button></div>` : ''}
         <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li>${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}</li>`).join('')}${Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : '<li>🤖 Computer player</li>').join('')}</ul>
         ${host ? `<div class="row" style="gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0;"><label class="note" for="liveBots" style="margin:0;">Fill empty seats with computer players:</label><select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 computer player' : '2 computer players'}</option>`).join('')}</select></div>` : (nb ? `<p class="note">🤖 The host added ${nb} computer player${nb > 1 ? 's' : ''}.</p>` : '')}
         <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks, the moves and the table chat (private messages too), with names replaced by seat numbers.</p>
