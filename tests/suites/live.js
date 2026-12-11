@@ -140,6 +140,19 @@ const PREP = async ({ LIST }) => {
         }
         const R = await Promise.all([A, B].map(p => p.page.evaluate(() => ({ seat: LIVE.seat, turn: G && G.turn, over: G && G.over, trace: window.__trace, acts: window.__acts, taps: window.__taps || 0, sigTaps: window.__sigTaps || 0, err: window.__botErr, queue: LIVE.queue.length, log: G ? G.log.slice(-4) : [], diag: G ? { phase: G.phase, active: G.active, view: G.view, busy: G.busy, mode: G.mode && { t: G.mode.type, who: G.mode.who }, decider: liveDecider(), q: LIVE.queue.map(m => m.d.fn + '@' + m.d.s), stack: G.stack.length, np: LIVE.nPrompt, waiters: [...LIVE.waiters.keys()], answers: [...LIVE.answers.keys()], hand: G.players[LIVE.seat].hand.length } : null }))));
         const [ra, rb] = R;
+        // the waiting line: who the game is waiting for, what they are choosing, and a nudge after 45 seconds
+        if (!ra.over) {
+            const w = await A.page.evaluate(() => {
+                window.__botOn = false; const keep = liveDecider; const other = 1 - LIVE.seat;
+                liveDecider = () => other; LIVE_WAIT.sig = ''; liveWaitTick(); const t1 = (document.getElementById('liveWait') || {}).textContent || '';
+                LIVE_WAIT.since -= 50000; LIVE_WAIT.nudged = 0; liveWaitTick(); const btn = !!document.querySelector('#liveWait button');
+                liveDecider = () => LIVE.seat; liveWaitTick(); const hidden = document.getElementById('liveWait').style.display === 'none';
+                liveDecider = keep; window.__botOn = true; return { t1, btn, hidden };
+            });
+            ok('a line says who the game waits for', /is .*\d:\d\d/.test(w.t1), w.t1);
+            ok('after 45 seconds it offers a nudge', w.btn);
+            ok('the line goes away when it is your move', w.hidden);
+        }
         // concede: Bo gives up on his own (or Ana's) turn; both browsers end the game with Ana as the winner
         if (!ra.over) {
             await B.page.evaluate(() => { liveConcedeSend(); });
