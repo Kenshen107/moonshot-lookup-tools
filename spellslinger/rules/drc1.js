@@ -12,7 +12,8 @@ cl(/^((?:\{T\}, )?)Pay ((?:\{E\})+|[a-z]+ \{E\}): (.+)$/, (R, m, ctx) => {
     }
     const fx = parseEffects(eff.replace(/\.$/, ''));
     if (!fx || !fx.length) return false;
-    act(R, ctx.line, m[1] ? '{T}' : '{0}', fx, a => { a.cost.energy = n; if (sorcery) a.sorcery = true; });
+    const exhaust = /^Exhaust \u2014 /.test(ctx.lines[ctx.li] || '');
+    act(R, ctx.line, m[1] ? '{T}' : '{0}', fx, a => { a.cost.energy = n; if (sorcery) a.sorcery = true; if (exhaust) a.onceEver = true; });
 });
 cl(/^Whenever you cast an Artificer or artifact spell, you get \{E\}\s*\.$/, R => { R.trig.push({ ev: 'cast', fn: 'dr_artificerCast', filter: 'any', effects: [{ t: 'energy', n: 1 }] }); });
 cl(/^At the beginning of combat on your turn, you may pay \{E\}\{E\}\{E\}\. When you do, create a token that's a copy of target permanent you control, except it's a 5\/5 artifact creature in addition to its other types and has haste\. Sacrifice it at the beginning of the next end step\.$/, R => { R.trig.push({ ev: 'combat', effects: [cmd('dr_saheeliCopy')] }); });
