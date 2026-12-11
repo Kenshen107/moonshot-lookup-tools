@@ -3711,3 +3711,70 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     .mx-hero-scrim { padding: 12px 14px; background: linear-gradient(180deg, rgba(10,14,20,0.72) 0%, rgba(10,14,20,0.94) 100%); }
     .mx-hero-name { font-size: 1.15rem; }
 }
+
+/* =====================================================================
+   Full-Screen Widescreen App UI (all non-game views; #game untouched)
+   ===================================================================== */
+@media (min-width: 1100px) {
+    body { padding: 0 28px 48px; }
+    .topbar { padding: 14px 0 10px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 10px; }
+    .modebar { padding: 6px 12px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--bg-panel) 72%, transparent); border: 1px solid var(--border-subtle); }
+    nav.tabs { gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 18px; }
+    nav.tabs .tab { padding: 9px 18px; transition: background .15s, border-color .15s, color .15s, transform .12s; }
+    nav.tabs .tab:hover { transform: translateY(-1px); }
+
+    /* Home: widescreen hero + balanced action grid + 3-col info row */
+    #view-home { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    #view-home > .home-hero { grid-column: 1 / -1; margin-bottom: 0; padding: 28px 32px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: center; text-align: left; }
+    #view-home > .home-hero .home-pips { justify-content: flex-start; margin-bottom: 2px; grid-column: 1; }
+    #view-home > .home-hero .home-kicker,
+    #view-home > .home-hero .home-title,
+    #view-home > .home-hero .home-tag,
+    #view-home > .home-hero .home-quick { grid-column: 1; margin-left: 0; margin-right: 0; }
+    #view-home > .home-hero .home-tag { max-width: 58ch; margin-bottom: 10px; }
+    #view-home > .home-hero .home-stats { grid-column: 2; grid-row: 1 / 6; justify-content: flex-end; align-content: center; gap: 10px; }
+    #view-home > .home-actions { grid-column: 1 / -1; margin-bottom: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    #view-home > .home-actions > .home-tile.t-play { grid-column: span 2; min-height: 96px; }
+    #view-home > .home-actions > .home-tile.t-online { grid-column: span 2; min-height: 96px; }
+    #view-home > .panel { margin-top: 0; }
+    #view-home > .home-fold, #view-home > .home-engine { height: 100%; }
+    #view-home > .panel:last-child:not(details) { grid-column: 1 / -1; }
+
+    /* Play: 2-column match studio with sticky launch rail on the right */
+    #view-play { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(340px, 430px); gap: 16px; align-items: start; }
+    #view-play > .panel { margin-top: 0; }
+    #view-play > .online-banner { grid-column: 1 / -1; }
+    #view-play > .panel:nth-child(2),
+    #view-play > .panel:nth-child(3) { grid-column: 1; }
+    #view-play > .play-go { grid-column: 2; grid-row: 2; position: sticky; top: 16px; }
+    #view-play > #friendBox { grid-column: 2; grid-row: 3; }
+
+    /* Precons & Welcome Decks: library on the left, sticky Battle panel on the right */
+    #view-precons, #view-welcome { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 380px); gap: 16px; align-items: start; }
+    #view-precons > .panel, #view-welcome > .panel { margin-top: 0; }
+    #view-precons > .panel:last-child, #view-welcome > .panel:last-child { position: sticky; top: 16px; }
+
+    /* Collection, Packs, Decks & Builder: crisp card sizes & widescreen columns */
+    .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+    .dk-grid { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+    .pl-decks { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+    .draft-sets { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .shop-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+    #view-rules .panel p, #view-rules .panel li { max-width: 92ch; }
+
+    /* Footer: clean widescreen alignment */
+    .wrap > footer { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+}
+
+@media (min-width: 1360px) {
+    .mx-main { grid-template-columns: 260px minmax(0, 1fr); gap: 16px; }
+    .mx-cols { grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); }
+}
+
+@media (min-width: 1600px) {
+    body { padding: 0 36px 48px; }
+    #view-home > .home-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #view-home > .home-actions > .home-tile.t-play { grid-column: span 3; }
+    #view-home > .home-actions > .home-tile.t-online { grid-column: span 3; }
+    .cards { grid-template-columns: repeat(auto-fill, minmax(162px, 1fr)); gap: 16px; }
+}
