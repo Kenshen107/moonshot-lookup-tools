@@ -1,0 +1,13 @@
+// Spellslinger Duels - rules pack: Duskmourn Commander round 8 (2026-12-11). Engine: 15zs-dsc8.js (CMD ids start with ds_).
+clx('Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost.', R => { R.dsLifeCast = 'enchantment'; });
+clx('{2}{B}, Sacrifice another enchantment: ~ gets +X/+0 until end of turn, where X is the sacrificed enchantment\'s mana value.', (R, m, ctx) => { act(R, ctx.line, '{2}{B}', [cmd('ds_demonPump')], a => { a.cost.sacPerm = 'another enchantment'; }); });
+clx('{2}{B}, Sacrifice another enchantment: This creature gets +X/+0 until end of turn, where X is the sacrificed enchantment\'s mana value.', (R, m, ctx) => { act(R, ctx.line, '{2}{B}', [cmd('ds_demonPump')], a => { a.cost.sacPerm = 'another enchantment'; }); });
+clx('~ isn\'t a creature unless you control three or more permanents you don\'t own.', R => { R.dsArvinox = true; });
+clx('At the beginning of your end step, exile the bottom card of each opponent\'s library face down. For as long as those cards remain exiled, you may look at them, you may cast permanent spells from among them, and you may spend mana as though it were mana of any color to cast those spells.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('ds_arvinoxExile')] }); });
+clx('You may play lands and cast spells from the top of your library.', R => { R.landsFromTop = true; R.dsCastTopAll = true; });
+clx('Once during each of your turns, you may cast a spell from your hand or the top of your library without paying its mana cost.', R => { R.dsFreeCast = true; });
+clx('You may look at the top card of your library any time.', R => { R.dsLookTop = true; });
+clx('You may cast ~ as though it had flash if it targets a commander.', R => { R.dsTimelyFlash = true; });
+clx('{1}{G}, {T}, Return ~ to its owner\'s hand: Reveal the top four cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest into your graveyard.', (R, m, ctx) => { act(R, ctx.line, '{1}{G}, {T}', [cmd('ds_shigeki1')], a => { a.cost.bounceSelf = true; }); });
+clx('{X}{X}{G}{G}, Discard ~: Return X target nonlegendary cards from your graveyard to your hand.', (R, m, ctx) => { const a = c_actX(R, ctx.line, '{X}{X}{G}{G}, Discard ~', cmd('ds_shigeki2', { x: '{X}' })); if (a.hand) { R.acts.pop(); (R.handActs = R.handActs || []).push(a); } });
+clx('Exile the top eight cards of your library. You may put a land card from among them onto the battlefield. Until end of turn, for each nonland card type, you may cast a spell of that type from among the exiled cards without paying its mana cost.', R => { R.spell = [cmd('ds_augury')]; });

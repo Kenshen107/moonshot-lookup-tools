@@ -952,6 +952,7 @@ function castAsOk(P, o, mode) {
     if (mode === 'dash') return !!R.dash && P.hand.includes(o) && R.kind === 'creature';
     if (mode === 'impending') return !!R.impending && P.hand.includes(o);
     if (mode === 'energy') return energyAltOk(P, o);
+    if (mode === 'dsLife' || mode === 'dsFree' || mode === 'dsAug') return typeof dsAltOk === 'function' && dsAltOk(P, o, mode);
     if (mode === 'escape') return lockerOk(P, o) || (!!R.escape && P.gy.includes(o) && P.gy.filter(x => x !== o).length >= R.escape.n);
     return false;
 }
@@ -960,7 +961,7 @@ function costOf(P, o) {
     const R = Rx(o);
     if (o.airbentCost && P.exile.includes(o)) return { ...parseCost('{2}') }; // airbend: its owner may cast it from exile for {2}
     if (o.castAs && castAsOk(P, o, o.castAs)) {
-        o._delve = 0; o._free = o.castAs === 'energy';
+        o._delve = 0; o._free = o.castAs === 'energy' || o.castAs === 'dsLife' || o.castAs === 'dsFree' || o.castAs === 'dsAug';
         if (o.castAs === 'warp') return { ...R.warp };
         if (o.castAs === 'bestow') return { ...R.bestow };
         if (o.castAs === 'blitz') return { ...R.blitz.cost };
@@ -973,7 +974,7 @@ function costOf(P, o) {
         if (o.castAs === 'beam') return beamCost(P, o);
         if (o.castAs === 'miracle') return { ...(R.miracle || (typeof frMiracle === 'function' && frMiracle(o))) };
         if (o.castAs === 'sneak') return { ...R.sneak };
-        if (o.castAs === 'energy') return parseCost('');
+        if (o.castAs === 'energy' || o.castAs === 'dsLife' || o.castAs === 'dsFree' || o.castAs === 'dsAug') return parseCost('');
         if (o.castAs === 'escape') return R.escape ? { ...R.escape.cost } : { ...P.lockerCost };
     }
     if (o.overloaded && R.overload) { o._free = false; o._delve = 0; return { ...R.overload.cost }; }
@@ -1663,6 +1664,9 @@ async function castSpell(P, o, presetTarget) {
     if (castAs === 'morph') { o.fdCard = o.card; o.card = faceDownCard(!!Rx(o).disguise); log(`${P.name} ${you(P) ? 'cast' : 'casts'} a creature face down.`); }
     if (o._tgt && o._tgt.o) fire('targeted', { o: o._tgt.o, by: P.i });
     if (castAs === 'blitz' && Rx(o).blitz.life) { P.life -= Rx(o).blitz.life; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${Rx(o).blitz.life} life (blitz).`); }
+    if (castAs === 'dsFree') { P.dsFreeTurn = G.turn; log(`${P.name} ${you(P) ? 'cast' : 'casts'} ${o.card.name} without paying its mana cost (once each turn).`); }
+    if (castAs === 'dsAug' && typeof dsAugUse === 'function') await dsAugUse(P, o);
+    if (castAs === 'dsLife') { const lf = o.card.cmc || 0; P.life -= lf; P.dsLifeTurn = G.turn; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${lf} life instead of the mana cost.`); fire('loseLife', { P, n: lf }); }
     if (castAs === 'energy') { P.energy -= energyAltN(P); log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${energyAltN(P)} energy instead of the mana cost.`); }
     if (castAs === 'escape') {
         const need = Rx(o).escape ? Rx(o).escape.n : (P.lockerN || 4);
@@ -5212,7 +5216,7 @@ function showGameCard(uid) {
     if (P.hand.includes(o) && r.foretell && G.active === P.i && !G.stack.length && planPayment(P, parseCost('{2}'))) actions += `<button class="btn" onclick="humanForetell(${uid})" title="Foretell: pay {2} and exile it face down; cast it on a later turn for ${esc(costSymbols(r.foretell))} (rule 702.143)">Foretell {2}</button>`;
     if (P.hand.includes(o) && r.alt && altOk(P, o)) actions += `<button class="btn" onclick="humanCastAlt(${uid})" title="Alternative cost: cast it without paying its mana cost (rule 118.9)">Cast: ${esc(r.alt.text)}</button>`;
     if (P.hand.includes(o) && r.evoke) actions += `<button class="btn" onclick="humanCastEvoke(${uid})" title="Evoke: cast it for its evoke cost; it's sacrificed when it enters (rule 702.74)">Evoke ${esc(costSymbols(r.evoke))}</button>`;
-    for (const [md, label, tip] of [['impending', r.impending && `Impending ${r.impending.n}\u2014${costSymbols(r.impending.cost)}`, 'Impending: cast it for its impending cost; it enters with time counters, is not a creature until the last is removed, and loses one at the start of your end step'], ['warp', r.warp && `Warp ${costSymbols(r.warp)}`, 'Warp: cast it for its warp cost; it\'s exiled at the next end step and can be cast from exile on a later turn'], ['bestow', r.bestow && `Bestow ${costSymbols(r.bestow)}`, 'Bestow: cast it as an Aura on a creature; it becomes a creature again if that creature leaves (rule 702.103)'], ['blitz', r.blitz && `Blitz ${costSymbols(r.blitz.cost)}${r.blitz.life ? `, ${r.blitz.life} life` : ''}`, 'Blitz: haste, draw a card when it dies, sacrificed at the end step (rule 702.152)'], ['disturb', r.disturb && `Disturb ${costSymbols(r.disturb)}`, 'Disturb: cast it transformed from your graveyard; it is exiled if it would die (rule 702.146)'], ['beam', castAsOk(P, o, 'beam') && `Beam me up ${costSymbols(beamCost(P, o))}`, 'Beam me up: cast it from your graveyard for its beam me up cost by returning a creature you control to its owner\'s hand; then it is exiled'], ['retrace', r.retrace && 'Retrace (discard a land)', 'Retrace: cast it from your graveyard by discarding a land card too (rule 702.81)'], ['morph', r.morph && 'Cast face down {3}', 'Morph: cast it face down as a 2/2 for {3}; later pay its morph cost to turn it face up (rule 702.37)'], ['dash', r.dash && `Dash ${costSymbols(r.dash)}`, 'Dash: haste, and it returns to your hand at the next end step (rule 702.109)'], ['energy', `Pay ${energyAltN(P)} energy`, 'Cast it by paying energy instead of its mana cost'], ['escape', r.escape ? `Escape ${costSymbols(r.escape.cost)}, exile ${r.escape.n}` : P.lockerCost && `Escape ${costSymbols(P.lockerCost)}, exile ${P.lockerN || 4}`, 'Escape: cast it from your graveyard (The Grim Captain\'s Locker)']]) {
+    for (const [md, label, tip] of [['impending', r.impending && `Impending ${r.impending.n}\u2014${costSymbols(r.impending.cost)}`, 'Impending: cast it for its impending cost; it enters with time counters, is not a creature until the last is removed, and loses one at the start of your end step'], ['warp', r.warp && `Warp ${costSymbols(r.warp)}`, 'Warp: cast it for its warp cost; it\'s exiled at the next end step and can be cast from exile on a later turn'], ['bestow', r.bestow && `Bestow ${costSymbols(r.bestow)}`, 'Bestow: cast it as an Aura on a creature; it becomes a creature again if that creature leaves (rule 702.103)'], ['blitz', r.blitz && `Blitz ${costSymbols(r.blitz.cost)}${r.blitz.life ? `, ${r.blitz.life} life` : ''}`, 'Blitz: haste, draw a card when it dies, sacrificed at the end step (rule 702.152)'], ['disturb', r.disturb && `Disturb ${costSymbols(r.disturb)}`, 'Disturb: cast it transformed from your graveyard; it is exiled if it would die (rule 702.146)'], ['dsLife', castAsOk(P, o, 'dsLife') && `Pay ${o.card.cmc || 0} life`, 'Pay life equal to its mana value rather than its mana cost (once each turn)'], ['dsFree', castAsOk(P, o, 'dsFree') && 'Cast free (once each turn)', 'Cast it without paying its mana cost (once each turn)'], ['dsAug', castAsOk(P, o, 'dsAug') && 'Cast free (Aminatou\'s Augury)', 'Cast it without paying its mana cost: one spell of each nonland card type'], ['beam', castAsOk(P, o, 'beam') && `Beam me up ${costSymbols(beamCost(P, o))}`, 'Beam me up: cast it from your graveyard for its beam me up cost by returning a creature you control to its owner\'s hand; then it is exiled'], ['retrace', r.retrace && 'Retrace (discard a land)', 'Retrace: cast it from your graveyard by discarding a land card too (rule 702.81)'], ['morph', r.morph && 'Cast face down {3}', 'Morph: cast it face down as a 2/2 for {3}; later pay its morph cost to turn it face up (rule 702.37)'], ['dash', r.dash && `Dash ${costSymbols(r.dash)}`, 'Dash: haste, and it returns to your hand at the next end step (rule 702.109)'], ['energy', `Pay ${energyAltN(P)} energy`, 'Cast it by paying energy instead of its mana cost'], ['escape', r.escape ? `Escape ${costSymbols(r.escape.cost)}, exile ${r.escape.n}` : P.lockerCost && `Escape ${costSymbols(P.lockerCost)}, exile ${P.lockerN || 4}`, 'Escape: cast it from your graveyard (The Grim Captain\'s Locker)']]) {
         if (!label || !castAsOk(P, o, md)) continue;
         o.castAs = md; const ok = canCastNow(P, o) && canPay(P, o); o.castAs = null;
         actions += `<button class="btn" ${ok ? '' : 'disabled'} onclick="humanCastAs(${uid}, '${md}')" title="${esc(tip)}">${esc(label)}</button>`;
