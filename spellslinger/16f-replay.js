@@ -109,6 +109,7 @@ function liveCancelResume() {
     if (typeof toast === 'function') toast('Stopped rejoining that game. You can resume or forget it under Play online.');
 }
 async function liveResumeGo() {
+    if (LIVE.replaying) return;
     const r = LIVE.resume; LIVE.resume = null;
     if (!r) return;
     const code = LIVE.code;
@@ -164,7 +165,7 @@ function liveResumeClick(code, name) { liveNoAutoClear(code); const n = $('liveN
 
 // A phone drops a background tab and reloads it with a blank board: go straight back into a game this device is still seated in
 async function liveAutoResume() {
-    if ((window.__TEST && !window.__LIVE_AUTO) || AUTOPLAY || window.__LAB || LIVE.on || LIVE.joined || !liveServer()) return;
+    if ((window.__TEST && !window.__LIVE_AUTO) || AUTOPLAY || window.__LAB || LIVE.on || LIVE.joined || LIVE.loading || LIVE.replaying || LIVE.inviteJoining || LIVE.ws || !liveServer()) return;
     if (/[?&]join=/.test(location.search)) return;
     for (const g of (store.get('liveGames', []) || []).slice(0, 3)) {
         if (Date.now() - (g.at || 0) > 6 * 3600e3) continue;

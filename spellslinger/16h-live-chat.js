@@ -116,6 +116,7 @@ function liveInviteCheck() {
     const m = location.search.match(/[?&]join=([A-Za-z0-9]{3,8})(?:&|$)/);
     if (!m) return;
     const code = m[1].toUpperCase();
+    LIVE.inviteJoining = true; // prevent liveAutoResume() from also joining the same room after ?join= is stripped
     try { history.replaceState(null, '', location.href.replace(/([?&])join=[^&#]*&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* the address stays as it is */ }
     livePanel();
     const c = document.getElementById('liveCode'); if (c) c.value = code;

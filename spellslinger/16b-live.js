@@ -55,6 +55,7 @@ function liveJoin(code, name) {
         if (!liveServer()) { reject(new Error('Type the room server address first.')); return; }
         const tok = liveTokenGet(code);
         if (LIVE.code && LIVE.code !== code) liveLeave(); // joining another room: leave the old one first (its socket, its game and its decision numbers)
+        else if (LIVE.ws) { const old = LIVE.ws; LIVE.ws = null; old.onclose = null; old.onmessage = null; try { old.close(); } catch (e) { /* already closed */ } } // never keep two sockets to the same room open at once
         LIVE.name = name; LIVE.code = code; LIVE.leaving = false;
         const since = LIVE.on && LIVE.nextSeq > 0 ? '&since=' + LIVE.nextSeq : ''; // a browser that only lost its connection asks for what it missed (joining another room left the old one above, so this is only ever the same room)
         const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}${since}`);
