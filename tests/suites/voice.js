@@ -21,7 +21,7 @@ const BODY = async function () {
     liveDockUpdate();
     const btn = () => document.getElementById('liveVoiceBtn');
     ok('the voice button is in the dock during a started online game', btn() && !btn().classList.contains('hidden'));
-    LIVE.status = 'lobby'; liveDockUpdate(); ok('no voice button in a lobby', btn().classList.contains('hidden')); LIVE.status = 'playing'; liveDockUpdate();
+    LIVE.status = 'lobby'; liveDockUpdate(); ok('voice button is also available in a lobby', !btn().classList.contains('hidden')); LIVE.status = 'playing'; liveDockUpdate();
 
     voicePanel();
     ok('the panel opens with a Join voice button and says it is not recorded', /Join voice/.test(document.getElementById('sheetHost').textContent) && /never recorded/.test(document.getElementById('sheetHost').textContent));

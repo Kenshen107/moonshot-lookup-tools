@@ -6,7 +6,52 @@ const VOICE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@cloudflare/realtimekit@2.2.
 const VOICE_SDK_SRI = 'sha384-Hl7G7VjcCICnlMlizaZVbcB1wLZWgdYYSdAigYnePeHkIntFN2gP7SkDcLF+d0OA';
 const VOICE_IDLE_MS = 10 * 60 * 1000;     // no mic use and no tap for this long: leave voice (it is billed while connected)
 const VOICE_RENEW_BEFORE_MS = 3 * 60 * 1000;
-const VOICE = { st: 'off', meeting: null, until: 0, gameEnds: 0, active: Date.now(), ptt: true, held: false, err: '', timer: null, joining: false, talk: new Set() };
+const VOICE = { st: 'off', meeting: null, until: 0, gameEnds: 0, active: Date.now(), ptt: true, held: false, err: '', timer: null, joining: false, talk: new Set(), audios: new Map() };
+
+function voiceClearAudio() {
+    for (const entry of VOICE.audios.values()) {
+        try { entry.el.pause(); entry.el.srcObject = null; entry.el.remove(); } catch { /* gone */ }
+    }
+    VOICE.audios.clear();
+}
+function voiceSyncAudio() {
+    const m = VOICE.meeting;
+    if (!m || VOICE.st !== 'on') { voiceClearAudio(); return; }
+    let list = [];
+    try { list = [...m.participants.joined.toArray()]; } catch { list = []; }
+    const activeIds = new Set();
+    for (const p of list) {
+        if (!p || !p.audioEnabled || !p.audioTrack) continue;
+        const id = p.id || p.userId || p.name;
+        if (!id) continue;
+        activeIds.add(id);
+        const cur = VOICE.audios.get(id);
+        if (cur && cur.track === p.audioTrack) {
+            if (cur.el.paused) cur.el.play().catch(() => {});
+            continue;
+        }
+        if (cur) { try { cur.el.pause(); cur.el.srcObject = null; cur.el.remove(); } catch { /* gone */ } }
+        try {
+            const el = document.createElement('audio');
+            el.autoplay = true; el.playsInline = true; el.style.display = 'none';
+            el.srcObject = new MediaStream([p.audioTrack]);
+            document.body.appendChild(el);
+            el.play().catch(() => {});
+            VOICE.audios.set(id, { el, track: p.audioTrack });
+        } catch { /* MediaStream unavailable in mock */ }
+    }
+    for (const [id, entry] of [...VOICE.audios.entries()]) {
+        if (!activeIds.has(id)) {
+            try { entry.el.pause(); entry.el.srcObject = null; entry.el.remove(); } catch { /* gone */ }
+            VOICE.audios.delete(id);
+        }
+    }
+}
+function voiceUnlockAudio() {
+    for (const entry of VOICE.audios.values()) {
+        if (entry.el && entry.el.paused) entry.el.play().catch(() => {});
+    }
+}
 
 const voiceHere = () => typeof liveInRoom === 'function' && liveInRoom() && (LIVE.status === 'lobby' || LIVE.status === 'playing') && !(G && G.over) && !LIVE.viewer;
 const voiceTouch = () => { VOICE.active = Date.now(); };
@@ -35,7 +80,13 @@ async function voiceJoin() {
         const meeting = await Client.init({ authToken: pass.authToken, defaults: { audio: false, video: false } });
         await meeting.join();
         VOICE.meeting = meeting; VOICE.until = pass.until; VOICE.gameEnds = pass.gameEndsAt; VOICE.st = 'on'; VOICE.held = false; VOICE.talk = new Set(); voiceTouch();
-        try { meeting.participants.joined.on('audioUpdate', () => voiceDraw()); meeting.participants.joined.on('participantLeft', () => voiceDraw()); } catch { /* the list is only for display */ }
+        voiceSyncAudio();
+        try {
+            const onRemote = () => { voiceSyncAudio(); voiceDraw(); };
+            meeting.participants.joined.on('participantJoined', onRemote);
+            meeting.participants.joined.on('audioUpdate', onRemote);
+            meeting.participants.joined.on('participantLeft', onRemote);
+        } catch { /* the list is only for display */ }
         try { meeting.participants.active.on('activeSpeaker', p => { VOICE.talk = new Set([p && p.name].filter(Boolean)); voiceDraw(); setTimeout(() => { VOICE.talk = new Set(); voiceDraw(); }, 2500); }); } catch { /* optional */ }
         clearInterval(VOICE.timer); VOICE.timer = setInterval(voiceTick, 15000);
         toast('🎙️ You are in voice. Your microphone is off until you press and hold Talk.');
@@ -46,6 +97,7 @@ async function voiceJoin() {
 async function voiceLeave(why) {
     clearInterval(VOICE.timer); VOICE.timer = null;
     const m = VOICE.meeting; VOICE.meeting = null; VOICE.held = false;
+    voiceClearAudio();
     if (VOICE.st === 'on' || m) { try { if (m) { try { await m.self.disableAudio(); } catch { /* already off */ } await m.leave(); } } catch { /* gone */ } voicePass('leave').catch(() => {}); }
     VOICE.st = VOICE.st === 'resting' ? 'resting' : 'off'; if (why) VOICE.err = why; voiceDraw();
 }
@@ -55,7 +107,7 @@ async function voiceMic(on) {
     voiceDraw();
 }
 const voiceMicOn = () => !!(VOICE.meeting && VOICE.meeting.self && VOICE.meeting.self.audioEnabled);
-function voiceTalkDown() { if (VOICE.st !== 'on') return; VOICE.held = true; voiceMic(true); }
+function voiceTalkDown() { if (VOICE.st !== 'on' || !VOICE.ptt) return; VOICE.held = true; voiceMic(true); }
 function voiceTalkUp() { if (VOICE.st !== 'on' || !VOICE.ptt) return; VOICE.held = false; voiceMic(false); }
 function voiceTogglePtt() { VOICE.ptt = !VOICE.ptt; if (VOICE.ptt && voiceMicOn()) voiceMic(false); voiceTouch(); voiceDraw(); }
 function voiceToggleMute() { if (VOICE.st === 'on') voiceMic(!voiceMicOn()); }
@@ -88,7 +140,9 @@ function voiceDraw(open) {
     const talking = VOICE.talk.size ? `<p class="note">🔊 ${esc([...VOICE.talk].join(', '))} talking</p>` : '';
     const body = `<div data-voice="1"><p class="note">${state}</p>${talking}${VOICE.err ? `<p class="note" style="color:var(--color-warning)">${esc(VOICE.err)}</p>` : ''}<div class="menu-list">`
         + (VOICE.st === 'on'
-            ? `<button class="btn primary" id="voiceTalk" onpointerdown="voiceTalkDown()" onpointerup="voiceTalkUp()" onpointerleave="voiceTalkUp()" onclick="${VOICE.ptt ? '' : 'voiceToggleMute()'}">${VOICE.ptt ? '🎙️ Hold to talk (or hold V)' : voiceMicOn() ? '🔇 Mute' : '🎙️ Unmute'}</button>
+            ? `${VOICE.ptt
+                ? '<button class="btn primary" id="voiceTalk" onpointerdown="voiceTalkDown()" onpointerup="voiceTalkUp()" onpointerleave="voiceTalkUp()">🎙️ Hold to talk (or hold V)</button>'
+                : `<button class="btn primary" id="voiceTalk" onclick="voiceToggleMute()">${voiceMicOn() ? '🔇 Mute mic (live)' : '🎙️ Unmute mic'}</button>`}
                <button class="btn" onclick="voiceTogglePtt()">${VOICE.ptt ? 'Switch to open mic (mute / unmute)' : 'Switch to push-to-talk'}</button>
                <button class="btn" onclick="voiceLeave('')">Leave voice</button>`
             : VOICE.st === 'resting' ? '' : '<button class="btn primary" onclick="voiceJoin()">🎙️ Join voice</button>')
@@ -98,7 +152,7 @@ function voiceDraw(open) {
 document.addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'v' && !e.repeat && VOICE.st === 'on' && VOICE.ptt && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) voiceTalkDown(); });
 document.addEventListener('keyup', e => { if (e.key && e.key.toLowerCase() === 'v' && VOICE.st === 'on' && VOICE.ptt) voiceTalkUp(); });
 window.addEventListener('pagehide', () => { if (VOICE.st === 'on') voicePass('leave').catch(() => {}); });
-document.addEventListener('pointerdown', () => { if (VOICE.st === 'on') voiceTouch(); }, true);
+document.addEventListener('pointerdown', () => { if (VOICE.st === 'on') { voiceTouch(); voiceUnlockAudio(); } }, true);
 
 // the button lives in the dock the chat already made
 (function () {
