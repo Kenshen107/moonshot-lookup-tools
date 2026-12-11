@@ -1,0 +1,52 @@
+// Spellslinger Duels - rules pack: Final Fantasy Commander round 2 (2026-12-11): Limit Break, Revival Trance and Scions & Spellcraft. Engine: 15zv-fic2.js (CMD ids start with ff_).
+var DS_MODAL_CL = (typeof DS_MODAL_CL !== 'undefined' ? DS_MODAL_CL : []);
+DS_MODAL_CL.push(/^At the beginning of combat on your turn, choose one at random —$/);
+// Limit Break
+clx('Equipment and Vehicle spells you cast cost {1} less to cast.', R => { R.ffCid = true; });
+clx('{2}, {T}: Return target Equipment or Vehicle card from your graveyard to your hand.', (R, m, ctx) => { act(R, ctx.line, '{2}, {T}', [cmd('ff_cidReturn')]); });
+clx('At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn, where X is the number of Soldiers you control.', R => { R.trig.push({ ev: 'combat', effects: [cmd('ff_heideggerPump')] }); });
+clx('At the beginning of your end step, create a number of 1/1 white Soldier creature tokens equal to the number of opponents who control more creatures than you.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('ff_heideggerSoldiers')] }); });
+cl(/^~'s power is equal to the number of artifacts your opponents control\.$/, R => { R.cdaSet = { p: 'the number of artifacts your opponents control' }; });
+clx('Whenever an opponent activates an ability of an artifact they control, ~ deals 1 damage to that player.', R => { R.trig.push({ ev: 'abilityActivated', fn: 'ff_oppArtifactAbility', effects: [cmd('ff_avalancheHit')] }); });
+clx('~ deals 7 damage to each creature. If ~ was cast from exile, for each opponent, choose an artifact or land that player controls. Destroy the chosen permanents.', R => { R.spell = [cmd('ff_meteor')]; });
+clx('Other modified creatures you control have vigilance and trample.', R => { R.ffRedXIII = true; });
+clx('When ~ enters, return target Aura or Equipment card from your graveyard to your hand.', R => { R.etb.push(cmd('ff_redReturn')); });
+clx('Whenever ~ attacks, you may put a cell counter on target creature. Until end of turn, each modified creature you control has base power and toughness 7/5.', R => { R.trig.push({ ev: 'attacks', fn: 'blc_selfAttacks', effects: [cmd('ff_sephiroth')] }); });
+clx('{3}, Sacrifice a modified creature: Return ~ from your graveyard to the battlefield tapped.', (R, m, ctx) => { const a = act(R, ctx.line, '{3}', [cmd('ff_sephirothReturn')], a2 => { a2.cost.sacPerm = 'modified creature'; }); R.acts.pop(); (R.gyActs = R.gyActs || []).push(a); });
+clx('Equipped creature has "Whenever ~ attacks, tap target creature defending player controls. If that creature has greater power than ~, put a number of +1/+1 counters on ~ equal to the difference."', R => { R.trig.push({ ev: 'attacks', host: true, effects: [cmd('ff_shuriken')] }); });
+clx('Return target creature card from your graveyard to the battlefield, then return up to two target Aura and/or Equipment cards from your graveyard to the battlefield attached to that creature.', R => { R.spell = [cmd('ff_unfinished')]; });
+clx('{1}, Sacrifice ~: Target creature you control gains indestructible until end of turn. Put ~\'s counters on that creature and attach an Equipment that was attached to ~ to that creature.', (R, m, ctx) => { act(R, ctx.line, '{1}', [cmd('ff_zack')], a => { a.cost.sacSelf = true; }); });
+clx('At the beginning of your end step, if you control a creature with power 4 or greater, exile the top card of your library. You may play that card until you exile another card with ~.', R => { R.trig.push({ ev: 'end', who: 'your', fn: 'ff_haveBigCreature', effects: [cmd('ff_furiousRise')] }); });
+clx('Whenever equipped creature attacks, look at the top card of your library. If it\'s a land card, you may put it onto the battlefield tapped.', R => { R.trig.push({ ev: 'attacks', host: true, effects: [cmd('ff_scope')] }); });
+// Revival Trance
+clx('Whenever one or more other creatures you control enter, if one or more of them entered from a graveyard or was cast from a graveyard, put a +1/+1 counter on each creature you control.', R => { R.trig.push({ ev: 'enters', fn: 'ff_otherFromGy', effects: [cmd('ff_celes')] }); });
+clx('Whenever you attack with one or more legendary creatures, you may pay {2}{B}. If you do, return ~ from your graveyard to the battlefield tapped and attacking.', R => { R.ffInterceptor = true; });
+clx('Blitz—{2}{R}{R}, Discard a card.', R => { R.blitz = { cost: parseCost('{2}{R}{R}'), life: 0, ffDiscard: true }; });
+clx('At the beginning of combat on your turn, choose one at random —', (R, m, ctx) => { let j = ctx.li + 1; while (j < ctx.lines.length && ctx.lines[j].startsWith('•')) j++; ctx.li = j - 1; R.trig.push({ ev: 'combat', effects: [cmd('ff_umaro')] }); });
+clx('Once during each of your turns, you may cast a creature spell from among cards in your graveyard that were put there from anywhere other than the battlefield this turn.', R => { R.ffBanon = true; });
+clx('Whenever you attack, you may pay {1} and discard a card. If you do, draw a card.', R => { R.trig.push({ ev: 'attacks', fn: 'ff_firstAttackMine', effects: [cmd('ff_banonLoot')] }); });
+clx('Once during each of your turns, you may cast an artifact spell from your graveyard. If you cast a spell this way, that artifact enters tapped.', R => { R.ffEdgar = true; });
+clx('When ~ enters, create The Blackjack, a legendary 3/3 colorless Vehicle artifact token with flying and crew 2.', R => { R.etb.push(cmd('ff_blackjack')); });
+clx('Whenever a Vehicle you control deals combat damage to a player, flip a coin.', R => { R.trig.push({ ev: 'hitPlayer', fn: 'ff_vehicleHit', effects: [cmd('ff_setzerFlip')] }); });
+clx('Whenever you win a coin flip, create two tapped Treasure tokens.', R => { R.trig.push({ ev: 'ffCoinWon', fn: 'ff_myCoinWon', effects: [cmd('ff_setzerTreasure')] }); });
+clx('When ~ enters, for each opponent, you may put up to one target creature card from that player\'s graveyard onto the battlefield under your control.', R => { R.etb.push(cmd('ff_primordial')); });
+clx('Exile target nonland permanent an opponent controls and all tokens that player controls with the same name as that permanent.', R => { R.spell = [cmd('ff_legions', { target: 'perm', filter: 'nonland permanent', theirs: true, good: false })]; });
+clx('Threshold — Return that card from your graveyard to the battlefield instead if there are seven or more cards in your graveyard.', R => { R.spell = [cmd('ff_stitch')]; });
+clx('Return that card from your graveyard to the battlefield instead if there are seven or more cards in your graveyard.', R => { R.spell = [cmd('ff_stitch')]; });
+// Scions & Spellcraft
+clx('At the beginning of each end step, if a player lost 4 or more life this turn, you draw a card.', R => { R.trig.push({ ev: 'end', who: 'each', fn: 'ff_someoneLost4', effects: [{ t: 'draw', n: 1 }] }); });
+clx('Whenever you cast a noncreature spell with mana value 3 or greater, ~ deals 2 damage to each opponent and you gain 2 life.', R => { R.trig.push({ ev: 'cast', fn: 'ff_myBigNoncreature', filter: 'any', effects: [cmd('ff_yshtola')] }); });
+clx('Whenever you attack with four or more creatures, scry 2, then draw a card.', R => { R.trig.push({ ev: 'attacks', fn: 'ff_attackFour', effects: [{ t: 'scry', n: 2 }, { t: 'draw', n: 1 }] }); });
+clx('Whenever you attack with eight or more creatures, those creatures get +4/+4 until end of turn.', R => { R.trig.push({ ev: 'attacks', fn: 'ff_attackEight', effects: [cmd('ff_champions')] }); });
+clx('Equipped creature gets +2/+2 and has lifelink and "Other commanders you control get +2/+2 and have lifelink."', R => { R.ffChakrams = true; });
+clx('When ~ enters, you draw a card and target opponent may draw a card.', R => { R.etb.push(cmd('ff_tataru')); });
+clx('Whenever an opponent draws a card, if it isn\'t that player\'s turn, create a tapped Treasure token. This ability triggers only once each turn.', R => { R.trig.push({ ev: 'draw', fn: 'ff_oppDrawsOffTurn', filter: 'any', effects: [cmd('ff_tataruTreasure')] }); });
+clx('Equipped creature gets +0/+2, is a Wizard in addition to its other types, and has "Whenever ~ attacks, exile up to one target instant or sorcery card from defending player\'s graveyard. If you do, copy it. You may cast the copy by paying {3} rather than paying its mana cost."', R => { R.ffBlueMage = true; R.trig.push({ ev: 'attacks', host: true, effects: [cmd('ff_cane')] }); });
+clx('Enchanted creature is a black Dragon with base power and toughness 4/2, has flying and deathtouch, and is goaded.', R => { R.ffNidhogg = true; });
+clx('Equipped creature is a Wizard in addition to its other types and has "Whenever you cast a noncreature spell and whenever you draw your third card each turn, put a +1/+1 counter on ~."', R => { R.ffPlanisphere = true; });
+clx('At the beginning of your end step, put a soul counter on ~ for each player who lost life this turn.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('ff_scytheSouls')] }); });
+clx('Equipped creature gets +1/+1 for each soul counter on ~.', R => { R.ffScythe = true; });
+clx('Spells you cast from your graveyard cost {2} less to cast.', R => { R.ffEmetCost = true; });
+clx('Whenever one or more opponents lose life, you may cast target instant or sorcery card from your graveyard. If that spell would be put into your graveyard, exile it instead. Do this only once each turn.', R => { R.ffEmetTrig = true; });
+clx('When ~ dies, you may cast it from your graveyard as an Adventure until the end of your next turn.', R => { R.trig.push({ ev: 'dies', fn: 'ff_selfDies', effects: [cmd('ff_hildibrand')] }); });
+clx('~ costs {3} less to cast if an opponent has seven or more cards in their graveyard.', R => { R.ffIntoStory = true; });

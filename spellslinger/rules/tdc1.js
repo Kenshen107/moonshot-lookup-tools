@@ -1,5 +1,5 @@
 // Spellslinger Duels - rules pack: Tarkir Dragonstorm Commander round 1 (2026-12-11): the Abzan Armor deck (toughness and defenders), the five "Will of the ..." spells. Engine: 15zu-tdc1.js (CMD ids start with td_).
-var DS_FIRST_CL = /^Choose one\. If you control a commander as you cast ~, you may choose both instead\.$/;
+var DS_FIRST_CL = /^(?:Choose one\. If you control a commander as you cast ~, you may choose both instead\.|Choose one \u2014)$/;
 clx('{3}, {T}, Sacrifice another creature: Draw cards equal to the sacrificed creature\'s toughness, then discard cards equal to its power.', (R, m, ctx) => { act(R, ctx.line, '{3}, {T}', [cmd('td_felothar')], a => { a.cost.sacPerm = 'another creature'; }); });
 clx('When ~ enters or becomes monstrous, exile up to two target artifacts and/or enchantments controlled by different players.', R => { R.etb.push(cmd('td_protector')); R.trig.push({ ev: 'becameMonstrous', fn: 'td_selfMonstrous', effects: [cmd('td_protector')] }); });
 clx('Whenever a creature you control enters, target opponent loses life equal to the difference between that creature\'s power and its toughness.', R => { R.trig.push({ ev: 'enters', fn: 'td_myCreatureEnters', effects: [cmd('td_jaws')] }); });

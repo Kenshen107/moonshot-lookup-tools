@@ -393,7 +393,7 @@ function aiBestPlay(P) {
         if (P.hand.includes(o) && Rx(o).overload) faces.push([o, o.card, true]);
         if (P.hand.includes(o) && Rx(o).evoke && Rx(o).etb.length && !canPay(P, o)) faces.push([o, o.card, false, true]);
         if (Rx(o).alt && !canPay(P, o) && altOk(P, o)) faces.push([o, o.card, false, false, true]);
-        for (const md of ['warp', 'bestow', 'blitz', 'dash', 'impending', 'morph', 'disturb', 'retrace', 'beam', 'energy', 'dsLife', 'dsFree', 'dsAug', 'tdKotis', 'escape']) if (castAsOk(P, o, md)) faces.push([o, o.card, false, false, false, md]);
+        for (const md of ['warp', 'bestow', 'blitz', 'dash', 'impending', 'morph', 'disturb', 'retrace', 'beam', 'energy', 'dsLife', 'dsFree', 'dsAug', 'tdKotis', 'ffBanon', 'ffEdgar', 'escape']) if (castAsOk(P, o, md)) faces.push([o, o.card, false, false, false, md]);
     }
     for (const [o, face, ov, ev, alt, md] of faces) {
         o.card = face;
