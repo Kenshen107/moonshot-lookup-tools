@@ -57,7 +57,7 @@
         button { font: inherit; cursor: pointer; }
         a { color: var(--color-link); }
         h1, h2, h3 { color: var(--text-heading); font-family: var(--font-display); letter-spacing: 0.2px; }
-        .wrap { max-width: 1240px; margin: 0 auto; }
+        .wrap { width: 100%; max-width: none; margin: 0 auto; }
         .hidden { display: none !important; }
 
         /* ---- Top bar ---- */
