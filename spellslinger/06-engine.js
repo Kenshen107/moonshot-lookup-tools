@@ -869,7 +869,7 @@ function planPayment(P, cost, extra = 0, exclude = null, opts = {}) {
         ...Array.from({ length: channelN }, () => ({ o: { pool: true, color: 'C', channel: true }, colors: ['C'], n: 1, rank: 3 })),
         ...(P.pool || []).filter(c => !c.includes(':') || (opts.forType && new RegExp(`\\b${c.split(':')[1]}\\b`).test(opts.forType))).map(c => ({ o: { pool: true, color: c }, colors: [c[0]], n: 1, rank: -2 })),
         ...real.filter(o => (!manaOf(o).only || (opts.spellKind && manaOf(o).only.split(' or ').includes(opts.spellKind))) && (!manaOf(o).onlyType || (opts.forType && (manaOf(o).onlyType === 'noncreature' ? !/\bCreature\b/.test(opts.forType) : new RegExp(`\\b${manaOf(o).onlyType}\\b`).test(opts.forType))))).map(o => ({ o, colors: srcColors(o, opts), n: manaOf(o).n + (typeof svManaBonus === 'function' ? svManaBonus(o, opts) : 0), fixed: manaOf(o).fixed, pain: manaOf(o).pain, rank: 0 })).filter(s => s.colors.length),
-        ...(opts.virt || []).map(c => ({ o: { pool: true, virtual: true, color: c }, colors: [c], n: 1, rank: 3 })), // the mana a Signet will make (see the planPayment wrapper)
+        ...(opts.virt || []).map(c => ({ o: { pool: true, virtual: true, color: Array.isArray(c) ? c[0] : c }, colors: Array.isArray(c) ? c.slice() : [c], n: 1, rank: 3 })), // the mana a Signet will make (see the planPayment wrapper)
         ...(opts.improvise && !opts.poolOnly ? P.bf.filter(a => /Artifact/.test(a.card.type) && !a.tapped && !real.includes(a)).map(a => ({ o: a, colors: [], n: 1, rank: 2 })) : []),
         ...(opts.convoke && !opts.poolOnly ? P.bf.filter(c => isCreature(c) && !c.tapped && !real.includes(c)).map(c => ({ o: c, colors: (c.card.colors || []).filter(x => COLORS.includes(x)), n: 1, rank: 2 })) : [])
     ];
@@ -1344,6 +1344,7 @@ function cancelPay() {
         t.pool.forEach(c => { const i = P.pool.indexOf(c); if (i >= 0) P.pool.splice(i, 1); });
         (t.fee || []).forEach(c => P.pool.push(c));
         if (onBf(t.o.uid)) t.o.tapped = false;
+        (t.untap || []).forEach(x => { if (onBf(x.uid)) x.tapped = false; }); // other permanents tapped for the mana (Hazel of the Rootbloom's tokens)
         P.life += t.life;
     });
     m.done(false);
@@ -4853,6 +4854,7 @@ async function humanCast(uid) {
         if (o.giftPromised) { const GF = typeof chooseFoeTarget === 'function' ? await chooseFoeTarget(P, `${o.card.name}: which opponent gets the gift?`) : oppsOf(P)[0]; o.giftTo = GF ? GF.i : undefined; }
     }
     if (Rx(o).gift) o.giftFresh = true; // the promise was just asked for: castSpell keeps it (a spell cast another way starts with no promise)
+    if (typeof blcOffspringAsk === 'function') await blcOffspringAsk(P, o); // Zinnia gives creature spells offspring {2}
     o.buyback = false;
     if (Rx(o).buyback && canBuyback(P, o)) o.buyback = await askYes(P, `Pay the buyback cost for ${o.card.name}? (It returns to your hand when it resolves.)`, { card: o.card });
     if (Rx(o).cost.x && !Rx(o).xFromTarget) {

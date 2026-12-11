@@ -1,6 +1,5 @@
 // Spellslinger Duels - engine pieces for Bloomburrow Commander round 1 (2026-12-11). Wordings: rules/blc1.js. CMD ids start with blc_.
-// Approximations (nothing is marked Partly): expend counts the mana value of each spell cast (plus X) as the mana spent on it;
-// Windgrace's Judgment and Maelstrom-style "choose a target" picks for several opponents are made as the spell resolves.
+// Expend counts the mana actually spent to cast each spell (`manaSpent`, set when it is paid for). (2026-12-11: no approximations.)
 
 TRIG_FN.blc_self = (o, ctx) => ctx.o === o;
 TRIG_FN.blc_sacArtifact = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && /\bArtifact\b/.test(ctx.o.card.type);
@@ -14,11 +13,12 @@ TRIG_FN.blc_expend8 = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && ctx.n === 8;
 (function () {
     const f = fire;
     fire = function (ev, ctx = {}) {
+        if (G && ev === 'dies' && ctx.o) { try { ctx.o.blcLki = { p: pow(ctx.o), q: tou(ctx.o) }; } catch (e) { /* ignore */ } } // last known information: its power as it died
         const r = f.apply(this, arguments);
         if (ev === 'cast' && ctx.P && ctx.o && G) {
             try {
                 const E = G.blcExpend && G.blcExpend.turn === G.turn ? G.blcExpend : (G.blcExpend = { turn: G.turn, by: {} });
-                const a = E.by[ctx.P.i] || 0, b = a + (ctx.o.card.cmc || 0) + (ctx.o.xVal || 0);
+                const a = E.by[ctx.P.i] || 0, b = a + (ctx.o.manaSpent || 0); // the mana actually spent on the spell (payFor sets it; a free spell spends none)
                 E.by[ctx.P.i] = b;
                 for (let n = a + 1; n <= b; n++) f.call(this, 'expend', { P: ctx.P, n });
             } catch (e) { /* never let a watcher stop the game */ }
@@ -33,7 +33,7 @@ Object.assign(CMD, {
     blc_drawDmg(P, e, t, src) { const n = (G.ctxRaw && G.ctxRaw.n) || 0; if (n > 0) drawCards(P, n); },
     blc_selfCounter(P, e, t, src) { if (onBf(src.uid)) putCounters(src, 1, P); },
     async blc_shambler(P, e, t, src) {
-        const x = Math.max(0, pow(src));
+        const x = Math.max(0, src.blcLki ? src.blcLki.p : pow(src));
         if (x > 0) await applyEffect(P, { t: 'token', n: x, p: 1, q: 1, name: 'green Squirrel', kw: [], tapped: true }, null, src);
     },
     async blc_witch(P, e, t, src) {
@@ -112,11 +112,11 @@ Object.assign(CMD, {
         sba();
     },
     async blc_offerDraw(P, e, t, src) {
-        const F = await prPickFoe(P, `${src.card.name}: choose an opponent`);
+        const F = await chooseFoeTarget(P, `${src.card.name}: choose an opponent`);
         drawCards(P, 3); if (F) drawCards(F, 3);
     },
     async blc_offerUntap(P, e, t, src) {
-        const F = await prPickFoe(P, `${src.card.name}: choose an opponent`);
+        const F = await chooseFoeTarget(P, `${src.card.name}: choose an opponent`);
         [P, F].filter(Boolean).forEach(X => X.bf.filter(x => !/\bLand\b/.test(x.card.type)).forEach(x => { x.tapped = false; }));
         log(`${P.name} untaps all nonland permanents.`);
     }
