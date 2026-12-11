@@ -629,7 +629,7 @@ function rulesRead(card, norm) {
         let m;
         if (line === '§done') continue;
         // Modal triggers: "Whenever you cast a creature spell, choose one —", "At the beginning of combat on your turn, choose up to one —"
-        if ((m = lines[li].match(/^(.+?), choose (one|up to one) —$/)) && !/^(?:When ~ enters(?: the battlefield)?|At the beginning of your upkeep)$/.test(m[1]) && lines[li + 1] && lines[li + 1].startsWith('•')) {
+        if ((m = lines[li].match(/^(.+?), choose (one|up to one) —$/)) && !(typeof DS_MODAL_CL !== 'undefined' && DS_MODAL_CL.some(r => r.test(lines[li]))) && !/^(?:When ~ enters(?: the battlefield)?|At the beginning of your upkeep)$/.test(m[1]) && lines[li + 1] && lines[li + 1].startsWith('•')) {
             const bullets = [];
             while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z0-9'-]*(?: [A-Za-z0-9'-]+){0,3} — /, ''));
             const modes = bullets.map(b => parseEffects(b));
