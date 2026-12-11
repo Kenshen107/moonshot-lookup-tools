@@ -33,10 +33,9 @@
             <h1><span class="brand-ico" aria-hidden="true">🪄 </span>Spellslinger Duels</h1>
             <span class="tag">Test build</span>
         </div>
-        <label class="acct" title="Each player has their own coins, collection, decks and record (saved in this browser)">👤 <select id="acctSel" onchange="pickAccount(this.value)" aria-label="Player"></select></label>
+        <button type="button" class="btn small acct desk-only" id="acctDeskBtn" onclick="cloudPanel()" title="Cloud save &amp; player profile">☁️ <span id="acctDeskName">Player</span></button>
         <span class="coins" id="coinPill" data-modes="sandbox shop" title="Coins: free, in-game only. Win games to earn more."><span class="cur" data-ico="cur-coin">🪙</span> <span id="coinCount">0</span></span>
         <button type="button" class="coins cash" id="cashPill" data-modes="shop" onclick="cashPillClick()" title="Shop cash: in-game money. Earn it in the Shop; spend it at the Distributor and on imported decks. Tap to open the Shop."><span class="cur" data-ico="cur-cash">💵</span> <span id="cashCount">$0.00</span></button>
-        <span class="coins aether" id="aetherPill" data-modes="campaign" title="Aether: Ascent's crafting currency. Dust spare cards to earn it."><span class="cur" data-ico="cur-aether">✨</span> <span id="aetherCount">0</span></span>
         <button type="button" class="btn small" id="sfxBtn" onclick="toggleSfx()" aria-pressed="true" title="Sound effects: ON (tap to mute)">🔊</button>
         <button type="button" class="btn small desk-only" id="lockerBtn" onclick="lookPanel()" title="Locker: looks, sleeves, playmats and companions">🎨 Locker</button>
         <button type="button" class="btn small desk-only" id="deskMenuBtn" onclick="desktopMenuSheet()" title="Menu: rules, records, about and test options">⚙️ Menu</button>
@@ -53,7 +52,6 @@
         <button class="tab" role="tab" id="tab-precons" aria-selected="false" onclick="showView('precons')">📚 Precons</button>
         <button class="tab" role="tab" id="tab-draft" aria-selected="false" onclick="showView('draft')">🃏 Draft</button>
         <button class="tab" role="tab" id="tab-welcome" aria-selected="false" onclick="showView('welcome')">🎁 Welcome Decks</button>
-        <button class="tab" role="tab" id="tab-campaign" aria-selected="false" onclick="showView('campaign')">🗺️ Campaign</button>
         <button class="tab" role="tab" id="tab-shop" aria-selected="false" onclick="showView('shop')">🏪 Shop</button>
         <button class="tab" role="tab" id="tab-dist" aria-selected="false" onclick="showView('dist')">📦 Distributor</button>
         <button class="tab" role="tab" id="tab-rules" aria-selected="false" onclick="showView('rules')">📖 Rules</button>
@@ -157,32 +155,6 @@
                     <div class="cards" id="collectionGrid"></div>
                 </div>
                 <div class="mx-bar" id="mxBar"></div>
-            </div>
-        </section>
-
-        <!-- ============ CAMPAIGN ============ -->
-        <section id="view-campaign" class="hidden">
-            <div class="shop-floor">
-                <div id="ascentApp"><p class="loading">Loading Planeswalker's Ascent...</p></div>
-                <details id="oldCampaign" class="pos" style="margin-top:14px;" ontoggle="if (this.open) renderCampaign()">
-                    <summary><strong>Old ladder and Precon Circuit</strong> <span class="note">(the earlier Campaign; kept until the owner says it can go)</span></summary>
-            <div class="shop-floor">
-                <div class="pos">
-                    <div class="pos-title"><h2>🗺️ Campaign</h2><span class="note">Climb from the kitchen table to the Regional Qualifier. Opponents play real precons (MTGJSON decklists) or the personalities' own decks.</span></div>
-                    <div id="campaignHead"></div>
-                </div>
-                <div class="camp-grid">
-                    <div class="pos"><div id="campaignMap"></div></div>
-                    <div class="pos camp-side" id="campaignNode"></div>
-                </div>
-                <div class="pos" style="margin-top:14px;">
-                    <div class="pos-title"><h2>🃏 Precon Circuit</h2><span class="note" id="circuitNote"></span></div>
-                    <p class="note">A lane for each kind of pre-built deck. Beat a deck to tick it off; your own deck or any ready precon can play. Casual rules (20 life).</p>
-                    <div id="circuitBody"><p class="loading">Loading the circuit...</p></div>
-                    <div class="row" style="margin-top:12px;"><select id="circuitMine" aria-label="Your deck"></select><button class="btn primary" id="circuitStart" onclick="startCircuitMatch()" disabled>⚔️ Battle</button><span class="note" id="circuitStartNote">Pick a stop above.</span></div>
-                </div>
-            </div>
-                </details>
             </div>
         </section>
 
@@ -342,7 +314,6 @@
     <button type="button" data-v="packs" onclick="showView('packs')"><span class="bn-ico">🎴</span>Packs</button>
     <button type="button" data-v="decks" onclick="showView('decks')"><span class="bn-ico">🗂️</span>Decks</button>
     <button type="button" data-v="play" onclick="showView('play')"><span class="bn-ico">⚔️</span>Play</button>
-    <button type="button" data-v="campaign" onclick="showView('campaign')"><span class="bn-ico">🗺️</span>Ascent</button>
     <button type="button" data-v="shop" onclick="showView('shop')"><span class="bn-ico">🏪</span>Shop</button>
     <button type="button" data-v="dist" onclick="showView('dist')"><span class="bn-ico">📦</span>Dist</button>
     <button type="button" data-v="more" onclick="moreSheet()"><span class="bn-ico">☰</span>More</button>

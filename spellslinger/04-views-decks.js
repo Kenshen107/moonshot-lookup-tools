@@ -1,8 +1,8 @@
 // =====================================================================
 // Views, packs, collection and decks
 // =====================================================================
-const VIEWS = ['home', 'packs', 'decks', 'play', 'precons', 'draft', 'welcome', 'campaign', 'shop', 'dist', 'rules'];
-const MORE_VIEWS = [['precons', '📚 Precons'], ['draft', '🃏 Draft'], ['welcome', '🎁 Welcome Decks'], ['campaign', '🗺️ Campaign'], ['shop', '🏪 Shop'], ['dist', '📦 Distributor'], ['rules', '📖 Rules']];
+const VIEWS = ['home', 'packs', 'decks', 'play', 'precons', 'draft', 'welcome', 'shop', 'dist', 'rules'];
+const MORE_VIEWS = [['precons', '📚 Precons'], ['draft', '🃏 Draft'], ['welcome', '🎁 Welcome Decks'], ['shop', '🏪 Shop'], ['dist', '📦 Distributor'], ['rules', '📖 Rules']];
 function showView(v) {
     closeSheet();
     if (profile && !modeAllows(v)) { toast(`${$(`tab-${v}`) ? $(`tab-${v}`).textContent.trim() : v} isn't in ${MODES[modeKey()].name} mode. Use the mode buttons at the top.`); v = 'home'; }
