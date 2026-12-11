@@ -23,7 +23,7 @@ clx('Whenever ~ enters or attacks, manifest dread.', R => { R.etb.push(cmd('ds_d
 clx('At the beginning of your end step, you may manifest the top card of your library.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('ds_mistManifest')] }); });
 clx('Exile a face-down permanent you control face up: You may play that card this turn.', (R, m, ctx) => { act(R, ctx.line, '{0}', [cmd('ds_mistPlay')], a => { a.cost.dsExileFD = true; }); });
 clx('At the beginning of your end step, manifest the top card of your library.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('ds_manifestTop')] }); });
-clx('Sacrifice ~: Until end of turn, face-up nontoken creatures you control gain "When this creature dies, manifest the top card of your library."', (R, m, ctx) => { act(R, ctx.line, '{0}', [cmd('ds_whisper')], a => { a.cost.sacSelf = true; }); });
+clx('Sacrifice ~: Until end of turn, face-up nontoken creatures you control gain "When ~ dies, manifest the top card of your library."', (R, m, ctx) => { act(R, ctx.line, '{0}', [cmd('ds_whisper')], a => { a.cost.sacSelf = true; }); });
 clx('When ~ enters, manifest the top card of your library.', R => { R.etb.push(cmd('ds_manifestTop')); });
 clx('Whenever a permanent you control is turned face up, if it\'s a creature, you may have it fight target creature you don\'t control.', R => { R.trig.push({ ev: 'turnedUp', fn: 'ds_myFaceUpCreature', effects: [cmd('ds_faceUpFight', { target: 'creature', theirs: true, good: false })] }); });
 clx('Whenever a face-down creature you control enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.', R => { R.trig.push({ ev: 'enters', fn: 'ds_myFaceDownEnters', effects: [cmd('ds_trailSearch')] }); });
