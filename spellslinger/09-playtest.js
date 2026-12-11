@@ -572,8 +572,24 @@ function ptRender() {
         <button class="btn small danger" onclick="closePlaytest()" style="margin-left:auto;">✕ Close</button>`;
 
     const lane = (list, cls) => `<div class="pt-lane ${cls || ''}">${list.map(o => ptCardHTML(o, 'bf')).join('')}</div>`;
+    // Group identical lands neatly into tidy stacks at the bottom of the battlefield
+    const landStacksHTML = () => {
+        const groups = new Map();
+        lands.forEach(o => {
+            const key = o.card.name || o.card.id;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(o);
+        });
+        return `<div class="pt-lands-dock">
+            <div class="lane-label">🗺️ Lands · ${untappedLands}/${lands.length} untapped</div>
+            <div class="pt-land-groups">${[...groups.entries()].map(([, arr]) =>
+                `<div class="pt-land-stack">${arr.map(o => ptCardHTML(o, 'bf')).join('')}</div>`
+            ).join('')}</div>
+        </div>`;
+    };
+    const upperHTML = `${creatures.length ? `<div class="pt-zone-sec"><div class="lane-label">⚔️ Creatures (${creatures.length})</div>${lane(creatures)}</div>` : ''}${other.length ? `<div class="pt-zone-sec"><div class="lane-label">✨ Artifacts, Enchantments &amp; Planeswalkers (${other.length})</div>${lane(other)}</div>` : ''}`;
     $('ptField').innerHTML = (PT.bf.length
-        ? `${creatures.length ? `<div class="lane-label">Creatures (${creatures.length})</div>${lane(creatures)}` : ''}${other.length ? `<div class="lane-label">Artifacts, Enchantments &amp; Planeswalkers (${other.length})</div>${lane(other)}` : ''}${lands.length ? `<div class="lane-label">Lands (${untappedLands}/${lands.length} untapped)</div>${lane(lands, 'lands')}` : ''}`
+        ? `<div class="pt-upper">${upperHTML || '<p class="note pt-upper-hint">Creatures, artifacts &amp; enchantments appear here.</p>'}</div>${lands.length ? landStacksHTML() : ''}`
         : '<div class="pt-empty-mat"><p class="note"><strong>Drag</strong> or <strong>double-click</strong> cards from your hand (or press <kbd>1</kbd>–<kbd>9</kbd>) to play them.</p><p class="note"><strong>Click</strong> permanents to tap · <strong>Right-click</strong> or hover + hotkey (<kbd>T</kbd> <kbd>G</kbd> <kbd>E</kbd> <kbd>+</kbd> <kbd>C</kbd>) · Press <kbd>?</kbd> for all shortcuts.</p></div>')
         + '<div id="ptPreview" class="pt-preview hidden" aria-hidden="true"></div>'
         + '<aside id="ptDrawer" class="pt-drawer hidden" aria-label="Zone browser"></aside>';

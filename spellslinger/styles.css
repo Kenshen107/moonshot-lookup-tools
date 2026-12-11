@@ -3838,3 +3838,64 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     .pt-card .pt-dots { opacity: 0.9; }
     .pt-keys-grid { grid-template-columns: 1fr; }
 }
+
+/* ---- Playtest: Upscaled Desktop Cards + Neat Bottom Land Dock ---- */
+.pt-upper { flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.pt-upper-hint { margin: auto; opacity: 0.65; }
+.pt-zone-sec { display: flex; flex-direction: column; gap: 8px; }
+.pt-lands-dock { margin-top: auto; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--border) 75%, transparent); display: flex; flex-direction: column; gap: 8px; }
+.pt-land-groups { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-start; }
+.pt-land-stack { display: flex; flex-direction: column; align-items: center; }
+.pt-land-stack .pt-card.land + .pt-card.land { margin-top: -86px; }
+.pt-land-stack .pt-card.land.tapped { margin: 8px 18px; }
+.pt-land-stack .pt-card.land.tapped + .pt-card.land { margin-top: -54px; }
+
+@media (min-width: 900px) {
+    #playtest .pt-top { padding: 10px 16px; gap: 8px 10px; }
+    #playtest .pt-top .btn.small { min-height: 34px; padding: 5px 11px; font-size: 0.88rem; }
+    #playtest .pt-main { grid-template-columns: minmax(0, 1fr) 186px; gap: 14px; padding: 12px 16px; }
+    #playtest .pt-field { padding: 14px 18px; gap: 14px; }
+    #playtest .pt-lane { gap: 12px; }
+    #playtest .pt-card { width: 146px; }
+    #playtest .pt-card.land { width: 118px; }
+    #playtest .pt-card.tapped { transform: rotate(90deg) scale(0.86); margin: 0 22px; }
+    #playtest .pt-hand { padding: 10px 16px; gap: 10px; min-height: 158px; align-items: flex-end; }
+    #playtest .pt-hand .pt-card { width: 126px; }
+    #playtest .pt-hand .pt-card:hover { transform: translateY(-12px) scale(1.04); z-index: 4; }
+    #playtest .pt-pile { padding: 10px 8px; font-size: 0.86rem; }
+    #playtest .pt-pile img, #playtest .pt-pile .back { width: 96px; margin-top: 6px; }
+    #playtest .pt-foot { padding: 8px 16px 10px; font-size: 0.88rem; gap: 8px 16px; }
+    #playtest .pt-mpip { padding: 4px 10px; font-size: 0.86rem; }
+    #playtest .pt-drawer { right: 204px; width: 380px; }
+    #playtest .pt-preview { width: 265px; bottom: 186px; }
+}
+
+@media (min-width: 1440px) {
+    #playtest .pt-card { width: 164px; }
+    #playtest .pt-card.land { width: 132px; }
+    .pt-land-stack .pt-card.land + .pt-card.land { margin-top: -102px; }
+    #playtest .pt-hand .pt-card { width: 140px; }
+    #playtest .pt-preview { width: 290px; bottom: 204px; }
+}
+
+/* ---- Desktop Typography & Control Upscaling (non-game views) ---- */
+@media (min-width: 1100px) {
+    body { font-size: 16px; }
+    .wrap .panel { padding: 20px 22px; }
+    .wrap .panel h2 { font-size: 1.32rem; margin-bottom: 10px; }
+    .wrap .note { font-size: 0.92rem; }
+    .wrap .btn { padding: 9px 16px; font-size: 0.95rem; min-height: 40px; }
+    .wrap .btn.small { padding: 6px 12px; font-size: 0.88rem; min-height: 34px; }
+    .wrap select,
+    .wrap input[type="text"],
+    .wrap input[type="search"],
+    .wrap input[type="number"] { padding: 9px 12px; font-size: 0.96rem; min-height: 42px; }
+    .wrap .filters { gap: 10px; }
+    .wrap .filters input[type="search"] { min-width: 260px; flex: 1 1 280px; }
+    .wrap .mx-find input { padding: 12px 14px; font-size: 1.02rem; min-height: 46px; }
+    .wrap .mx-row { padding: 4px 6px; font-size: 0.96rem; }
+    .wrap .dk-table { font-size: 0.96rem; }
+    .wrap .dk-trow td { padding: 10px 12px; }
+    .wrap .hg-ctl { font-size: 0.84rem; }
+    .wrap .hg-ctl select, .wrap .hg-ctl input { min-height: 40px; }
+}
