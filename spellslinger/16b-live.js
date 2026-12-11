@@ -12,9 +12,10 @@
 // prompts other than the ones in LIVE_PROMPTS. Added 2026-12-10: a player who drops out (or closes the page) comes back with their token and catches up by replaying
 // the stored decisions as fast as the engine can run (16f-replay.js, liveReplayGame); a seat that stays away for 5 minutes is played by the computer (the server writes
 // { k:'t', seat } into the ordered decisions, liveTakeApply); a dropped connection is retried by itself (liveReconnect).
-const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0,
+const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), answerFns: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0,
     // 2026-12-10 (16h-live-chat.js): the link's health, the next decision this browser expects, table chat
-    joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0 };
+    // 2026-12-11 (Phase 1 netcode): outbox + cid idempotency, server-ordered local execution, local-only auto-pass
+    joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0, outbox: [], cidSeq: 0, pendingActCid: null, autoPassTurn: null };
 const LIVE_SERVER_DEFAULT = 'wss://spellslinger-rooms.herroovi.workers.dev'; // the deployed room server (Cloudflare Worker, deployed 2026-12-09); players can type another address in
 // Paying mana: each seat's own choice (Tap lands myself / Auto-pay), the same on both browsers. A change is an ordered decision ({k:'m'}), so it takes effect
 // between the same two actions everywhere. The engine asks liveManaMode(P) (06-engine.js: manual()).
@@ -36,8 +37,18 @@ async function liveCreateRoom() {
     if (!r.ok) throw new Error('The room server said no (' + r.status + ').');
     return (await r.json()).code;
 }
-function liveSend(obj) { if (LIVE.ws && LIVE.ws.readyState === 1) LIVE.ws.send(JSON.stringify(obj)); }
-function liveSendDec(d) { liveSend({ t: 'dec', d }); }
+const LIVE_CID_PREFIX = Math.random().toString(36).slice(2, 8);
+function liveSend(obj) { if (LIVE.ws && LIVE.ws.readyState === 1) { LIVE.ws.send(JSON.stringify(obj)); return true; } return false; }
+function liveSendDec(d) {
+    const cid = `${LIVE_CID_PREFIX}-${++LIVE.cidSeq}`;
+    LIVE.outbox.push({ cid, d });
+    liveSend({ t: 'dec', cid, d });
+    return cid;
+}
+function liveFlushOutbox() {
+    if (!LIVE.outbox.length) return;
+    LIVE.outbox.forEach(item => liveSend({ t: 'dec', cid: item.cid, d: item.d }));
+}
 // The seat token is kept on this device (not only in this tab), so a closed page or fresh-copy reload comes back to the same seat
 function liveTokenGet(code) {
     let t = '';
@@ -88,7 +99,7 @@ function liveMsg(m) {
         if (typeof liveChatHello === 'function') liveChatHello(m.chat || []);
         if (typeof liveLinkSet === 'function') liveLinkSet('ok');
         if (m.status === 'playing' || m.status === 'over') {
-            if (LIVE.on) { (m.log || []).forEach(liveOnDec); return; } // the page still has the game: only the decisions missed while away are new (liveOnDec skips the ones it has seen)
+            if (LIVE.on) { (m.log || []).forEach(liveOnDec); liveFlushOutbox(); return; } // the page still has the game: only the decisions missed while away are new, then resend any unacknowledged local moves
             if (m.status === 'over') { toast('That game has already ended.'); liveRenderLobby(); return; }
             LIVE.loading = true; LIVE.buffered = []; LIVE.resume = { log: [...(m.log || [])], total: m.total || (m.log || []).length, taken: m.taken || [] };
             if (LIVE.resume.log.length >= LIVE.resume.total) liveResumeGo();
@@ -116,11 +127,16 @@ function liveMsg(m) {
     else if (m.t === 'cfg') LIVE.cfg = m.cfg;
     else if (m.t === 'start') { LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; if (typeof liveDockUpdate === 'function') liveDockUpdate(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return; }
     else if (m.t === 'dec') { liveOnDec(m); return; }
-    else if (m.t === 'error') { toast(m.error); }
+    else if (m.t === 'error') { LIVE.pendingActCid = null; if (LIVE.outbox.length && /computer|started|too long/.test(String(m.error || ''))) LIVE.outbox.shift(); toast(m.error); }
     if (!LIVE.on && !LIVE.loading) liveRenderLobby();
 }
 // A decision arrives (numbered by the room). Decisions that came while this browser was still loading are held and fed in order once the game exists.
 function liveOnDec(m) {
+    if (m.cid) {
+        const oi = LIVE.outbox.findIndex(x => x.cid === m.cid);
+        if (oi >= 0) LIVE.outbox.splice(oi, 1);
+        if (LIVE.pendingActCid === m.cid) LIVE.pendingActCid = null;
+    }
     if (m.seq !== undefined) {
         if (LIVE.seqSeen.has(m.seq)) return;
         // A decision arrived with a number past the one expected: one went missing on the way. Do not feed it (the order matters); reconnect and ask for everything from the one expected.
@@ -131,15 +147,19 @@ function liveOnDec(m) {
     if (LIVE.loading) { LIVE.buffered.push(m); return; }
     liveFeed(m, false);
 }
-// Puts one decision where the game will find it: actions and mana switches wait in the queue for their turn, prompt answers wait under their number.
-// replay = true when it is a stored decision of a game being rebuilt (then this seat's own decisions are fed too, and a concede waits its turn in the queue).
+// Puts one decision where the game will find it: every seat's actions, mana switches, concedes, takeovers and reclaims run in exact server seq order.
+// Prompt answers still skip our own echo (the prompt already returned locally to the awaiting engine coroutine).
 function liveFeed(m, replay) {
     const d = m.d || {};
-    if (d.k === 'talk') { LIVE.queue.push(m); if (!replay) liveDrive(); return; } // a message to a computer player: carried out at the same point on every browser, mine included (16i-bot-chat.js)
-    if (m.from === LIVE.seat && !replay) return; // my own decisions were already carried out here
-    if (d.k === 'c') { if (replay) { LIVE.queue.push(m); return; } liveConcedeApply(m.from); return; }
-    if (d.k === 't' || d.k === 'm' || d.k === 'a') { LIVE.queue.push(m); if (!replay) liveDrive(); return; }
-    if (d.k === 'p') { LIVE.answers.set(d.n, d.v); const w = LIVE.waiters.get(d.n); if (w) { LIVE.waiters.delete(d.n); w(d.v); } }
+    if (d.k === 'p') {
+        if (m.from === LIVE.seat && !replay) return;
+        LIVE.answers.set(d.n, d.v);
+        if (d.fn) LIVE.answerFns.set(d.n, d.fn);
+        const w = LIVE.waiters.get(d.n); if (w) { LIVE.waiters.delete(d.n); w(d.v); }
+        return;
+    }
+    if (d.k === 'c') { if (replay) { LIVE.queue.push(m); return; } liveConcedeApply(d.s !== undefined ? d.s : m.from); return; }
+    if (d.k === 'talk' || d.k === 't' || d.k === 'r' || d.k === 'm' || d.k === 'a') { LIVE.queue.push(m); if (!replay) liveDrive(); return; }
 }
 function liveAnswer(n) {
     if (LIVE.answers.has(n)) return Promise.resolve(LIVE.answers.get(n));
@@ -167,7 +187,7 @@ async function liveBegin(opts = {}) {
     [...entries, ...bots].forEach(e => { e.format = fmt; if (fmt !== 'commander') { e.commander = null; e.commander2 = null; } });
     closeModal();
     liveInstall();
-    LIVE.nPrompt = 0; LIVE.answers.clear(); LIVE.waiters.clear(); LIVE.queue = []; LIVE.pend.clear(); LIVE.pendTake.clear(); LIVE.taken = new Set(); LIVE.sigPrev = ''; LIVE.stableN = 0;
+    LIVE.nPrompt = 0; LIVE.answers.clear(); LIVE.answerFns.clear(); LIVE.waiters.clear(); LIVE.queue = []; LIVE.pend.clear(); LIVE.pendTake.clear(); LIVE.taken = new Set(); LIVE.sigPrev = ''; LIVE.stableN = 0; LIVE.outbox = []; LIVE.cidSeq = 0; LIVE.pendingActCid = null; LIVE.autoPassTurn = null;
     GAME_RNG = liveRng(seed);
     LIVE.mana = ['auto', 'auto', 'auto', 'auto']; manaMode = 'auto'; // everyone starts on auto-pay; the switch changes only your own seat, for everyone
     if (typeof applyManaMode === 'function') applyManaMode();
@@ -179,7 +199,7 @@ async function liveBegin(opts = {}) {
     const np = newGame(entries[0], entries[1], { accounts: LIVE.players.map(p => p.name), live: true, decks: entries, bots });
     if (opts.drive) { np.catch(e => console.error('live: newGame failed', e)); await opts.drive(np); } else await np;
 }
-function liveLeave() { LIVE.leaving = true; LIVE.on = false; LIVE.loading = false; LIVE.resume = null; LIVE.joined = false; LIVE.reconnecting = false; GAME_RNG = null; if (typeof liveLinkSet === 'function') liveLinkSet('off'); if (typeof liveChatReset === 'function') liveChatReset(); try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
+function liveLeave() { LIVE.leaving = true; LIVE.on = false; LIVE.loading = false; LIVE.resume = null; LIVE.joined = false; LIVE.reconnecting = false; LIVE.outbox = []; LIVE.pendingActCid = null; LIVE.autoPassTurn = null; GAME_RNG = null; if (typeof liveLinkSet === 'function') liveLinkSet('off'); if (typeof liveChatReset === 'function') liveChatReset(); try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
 
 // ---- Wrapping the game's own functions (once)
 function liveWrap(name, make) {
@@ -208,7 +228,21 @@ const LIVE_PROMPTS = {
 };
 function liveTargetList(a) { const [P, e, source, , exclude = []] = a; return validTargets(P, e, source).filter(v => !exclude.some(x => sameTarget(x, v))); }
 // A question that belongs to another seat: wait for their answer (or, if the computer takes the seat meanwhile, for its stand-in answer)
-function liveWait(n, seat, def) { LIVE.pend.set(n, { seat, def }); return liveAnswer(n).then(v => { LIVE.pend.delete(n); return v; }); }
+function liveWait(n, seat, def, fn) {
+    LIVE.pend.set(n, { seat, def });
+    return liveAnswer(n).then(v => {
+        LIVE.pend.delete(n);
+        const gotFn = LIVE.answerFns.get(n);
+        if (fn && gotFn && gotFn !== fn) {
+            console.error(`live: prompt mismatch on #${n} (expected ${fn}, got ${gotFn})`);
+            if (!LIVE.fast && !LIVE.viewer) {
+                liveSend({ t: 'stuck', reason: `prompt mismatch #${n}: expected ${fn}, got ${gotFn}` });
+                toast('Sync mismatch detected on a prompt — reloading to resync.');
+            }
+        }
+        return v;
+    });
+}
 // Should this seat's question be answered from the stored decisions instead of asked? (a rebuilt game: the answer is in the list, or the computer has this seat)
 const liveFromLog = (P, n) => LIVE.answers.has(n) || (LIVE.replaying && LIVE.logTakes.has(P.i));
 function liveWrapPrompt(name, spec) {
@@ -218,14 +252,14 @@ function liveWrapPrompt(name, spec) {
         const n = LIVE.nPrompt++;
         if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) {
             G.view = P.i; // so the game's own hot-seat check lets its panel open instead of asking to "pass the device"
-            return Promise.resolve(f.apply(this, a)).then(r => { liveSendDec({ k: 'p', n, v: spec.enc(r, a) }); return r; });
+            return Promise.resolve(f.apply(this, a)).then(r => { liveSendDec({ k: 'p', n, fn: name, v: spec.enc(r, a) }); return r; });
         }
-        return liveWait(n, P.i, () => spec.enc(spec.def(a), a)).then(v => spec.dec(v, a));
+        return liveWait(n, P.i, () => spec.enc(spec.def(a), a), name).then(v => spec.dec(v, a));
     });
 }
-// Actions
+// Actions (toggleAutoPass is local-only so players can toggle it at any time, even on other players' turns)
 const LIVE_ACTS = ['humanPlayLand', 'humanCast', 'humanCastBack', 'humanCastAlt', 'humanCastAs', 'humanCastEvoke', 'humanCastOverload', 'humanActivate', 'humanEquip', 'humanSuspend', 'humanPlot', 'humanNinjutsu', 'humanForetell', 'humanTurnUp',
-    'goToCombat', 'cancelAttack', 'throughCombat', 'dealDamage', 'endMyTurn', 'passPriority', 'toggleAutoPass', 'confirmAttack', 'confirmBlocks',
+    'goToCombat', 'cancelAttack', 'throughCombat', 'dealDamage', 'endMyTurn', 'passPriority', 'confirmAttack', 'confirmBlocks',
     'tapForMana', 'autoPayRest', 'cancelPay']; // the last three are the payment step: each tap is a decision the other browser repeats
 const LIVE_PAYLOAD = {
     confirmAttack: () => ({ sel: G.mode && G.mode.sel ? [...G.mode.sel] : [] }),
@@ -248,9 +282,12 @@ function liveWrapAct(name) {
         if (name === 'confirmBlocks' && !(G.mode && G.mode.type === 'block')) return;
         if ((name === 'confirmAttack' || name === 'cancelAttack') && !(G.mode && G.mode.type === 'attack')) return;
         if (LIVE_TURN_ACTS.has(name) && G.mode && G.mode.type !== 'attack') { toast('Finish what you\'re choosing first.'); return; }
-        liveSendDec({ k: 'a', fn: name, a: a.filter(x => x === null || ['number', 'string', 'boolean'].includes(typeof x)), s: LIVE.seat, ...(LIVE_PAYLOAD[name] ? LIVE_PAYLOAD[name]() : {}) });
-        LIVE.inAct = true;
-        try { return f.apply(this, a); } finally { LIVE.inAct = false; }
+        const payload = { k: 'a', fn: name, a: a.filter(x => x === null || ['number', 'string', 'boolean'].includes(typeof x)), s: LIVE.seat, ...(LIVE_PAYLOAD[name] ? LIVE_PAYLOAD[name]() : {}) };
+        // Dedupe identical in-flight action clicks (e.g. double-tapping End Turn before the server echo arrives) without dropping distinct follow-up actions
+        const sig = JSON.stringify(payload);
+        if (LIVE.outbox.some(x => x.d && x.d.k === 'a' && JSON.stringify(x.d) === sig)) return;
+        // Execute from the server-ordered stream (not optimistically) so half-open sockets or takeover races can never silently desync local state
+        LIVE.pendingActCid = liveSendDec(payload);
     });
 }
 // The opening hand: keep or mulligan, then put cards on the bottom. Decisions are carried as "how many mulligans" and "which cards went to the bottom".
@@ -262,10 +299,10 @@ function liveWrapMulligan() {
             G.view = P.i;
             await f.call(this, P);
             const k = mullBottom(P);
-            liveSendDec({ k: 'p', n, v: { mulls: P.mulligans, bottom: k ? P.library.slice(0, k).map(o => o.uid) : [] } });
+            liveSendDec({ k: 'p', n, fn: 'mulligan', v: { mulls: P.mulligans, bottom: k ? P.library.slice(0, k).map(o => o.uid) : [] } });
             return;
         }
-        const rec = await liveWait(n, P.i, () => ({ mulls: 0, bottom: [] }));
+        const rec = await liveWait(n, P.i, () => ({ mulls: 0, bottom: [] }), 'mulligan');
         for (let i = 0; i < rec.mulls; i++) { P.mulligans++; P.library.push(...P.hand.splice(0)); shuffle(P.library); drawCards(P, 7, true); }
         const set = new Set(rec.bottom);
         if (set.size) { P.hand.filter(o => set.has(o.uid)).forEach(o => { pull(P.hand, o); P.library.unshift(o); }); log(`${P.name} mulligans to ${P.hand.length}.`); }
@@ -288,15 +325,22 @@ function liveInstall() {
         const mode = G.mode, owner = mode ? (mode.who !== undefined ? mode.who : (mode.type === 'attack' ? G.active : undefined)) : undefined;
         const mask = !LIVE.viewer && mode && owner !== undefined && owner !== LIVE.seat;
         if (mask) G.mode = null;
-        try { return f.apply(this, a); } finally { if (mask && G.mode === null) G.mode = mode; LIVE.rendering = false; G.view = lv; }
+        const prevAP = G.autoPassTurn;
+        if (!LIVE.viewer && LIVE.autoPassTurn === G.turn) G.autoPassTurn = G.turn;
+        try { return f.apply(this, a); } finally { G.autoPassTurn = prevAP; if (mask && G.mode === null) G.mode = mode; LIVE.rendering = false; G.view = lv; liveCheckAutoPass(); }
     });
-    // Paying mana: the switch changes your own seat only, and tells the other browser (so it opens the same payment step when it replays your casts)
+    // Local-only Auto-Pass: toggle at any time (even during another player's turn); when priority reaches this seat, it auto-sends passPriority
+    liveWrap('toggleAutoPass', f => function () {
+        if (!liveIsLive()) return f.call(this);
+        if (LIVE.viewer) return;
+        LIVE.autoPassTurn = LIVE.autoPassTurn === G.turn ? null : G.turn;
+        toast(LIVE.autoPassTurn === G.turn ? 'Auto-pass is ON for this turn.' : 'Auto-pass is OFF.');
+        if (typeof renderGame === 'function') renderGame();
+    });
+    // Paying mana: the switch changes your own seat only via the server-ordered stream so both browsers stay strictly ordered
     liveWrap('setManaMode', f => function (v) {
         if (!liveIsLive() || LIVE.viewer) return f.call(this, v);
-        LIVE.mana[LIVE.seat] = v === 'manual' ? 'manual' : 'auto'; manaMode = LIVE.mana[LIVE.seat];
-        liveSendDec({ k: 'm', v: LIVE.mana[LIVE.seat] });
-        if (typeof applyManaMode === 'function') applyManaMode();
-        if (typeof renderGame === 'function') renderGame();
+        liveSendDec({ k: 'm', v: v === 'manual' ? 'manual' : 'auto' });
     });
     // While the other player is paying, none of your own permanents glow as payable
     liveWrap('helpsPay', f => function (P, o) { if (liveIsLive() && G.mode && G.mode.type === 'pay' && G.mode.who !== LIVE.seat) return false; return f.call(this, P, o); });
@@ -312,15 +356,15 @@ function liveInstall() {
     liveWrap('choosePodTargets', f => function (sel, foesList, pws) {
         if (!liveIsLive()) return f.apply(this, arguments);
         const P = me(), n = LIVE.nPrompt++;
-        if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, v: { ok: !!ok, t: sel.map(o => [o.uid, o.atkTo === undefined ? null : o.atkTo, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
-        return liveWait(n, P.i, () => ({ ok: false, t: [] })).then(v => { (v.t || []).forEach(([uid, to, pw]) => { const o = onBf(uid); if (!o) return; if (to === null) delete o.atkTo; else o.atkTo = to; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
+        if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, fn: 'choosePodTargets', v: { ok: !!ok, t: sel.map(o => [o.uid, o.atkTo === undefined ? null : o.atkTo, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
+        return liveWait(n, P.i, () => ({ ok: false, t: [] }), 'choosePodTargets').then(v => { (v.t || []).forEach(([uid, to, pw]) => { const o = onBf(uid); if (!o) return; if (to === null) delete o.atkTo; else o.atkTo = to; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
     });
     // The attack-target dialog of a two-player game with a planeswalker or a battle on the table (added 2026-12-10, protocol 3): the attacker chooses, the other browser waits for the answer
     liveWrap('chooseAttackTargets', f => function (sel, pws) {
         if (!liveIsLive() || !(LIVE.cfg && LIVE.cfg.pv >= 3)) return f.apply(this, arguments);
         const P = me(), n = LIVE.nPrompt++;
-        if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, v: { ok: !!ok, t: sel.map(o => [o.uid, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
-        return liveWait(n, P.i, () => ({ ok: false, t: [] })).then(v => { (v.t || []).forEach(([uid, pw]) => { const o = onBf(uid); if (!o) return; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
+        if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, fn: 'chooseAttackTargets', v: { ok: !!ok, t: sel.map(o => [o.uid, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
+        return liveWait(n, P.i, () => ({ ok: false, t: [] }), 'chooseAttackTargets').then(v => { (v.t || []).forEach(([uid, pw]) => { const o = onBf(uid); if (!o) return; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
     });
     // At the start of every turn each browser tells the room a fingerprint of its game; the room compares them (16h-live-chat.js)
     liveWrap('beginTurn', f => function (...a) { try { if (liveIsLive() && !LIVE.fast && !LIVE.viewer && G && !G.over && typeof liveSyncTurn === 'function') liveSyncTurn(); } catch (e) { console.warn('live: could not report the turn', e); } return f.apply(this, a); });
@@ -335,7 +379,17 @@ function liveConcedePrompt() {
     if (!liveIsLive() || G.over || LIVE.viewer) return;
     menuSheet('🏳️ Concede?', `<p class="note">${G.players.length > 2 ? 'Leave this game? The others play on without you.' : `Concede the game to ${esc(G.players[1 - LIVE.seat].name)}? This ends it for both of you.`}</p><div class="menu-list"><button class="btn danger" onclick="closeSheet(); liveConcedeSend()">🏳️ Yes, concede</button><button class="btn" onclick="closeSheet()">Keep playing</button></div>`);
 }
-function liveConcedeSend() { if (!liveIsLive() || G.over || LIVE.viewer) return; liveSendDec({ k: 'c', s: LIVE.seat }); liveConcedeApply(LIVE.seat); }
+function liveCheckAutoPass() {
+    if (!liveIsLive() || LIVE.viewer || LIVE.fast || LIVE.inAct || LIVE.pendingActCid) return;
+    if (LIVE.autoPassTurn !== G.turn) return;
+    if (G.mode && G.mode.type === 'respond' && liveDecider() === LIVE.seat) {
+        setTimeout(() => {
+            if (!liveIsLive() || LIVE.viewer || LIVE.fast || LIVE.inAct || LIVE.pendingActCid || LIVE.autoPassTurn !== G.turn) return;
+            if (G.mode && G.mode.type === 'respond' && liveDecider() === LIVE.seat) liveDo('passPriority');
+        }, 0);
+    }
+}
+function liveConcedeSend() { if (!liveIsLive() || G.over || LIVE.viewer) return; liveSendDec({ k: 'c', s: LIVE.seat }); }
 function liveConcedeApply(seat) {
     if (!G || G.over || !G.players[seat]) return;
     log(`${G.players[seat].name} concedes.`);
@@ -355,9 +409,10 @@ function liveStep() {
     const m = LIVE.queue[0];
     if (!m || !G || G.over) return false;
     const d = m.d;
-    if (d.k === 'm') { LIVE.queue.shift(); LIVE.mana[m.from] = d.v === 'manual' ? 'manual' : 'auto'; return true; }
+    if (d.k === 'm') { LIVE.queue.shift(); LIVE.mana[m.from] = d.v === 'manual' ? 'manual' : 'auto'; if (m.from === LIVE.seat) { manaMode = LIVE.mana[LIVE.seat]; if (typeof applyManaMode === 'function') applyManaMode(); if (typeof renderGame === 'function') renderGame(); } return true; }
     if (d.k === 'c') { LIVE.queue.shift(); liveConcedeApply(d.s !== undefined ? d.s : m.from); return true; }
     if (d.k === 't') { if (!liveHumanWait()) return false; LIVE.queue.shift(); liveTakeApply(d.seat); return true; }
+    if (d.k === 'r') { if (!liveHumanWait()) return false; LIVE.queue.shift(); liveReclaimApply(d.seat); return true; }
     if (d.k === 'talk') { if (!liveHumanWait()) return false; LIVE.queue.shift(); if (typeof bcApplyLive === 'function') bcApplyLive(d, m.from); return true; } // the same point as a takeover: the first time the game stands waiting for a person
     const paying = ['tapForMana', 'autoPayRest', 'cancelPay'].includes(d.fn); // these only make sense inside that seat's payment step
     if (liveDecider() === d.s && !LIVE.inAct && (!paying || (G.mode && G.mode.type === 'pay' && G.mode.who === d.s))) { LIVE.queue.shift(); liveRunAct(m); return true; }
@@ -403,13 +458,28 @@ function liveKick(P) {
     } catch (e) { console.warn('live: could not skip the turn of the seat the computer took', e); }
     finally { LIVE.inAct = false; if (!LIVE.fast) G.view = keep; }
 }
+function liveReclaimApply(seat) {
+    const P = G && G.players[seat];
+    if (!P || G.over) return;
+    LIVE.taken.delete(seat);
+    P.isAI = false;
+    log(`${P.name} is back and takes control of their seat again.`);
+    liveSeatBanner();
+    if (!LIVE.fast && typeof renderGame === 'function') renderGame();
+}
+function liveReclaimClick() {
+    if (!liveIsLive() || LIVE.viewer || !LIVE.taken.has(LIVE.seat)) return;
+    liveSend({ t: 'reclaim' });
+    toast('Reclaiming your seat...');
+}
 function liveSeatBanner() {
     let el = document.getElementById('liveSeatBanner');
     const mine = LIVE.on && G && LIVE.taken.has(LIVE.seat);
     const away = LIVE.on && G && !mine ? (LIVE.players || []).filter(p => p.seat !== LIVE.seat && p.connected === false && G.players[p.seat] && !G.players[p.seat].isAI && !G.over) : [];
     if (!mine && !away.length) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'liveSeatBanner'; el.className = 'note'; el.style.cssText = 'position:fixed; top:6px; left:50%; transform:translateX(-50%); z-index:var(--z-toast, 100); background:var(--bg-panel-raised, #333); border:1px solid var(--border, #444); border-radius:var(--radius-md, 8px); padding:6px 12px; max-width:92vw; text-align:center;'; document.body.appendChild(el); }
-    el.textContent = mine ? '🤖 You were away, so the computer is playing your seat. You can watch from here.' : `⏳ ${away.map(p => p.name).join(', ')} ${away.length > 1 ? 'are' : 'is'} away. The computer takes the seat after 5 minutes.`;
+    if (mine) el.innerHTML = '🤖 You were away, so the computer is playing your seat. <button class="btn small primary" style="margin-left:8px;" onclick="liveReclaimClick()">Take back my seat</button>';
+    else el.textContent = `⏳ ${away.map(p => p.name).join(', ')} ${away.length > 1 ? 'are' : 'is'} away. The computer takes the seat after 5 minutes.`;
 }
 function liveRunAct(m) {
     const d = m.d;
@@ -503,8 +573,7 @@ async function liveStartClick() {
     const btn = document.getElementById('liveStartBtn'); if (btn) { btn.disabled = true; btn.textContent = nb ? 'Building the computer players...' : 'Starting...'; }
     let bots = [];
     try { bots = nb ? await liveBuildBots(nb) : []; } catch (e) { console.error(e); toast('Could not build the computer decks: ' + e.message); liveRenderLobby(); return; }
-    liveSend({ t: 'cfg', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', pv: 4, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
-    liveSend({ t: 'start' });
+    liveSend({ t: 'start', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', pv: 4, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
 }
 function liveRenderLobby() {
     if (!LIVE.code || LIVE.on || LIVE.loading || LIVE.resume) return;

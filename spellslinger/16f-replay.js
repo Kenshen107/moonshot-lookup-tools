@@ -39,7 +39,8 @@ async function liveReplayGame(rec, opts = {}) {
     const dec = opts.upTo === undefined ? all : all.slice(0, opts.upTo);
     LIVE.infos = rec.infos || liveRecInfos(rec); LIVE.cfg = rec.cfg || {};
     if (!LIVE.players || !LIVE.players.length) LIVE.players = (rec.players || []).map((p, i) => ({ seat: i, name: p.name || `Player ${i + 1}`, ready: true, connected: false }));
-    LIVE.logTakes = new Set(dec.filter(x => x.d && x.d.k === 't').map(x => x.d.seat));
+    LIVE.logTakes = new Set();
+    dec.forEach(x => { if (!x.d) return; if (x.d.k === 't') LIVE.logTakes.add(x.d.seat); else if (x.d.k === 'r') LIVE.logTakes.delete(x.d.seat); });
     const out = { ok: true, error: '', applied: dec.length, total: all.length, warn: '' };
     liveFast(true);
     try {
