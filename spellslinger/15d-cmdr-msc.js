@@ -60,6 +60,11 @@ Object.assign(CMD, {
         list.forEach(a => a.tkw.push(...e.kw));
         if (list.length) log(`${list.map(a => a.card.name).join(', ')} gain${list.length === 1 ? 's' : ''} ${e.kw.join(', ')} until end of turn.`);
     },
+    warMachineLegacy(P, e, t, src) {
+        const x = t && t.o; if (!x || !onBf(x.uid)) return;
+        const n = Math.max(0, pow(src));
+        if (n > 0) { x.tp += n; log(`${x.card.name} gets +${n}/+0 until end of turn.`); }
+    },
     async jocastaReturn(P, e, t, src) {
         if (!P.gy.includes(src)) return;
         if (!(P.isAI || AUTOPLAY || await askYes(P, `${src.card.name}: return it to the battlefield tapped and attacking?`, { card: src.card }))) return;

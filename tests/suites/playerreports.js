@@ -13,7 +13,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
     await installHelpers(page);
     const rows = await page.evaluate(async () => {
         const out = [], ok = (l, c, d) => out.push([l, !!c, d]);
-        const C = await T.cards(['Ruby Medallion', 'Sapphire Medallion', 'General Kreat, the Boltbringer', 'Opt', 'Lightning Bolt', 'Command Chair', 'Diregraf Ghoul', 'Grizzly Bears', 'Skyclave Relic', 'Turbulent Crater', 'Mountain', 'Swamp', 'Forest']);
+        const C = await T.cards(['Ruby Medallion', 'Sapphire Medallion', 'General Kreat, the Boltbringer', 'Opt', 'Lightning Bolt', 'Command Chair', 'Diregraf Ghoul', 'Grizzly Bears', 'Skyclave Relic', 'Turbulent Crater', 'Mountain', 'Swamp', 'Forest', 'Island', 'Plains', 'Doc Samson, Super Psychiatrist', 'Falcon, Winged Wonder', 'War Machine, Legacy of Iron', 'Throne of Eldraine', 'Snap']);
         const fresh = async () => { const [A, B] = await T.newGame(); T.clear(); A.isAI = true; B.isAI = true; G.combatFired = false; G.extraCombat = 0; return [A, B]; };
         let [A, B] = await fresh();
         // Medallions
@@ -64,6 +64,45 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
         ok('Turbulent Crater enters tapped while the opponents control fewer than eight lands', landTappedOnEntry(A, crater) === true);
         for (let i = 0; i < 8; i++) T.put(B, C['Swamp']);
         ok('and untapped once they control eight or more', landTappedOnEntry(A, crater) === false);
+        const drain = async () => { for (let i = 0; i < 30 && (G.stack.length || (G.trigQ || []).length); i++) { if (typeof flushTriggers === 'function') await flushTriggers(); if (G.stack.length) await resolveTop(); } };
+        // Doc Samson: leftover mana from multi-mana source stays in pool after casting a spell
+        [A, B] = await fresh();
+        const doc = T.put(A, C['Doc Samson, Super Psychiatrist']); doc.sick = false; doc.counters = 2; // 5 power
+        const dBear = makeObj(C['Grizzly Bears'], 0); A.hand.push(dBear);
+        await castSpell(A, dBear); await drain();
+        ok('Doc Samson: tapping a 5-power Doc Samson for a 2-mana spell floats 3 {G} in the pool', doc.tapped && (A.pool || []).length === 3 && A.pool.every(c => c[0] === 'G'), { pool: A.pool, pow: pow(doc) });
+        // Falcon, Winged Wonder: ETB creates Redwing (1/1 legendary blue Bird Scout with flying and attack surveil 1)
+        [A, B] = await fresh(); for (let i = 0; i < 3; i++) { T.put(A, C['Plains']); T.put(A, C['Island']); }
+        const falcon = makeObj(C['Falcon, Winged Wonder'], 0); A.hand.push(falcon);
+        await castSpell(A, falcon); await drain();
+        const rw = A.bf.find(x => x.card.name === 'Redwing' && x.token);
+        ok('Falcon, Winged Wonder creates Redwing (legendary 1/1 blue Bird Scout with flying and attack surveil)', !!rw && /Legendary/.test(rw.card.type) && has(rw, 'flying') && pow(rw) === 1 && tou(rw) === 1 && rulesFor(rw.card).trig.some(t => t.ev === 'attacks'), rw && { type: rw.card.type, text: rw.card.text });
+        // War Machine, Legacy of Iron: beginning of combat pumps another creature +X/+0
+        [A, B] = await fresh();
+        const wm = T.put(A, C['War Machine, Legacy of Iron']); wm.sick = false;
+        const buddy = T.put(A, C['Grizzly Bears']); buddy.sick = false;
+        const bp0 = pow(buddy);
+        fire('combat'); await drain();
+        ok('War Machine, Legacy of Iron: beginning of combat gives another creature +X/+0', pow(buddy) === bp0 + pow(wm), { before: bp0, after: pow(buddy), wmPow: pow(wm) });
+        // Throne of Eldraine: chosen color, 4 mana for monocolored spells of that color, {3},{T} draw 2 with chosen color only
+        [A, B] = await fresh();
+        const throne = T.put(A, C['Throne of Eldraine']); throne.chosenColor = 'G';
+        const mThrone = manaOf(throne);
+        const gBear = makeObj(C['Grizzly Bears'], 0), rBolt = makeObj(C['Lightning Bolt'], 0);
+        ok('Throne of Eldraine taps for 4 of the chosen color, only for monocolored spells of that color', mThrone && mThrone.n === 4 && mThrone.colors.join('') === 'G' && !!planPayment(A, costOf(A, gBear), 0, null, payOpts(gBear)) && !planPayment(A, costOf(A, rBolt), 0, null, payOpts(rBolt)), mThrone);
+        const drawAct = Rx(throne).acts.find(a => a.chosenColorOnly);
+        const dc = drawAct && actCost(throne, drawAct);
+        ok('Throne of Eldraine draw ability costs 3 mana of the chosen color', !!dc && dc.G === 3 && dc.generic === 0, dc);
+        // Snap: human player chooses which tapped lands to untap
+        [A, B] = await fresh(); A.isAI = false;
+        const f1 = T.put(A, C['Forest']), f2 = T.put(A, C['Island']), f3 = T.put(A, C['Swamp']);
+        f1.tapped = true; f2.tapped = true; f3.tapped = true;
+        const snap = makeObj(C['Snap'], 0);
+        const origPick = pickCard; let picks = 0;
+        window.__PICK_UI = true;
+        pickCard = async (P, list) => { picks++; return picks === 1 ? f2 : picks === 2 ? f3 : null; };
+        try { await applyEffect(A, { t: 'untapLandsN', n: 2 }, null, snap); } finally { pickCard = origPick; delete window.__PICK_UI; }
+        ok('Snap lets a human player pick which 2 tapped lands to untap', f1.tapped === true && f2.tapped === false && f3.tapped === false && picks === 2, { f1: f1.tapped, f2: f2.tapped, f3: f3.tapped, picks });
         return out;
     });
     await h.close();

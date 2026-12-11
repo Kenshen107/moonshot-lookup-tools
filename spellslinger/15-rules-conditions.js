@@ -657,6 +657,7 @@ function actCost(o, a) {
     if (a.powerUp && o.enteredTurn === G.turn) { const c = Rx(o).cost; mana = { ...mana }; ['W', 'U', 'B', 'R', 'G', 'C'].forEach(k => { mana[k] = Math.max(0, (mana[k] || 0) - (c[k] || 0)); }); mana.generic = Math.max(0, mana.generic - c.generic); }
     if (Rx(o).blueAny) { const col = ['W', 'B', 'R', 'G'].reduce((a, k) => a + (mana[k] || 0), 0); if (col) mana = { ...mana, W: 0, B: 0, R: 0, G: 0, generic: mana.generic + col }; }
     { const more = allPerms().filter(x => x.attachedTo === o.uid && Rx(x).actTax && !lostAbilities(x)).reduce((s, x) => s + Rx(x).actTax, 0); if (more) mana = { ...mana, generic: mana.generic + more }; }
+    if (a.chosenColorOnly && o.chosenColor && mana.generic > 0) mana = { ...mana, generic: 0, [o.chosenColor]: (mana[o.chosenColor] || 0) + mana.generic };
     return cut ? { ...mana, generic: Math.max(0, mana.generic - cut) } : mana;
 }
 function actPlan(P, o, a, xExtra = 0) {
@@ -862,6 +863,7 @@ async function activate(P, o, a, presetTarget, presetX) {
         const plan = actPlan(P, o, a, xExtra);
         if (!plan) { if (tapFor) tapFor.tapped = false; return false; }
         plan.forEach(s => tapSource(P, s));
+        if (typeof floatExcess === 'function') floatExcess(P, plan);
         if (a.cost.tap) { o.tapped = true; fire('tapped', { o }); }
         if (a.cost.life) { P.life -= a.cost.life; }
         if (a.cost.lifeIdentity) { const k = cmdrIdentity(P).length; P.life -= k; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${k} life.`); }

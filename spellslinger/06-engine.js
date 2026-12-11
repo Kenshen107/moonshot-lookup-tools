@@ -805,7 +805,7 @@ function manaOf(o) {
     if (!m && o.token && X.bf.some(a => Rx(a).tokenMana && !lostAbilities(a))) return { colors: [Rx(X.bf.find(a => Rx(a).tokenMana)).tokenMana], n: 1 };
     if (!m) return m;
     if (o.token && /Treasure/.test(o.card.type) && m.sac && X.bf.some(a => Rx(a).bigTreasure && !lostAbilities(a))) m = { ...m, n: 2 };
-    if (m.chosen) { const cols = [...new Set([m.base, o.chosenColor].filter(Boolean))]; return { ...m, colors: cols.length ? cols : ['C'] }; }
+    if (m.chosen) { const cols = [...new Set([m.base, o.chosenColor].filter(Boolean))]; const out = { ...m, colors: cols.length ? cols : ['C'] }; if (m.onlyMono && o.chosenColor) out.onlyType = `Mono${o.chosenColor}`; return out; }
     if (m.among) { const cols = amongColors(X, m.among); return { ...m, colors: cols, n: m.each ? cols.length : cols.length ? 1 : 0, fixed: !!m.each }; }
     // Exotic Orchard / Fellwar Stone / Reflecting Pool: the colors those lands could make right now (none: it makes nothing)
     if (m.like) {
@@ -902,7 +902,28 @@ function planPayment(P, cost, extra = 0, exclude = null, opts = {}) {
     for (const s of rest) { if (generic <= 0) break; s.payColor = null; chosen.push(s); generic -= s.n; }
     if (generic > 0) return null;
     chosen.forEach(s => { if (!s.o.pool) s.o._payColor = s.payColor; });
-    return chosen.map(s => s.o);
+    const out = chosen.map(s => s.o);
+    // Multi-mana sources (Doc Samson, Sol Ring, Throne of Eldraine) float leftover mana into the pool when overpaying (player report 2026-12-10)
+    if (generic < 0) {
+        let left = -generic;
+        const ex = [];
+        for (let i = chosen.length - 1; i >= 0 && left > 0; i--) {
+            const s = chosen[i];
+            if (s.o.pool || s.o.channel || s.n <= 1) continue;
+            const avail = s.n - (take.get(s) || 0);
+            if (avail <= 0) continue;
+            const k = Math.min(left, avail);
+            const m = manaOf(s.o);
+            const col = s.payColor || (s.fixed && s.colors.length > 1 ? s.colors[s.colors.length - 1] : (s.colors.length === 1 ? s.colors[0] : bestPoolColor(P, s.colors))) || 'C';
+            const lfree = m && m.limit ? srcColors(s.o, {}) : [];
+            const tag = !m ? '' : m.only ? `:${m.only.split(' or ').map(w => w[0].toUpperCase() + w.slice(1)).join('|')}` : m.onlyType ? `:${m.onlyType}` : m.limit && !lfree.includes(col) ? `:${limitTag(s.o)}` : '';
+            const sym = col + (m && m.rider ? `!${m.rider}` : '') + tag;
+            for (let j = 0; j < k; j++) ex.push(sym);
+            left -= k;
+        }
+        if (ex.length) out._excess = ex;
+    }
+    return out;
 }
 function extraCost(P, o) { return (Rx(o).taxOffTurn && G.active !== P.i ? Rx(o).taxOffTurn : 0) - (Rx(o).costLessHistoricGy ? P.gy.filter(c => /Artifact|Legendary|Saga/.test(c.card.type) && c !== o).length : 0) - (Rx(o).costLessLowLife && G.players.some(X => !X.out && X.life <= Math.floor((X.startLife || 20) / 2)) ? Rx(o).costLessLowLife : 0) + (o.isCommander && P.command.includes(o) ? (P.commanderUid2 ? (P.cmdCastN[o.cmdSlot || 0] || 0) : P.tax) * 2 : 0) - (Rx(o).harmonize && P.gy.includes(o) ? harmonizeCut(P) : 0); } // Harmonize: tapping a creature pays generic mana equal to its power
 // X spells need X of at least 1; xVal is the X chosen for this cast
@@ -1014,7 +1035,7 @@ function spellFits(o, rd, from) {
     if (rd.what === 'Artifact' || rd.what === 'Enchantment') return new RegExp(rd.what).test(t);
     return new RegExp(`\\b${rd.what}\\b`).test(t);
 }
-const payOpts = o => ({ improvise: Rx(o).kw.has('improvise') || (!/Artifact/.test(o.card.type) && !!G && G.players[o.owner].bf.some(a => Rx(a).improviseAll)), convoke: hasConvoke(o), spellKind: Rx(o).kind, forType: o.card.type + ((o.card.colors || []).length === 0 ? ' Colorless' + (/\bEldrazi\b/.test(o.card.type) ? ' ColorlessEldrazi' : '') : '') + (Rx(o).kw && Rx(o).kw.has('devoid') ? ' Devoid' : '') + (Rx(o).cost.x ? ' XCOST' : '') + ((o.card.cmc || 0) >= 5 ? ' MV5PLUS' : '') + (G && G.players[o.owner] && G.players[o.owner].exile.includes(o) ? ' FromExile' : '') + (G && G.players[o.owner] && !G.players[o.owner].hand.includes(o) ? ' NotHand' : ''), sxCAny: !!o.sx_colorlessAny });
+const payOpts = o => ({ improvise: Rx(o).kw.has('improvise') || (!/Artifact/.test(o.card.type) && !!G && G.players[o.owner].bf.some(a => Rx(a).improviseAll)), convoke: hasConvoke(o), spellKind: Rx(o).kind, forType: o.card.type + ((o.card.colors || []).length === 1 ? ` Mono${o.card.colors[0]}` : '') + ((o.card.colors || []).length === 0 ? ' Colorless' + (/\bEldrazi\b/.test(o.card.type) ? ' ColorlessEldrazi' : '') : '') + (Rx(o).kw && Rx(o).kw.has('devoid') ? ' Devoid' : '') + (Rx(o).cost.x ? ' XCOST' : '') + ((o.card.cmc || 0) >= 5 ? ' MV5PLUS' : '') + (G && G.players[o.owner] && G.players[o.owner].exile.includes(o) ? ' FromExile' : '') + (G && G.players[o.owner] && !G.players[o.owner].hand.includes(o) ? ' NotHand' : ''), sxCAny: !!o.sx_colorlessAny });
 function altExileCard(P, o) { const a = Rx(o).alt; return a && a.exile ? P.hand.filter(x => x !== o && (x.card.colors || []).includes(a.exile)).sort((x, y) => aiKeepValue(P, x) - aiKeepValue(P, y))[0] || null : null; }
 function altOk(P, o) {
     const a = Rx(o).alt;
@@ -1168,6 +1189,11 @@ function totalCost(P, o) {
     if (o.buyback && Rx(o).buyback) Object.keys(Rx(o).buyback).forEach(k => { if (typeof c[k] === 'number') c[k] += Rx(o).buyback[k]; });
     return c;
 }
+function floatExcess(P, plan) {
+    if (!plan || !plan._excess || !plan._excess.length) return;
+    P.pool = (P.pool || []).concat(plan._excess);
+    log(`${P.name} ${you(P) ? 'keep' : 'keeps'} ${plan._excess.map(c => `{${c[0]}}`).join('')} in ${you(P) ? 'your' : 'their'} mana pool (until the step ends).`);
+}
 function payFor(P, o) {
     const plan = planPayment(P, totalCost(P, o), extraCost(P, o) + (costOf(P, o).x ? (o.xVal || 0) * xMult(o) : 0), null, payOpts(o));
     if (!plan) return false;
@@ -1179,6 +1205,7 @@ function payFor(P, o) {
     o.noCounter = plan.some(x => (!x.pool && manaOf(x) && manaOf(x).limit && manaOf(x).limit.uncounter && limitOk(x, manaOf(x).limit, payOpts(o)) && !manaOf(x).limit.free.includes(x._payColor)) || (x.pool && x.color.includes(':') && P.uncTags && P.uncTags.has(x.color.split(':')[1])));
     o.greenSpent = plan.filter(x => (x.pool ? x.color[0] === 'G' : (x._payColor === 'G' || (!x._payColor && manaOf(x) && manaOf(x).colors.includes('G'))))).length; // adamant
     plan.forEach(s => tapSource(P, s));
+    floatExcess(P, plan);
     if (typeof manaRiders === 'function') manaRiders(P, o, plan);
     if (o._delve) {
         const gone = P.gy.filter(x => x !== o).sort((a, b) => (a.card.cmc || 0) - (b.card.cmc || 0)).slice(0, o._delve);
@@ -1488,6 +1515,12 @@ function pickChosenColor(P, not) {
     [...P.bf, ...P.hand, ...P.library].forEach(x => (x.card.colors || []).forEach(c => { if (c !== not) cnt[c] = (cnt[c] || 0) + 1; }));
     return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || COLORS.find(c => c !== not);
 }
+async function chooseColorFor(P, o, not) {
+    if (P.isAI || AUTOPLAY) return pickChosenColor(P, not);
+    const cols = COLORS.filter(c => c !== not);
+    const i = await pickMode(P, cols.map(() => []), { card: { ...o.card, text: cols.map(c => `• ${COLOR_NAMES[c]}`).join('\n') } });
+    return cols[i >= 0 && i < cols.length ? i : 0] || pickChosenColor(P, not);
+}
 // Does a land enter tapped? (reads R.entersTapped, entersTappedUnlessLands and the "unless ..." descriptor from parseTappedUnless)
 function permHasTerms(x, words) {
     const t = (x.card.type || '').toLowerCase(), cols = x.card.colors || [];
@@ -1532,7 +1565,7 @@ async function playLand(P, o) {
         }
         if (pay) { P.life -= sl; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${sl} life for ${o.card.name}.`); } else o.tapped = true;
     }
-    if (Rx(o).chooseColor) { o.chosenColor = pickChosenColor(P, Rx(o).chooseColorNot); log(`${o.card.name}: chosen color ${COLOR_NAMES[o.chosenColor]}.`); }
+    if (Rx(o).chooseColor) { o.chosenColor = await chooseColorFor(P, o, Rx(o).chooseColorNot); log(`${o.card.name}: chosen color ${COLOR_NAMES[o.chosenColor]}.`); }
     if (o.tapped && landsUntappedFor(P)) o.tapped = false;
     const cl = Rx(o).clone;
     if (cl && cl.what === 'land') { const was = o.card.name; await enterAsCopy(P, o, cl); if (o.copyOf && cl.tapped) o.tapped = true; if (o.copyOf) log(`(${was} entered as ${o.card.name}.)`); }
@@ -1978,7 +2011,7 @@ async function resolveTop() {
             if (r.chooseCardType) { o.chosenCardType = commonCardType(item.P); log(`${o.card.name}: chosen card type ${o.chosenCardType}.`); }
             o.enteredTurn = G.turn;
             if (o.hasteOnEnter === G.turn) { o.tkw.push('haste'); log(`${o.card.name} gains haste (Dragon mana).`); }
-            if (r.chooseColor) { o.chosenColor = pickChosenColor(item.P, r.chooseColorNot); log(`${o.card.name}: chosen color ${COLOR_NAMES[o.chosenColor]}.`); }
+            if (r.chooseColor) { o.chosenColor = await chooseColorFor(item.P, o, r.chooseColorNot); log(`${o.card.name}: chosen color ${COLOR_NAMES[o.chosenColor]}.`); }
             if (r.etbNamedN) { o.ctr[r.etbNamedN.kind] = 0; const k = addNamedCounter(o, r.etbNamedN.kind, r.etbNamedN.n); log(`${o.card.name} enters with ${k} ${r.etbNamedN.kind} counters.`); }
             if (r.etbNamed) { const n0 = countFn(r.etbNamed.what)(o); o.ctr[r.etbNamed.kind] = 0; const n = addNamedCounter(o, r.etbNamed.kind, n0); log(`${o.card.name} enters with ${n} ${r.etbNamed.kind} counter${n === 1 ? '' : 's'}.`); }
             if (r.kw.has('unleash') && (item.P.isAI ? item.P.aiStyle !== 'control' : await askYes(item.P, `Unleash ${o.card.name}? It enters with a +1/+1 counter but can't block while it has one.`, { card: o.card }))) { addEtbCounters(o, 1); log(`${o.card.name} is unleashed (+1/+1 counter; it can't block).`); }
@@ -3141,7 +3174,24 @@ async function applyEffect(P, e, t, src) {
         case 'millSelf': { const milled = P.library.splice(-e.n).reverse(); P.gy.push(...milled); log(`${P.name} ${you(P) ? 'mill' : 'mills'} ${milled.length}.`); break; }
         case 'allPump': allPerms().filter(isCreature).forEach(c => { c.tp += e.p; c.tq += e.q; }); log(`All creatures get ${e.p >= 0 ? '+' : ''}${e.p}/${e.q >= 0 ? '+' : ''}${e.q} until end of turn.`); break;
         case 'fog': if (G.noPrevent === G.turn) { log('Damage can\'t be prevented this turn.'); break; } G.fog = G.turn; log('All combat damage this turn will be prevented.'); break;
-        case 'untapLandsN': { const ls = P.bf.filter(x => x.tapped && /\bLand\b/.test(x.card.type)).slice(0, e.n); ls.forEach(x => { x.tapped = false; }); log(`${P.name} ${you(P) ? 'untap' : 'untaps'} ${ls.length} land${ls.length === 1 ? '' : 's'}.`); break; }
+        case 'untapLandsN': {
+            const pool = P.bf.filter(x => x.tapped && /\bLand\b/.test(x.card.type));
+            let ls = [];
+            if (P.isAI || (AUTOPLAY && !window.__PICK_UI)) {
+                ls = pool.slice().sort((a, b) => ((manaOf(b) && manaOf(b).n) || 1) - ((manaOf(a) && manaOf(a).n) || 1)).slice(0, e.n);
+            } else {
+                const rem = pool.slice();
+                for (let k = 0; k < e.n && rem.length; k++) {
+                    const pick = await pickCard(P, rem, `${name}: choose a land to untap (${k + 1} of up to ${e.n}, or Done)`, { optional: true });
+                    if (!pick) break;
+                    ls.push(pick);
+                    pull(rem, pick);
+                }
+            }
+            ls.forEach(x => { x.tapped = false; });
+            log(`${P.name} ${you(P) ? 'untap' : 'untaps'} ${ls.length ? ls.map(x => x.card.name).join(', ') : 'no lands'}.`);
+            break;
+        }
         case 'extraLand': P.extraLandTurn = G.turn; log(`${P.name} may play an additional land this turn.`); break;
         case 'bounceOwnLand': {
             // Karoo lands: return a land (a tapped one, the cheapest kind, first)
