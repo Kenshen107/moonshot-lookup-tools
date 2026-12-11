@@ -56,3 +56,31 @@ function liveAnswerTakeBack(ref, yes) {
     if (typeof closeModal === 'function') closeModal();
     liveSendDec({ k: 'ua', ref, yes: !!yes });
 }
+
+// ---- Stops ----------------------------------------------------------------------------------------------------------------------------------------
+// Protocol 5 (cfg.pv >= 5): every person gets a chance to respond at the end step and inside combat, and each seat can ask to be stopped whenever the other player puts
+// something on the stack. The choice is a decision ({k:'sp', end, all}) carried out at the same point on every browser (the first time the game stands waiting
+// for a person, like a table-talk message), so both games stop in the same places. Older games (pv 4) keep their no-stops behaviour so their stored moves still replay.
+const liveStopsOn = () => !!(typeof liveIsLive === 'function' && liveIsLive() && LIVE.cfg && LIVE.cfg.pv >= 5);
+function liveStopOf(seat, which) {
+    const s = (LIVE.stops || {})[seat];
+    if (which === 'end') return !s || s.end !== false; // end-step and combat stops: on unless the seat turned them off
+    return !!(s && s.all); // "always ask me when the other player casts": off unless asked for
+}
+function liveStopsSet(end, all) {
+    if (!liveIsLive() || LIVE.viewer) return;
+    liveSendDec({ k: 'sp', end: !!end, all: !!all });
+    toast('Stops changed: they start at the next point where the game waits.');
+}
+function liveStopsApply(d, from) {
+    LIVE.stops = LIVE.stops || {};
+    LIVE.stops[from] = { end: d.end !== false, all: !!d.all };
+}
+function liveStopsPanel() {
+    const mine = (LIVE.stops || {})[LIVE.seat] || { end: true, all: false };
+    showModal(`<h2>✋ Stops</h2><p class="note">A stop is where the game waits for you to say whether you want to respond. Only your own stops change; the other player has theirs.</p>
+        <div class="menu-list">
+        <label style="display:flex; gap:8px; align-items:center;"><input type="checkbox" id="spEnd" ${mine.end !== false ? 'checked' : ''}> Stop at the end of turns and in combat when I could respond</label>
+        <label style="display:flex; gap:8px; align-items:center;"><input type="checkbox" id="spAll" ${mine.all ? 'checked' : ''}> Always ask me before the other player's spell resolves, even if I have nothing to cast</label></div>
+        <div class="row" style="margin-top:10px; gap:8px;"><button class="btn primary" onclick="liveStopsSet(document.getElementById('spEnd').checked, document.getElementById('spAll').checked); closeModal();">Save</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
+}

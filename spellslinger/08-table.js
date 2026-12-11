@@ -474,12 +474,14 @@ function handTo(P) {
     $('hsGo').onclick = () => { el.classList.add('hidden'); el.innerHTML = ''; G.view = P.i; coverWait = null; closeSheet(); renderGame(); done(); };
     return p;
 }
+// Who put a stack item there, shown when more than one person plays (live and pass-and-play games), so both players can read the stack the same way
+const stackBy = it => (G.hotseat && it.P && it.P.name) ? ` · ${esc(it.P.name)}` : '';
 function stackHTML() {
     if (!G.stack.length) return '';
     const m = G.mode;
     return `<div class="stackbar" aria-label="The stack, top first"><span class="lane-label">Stack ↓</span>${G.stack.slice().reverse().map((it, i) => {
         const sel = m && m.type === 'target' && m.valid.some(v => v.item && v.item.id === it.id);
-        return `<button type="button" class="stack-item${i === 0 ? ' top' : ''}${sel ? ' selectable' : ''}" data-stack-id="${it.id}" onclick="stackClick(${it.id})" title="${esc(it.name)}">${it.o.card.imgS ? `<img src="${it.o.card.imgS}" alt="">` : ''}<span>${esc(it.name)}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</span></button>`;
+        return `<button type="button" class="stack-item${i === 0 ? ' top' : ''}${sel ? ' selectable' : ''}" data-stack-id="${it.id}" onclick="stackClick(${it.id})" title="${esc(it.name)}">${it.o.card.imgS ? `<img src="${it.o.card.imgS}" alt="">` : ''}<span>${esc(it.name)}${stackBy(it)}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</span></button>`;
     }).join('')}</div>`;
 }
 function stackClick(id) {
@@ -830,14 +832,15 @@ const PLAYER_COUNTERS = [['life', '❤️ Life'], ['poison', '☠️ Poison (10 
 function showGraveyard(i, filter = 'all') {
     const P = G.players[i];
     if (!P.gy.length) { toast('The graveyard is empty.'); return; }
-    const isCastable = o => you(P) && (Rx(o).flashback || (typeof gyCastOk === 'function' && gyCastOk(P, o)) || (typeof castAsOk === 'function' && ['escape', 'disturb', 'retrace', 'blitz', 'beam'].some(m => castAsOk(P, o, m))));
+    const mineZ = you(P) || (G.hotseat && P.i === seatNow()); // your own zone, also in live and pass-and-play games (there `you()` is never true)
+    const isCastable = o => mineZ && (Rx(o).flashback || (typeof gyCastOk === 'function' && gyCastOk(P, o)) || (typeof castAsOk === 'function' && ['escape', 'disturb', 'retrace', 'blitz', 'beam'].some(m => castAsOk(P, o, m))));
     const items = P.gy.map((o, k) => ({ o, k, cast: isCastable(o), kind: Rx(o).kind }))
         .sort((a, b) => (b.cast - a.cast) || (b.k - a.k));
     const shown = items.filter(x => filter === 'all' ? true : filter === 'cast' ? x.cast : filter === 'creature' ? x.kind === 'creature' : ['instant', 'sorcery'].includes(x.kind));
     const castN = items.filter(x => x.cast).length;
     window.__gy = k => { closeModal(); const o = P.gy[k]; if (o) showGameCard(o.uid); };
     const chip = (k, lbl) => `<button type="button" class="chip${filter === k ? ' on' : ''}" onclick="showGraveyard(${i}, '${k}')">${lbl}</button>`;
-    showModal(`<h2>🪦 ${you(P) ? 'Your graveyard' : `${esc(P.name)}'s graveyard`} (${P.gy.length})</h2>
+    showModal(`<h2>🪦 ${mineZ ? 'Your graveyard' : `${esc(P.name)}'s graveyard`} (${P.gy.length})</h2>
         <div class="chips zone-filters">${chip('all', `All (${items.length})`)}${castN ? chip('cast', `✨ Castable (${castN})`) : ''}${chip('creature', 'Creatures')}${chip('spell', 'Spells')}</div>
         <div class="pick-grid">${shown.length ? shown.map(({ o, k, cast }) => `<button type="button" class="pick-card${cast ? ' pick-castable' : ''}" onclick="__gy(${k})" title="${esc(o.card.name)}${cast ? ' — castable from graveyard' : ''}">${o.card.imgS ? `<img src="${o.card.imgS}" alt="${esc(o.card.name)}">` : `<span class="noimg">${esc(o.card.name)}</span>`}${cast ? '<span class="pick-badge">✨ Castable</span>' : ''}</button>`).join('') : '<p class="note">No cards match this filter.</p>'}</div>
         <div class="row" style="justify-content:center; margin-top:10px;"><button class="btn" onclick="closeModal()">Close</button></div>`);
@@ -846,15 +849,16 @@ function showGraveyard(i, filter = 'all') {
 function showExile(i, filter = 'all') {
     const P = G.players[i];
     if (!P.exile.length) { toast('Nothing is in exile.'); return; }
-    const hidden = o => (o.faceDown || o.foretoldTurn) && !you(P);
-    const isCastable = o => you(P) && !hidden(o) && (o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn));
+    const mineZ = you(P) || (G.hotseat && P.i === seatNow());
+    const hidden = o => (o.faceDown || o.foretoldTurn) && !mineZ;
+    const isCastable = o => mineZ && !hidden(o) && (o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn));
     const items = P.exile.map((o, k) => ({ o, k, hid: hidden(o), cast: isCastable(o), kind: Rx(o).kind }))
         .sort((a, b) => (b.cast - a.cast) || (b.k - a.k));
     const shown = items.filter(x => filter === 'all' ? true : filter === 'cast' ? x.cast : !x.hid && x.kind === 'creature');
     const castN = items.filter(x => x.cast).length;
     window.__ex = k => { const o = P.exile[k]; if (!o || hidden(o)) return; closeModal(); showGameCard(o.uid); };
     const chip = (k, lbl) => `<button type="button" class="chip${filter === k ? ' on' : ''}" onclick="showExile(${i}, '${k}')">${lbl}</button>`;
-    showModal(`<h2>${uiIco('zone-exile', '🌀', 26)} ${you(P) ? 'Your exile' : `${esc(P.name)}'s exile`} (${P.exile.length})</h2>
+    showModal(`<h2>${uiIco('zone-exile', '🌀', 26)} ${mineZ ? 'Your exile' : `${esc(P.name)}'s exile`} (${P.exile.length})</h2>
         <div class="chips zone-filters">${chip('all', `All (${items.length})`)}${castN ? chip('cast', `✨ Playable (${castN})`) : ''}${chip('creature', 'Creatures')}</div>
         <div class="pick-grid">${shown.length ? shown.map(({ o, k, hid, cast }) => hid ? `<span class="pick-card" title="A face-down card"><span class="noimg">Face down</span></span>` : `<button type="button" class="pick-card${cast ? ' pick-castable' : ''}" onclick="__ex(${k})" title="${esc(o.card.name)}${cast ? ' — playable from exile' : ''}">${o.card.imgS ? `<img src="${o.card.imgS}" alt="${esc(o.card.name)}">` : `<span class="noimg">${esc(o.card.name)}</span>`}${cast ? '<span class="pick-badge">✨ Playable</span>' : ''}</button>`).join('') : '<p class="note">No cards match this filter.</p>'}</div>
         <div class="row" style="justify-content:center; margin-top:10px;"><button class="btn" onclick="closeModal()">Close</button></div>`);

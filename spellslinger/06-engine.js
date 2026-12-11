@@ -1810,10 +1810,13 @@ async function humanWindow(P, label) {
 }
 let endStops = store.get('endStops', 'on');
 function setEndStops(v) { endStops = v; store.set('endStops', v); renderGame(); }
+// Stops (live-play redesign, 2026-12-11): in an online game (protocol 5 and up) each seat chooses its own stops and they travel with the game ({k:'sp'}), so both browsers stop in the same places
+const stopsLive = () => typeof liveStopsOn === 'function' && liveStopsOn();
+const stopFor = X => stopsLive() ? liveStopOf(X.i, 'end') : endStops !== 'off';
 async function endStepWindow(P) {
-    if ((AUTOPLAY && !window.__FORCE_WINDOWS) || window.__LAB || G.hotseat || G.over || endStops === 'off') return; // tests force the stop on with __FORCE_WINDOWS
+    if ((AUTOPLAY && !window.__FORCE_WINDOWS) || window.__LAB || (G.hotseat && !stopsLive()) || G.over || (!stopsLive() && endStops === 'off')) return; // tests force the stop on with __FORCE_WINDOWS
     for (const X of G.players) {
-        if (X === P || X.isAI || X.out) continue;
+        if (X === P || X.isAI || X.out || !stopFor(X)) continue;
         for (let k = 0; k < 8 && !G.over; k++) {
             if (!instantOptions(X)) break;
             const acted = await humanWindow(X, `${P.name.split(',')[0]}'s end step`);
@@ -1825,11 +1828,11 @@ async function endStepWindow(P) {
 // A stop inside combat (declare attackers, declare blockers, combat damage, end of combat) where every person who is not taking the turn and can still do
 // something may respond with instants and abilities (owner, 2026-11-18). Skipped in tests, the lab and games on one device, or when end stops are off.
 async function combatWindow(label) {
-    if ((AUTOPLAY && !window.__FORCE_WINDOWS) || window.__LAB || G.hotseat || G.over || endStops === 'off') return;
+    if ((AUTOPLAY && !window.__FORCE_WINDOWS) || window.__LAB || (G.hotseat && !stopsLive()) || G.over || (!stopsLive() && endStops === 'off')) return;
     const A = G.players[G.active];
     for (let i = 1; i < G.players.length; i++) {
         const X = G.players[(G.active + i) % G.players.length];
-        if (!X || X === A || X.isAI || X.out) continue;
+        if (!X || X === A || X.isAI || X.out || !stopFor(X)) continue;
         for (let k = 0; k < 8 && !G.over; k++) {
             if (!instantOptions(X)) break;
             const acted = await humanWindow(X, `${label} (${A.name.split(',')[0]}'s combat)`);
@@ -1868,7 +1871,7 @@ async function offerPriority(P, top) {
     if (top.P === P && !ownSpellAbilityOptions(P, top)) return false; // auto-pass on your own spell or ability
     if (G.stack.some(it => it.kind === 'spell' && Rx(it.o).splitSecond)) return false; // split second (702.61)
     // A person is asked when they have any spell or ability to use; the computer only answers with spells (what aiRespond knows how to do)
-    const anything = P.isAI ? [...P.hand, ...P.command].some(o => { G.priority = P.i; return canCastNow(P, o) && canPay(P, o); }) : (top.P === P ? true : instantOptions(P));
+    const anything = P.isAI ? [...P.hand, ...P.command].some(o => { G.priority = P.i; return canCastNow(P, o) && canPay(P, o); }) : (top.P === P ? true : (instantOptions(P) || (stopsLive() && top.P !== P && liveStopOf(P.i, 'all'))));
     if (!anything) { G.priority = null; return false; } // nothing they could do: pass automatically
     G.priority = P.i;
     if (P.isAI) {

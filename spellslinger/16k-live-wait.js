@@ -6,7 +6,7 @@ const LIVE_NUDGE_MS = 45000, LIVE_NUDGE_GAP = 60000;
 function liveWaitWhat(seat) {
     const m = G.mode;
     if (m && (m.who === seat || (m.type === 'attack' && G.active === seat))) {
-        return { attack: 'choosing attackers', block: 'choosing blockers', target: 'choosing a target', respond: 'deciding whether to respond', pay: 'paying mana' }[m.type] || 'making a choice';
+        return { attack: 'choosing attackers', block: 'choosing blockers', target: 'choosing a target', respond: m.item && m.item.window ? `deciding whether to respond (${m.item.name})` : `deciding whether to respond${m.item && m.item.name ? ' to ' + m.item.name : ''}`, pay: 'paying mana' }[m.type] || 'making a choice';
     }
     if (G.active === seat && ['main1', 'main2'].includes(G.phase)) return G.phase === 'main1' ? 'in their first main phase' : 'in their second main phase';
     return 'thinking';

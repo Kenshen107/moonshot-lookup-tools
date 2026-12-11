@@ -84,6 +84,7 @@ function liveLinkInfo() {
     menuSheet('🌐 Connection', `<p class="note">${state}</p><div class="menu-list">
         <button class="btn" onclick="closeSheet(); liveDead('asked for')">🔌 Reconnect now</button>
         <button class="btn" onclick="closeSheet(); liveInviteShare()">🔗 Share the invite link</button>
+        ${LIVE.on && !LIVE.viewer && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me to respond</button>' : ''}
         ${LIVE.on && !LIVE.viewer ? '<button class="btn" onclick="closeSheet(); liveAskTakeBack()">↶ Ask to take back my last move</button>' : ''}
         ${LIVE.on ? '<button class="btn" onclick="closeSheet(); liveReloadInto(LIVE.code)">🔄 Reload the page and catch up from the saved moves</button>' : ''}</div>
         <p class="note">If the game ever looks different on the two screens, the reload rebuilds it from the room's saved moves. The game also does this by itself once if it notices a difference.</p>`);

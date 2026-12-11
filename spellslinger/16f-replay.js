@@ -44,7 +44,7 @@ async function liveReplayGame(rec, opts = {}) {
     liveFast(true);
     try {
         await liveBegin({
-            preload() { LIVE.log = dec.slice(); LIVE.seqSeen = new Set(all.map(x => x.seq)); LIVE.nextSeq = Math.max(LIVE.nextSeq || 0, ...all.map(x => x.seq + 1), 0); LIVE.buffered.forEach(m => { LIVE.seqSeen.add(m.seq); LIVE.log.push(m); }); dec.forEach(m => liveFeed(m, true)); },
+            preload() { LIVE.stops = {}; LIVE.log = dec.slice(); LIVE.seqSeen = new Set(all.map(x => x.seq)); LIVE.nextSeq = Math.max(LIVE.nextSeq || 0, ...all.map(x => x.seq + 1), 0); LIVE.buffered.forEach(m => { LIVE.seqSeen.add(m.seq); LIVE.log.push(m); }); dec.forEach(m => liveFeed(m, true)); },
             async drive() { Object.assign(out, await liveReplayRun(opts.maxMs)); }
         });
         const maxN = Math.max(-1, ...dec.filter(x => x.d && x.d.k === 'p').map(x => x.d.n));

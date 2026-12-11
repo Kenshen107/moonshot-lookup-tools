@@ -152,6 +152,12 @@ const PREP = async ({ LIST }) => {
             ok('a line says who the game waits for', /is .*\d:\d\d/.test(w.t1), w.t1);
             ok('after 45 seconds it offers a nudge', w.btn);
             ok('the line goes away when it is your move', w.hidden);
+            // stops: a seat asks to be stopped on every spell of the other player; the choice reaches both browsers at the same point
+            await A.page.evaluate(() => { window.__botOn = false; liveStopsSet(true, true); });
+            await Promise.all([A, B].map(p => p.page.waitForFunction(s => LIVE.stops && LIVE.stops[s] && LIVE.stops[s].all === true, ra.seat, { timeout: 15000 }).catch(() => {})));
+            const sp = await Promise.all([A, B].map(p => p.page.evaluate(s => !!(LIVE.stops && LIVE.stops[s] && LIVE.stops[s].all), ra.seat)));
+            ok('a change of stops reaches both browsers', sp[0] && sp[1], sp);
+            await A.page.evaluate(() => { window.__botOn = true; });
         }
         // concede: Bo gives up on his own (or Ana's) turn; both browsers end the game with Ana as the winner
         if (!ra.over) {
