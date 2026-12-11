@@ -12,7 +12,7 @@
 // prompts other than the ones in LIVE_PROMPTS. Added 2026-12-10: a player who drops out (or closes the page) comes back with their token and catches up by replaying
 // the stored decisions as fast as the engine can run (16f-replay.js, liveReplayGame); a seat that stays away for 5 minutes is played by the computer (the server writes
 // { k:'t', seat } into the ordered decisions, liveTakeApply); a dropped connection is retried by itself (liveReconnect).
-const LIVE = { mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), answerFns: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0,
+const LIVE = { actor: null, mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), answerFns: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0,
     // 2026-12-10 (16h-live-chat.js): the link's health, the next decision this browser expects, table chat
     // 2026-12-11 (Phase 1 netcode): outbox + cid idempotency, server-ordered local execution, local-only auto-pass
     joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0, outbox: [], cidSeq: 0, pendingActCid: null, autoPassTurn: null };
@@ -125,7 +125,7 @@ function liveMsg(m) {
     } else if (m.t === 'players') { LIVE.players = m.players; if (m.you !== undefined) LIVE.seat = m.you; if (Array.isArray(m.infos)) LIVE.infos = m.infos; if (LIVE.on) liveSeatBanner(); if (typeof liveChatOptions === 'function') liveChatOptions(); }
     else if (m.t === 'info') { LIVE.players = m.players; LIVE.infos = LIVE.infos.filter(x => x.seat !== m.seat).concat([{ seat: m.seat, info: m.info }]); }
     else if (m.t === 'cfg') LIVE.cfg = m.cfg;
-    else if (m.t === 'start') { LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; if (typeof liveDockUpdate === 'function') liveDockUpdate(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return; }
+    else if (m.t === 'start') { LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.stops = {}; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; if (typeof liveDockUpdate === 'function') liveDockUpdate(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return; }
     else if (m.t === 'dec') { liveOnDec(m); return; }
     else if (m.t === 'error') { LIVE.pendingActCid = null; if (LIVE.outbox.length && /computer|started|too long/.test(String(m.error || ''))) LIVE.outbox.shift(); toast(m.error); }
     if (!LIVE.on && !LIVE.loading) liveRenderLobby();
@@ -144,6 +144,9 @@ function liveOnDec(m) {
         LIVE.seqSeen.add(m.seq); LIVE.nextSeq = Math.max(LIVE.nextSeq, m.seq + 1);
     }
     LIVE.log.push(m);
+    if (m.d && (m.d.k === 'ur' || m.d.k === 'ua') && !LIVE.loading && typeof liveOnUndoMsg === 'function') { liveOnUndoMsg(m); return; }
+    if (m.d && (m.d.k === 'dl' || (m.d.k === 'da' && !m.d.yes)) && typeof liveOnDealMsg === 'function') { if (!LIVE.loading) liveOnDealMsg(m); return; }
+    if (m.d && m.d.k === 'da' && m.d.yes && typeof liveOnDealMsg === 'function' && !LIVE.loading) liveOnDealMsg(m);
     if (LIVE.loading) { LIVE.buffered.push(m); return; }
     liveFeed(m, false);
 }
@@ -158,6 +161,8 @@ function liveFeed(m, replay) {
         const w = LIVE.waiters.get(d.n); if (w) { LIVE.waiters.delete(d.n); w(d.v); }
         return;
     }
+    if (d.k === 'da' && d.yes) { LIVE.queue.push(m); if (!replay) liveDrive(); return; } // an accepted deal: made at the same point everywhere (16l-live-extras.js)
+    if (d.k === 'sp') { LIVE.queue.push(m); if (!replay) liveDrive(); return; } // a stops change: carried out at the same point everywhere (16l-live-extras.js)
     if (d.k === 'c') { if (replay) { LIVE.queue.push(m); return; } liveConcedeApply(d.s !== undefined ? d.s : m.from); return; }
     if (d.k === 'talk' || d.k === 't' || d.k === 'r' || d.k === 'm' || d.k === 'a') { LIVE.queue.push(m); if (!replay) liveDrive(); return; }
 }
@@ -267,12 +272,18 @@ const LIVE_PAYLOAD = {
 };
 const LIVE_PAY_ACTS = new Set(['tapForMana', 'autoPayRest', 'cancelPay']);
 const LIVE_TURN_ACTS = new Set(['endMyTurn', 'goToCombat', 'throughCombat', 'dealDamage']);
+// Run fn as the player at `seat` until its promise settles (an action goes on awaiting after the call returns): seatNow() answers with that seat meanwhile
+function liveAs(seat, fn) {
+    const prev = LIVE.actor; LIVE.actor = seat; let r;
+    try { r = fn(); } catch (e) { LIVE.actor = prev; throw e; }
+    if (r && typeof r.finally === 'function') return r.finally(() => { if (LIVE.actor === seat) LIVE.actor = prev; });
+    LIVE.actor = prev; return r;
+}
 function liveWrapAct(name) {
     liveWrap(name, f => function (...a) {
         if (!liveIsLive() || LIVE.inAct) return f.apply(this, a);
         if (LIVE.viewer) { if (liveIsUserEvent()) toast('You are watching a replay.'); return; }
         if (!liveIsUserEvent()) return f.apply(this, a);
-        if (G.view !== LIVE.seat) { toast(`Waiting for ${G.players[G.view].name}...`); return; }
         // Mirror liveStep()'s preconditions before broadcasting: a double-tap while G.busy is true (or in the wrong mode) is a no-op locally,
         // so broadcasting it would leave a phantom decision at the head of LIVE.queue that deadlocks replay/catch-up.
         const dec = liveDecider();
@@ -413,6 +424,8 @@ function liveStep() {
     if (d.k === 'c') { LIVE.queue.shift(); liveConcedeApply(d.s !== undefined ? d.s : m.from); return true; }
     if (d.k === 't') { if (!liveHumanWait()) return false; LIVE.queue.shift(); liveTakeApply(d.seat); return true; }
     if (d.k === 'r') { if (!liveHumanWait()) return false; LIVE.queue.shift(); liveReclaimApply(d.seat); return true; }
+    if (d.k === 'da') { if (!liveHumanWait()) return false; LIVE.queue.shift(); liveDealApply(d, m.from); return true; }
+    if (d.k === 'sp') { if (!liveHumanWait()) return false; LIVE.queue.shift(); liveStopsApply(d, m.from); return true; }
     if (d.k === 'talk') { if (!liveHumanWait()) return false; LIVE.queue.shift(); if (typeof bcApplyLive === 'function') bcApplyLive(d, m.from); return true; } // the same point as a takeover: the first time the game stands waiting for a person
     const paying = ['tapForMana', 'autoPayRest', 'cancelPay'].includes(d.fn); // these only make sense inside that seat's payment step
     if (liveDecider() === d.s && !LIVE.inAct && (!paying || (G.mode && G.mode.type === 'pay' && G.mode.who === d.s))) { LIVE.queue.shift(); liveRunAct(m); return true; }
@@ -489,7 +502,7 @@ function liveRunAct(m) {
     const f = window[d.fn];
     if (typeof f !== 'function') { console.warn('live: unknown action', d.fn); return; }
     LIVE.inAct = true;
-    try { const r = f(...(d.a || [])); if (r && r.catch) r.catch(e => console.error('live action failed', d.fn, e)); } catch (e) { console.error('live action failed', d.fn, e); } finally { LIVE.inAct = false; }
+    try { const r = liveAs(d.s, () => f(...(d.a || []))); if (r && r.catch) r.catch(e => console.error('live action failed', d.fn, e)); } catch (e) { console.error('live action failed', d.fn, e); } finally { LIVE.inAct = false; }
     if (typeof renderGame === 'function') renderGame();
 }
 // For tests and scripts: do something as if the player clicked it
@@ -573,7 +586,7 @@ async function liveStartClick() {
     const btn = document.getElementById('liveStartBtn'); if (btn) { btn.disabled = true; btn.textContent = nb ? 'Building the computer players...' : 'Starting...'; }
     let bots = [];
     try { bots = nb ? await liveBuildBots(nb) : []; } catch (e) { console.error(e); toast('Could not build the computer decks: ' + e.message); liveRenderLobby(); return; }
-    liveSend({ t: 'start', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', pv: 4, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
+    liveSend({ t: 'start', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', pv: 5, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
 }
 function liveRenderLobby() {
     if (!LIVE.code || LIVE.on || LIVE.loading || LIVE.resume) return;

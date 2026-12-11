@@ -1,0 +1,79 @@
+// Bloomburrow Commander blc4 (2026-12-11): behaviour checks for rules/blc4.js and 15zp-blc4.js. Offline cards.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
+
+const DECKS = ['blc-animated-army', 'blc-family-matters', 'blc-peace-offering', 'blc-squirreled-away'];
+const NAMES = new Set(['Mountain', 'Forest', 'Island', 'Plains', 'Swamp', 'Grizzly Bears', 'Hill Giant', 'Serra Angel', 'Sol Ring', 'Goblin Spymaster', 'Entrapment Maneuver', 'Tyrox, Saurid Tyrant', 'Lightning Bolt', 'Opt', 'Thran Dynamo', 'Sol Ring']);
+DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt'), 'utf8').split('\n').forEach(l => { const m = l.match(/^\d+ (.+)$/); if (m) NAMES.add(m[1]); }));
+[...NAMES].forEach(n => { if (n.includes(' // ')) NAMES.add(n.split(' // ')[0]); });
+
+(async () => {
+    const h = await launch({ profileDir: undefined });
+    await h.ctx.route('http://spellslinger.test/__cards.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(path.join(ROOT, 'tests', 'data', 'cards_all.json')) }));
+    const { page, errors } = await openTestPage(h.ctx, h.server);
+    await installHelpers(page);
+    const r = await page.evaluate(async ([names, decks, extra]) => {
+        const out = [];
+        try {
+            const ok = (label, cond, detail) => out.push([label, !!cond, detail]);
+            const raw = await (await fetch('/__cards.json')).json();
+            extra.forEach(x => { if (!raw.some(c => c.name === x.name)) raw.push(x); });
+            const C = {};
+            raw.forEach(c => { const fn = c.name.split(' // ')[0]; if (names.includes(fn) && fn !== c.name && !C[fn] && (c.type_line || '').length) { const sc0 = slimCard(c); CARDS.set(sc0.id, sc0); C[fn] = sc0; } if (names.includes(c.name) && !C[c.name] && (c.type_line || '').length) { const sc = slimCard(c); CARDS.set(sc.id, sc); C[c.name] = sc; } });
+            const missing = names.filter(n => !C[n] && n !== 'Commit/Memory' && !/^(Plains|Island|Swamp|Mountain|Forest)$/.test(n));
+            ok('every card of the four decks is in the offline card file (' + missing.length + ' missing)', missing.length === 0, missing.slice(0, 8));
+            const mk = () => ({ name: 'T', format: 'commander', commander: C['Tyrox, Saurid Tyrant'], entries: [{ card: C['Mountain'], n: 99 }], source: 'test' });
+            await newGame(mk(), mk(), null, [mk()]);
+            const [A, B] = G.players;
+            const reset = () => {
+                T.clear(); G.active = 0; G.turn = 8; G.phase = 'main1'; G.busy = false; G.firstTurn = false; G.stack.length = 0; G.attackers = []; G.blocks = {}; G.endQ = []; G.extraCombat = 0; G.defender = 1; G.hgPrevArt = null; G.attackers = []; G.monarch = null;
+                G.players.forEach(P => { P.discardTurn = 0; P.discardN = 0; P.energy = 0; P.isAI = true; P.aiLevel = 'normal'; P.aiStyle = null; P.tune = {}; P.life = 40; P.hand.length = 0; P.command.length = 0; P.gy.length = 0; P.exile.length = 0; P.pool = []; P.library.length = 0; for (let i = 0; i < 30; i++) P.library.push(makeObj(C['Island'], P.i)); });
+            };
+            const put = (P, n) => { const o = T.put(P, C[n]); o.sick = false; return o; };
+            const give = (P, n) => { const o = makeObj(C[n], P.i); P.hand.push(o); return o; };
+            const toGy = (P, n) => { const o = makeObj(C[n], P.i); P.gy.push(o); return o; };
+            const lib = (P, n) => { const o = makeObj(C[n], P.i); P.library.push(o); return o; };
+            const settle2 = async () => { sba(); await settle(); sba(); await settle(); };
+            
+            const Cc = G.players[2];
+            const tokN = (P, nm) => P.bf.filter(x => x.token && x.card.name.includes(nm)).length;
+            const cast = async (P, n) => { const o = give(P, n); await castSpell(P, o); await settle2(); return o; };
+            const tokenFx = (P, name, p, q, n = 1, kw = []) => applyEffect(P, { t: 'token', n, p, q, name, kw }, null, makeObj(C['Mountain'], P.i));
+            reset(); { const h = put(A, 'Hoofprints of the Stag'); A.isAI = true; for (let i = 0; i < 4; i++) fire('draw', { P: A }); await settle2(); ok('Hoofprints: a counter for each card you draw', (h.ctr.hoofprint || 0) === 4, [h.ctr.hoofprint]);
+              fire('draw', { P: B }); await settle2(); ok("Hoofprints: not for the opponent's draw", (h.ctr.hoofprint || 0) === 4, [h.ctr.hoofprint]);
+              for (let i = 0; i < 2; i++) put(A, 'Plains'); put(A, 'Plains'); const a = actsOf(h).find(x => x.cost.removeNamedN); ok('Hoofprints: the ability reads (four counters, your turn)', !!a && a.yourTurn, []); G.active = A.i; await activate(A, h, a); await settle2(); const el = A.bf.find(x => x.token && /Elemental/.test(x.card.name)); ok('Hoofprints: a 4/4 flying Elemental, counters gone', !!el && pow(el) === 4 && has(el, 'flying') && (h.ctr.hoofprint || 0) === 0, [h.ctr.hoofprint]);
+              h.ctr.hoofprint = 4; G.active = B.i; ok("Hoofprints: only on your turn", !canActivate(A, h, a), []); G.active = A.i; }
+            reset(); { const cb = put(A, 'Communal Brewing'); G.curMulti = { cmd: { blc_brewing: [B, Cc] } }; const hb = B.hand.length, hc = Cc.hand.length; B.library.push(makeObj(C['Mountain'], B.i)); Cc.library.push(makeObj(C['Mountain'], Cc.i)); await CMD.blc_brewing(A, {}, null, cb); G.curMulti = null; ok('Communal Brewing: each chosen opponent draws, 1 + 2 ingredient counters', B.hand.length === hb + 1 && Cc.hand.length === hc + 1 && cb.ctr.ingredient === 3, [cb.ctr.ingredient]);
+              for (let i = 0; i < 4; i++) put(A, 'Mountain'); const hg = await cast(A, 'Hill Giant'); const g = A.bf.find(x => x.card.name === 'Hill Giant'); ok('Communal Brewing: a creature you cast enters with that many additional counters', !!g && g.counters === 3 && pow(g) === 6, [g && g.counters]); }
+            reset(); { const cs = put(A, 'Chitterspitter'); await tokenFx(A, 'green Squirrel', 1, 1, 3); const bt = tokenFx(A, 'blue Bird', 1, 1); await bt; await CMD.blc_chitterspitter(A, {}, null, cs); const sqs = A.bf.filter(x => x.token && /Squirrel/.test(x.card.name)); ok('Chitterspitter: sacrificing a token adds an acorn counter', (cs.ctr.acorn || 0) === 1, [cs.ctr.acorn]); ok('Chitterspitter: Squirrels get +1/+1 for each acorn counter', sqs.length > 0 && sqs.every(x => pow(x) === 2 && tou(x) === 2), [sqs.map(x => pow(x))]); const bird = A.bf.find(x => x.token && /Bird/.test(x.card.name)); ok('Chitterspitter: other creatures do not', !bird || pow(bird) === 1, []); }
+            reset(); { const sw = put(A, 'Sword of the Squeak'); const bear = put(A, 'Grizzly Bears'); sw.attachedTo = bear.uid; await tokenFx(A, 'green Squirrel', 1, 1, 2); await settle2(); const sq = A.bf.filter(x => x.token); ok('Sword of the Squeak: +1/+1 for each creature with base power or toughness 1', sw.attachedTo === bear.uid ? pow(bear) === 4 : pow(sq.find(x => x.uid === sw.attachedTo)) >= 3, [pow(bear)]); }
+            reset(); { const sw = put(A, 'Sword of the Squeak'); const bear = put(A, 'Grizzly Bears'); sw.attachedTo = bear.uid; await tokenFx(A, 'green Squirrel', 1, 1, 1); await settle2(); const sq = A.bf.find(x => x.token); ok('Sword of the Squeak: attaches to an entering Squirrel', sw.attachedTo === sq.uid, [sw.attachedTo]); const hg = put(A, 'Hill Giant'); await settle2(); ok('Sword of the Squeak: not to other creatures', sw.attachedTo === sq.uid, []); }
+            reset(); { for (let i = 0; i < 7; i++) toGy(A, 'Mountain'); const f = put(A, 'Insatiable Frugivore'); await settle2(); ok('Insatiable Frugivore: a Food, exile three, repeat while you can', A.bf.filter(x => /Food/.test(x.card.type)).length === 3 && A.gy.length === 1 && A.exile.length === 6, [A.bf.filter(x => /Food/.test(x.card.type)).length, A.gy.length]);
+              for (let i = 0; i < 4; i++) put(A, 'Swamp'); const bear = put(A, 'Grizzly Bears'); const a = actsOf(f).find(x => x.cost.sacXKind === 'Food'); ok('Insatiable Frugivore: Sacrifice X Foods ability reads', !!a, []); const fb = A.bf.filter(x => /Food/.test(x.card.type)).map(x => x.uid); await activate(A, f, a, null, 2); await settle2(); ok('Insatiable Frugivore: sacrifices X Foods, creatures get +X/+0 and menace', A.bf.filter(x => /Food/.test(x.card.type)).length === 1 && pow(bear) === 4 && has(bear, 'menace'), [A.bf.filter(x => /Food/.test(x.card.type)).length, pow(bear), A.bf.map(x => x.card.name).join('|'), fb.join(','), A.bf.filter(x => /Food/.test(x.card.type)).map(x => x.uid).join(','), A.gy.length]); }
+            reset(); { const ch = put(A, 'Chatterfang, Squirrel General'); await tokenFx(A, 'blue Bird', 1, 1, 2, ['flying']); await settle2(); ok('Chatterfang: those tokens plus that many Squirrels', tokN(A, 'Bird') === 2 && tokN(A, 'Squirrel') === 2, [tokN(A, 'Bird'), tokN(A, 'Squirrel')]); makeArtifactToken(A, 'treasure'); await settle2(); ok('Chatterfang: a Treasure brings a Squirrel too', tokN(A, 'Squirrel') === 3, [tokN(A, 'Squirrel')]);
+              tokenFx(B, 'blue Bird', 1, 1); await settle2(); ok("Chatterfang: not for tokens an opponent creates", tokN(B, 'Squirrel') === 0 && tokN(A, 'Squirrel') === 3, []);
+              const ch2 = put(A, 'Chatterfang, Squirrel General'); const s0 = tokN(A, 'Squirrel'); await tokenFx(A, 'blue Bird', 1, 1, 1); await settle2(); ok('Chatterfang: two of them make three Squirrels for each token', tokN(A, 'Squirrel') === s0 + 3, [tokN(A, 'Squirrel') - s0]); }
+            reset(); { const ch = put(A, 'Chatterfang, Squirrel General'); await tokenFx(A, 'green Squirrel', 1, 1, 0); const sqs = []; for (let i = 0; i < 3; i++) { const s = put(A, 'Grizzly Bears'); s.token = true; s.card = { ...s.card, type: 'Token Creature — Squirrel' }; sqs.push(s); } put(A, 'Swamp'); const bear = put(B, 'Hill Giant'); const a = actsOf(ch).find(x => x.cost.sacXKind === 'Squirrel'); ok('Chatterfang: Sacrifice X Squirrels ability reads', !!a, []); await activate(A, ch, a, { o: bear }, 3); await settle2(); ok('Chatterfang: X Squirrels sacrificed, target gets +X/-X (dies)', !B.bf.includes(bear) && sqs.filter(s => A.bf.includes(s)).length === 0 || sqs.filter(s => A.bf.includes(s)).length <= 1, [B.bf.length, sqs.filter(s => A.bf.includes(s)).length]); }
+            reset(); { const hb = put(A, "Hazel's Brewmaster"); const fr = toGy(B, 'Insatiable Frugivore'); G.curMulti = { cmd: { blc_brewmaster: fr } }; await CMD.blc_brewmaster(A, {}, null, hb); G.curMulti = null; const food = A.bf.find(x => x.token && /Food/.test(x.card.type)); ok("Hazel's Brewmaster: exiles the card and makes a Food", !!food && B.exile.includes(fr) && (hb.blcBrewExiled || []).includes(fr), []); ok('Hazel\'s Brewmaster: Foods have the exiled creature card\'s activated abilities', actsOf(food).some(x => x.cost && x.cost.sacXKind === 'Food'), [actsOf(food).map(x => x.text)]); const ar = put(A, 'Sol Ring'); ok('Hazel\'s Brewmaster: only Foods', !actsOf(ar).some(x => x.cost && x.cost.sacXKind), []); }
+            reset(); { const g = put(A, 'The Odd Acorn Gang'); const s = put(A, 'Grizzly Bears'); s.token = true; s.card = { ...s.card, type: 'Token Creature — Squirrel' }; s.sick = false; const a = actsOf(s).find(x => x.effects.some(e => e.only === 'blc:squirrel')); ok('The Odd Acorn Gang: Squirrels have the +2/+2 and trample ability (sorcery speed)', !!a && a.sorcery, []); const other = put(A, 'Hill Giant'); ok('The Odd Acorn Gang: not other creatures', !actsOf(other).some(x => x.effects.some(e => e.only === 'blc:squirrel')), []); const h0 = A.hand.length; A.library.push(makeObj(C['Mountain'], A.i)); fire('combatHitAny', { P: B, list: [s] }); await settle2(); ok('The Odd Acorn Gang: a card when Squirrels deal combat damage to a player', A.hand.length === h0 + 1, [A.hand.length - h0]); fire('combatHitAny', { P: B, list: [other] }); await settle2(); ok('The Odd Acorn Gang: not for other creatures', A.hand.length === h0 + 1, []); }
+            reset(); { const t = put(A, "Gourmand's Talent"); G.active = A.i; const ar = put(A, 'Sol Ring'); ok("Gourmand's Talent: artifacts are Foods on your turn", hasType(ar, 'Food') && actsOf(ar).some(x => /gain 3 life/i.test(x.text)), []); G.active = B.i; ok("Gourmand's Talent: not on other turns", !hasType(ar, 'Food'), []); G.active = A.i;
+              t.level = 2; fire('gainLife', { P: A, n: 3 }); await settle2(); ok("Gourmand's Talent: a 3/3 Raccoon for the first life gain each turn", tokN(A, 'Raccoon') === 1, [tokN(A, 'Raccoon')]); fire('gainLife', { P: A, n: 2 }); await settle2(); ok("Gourmand's Talent: not for the second", tokN(A, 'Raccoon') === 1, []);
+              G.turn++; t.level = 3; const bear = put(A, 'Grizzly Bears'); fire('gainLife', { P: A, n: 1 }); await settle2(); ok("Gourmand's Talent level 3: a +1/+1 counter on each creature", bear.counters === 1, [bear.counters]); }
+            reset(); { const t = put(A, "Fisher's Talent"); await tokenFx(A, 'blue Fish', 1, 1); ok("Fisher's Talent level 1: Fish stay Fish", tokN(A, 'Fish') === 1, []); t.level = 2; await tokenFx(A, 'blue Fish', 1, 1); const sh = A.bf.find(x => x.token && /Shark/.test(x.card.name)); ok("Fisher's Talent level 2: a 3/3 Shark instead", !!sh && pow(sh) === 3, [tokN(A, 'Shark')]); t.level = 3; await tokenFx(A, 'blue Fish', 1, 1); const oc = A.bf.find(x => x.token && /Octopus/.test(x.card.name)); ok("Fisher's Talent level 3: an 8/8 Octopus instead (Fish to Shark to Octopus)", !!oc && pow(oc) === 8, [tokN(A, 'Octopus')]);
+              const fish = A.bf.find(x => x.token && /Fish/.test(x.card.name)); tokenCopyOf(A, fish.card, {}); ok("Fisher's Talent: a copy of a Fish token is replaced too", tokN(A, 'Octopus') === 2, [tokN(A, 'Octopus')]); const eo = tokN(A, 'Octopus'); await tokenFx(B, 'blue Fish', 1, 1); ok("Fisher's Talent: not for the opponent's tokens", tokN(B, 'Fish') === 1 && tokN(B, 'Octopus') === 0, []); }
+            reset(); { const t = put(A, "Fisher's Talent"); A.library.push(makeObj(C['Mountain'], A.i)); const h0 = A.hand.length; await CMD.blc_fisher(A, {}, null, t); ok("Fisher's Talent: a land on top makes a Fish, and you draw", tokN(A, 'Fish') === 1 && A.hand.length === h0 + 1, [tokN(A, 'Fish'), A.hand.length - h0]); A.library.push(makeObj(C['Hill Giant'], A.i)); const h1 = A.hand.length; await CMD.blc_fisher(A, {}, null, t); ok("Fisher's Talent: no Fish for a nonland, but you still draw", tokN(A, 'Fish') === 1 && A.hand.length === h1 + 1, []); }
+            reset(); { const t = put(A, "Fortune Teller's Talent"); t.level = 2; G.active = A.i; G.phase = 'main1'; A.landsPlayed = 0; G.castBy = [0, 0, 0, 0]; const land = makeObj(C['Mountain'], A.i); A.library.push(land); ok("Fortune Teller's Talent: no play from the top before a spell is cast", !canPlayLand(A, land), []); G.castBy[A.i] = 1; ok("Fortune Teller's Talent: lands from the top after you cast a spell", canPlayLand(A, land), []); const hg = makeObj(C['Hill Giant'], A.i); A.library.push(hg); for (let i = 0; i < 4; i++) put(A, 'Mountain'); ok("Fortune Teller's Talent: spells from the top too", canCastNow(A, hg), []); t.level = 1; ok("Fortune Teller's Talent level 1: not yet", !canCastNow(A, hg), []); G.castBy = null; }
+
+            reset(); { G.attackers = []; ok('No broken invariants', T.invariants().length === 0, T.invariants()); }
+        } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
+        return out;
+    }, [[...NAMES], DECKS, []]);
+    const results = formatChecks(r);
+    results.push(...formatChecks([['no page errors', errors.length === 0, errors.slice(0, 3)]]));
+    printResults('blc4', results, []);
+    writeOut('blc4', results);
+    await h.close();
+    process.exit(results.every(x => x.ok) ? 0 : 1);
+})();

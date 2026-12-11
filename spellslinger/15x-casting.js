@@ -50,7 +50,13 @@ function slRestore(cp) {
 const PRE_CMD = {}; // CMD id -> async (P, src, e) => the choice (false = the cast is cancelled); the CMD reads it back with slPre(id)
 function slPre(id) { const m = G && G.curMulti; return m && m.cmd && Object.prototype.hasOwnProperty.call(m.cmd, id) ? { v: m.cmd[id] } : null; }
 async function preChoose(P, src, effects) {
-    if (!P || P.isAI || (AUTOPLAY && !window.__PRE_FORCE) || !effects) return null;
+    if (!P || !effects) return null;
+    if (P.isAI || (AUTOPLAY && !window.__PRE_FORCE)) { // the computer chooses at the same moment (only for the cards that give it a rule: AI_PRE, 15zp-blc3.js)
+        if (typeof AI_PRE === 'undefined') return null;
+        const o2 = { pre: [], cmd: {}, list: [] }; let any2 = false;
+        for (const e of effects) if (e && e.t === 'cmd' && AI_PRE[e.id]) { o2.cmd[e.id] = AI_PRE[e.id](P, src, e); any2 = true; }
+        return any2 ? o2 : null;
+    }
     const out = { pre: [], cmd: {}, list: [] }; let any = false;
     for (const e of effects) {
         if (!e) continue;

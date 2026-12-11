@@ -1,0 +1,24 @@
+// Spellslinger Duels - rules pack: Duskmourn Commander round 3 (2026-12-11): graveyard, mill, life lost and small triggers. Engine: 15zs-dsc3.js (CMD ids start with ds_).
+clx('Mill three cards, then you may return a creature or land card from your graveyard to your hand.', R => { R.spell = [cmd('ds_grapple')]; });
+clx('Reveal the top four cards of your library. Put all land cards revealed this way into your hand and the rest into your graveyard.', R => { R.spell = [cmd('ds_mulch')]; });
+clx('When ~ enters, mill three cards, then put a +1/+1 counter on ~ for each creature card in your graveyard.', R => { R.etb.push(cmd('ds_millipede')); });
+clx('~ gets +X/+0, where X is the greatest power among creature cards in your graveyard.', R => { R.dsGrub = true; });
+clx('Whenever one or more land cards are put into your graveyard from anywhere for the first time each turn, create a 1/1 green Insect creature token.', R => { R.dsGyWatch = true; R.trig.push({ ev: 'gyEnter', fn: 'ds_firstLandGy', effects: [{ t: 'token', n: 1, p: 1, q: 1, name: 'green Insect', kw: [] }] }); });
+clx('Whenever a land card is put into your graveyard from anywhere, you gain 1 life.', R => { R.dsGyWatch = true; R.trig.push({ ev: 'gyEnter', fn: 'ds_landGy', effects: [cmd('ds_skola')] }); });
+clx('At the beginning of each opponent\'s upkeep, they lose 1 life and you put a -1/-1 counter on up to one target creature they control.', R => { R.trig.push({ ev: 'upkeep', who: 'each', fn: 'ds_oppUpkeep', effects: [cmd('ds_constrictor')] }); });
+clx('Starting with the next opponent in turn order, each player chooses a creature you don\'t control. Destroy the chosen creatures.', R => { R.spell = [cmd('ds_shellGame')]; });
+clx('Destroy target creature an opponent controls. That player loses 3 life. Exile ~ with three time counters on it.', R => { R.spell = [cmd('ds_sentence', { target: 'creature', theirs: true, good: false })]; });
+clx('Draw two cards. If the discarded card wasn\'t a land card, ~ deals 2 damage to each opponent.', R => { R.spell = [{ t: 'draw', n: 2 }, cmd('ds_prize')]; });
+clx('Morbid — At the beginning of each end step, if a creature died this turn, put a soul counter on ~.', R => { R.trig.push({ ev: 'end', who: 'each', fn: 'ds_creatureDied', effects: [cmd('ds_soul')] }); });
+clx('At the beginning of each end step, if a creature died this turn, put a soul counter on ~.', R => { R.trig.push({ ev: 'end', who: 'each', fn: 'ds_creatureDied', effects: [cmd('ds_soul')] }); });
+clx('{T}: Add X mana of any one color, where X is the number of soul counters on ~. Spend this mana only to cast instant, sorcery, Demon, and Spirit spells.', R => { R.dsSeance = true; });
+clx('Whenever an opponent draws a card, if you control a red permanent, you may have ~ deal 1 damage to that player.', R => { R.trig.push({ ev: 'draw', fn: 'ds_oppDrawsRed', effects: [cmd('ds_parasite')] }); });
+clx('Whenever a land an opponent controls enters, that player loses 1 life. Put a +1/+1 counter on ~.', R => { R.trig.push({ ev: 'landfall', fn: 'ds_oppLand', effects: [cmd('ds_harvester')] }); });
+clx('At the beginning of your end step, target enchantment deals damage equal to its mana value to its controller unless that player sacrifices it.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('ds_bane', { target: 'perm', filter: 'enchantment', good: false })] }); });
+clx('Whenever an opponent activates an ability of an artifact, creature, or land on the battlefield, if it isn\'t a mana ability, ~ deals 2 damage to that player.', R => { R.trig.push({ ev: 'abilityActivated', fn: 'ds_oppAbility', effects: [cmd('ds_mentor')] }); });
+var DS_MODAL_CL = (typeof DS_MODAL_CL !== 'undefined' ? DS_MODAL_CL : []); DS_MODAL_CL.push(/^Whenever ~ attacks or becomes the target of a spell an opponent controls, choose one \u2014$/);
+cl(/^Whenever ~ attacks or becomes the target of a spell an opponent controls, choose one \u2014$/, (R, m, ctx) => { let j = ctx.li + 1; while (j < ctx.lines.length && ctx.lines[j].startsWith('\u2022')) j++; ctx.li = j - 1; R.trig.push({ ev: 'attacks', fn: 'blc_selfAttacks', effects: [cmd('ds_tectonic')] }); R.trig.push({ ev: 'targeted', fn: 'ds_targetedByOppSpell', effects: [cmd('ds_tectonic')] }); });
+clx('You can\'t cast ~ unless an opponent lost life this turn.', R => { R.dsRakdosCast = true; });
+clx('Creature spells you cast cost {1} less to cast for each 1 life your opponents have lost this turn.', R => { R.dsRakdosCost = true; });
+clx('At the beginning of your upkeep, exile the top card of your library.', R => { R.trig.push({ ev: 'upkeep', who: 'your', effects: [cmd('ds_theaterExile')] }); });
+clx('During your turn, if an opponent lost life this turn, you may play lands and cast spells from among cards exiled with ~.', R => { R.dsTheater = true; });

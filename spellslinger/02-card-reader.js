@@ -628,8 +628,9 @@ function rulesRead(card, norm) {
         const line = lines[li].replace(/^(?!Choose\b)(?!(?:I|II|III|IV|V|VI)(?:,| —))[A-Z][A-Za-z'!-]*(?: [A-Za-z'!-]+){0,4} — (?=When|Whenever|At |\{|[A-Z~])/, '');
         let m;
         if (line === '§done') continue;
+        if (typeof DS_FIRST_CL !== 'undefined' && DS_FIRST_CL.test(lines[li])) { const fctx = { R, card, lines, t, line, li }; if (runLinePacks(fctx)) { li = fctx.li; continue; } }
         // Modal triggers: "Whenever you cast a creature spell, choose one —", "At the beginning of combat on your turn, choose up to one —"
-        if ((m = lines[li].match(/^(.+?), choose (one|up to one) —$/)) && !/^(?:When ~ enters(?: the battlefield)?|At the beginning of your upkeep)$/.test(m[1]) && lines[li + 1] && lines[li + 1].startsWith('•')) {
+        if ((m = lines[li].match(/^(.+?), choose (one|up to one) —$/)) && !(typeof DS_MODAL_CL !== 'undefined' && DS_MODAL_CL.some(r => r.test(lines[li]))) && !/^(?:When ~ enters(?: the battlefield)?|At the beginning of your upkeep)$/.test(m[1]) && lines[li + 1] && lines[li + 1].startsWith('•')) {
             const bullets = [];
             while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z0-9'-]*(?: [A-Za-z0-9'-]+){0,3} — /, ''));
             const modes = bullets.map(b => parseEffects(b));
@@ -647,6 +648,7 @@ function rulesRead(card, norm) {
         // "Choose one. If you control a commander as you cast ~, you may choose both instead." (Akroma's Will)
         if (/^Choose one\. If an opponent has eight or more cards in their graveyard, you may choose both instead\.$/.test(line)) lines[li] = 'Choose one —', R.modeBothOppGy8 = true;
         if (/^Choose one\. If you control a commander as you cast ~, you may choose both instead\.$/.test(line)) lines[li] = 'Choose one —', R.modeCmdBoth = true;
+        if (/^Choose one\. If ~ was kicked, choose any number instead\.$/.test(line)) lines[li] = 'Choose one —', R.modeKickAny = true;
         if ((m = lines[li].match(/^(?:(When ~ enters(?: the battlefield)?|At the beginning of your upkeep), )?choose (one|one or both|two|three|one or more|up to one|up to two) ?—$/i))) {
             const bullets = [];
             while (li + 1 < lines.length && lines[li + 1].startsWith('•')) bullets.push(lines[++li].replace(/^•\s*/, '').replace(/^[A-Z][A-Za-z0-9'-]*(?: [A-Za-z0-9'-]+){0,3} — /, ''));

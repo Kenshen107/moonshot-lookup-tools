@@ -510,10 +510,10 @@ Object.assign(BLOCK_FN, {
 function faceDownCard(ward) {
     return { id: 'facedown', name: 'Face-down creature', fullName: 'Face-down creature', cost: '', cmc: 0, type: 'Creature', text: ward ? 'Ward {2}' : '', power: '2', toughness: '2', colors: [], ci: [], img: null, imgS: null, rarity: 'common', set: '', num: '', layout: 'normal', legal: {}, usd: null, frame: [], released: null, v: 3 };
 }
-function canTurnUp(P, o) { const c = fdTurnCost(o); return !!o.fdCard && onBf(o.uid) && o.owner === P.i && !!c && !!planPayment(P, c); }
+function canTurnUp(P, o) { const c = fdTurnCost(o); return !!o.fdCard && onBf(o.uid) && o.owner === P.i && !!c && !!planPayment(P, c, 0, null, { forType: 'TurnUp' }); }
 function turnFaceUp(P, o) {
     const R = Rx({ card: o.fdCard });
-    const plan = planPayment(P, fdTurnCost(o));
+    const plan = planPayment(P, fdTurnCost(o), 0, null, { forType: 'TurnUp' }); // mana that may only be spent to turn permanents face up (Overgrown Zealot)
     if (!plan) return false;
     plan.forEach(x => tapSource(P, x));
     o.card = o.fdCard; delete o.fdCard; delete o.manifest;

@@ -393,7 +393,7 @@ function aiBestPlay(P) {
         if (P.hand.includes(o) && Rx(o).overload) faces.push([o, o.card, true]);
         if (P.hand.includes(o) && Rx(o).evoke && Rx(o).etb.length && !canPay(P, o)) faces.push([o, o.card, false, true]);
         if (Rx(o).alt && !canPay(P, o) && altOk(P, o)) faces.push([o, o.card, false, false, true]);
-        for (const md of ['warp', 'bestow', 'blitz', 'dash', 'impending', 'morph', 'disturb', 'retrace', 'beam', 'energy', 'escape']) if (castAsOk(P, o, md)) faces.push([o, o.card, false, false, false, md]);
+        for (const md of ['warp', 'bestow', 'blitz', 'dash', 'impending', 'morph', 'disturb', 'retrace', 'beam', 'energy', 'dsLife', 'dsFree', 'dsAug', 'tdKotis', 'ffBanon', 'ffEdgar', 'escape']) if (castAsOk(P, o, md)) faces.push([o, o.card, false, false, false, md]);
     }
     for (const [o, face, ov, ev, alt, md] of faces) {
         o.card = face;
@@ -407,6 +407,7 @@ function aiBestPlay(P) {
         if (reserve && r.kind !== 'instant' && (o.card.cmc || 0) > untapped - reserve) continue; // hold mana up
         if (r.kicker) o.kicked = canKick(P, o);
         o.giftPromised = !!r.gift && typeof giftWanted === 'function' && giftWanted(P, o);
+        if (r.gift) { o.giftFresh = true; o.giftTo = o.giftPromised && typeof weakestFoe === 'function' && weakestFoe(P) ? weakestFoe(P).i : undefined; }
         if (r.multikicker) { o.kickN = maxKick(P, o); o.kicked = o.kickN > 0; } else o.kickN = 0;
         o.sacN = 0; o.sacList = []; o.exileBlueN = 0; o.exileBlueList = [];
         if (r.sacReduce && typeof frAiSac === 'function') frAiSac(P, o);
@@ -430,6 +431,8 @@ function aiBestPlay(P) {
         if (md === 'warp' || md === 'blitz' || md === 'dash' || md === 'impending' || md === 'morph') { o.castAs = null; const full = canPay(P, o) && !P.gy.includes(o); o.castAs = md; s = full ? 0 : s * 0.6; } // the real thing when it can
         if (md === 'bestow') s = target ? 6 + (o.card.cmc || 0) : 0;
         if (md === 'energy') s = s * 1.1 + 2;
+        if (md === 'dsLife') s = s * 1.1 + 1.5;
+        if (md === 'dsFree' || md === 'dsAug') s = s * 1.3 + 3;
         if (s > 0) cands.push({ o, target, s, face, ov: !!ov, ev: !!ev, alt: !!alt, md });
     }
     faces.forEach(([o]) => { o.card = o.front || o.card; o.overloaded = false; o.evoked = false; o.altCast = false; o.castAs = null; });

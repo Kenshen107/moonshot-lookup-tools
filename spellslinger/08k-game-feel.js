@@ -188,7 +188,7 @@
                 if (prev !== undefined && prev !== P.life) {
                     const diff = P.life - prev;
                     if (diff < 0) anyHit = true; else anyHeal = true;
-                    if (G.players.length > 2 && P.i !== G.view) spawnPodDelta(P.i, diff);
+                    if (G.players.length > 2 && P.i !== seatNow()) spawnPodDelta(P.i, diff);
                 }
             });
             Object.entries(curDmg).forEach(([uid, d]) => {
@@ -573,7 +573,7 @@
         if (k === 'e' && $('turnBtn') && !$('turnBtn').disabled && typeof endMyTurn === 'function') { e.preventDefault(); endMyTurn(); }
         else if (k === 'a') {
             if (typeof G !== 'undefined' && G && G.mode && G.mode.type === 'attack' && typeof allAttack === 'function') { e.preventDefault(); allAttack(); }
-            else if (typeof G !== 'undefined' && G && G.phase === 'main1' && G.active === G.view && !G.busy && typeof goToCombat === 'function') { e.preventDefault(); goToCombat(); }
+            else if (typeof G !== 'undefined' && G && G.phase === 'main1' && G.active === seatNow() && !G.busy && typeof goToCombat === 'function') { e.preventDefault(); goToCombat(); }
         }
         else if (k === 'r' && typeof G !== 'undefined' && G && G.mode && G.mode.type === 'respond' && typeof passPriority === 'function') { e.preventDefault(); passPriority(); }
         else if (k === 'l') {

@@ -34,9 +34,9 @@ function boardToggleHTML(reopen) {
         list.forEach(o => {
             const mCanPick = m && (
                 (m.type === 'target' && (m.valid || []).some(v => v.o && v.o.uid === o.uid))
-                || (m.type === 'attack' && o.owner === G.view && canAttackWith(o))
-                || (m.type === 'block' && ((o.owner === G.view && isCreature(o) && !o.tapped) || (o.owner !== G.view && G.attackers.includes(o.uid))))
-                || (m.type === 'pay' && o.owner === G.view && helpsPay(me(), o))
+                || (m.type === 'attack' && o.owner === seatNow() && canAttackWith(o))
+                || (m.type === 'block' && ((o.owner === seatNow() && isCreature(o) && !o.tapped) || (o.owner !== seatNow() && G.attackers.includes(o.uid))))
+                || (m.type === 'pay' && o.owner === seatNow() && helpsPay(me(), o))
             );
             const isBlocked = !!(G.blocks && G.blocks[o.uid] && G.blocks[o.uid].length);
             const isAtk = G.attackers.includes(o.uid);
@@ -57,7 +57,7 @@ function boardToggleHTML(reopen) {
 
 // 3. The stack: the top item, then "+N more"
 function stackSheet() {
-    menuSheet(`The stack (${G.stack.length}), top first`, `<div class="menu-list">${G.stack.slice().reverse().map((it, i) => `<button class="btn" style="justify-content:flex-start; text-align:left;" onclick="closeSheet(); stackClick(${it.id})">${i === 0 ? '⬆ ' : ''}${esc(it.name)}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</button>`).join('')}</div>`);
+    menuSheet(`The stack (${G.stack.length}), top first`, `<div class="menu-list">${G.stack.slice().reverse().map((it, i) => `<button class="btn" style="justify-content:flex-start; text-align:left;" onclick="closeSheet(); stackClick(${it.id})">${i === 0 ? '⬆ ' : ''}${esc(it.name)}${typeof stackBy === 'function' ? stackBy(it) : ''}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</button>`).join('')}</div>`);
 }
 {
     const base = stackHTML;
@@ -66,7 +66,7 @@ function stackSheet() {
         const m = G.mode;
         if (m && m.type === 'target' && G.stack.some(it => m.valid.some(v => v.item && v.item.id === it.id))) return base.apply(this, arguments); // a target on the stack: show them all
         const it = G.stack[G.stack.length - 1];
-        return `<div class="stackbar open" aria-label="The stack, top first"><span class="lane-label">Stack</span><button type="button" class="stack-item top" data-stack-id="${it.id}" onclick="stackClick(${it.id})" title="${esc(it.name)}">${it.o.card.imgS ? `<img src="${it.o.card.imgS}" alt="">` : ''}<span>${esc(it.name)}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</span></button><button type="button" class="stack-more" onclick="stackSheet()" title="See everything on the stack">+${G.stack.length - 1} more</button></div>`;
+        return `<div class="stackbar open" aria-label="The stack, top first"><span class="lane-label">Stack</span><button type="button" class="stack-item top" data-stack-id="${it.id}" onclick="stackClick(${it.id})" title="${esc(it.name)}">${it.o.card.imgS ? `<img src="${it.o.card.imgS}" alt="">` : ''}<span>${esc(it.name)}${typeof stackBy === 'function' ? stackBy(it) : ''}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</span></button><button type="button" class="stack-more" onclick="stackSheet()" title="See everything on the stack">+${G.stack.length - 1} more</button></div>`;
     };
 }
 
@@ -79,7 +79,7 @@ function railIcoNow(pi) { const id = RAIL_NOW_ICO[G.phase]; const def = ['phase-
     const base = phaseStripHTML;
     phaseStripHTML = function () {
         if (!openBoard() || G.over || G.phase === 'setup') return base.apply(this, arguments);
-        const mine = G.active === G.view, whose = mine ? 'Your turn' : `${turnName()}'s turn`;
+        const mine = G.active === seatNow(), whose = mine ? 'Your turn' : `${turnName()}'s turn`;
         return `<ol class="phase-strip rail ${mine ? 'mine' : 'theirs'}" aria-label="Turn ${G.turn}: ${esc(whose)}">
             <li class="whose" title="${esc(whose)}"><span class="rail-dot" aria-hidden="true"></span>${mine ? 'You' : esc(String(turnName()).split(/[ ,(]/)[0])}</li>${PHASE_STEPS.map(([label, ids], pi) => {
                 const now = ids.includes(G.phase);

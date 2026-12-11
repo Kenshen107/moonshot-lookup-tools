@@ -3,7 +3,7 @@
 // starter picker. Groups follow WUBRG order (colorless, mono W U B R G, the ten pairs, the ten trios, four colors, five), each one folds, and every deck carries a badge:
 //   🏷️ Official precon (a real product: the Commander precons of FDC, FRC, MSC, SOC and Star Trek), ✅ Verified list (a list checked card by card, not a product),
 //   🎁 Starter (a generated deck, such as an EDHREC average deck) and 🛠️ Yours (built or imported by a person).
-const DG_OFFICIAL = new Set(['giada', 'sai', 'lathliss', 'ghalta', 'gisa', 'jace-multiverse', 'captain-america', 'doctor-doom', 'invisible-woman', 'tchalla', 'quintorius', 'rootha', 'zimone', 'killian', 'dina', 'trk_federation', 'trk_landing', 'trk_klingon', 'trk_borg']);
+const DG_OFFICIAL = new Set(['giada', 'sai', 'lathliss', 'ghalta', 'gisa', 'jace-multiverse', 'captain-america', 'doctor-doom', 'invisible-woman', 'tchalla', 'quintorius', 'rootha', 'zimone', 'killian', 'dina', 'blc_army', 'blc_family', 'blc_peace', 'blc_squirrel', 'dsc_death', 'dsc_endless', 'dsc_jump', 'dsc_miracle', 'drc_eternal', 'drc_energy', 'tdc_abzan', 'tdc_jeskai', 'tdc_mardu', 'tdc_sultai', 'tdc_temur', 'fic_counter', 'fic_limit', 'fic_revival', 'fic_scions', 'trk_federation', 'trk_landing', 'trk_klingon', 'trk_borg']);
 const DG_KINDS = [['all', 'All'], ['official', '🏷️ Official precons'], ['verified', '✅ Verified lists'], ['starter', '🎁 Starters'], ['yours', '🛠️ Yours']];
 const DG_BADGE = { official: ['🏷️ Official precon', 'A real Commander precon product'], verified: ['✅ Verified list', 'A list checked card by card (not a product)'], starter: ['🎁 Starter', 'A generated starter deck'], yours: ['🛠️ Yours', 'Built or imported by a player'] };
 const DG_WUBRG = ['W', 'U', 'B', 'R', 'G'];

@@ -1,0 +1,36 @@
+// Spellslinger Duels - rules pack: Tarkir Dragonstorm Commander round 1 (2026-12-11): the Abzan Armor deck (toughness and defenders), the five "Will of the ..." spells. Engine: 15zu-tdc1.js (CMD ids start with td_).
+var DS_FIRST_CL = /^(?:Choose one\. If you control a commander as you cast ~, you may choose both instead\.|Choose one \u2014)$/;
+clx('{3}, {T}, Sacrifice another creature: Draw cards equal to the sacrificed creature\'s toughness, then discard cards equal to its power.', (R, m, ctx) => { act(R, ctx.line, '{3}, {T}', [cmd('td_felothar')], a => { a.cost.sacPerm = 'another creature'; }); });
+clx('When ~ enters or becomes monstrous, exile up to two target artifacts and/or enchantments controlled by different players.', R => { R.etb.push(cmd('td_protector')); R.trig.push({ ev: 'becameMonstrous', fn: 'td_selfMonstrous', effects: [cmd('td_protector')] }); });
+clx('Whenever a creature you control enters, target opponent loses life equal to the difference between that creature\'s power and its toughness.', R => { R.trig.push({ ev: 'enters', fn: 'td_myCreatureEnters', effects: [cmd('td_jaws')] }); });
+clx('Sacrifice a creature. When you do, all creatures get -X/-X until end of turn, where X is the sacrificed creature\'s toughness.', R => { R.spell = [cmd('td_tipScales')]; });
+clx('Choose one. If you control a commander as you cast ~, you may choose both instead.', (R, m, ctx) => {
+    let j = ctx.li + 1; const bullets = []; while (j < ctx.lines.length && ctx.lines[j].startsWith('•')) bullets.push(ctx.lines[j++]);
+    const id = bullets.some(b => /greatest power among creatures that player controls/.test(b)) ? 'td_willAbzan' : bullets.some(b => /discard their hand and draw five/.test(b)) ? 'td_willJeskai' : bullets.some(b => /1\/1 red Warrior creature tokens equal to the number of creatures target player controls/.test(b)) ? 'td_willMardu' : bullets.some(b => /Target player mills three cards/.test(b)) ? 'td_willSultai' : bullets.some(b => /4\/4 Dragon creature with flying/.test(b)) ? 'td_willTemur' : null;
+    if (!id) return false;
+    ctx.li = j - 1; R.spell = [cmd(id)];
+});
+clx('{T}: Add X mana of any one color, where X is the greatest toughness among other creatures you control.', R => { R.tdArbor = true; });
+clx('At the beginning of your upkeep, put a number of +1/+1 counters on each other creature you control equal to that creature\'s toughness.', R => { R.trig.push({ ev: 'upkeep', who: 'your', effects: [cmd('td_gargantuan')] }); });
+clx('Whenever a creature you control with defender dies, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.', R => { R.trig.push({ ev: 'creatureDies', fn: 'td_myDefenderDies', effects: [cmd('td_rampart')] }); });
+clx('{T}: Exchange your life total with ~\'s toughness.', (R, m, ctx) => { act(R, ctx.line, '{T}', [cmd('td_treeSwap')]); });
+clx('During your turn, each creature assigns combat damage equal to its toughness rather than its power.', R => { R.tdBaldinTou = true; });
+clx('Whenever ~ attacks, up to one hundred target creatures each get +0/+X until end of turn, where X is the number of cards in your hand.', R => { R.trig.push({ ev: 'attacks', fn: 'blc_selfAttacks', effects: [cmd('td_baldin')] }); });
+clx('Choose a number between 0 and 10. Destroy all creatures with power greater than or equal to the chosen number.', R => { R.spell = [cmd('td_expel')]; });
+clx('{1}{W}: Creatures you control with defender can attack this turn as though they didn\'t have defender.', (R, m, ctx) => { act(R, ctx.line, '{1}{W}', [cmd('td_gargoyle')]); });
+clx('At the beginning of your end step, you may gain life equal to the power of target creature you control.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('td_reverence')] }); });
+clx('{G}: Target creature with defender can attack this turn as though it didn\'t have defender.', (R, m, ctx) => { act(R, ctx.line, '{G}', [cmd('td_defAttack', { target: 'creature', good: true })]); });
+clx('~ enters with X +1/+1 counters on it, where X is the total toughness of other creatures you control.', R => { R.etb.push(cmd('td_titan')); });
+clx('Sacrifice a creature with defender: All creatures gain trample until end of turn.', (R, m, ctx) => { act(R, ctx.line, '{0}', [cmd('td_titanTrample')], a => { a.cost.sacPerm = 'creature with defender'; }); });
+clx('Whenever a creature with toughness 4 or greater is put into your graveyard from the battlefield, you may exile it.', R => { R.trig.push({ ev: 'creatureDies', fn: 'td_urnDies', effects: [cmd('td_urnExile')] }); });
+clx('At the beginning of the end step, if three or more cards have been exiled with ~, sacrifice it. If you do, return those cards to the battlefield under their owner\'s control.', R => { R.trig.push({ ev: 'end', who: 'each', fn: 'td_urnThree', effects: [cmd('td_urnReturn')] }); });
+clx('~ can attack players who attacked you during their last turn as though it didn\'t have defender.', R => { R.tdSentinels = true; });
+clx('When ~ enters, create a 1/1 white Bird creature token with flying for each creature with defender you control.', R => { R.etb.push(cmd('td_chaplain')); });
+clx('Whenever another creature you control with defender enters, create a 1/1 white Bird creature token with flying.', R => { R.trig.push({ ev: 'enters', fn: 'td_otherDefenderEnters', effects: [{ t: 'token', n: 1, p: 1, q: 1, name: 'white Bird', kw: ['flying'] }] }); });
+clx('{5}{B}{B}, Sacrifice ~: Target player loses X life, where X is ~\'s power.', (R, m, ctx) => { act(R, ctx.line, '{5}{B}{B}', [cmd('td_limbs', { target: 'player', good: false })], a => { a.cost.sacSelf = true; }); });
+clx('When ~ enters, you may put a land card from your hand onto the battlefield tapped.', R => { R.etb.push(cmd('td_grazer')); });
+clx('{T}: Add X mana in any combination of colors, where X is the number of creatures you control with defender.', R => { R.mana = { colors: ['W', 'U', 'B', 'R', 'G'], n: 1, tdAnyEach: 'defender' }; });
+clx('{T}: Add {G} for each creature you control with defender.', R => { R.tdBattlement = true; });
+clx('Put a -0/-1 counter on ~: Add {G}. Activate only once each turn.', R => { R.tdWallRoots = true; });
+clx('At the beginning of your end step, if you gained 3 or more life this turn, each opponent loses 3 life.', R => { R.trig.push({ ev: 'end', who: 'your', fn: 'td_gained3', effects: [cmd('td_patrician')] }); });
+clx('{2}: Until end of turn, target creature with defender gains haste, can attack as though it didn\'t have defender, and assigns combat damage equal to its toughness rather than its power. Activate only as a sorcery.', (R, m, ctx) => { act(R, ctx.line, '{2}', [cmd('td_bulwark', { target: 'creature', good: true })], a => { a.sorcery = true; }); });

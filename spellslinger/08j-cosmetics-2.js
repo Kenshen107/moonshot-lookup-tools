@@ -137,7 +137,7 @@ function deskSync() {
         DESK.el.innerHTML = `<img src="${desk.img}" alt="">`; game.appendChild(DESK.el);
     }
     // the hourglass turns over when your turn starts
-    const mine = G.active === G.view, key = `${G.turn}:${mine}`;
+    const mine = G.active === seatNow(), key = `${G.turn}:${mine}`;
     if (mine && DESK.turnKey !== key && DESK.turnKey != null) DESK.flips++;
     DESK.turnKey = key;
     DESK.el.style.setProperty('--flip', `${DESK.flips * 180}deg`);

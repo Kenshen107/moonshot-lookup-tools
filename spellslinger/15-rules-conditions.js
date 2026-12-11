@@ -623,7 +623,7 @@ function fire(ev, ctx = {}) {
             if (tr.anyMine && tr.ctxTarget && !tr.alone) { ctx.list.filter(x => x.owner === o.owner && (!tr.color || (x.card.colors || []).includes(tr.color)) && (!tr.withCounter || x.counters > 0)).forEach(x => (G.trigQ = G.trigQ || []).push({ P: G.players[o.owner], o, effects: tr.effects, ctx: x })); continue; }
             const lkiOf = (ev === 'dies' || ev === 'creatureDies' || ev === 'leaves') && ctx.o ? { pow: pow(ctx.o), tou: tou(ctx.o), counters: ctx.o.counters, ctr: { ...ctx.o.ctr }, card: ctx.o.card } : null; // last known information
             const timesTotal = times * (1 + (typeof cmdExtraTriggers === 'function' ? cmdExtraTriggers(ev, o, tr, ctx) : 0)); // Windcrag Siege (Mardu), Annie Joins Up
-            for (let k = 0; k < timesTotal; k++) (G.trigQ = G.trigQ || []).push({ P: G.players[o.owner], o, effects: tr.effects, ctx: ctxObj, ctxCount, raw: { P: ctx.P, o: ctx.o, by: ctx.by, n: ctx.n !== undefined ? ctx.n : ctx.n, src: ctx.src, list: ctx.list, hit: ctx.hit, lki: lkiOf } });
+            for (let k = 0; k < timesTotal; k++) (G.trigQ = G.trigQ || []).push({ P: G.players[o.owner], o, effects: tr.effects, ctx: ctxObj, ctxCount, raw: { P: ctx.P, o: ctx.o, by: ctx.by, n: ctx.n !== undefined ? ctx.n : ctx.n, src: ctx.src, list: ctx.list, hit: ctx.hit, lki: lkiOf, cards: ctx.cards } });
         }
     }
 }
@@ -806,6 +806,7 @@ async function chooseCrew(P, v, n, what) {
 }
 // The most X an activated ability with {X} in its cost can be paid for
 function maxActX(P, o, a) { const xn = a.cost.mana.xn || 1; let x = 0; while (x < 30 && planPayment(P, actCost(o, a), (x + 1) * xn, a.cost.tap ? o : null, { forType: o.card.type + ' NotHand' })) x++; return x; }
+function sacXPool(P, o, a) { const re = new RegExp(`\\b${a.cost.sacXKind}\\b`); return P.bf.filter(x => re.test(x.card.type) && onBf(x.uid)); }
 async function activate(P, o, a, presetTarget, presetX) {
     if (!canActivate(P, o, a)) return false;
     let xExtra = 0;
@@ -822,6 +823,12 @@ async function activate(P, o, a, presetTarget, presetX) {
         let x = presetX ?? mx;
         if (!P.isAI && !AUTOPLAY && presetX === undefined) { x = await askNumber(P, `Choose X for ${o.card.name} (removes X loyalty)`, 0, mx, Math.min(mx, 2), { card: o.card, ok: 'Activate' }); if (x === null || !(x >= 0 && x <= mx)) return false; }
         a = { ...a, loyalty: -x, effects: withX(a.effects, x) };
+    }
+    if (a.cost && a.cost.sacXKind) { // "Sacrifice X Foods" / "Sacrifice X Squirrels": X is announced first (601.2b), the sacrifice is paid with the other costs
+        const pool = sacXPool(P, o, a);
+        let x = presetX !== undefined ? presetX : P.isAI || AUTOPLAY ? (a.sacXAI ? a.sacXAI(P, o, pool) : pool.length) : await askNumber(P, `Choose X for ${o.card.name} (you sacrifice X ${a.cost.sacXKind}s)`, 0, pool.length, Math.min(1, pool.length), { card: o.card, ok: 'Activate' });
+        if (x === null || x === undefined || !(x >= 0 && x <= pool.length)) return false;
+        a = { ...a, effects: withX(a.effects, x), _sacX: x };
     }
     if (a.saddle !== undefined) {
         const crew = await chooseCrew(P, o, a.saddle, 'Saddle');
@@ -898,6 +905,7 @@ async function activate(P, o, a, presetTarget, presetX) {
         } else if (a.cost.tapOtherN) { tapOtherPool(P, o, a).sort((x, y) => creatureValue(x) - creatureValue(y)).slice(0, a.cost.tapOtherN).forEach(x => { x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }); }
         if (a.cost.tapOther && tapFor) { const f = tapFor; fire('tapped', { o: f }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${f.card.name} for ${o.card.name}.`); }
         for (const kind of [a.cost.sacCreature && 'creature', a.cost.sacPerm].filter(Boolean)) { const f = await chooseSac(P, o, kind, o.card.name); if (!f) return false; /* nothing left to sacrifice (it was tapped for mana) */ if (isCreature(f)) { G.lastSacPow = Math.max(0, pow(f)); G.lastSacTou = Math.max(0, tou(f)); } G.lastSacMv = f.card.cmc || 0; log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }
+        if (a._sacX > 0) { const fs = await chooseSacN(P, sacXPool(P, o, a), a._sacX, o.card.name); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')}.`); }
         if (a.cost.sacN) { const fs = await chooseSacN(P, P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)), a.cost.sacN.n, o.card.name); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')}.`); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); }
     }
     // Mana abilities don't use the stack (605.3)
