@@ -120,11 +120,61 @@ STORAGE.ready = (async () => {
 
 // Loads the game's scripts one after another, in this order, once the saved data is in memory.
 // (They are plain scripts that share one global scope, so the order is the order they used to run in.)
+// ---- Old builds (Phase 2 of docs/spellslinger-bot-chat-plan.md). A live game can only be rebuilt by the code it started on, and GitHub Pages serves only the newest files. Every release is packed
+// into one file (tools/build_bundle.js, run by .github/workflows/spellslinger-build.yml) and kept by the room server; `?build=<id>` loads that release instead of the files next to this page.
+// The id is the game files' fingerprint (liveCodeHash), the same value a room stores as cfg.code. The page stays on this address, so the player's decks, saves and seat tokens are still there.
+const BUILD_ID = ((location.search.match(/[?&]build=([0-9a-f]{8})(?:&|$)/) || [])[1]) || '';
+window.__BUILD = BUILD_ID ? { id: BUILD_ID, files: null } : null;
+function buildBase() {
+    if (window.__BUILD_BASE) return String(window.__BUILD_BASE).replace(/\/+$/, ''); // tests
+    let s = ''; try { const v = STORAGE.mem.get('liveServer'); s = v ? String(JSON.parse(v) || '') : ''; } catch (e) { /* the default */ }
+    return (s || 'https://spellslinger-rooms.herroovi.workers.dev').trim().replace(/^ws/, 'http').replace(/\/+$/, '');
+}
+async function loadBuild(id) {
+    const r = await fetch(`${buildBase()}/b/${id}/bundle.json`);
+    if (!r.ok) throw new Error('the build ' + id + ' is not stored (' + r.status + ')');
+    const b = await r.json();
+    if (!b || !Array.isArray(b.order) || b.order.length !== (b.scripts || []).length) throw new Error('the build ' + id + ' is damaged');
+    window.__BUILD.files = b.order.map((n, i) => [n, b.scripts[i]]);
+    // the game's own requests for its small data files are answered from the bundle, so an old build does not read newer data
+    const f0 = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+        const u = typeof input === 'string' ? input : (input && input.url) || '';
+        const m = u.match(/(?:^|\/)spellslinger\/(data\/[^?#]+\.json)(?:[?#]|$)/);
+        if (m && b.data && b.data[m[1]] !== undefined) return Promise.resolve(new Response(b.data[m[1]], { status: 200, headers: { 'content-type': 'application/json' } }));
+        return f0(input, init);
+    };
+    if (b.css) { // pictures named in the style sheet are relative to spellslinger/, not to this page
+        document.querySelectorAll('link[rel="stylesheet"][href*="spellslinger/styles.css"]').forEach(l => l.remove());
+        const st = document.createElement('style'); st.textContent = b.css.replace(/url\((['"]?)(?!data:|https?:|\/|#)/g, 'url($1spellslinger/'); document.head.appendChild(st);
+    }
+    for (let i = 0; i < b.order.length; i++) { // plain scripts in the original order, sharing one global scope as before
+        const s = document.createElement('script');
+        s.textContent = b.scripts[i] + '\n//# sourceURL=spellslinger/' + b.order[i];
+        document.body.appendChild(s);
+        if (i % 20 === 19) await new Promise(r => setTimeout(r, 0)); // let the page breathe
+    }
+}
+function buildBanner(html) {
+    document.body.insertAdjacentHTML('afterbegin', `<div id="buildBanner" style="background:#3a2a00;color:#ffd98a;padding:6px 12px;font:13px sans-serif;text-align:center;">${html}</div>`);
+}
 function loadGame(files) {
-    STORAGE.ready.then(() => {
+    STORAGE.ready.then(async () => {
+        if (BUILD_ID) {
+            try {
+                await loadBuild(BUILD_ID);
+                window.__gameLoaded = true;
+                const here = location.href.split('#')[0].replace(/([?&])build=[0-9a-f]{8}&?/, '$1').replace(/[?&]$/, '');
+                buildBanner(`📦 This page loaded version <b>${BUILD_ID}</b> of the game, the one your online game started on. For a new game, <a href="${here}" style="color:#fff">open the newest version</a>.`);
+                return;
+            } catch (e) {
+                console.warn('build: ' + e.message + '; using the newest files');
+                window.__BUILD = null; window.__BUILD_FAILED = BUILD_ID;
+            }
+        }
         let i = 0;
         (function next() {
-            if (i >= files.length) { window.__gameLoaded = true; return; } // every script is in (tests wait for this)
+            if (i >= files.length) { window.__gameLoaded = true; if (window.__BUILD_FAILED) buildBanner(`⚠️ The version <b>${window.__BUILD_FAILED}</b> your game started on could not be loaded, so this is the newest version. The game may not rebuild; ask the host to start a new one.`); return; } // every script is in (tests wait for this)
             const s = document.createElement('script');
             s.src = 'spellslinger/' + files[i++] + (typeof SPV === 'string' ? SPV : '');
             s.onload = next;

@@ -132,7 +132,7 @@ function askBot(i, q) {
 // The answer: { text, mood }. The truth is worked out first; a bluffing bot says the opposite.
 function botAnswer(bot, to, q) {
     const lie = wouldLie(bot, to);
-    const ctx = { foe: 'you' };
+    const ctx = { foe: nm(to) }; // "you" in a game on one screen, the asker's name online, so the others watching read it right
     let truth, text, kind = 'ask';
     if (q === 'counter' || q === 'removal') {
         truth = holdsAnswer(bot, q) && openMana(bot) >= 1;

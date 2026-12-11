@@ -193,7 +193,7 @@ const SETUP = async function (n) {
             T.put(P[0], C['Grizzly Bears']);
             G.active = 0; G.phase = 'main1'; G.focusPick = null;
             renderGame(); fitTable();
-            const chips = [...document.querySelectorAll('.pod-chip')].filter(c => !/Deals|Ask|🧂/.test(c.textContent));
+            const chips = [...document.querySelectorAll('.pod-chip')].filter(c => !/Deals|Ask|Talk|🧂/.test(c.textContent));
             const first = foe().i;
             podFocus(3);
             const after = foe().i;
@@ -220,13 +220,14 @@ const SETUP = async function (n) {
         const full = whoFull(B), plain = whoFull(Cc);
         G.log.length = 0;
         makeDeal(B, Cc, 'peace');
-        const own = G.log.slice(-1)[0] || '';
+        const lastDeal = () => G.log.map(l => l.text || l).filter(l => /🤝 .* make /.test(l)).slice(-1)[0] || ''; // bots now also say a deal aloud (and may leak it), so the log's last line is not always the deal's own
+        const own = lastDeal();
         G.active = A.i; G.log.length = 0;
         makeDeal(B, Cc, 'spare');
-        const other = G.log.slice(-1)[0] || '';
+        const other = lastDeal();
         makeDeal(B, A, 'peace'); makeDeal(Cc, A, 'peace'); makeDeal(Cc, A, 'peace');
         G.deals.find(d => d.type === 'peace' && d.b === A.i && d.a === B.i).alliance = true;
-        const al = (() => { G.log.length = 0; const d = makeDeal(B, A, 'pact', Cc.i, { extra: { alliance: true } }); return G.log.slice(-1)[0] || ''; })();
+        const al = (() => { G.log.length = 0; const d = makeDeal(B, A, 'pact', Cc.i, { extra: { alliance: true } }); return lastDeal(); })();
         return { full, plain, own, other, al };
     });
     check('deal prompts name the character and its commander', /^Marcus \(.+\)$/.test(r.full) && !/\(/.test(r.plain), r);

@@ -273,7 +273,7 @@ function podStripHTML() {
             <span class="seat-bar" aria-hidden="true"><i style="width:${X.out ? 0 : pct}%"></i></span></button>`;
     }).join('');
     const mine = dealsOf(v.i).length;
-    return `<div class="pod-strip" role="group" aria-label="Opponents">${chips}<div class="pod-utils"><div class="pod-util-row"><button type="button" class="pod-chip pod-act" onclick="dealDialog()" title="Make a deal with a bot: peace, hands off, or gang up"><b>${uiIco('act-deal', '🤝', 16)}<span class="lbl"> Deals</span></b>${mine ? `<span class="pod-badge">${mine}</span>` : ''}</button>${typeof askButtonHTML === 'function' ? askButtonHTML() : ''}</div><span class="pod-chip meters" title="Table salt: how annoyed the bots are. Cool: impressive plays so far (they earn you style points)."><span>🧂 ${tableSalt()}</span><span>✨ ${(G.cool || []).reduce((a, b) => a + b, 0)}</span></span></div></div>`;
+    return `<div class="pod-strip" role="group" aria-label="Opponents">${chips}<div class="pod-utils"><div class="pod-util-row">${typeof bcTalkButtonHTML === 'function' ? bcTalkButtonHTML(mine) : `<button type="button" class="pod-chip pod-act" onclick="dealDialog()" title="Make a deal with a bot: peace, hands off, or gang up"><b>${uiIco('act-deal', '🤝', 16)}<span class="lbl"> Deals</span></b>${mine ? `<span class="pod-badge">${mine}</span>` : ''}</button>${typeof askButtonHTML === 'function' ? askButtonHTML() : ''}`}</div><span class="pod-chip meters" title="Table salt: how annoyed the bots are. Cool: impressive plays so far (they earn you style points)."><span>🧂 ${tableSalt()}</span><span>✨ ${(G.cool || []).reduce((a, b) => a + b, 0)}</span></span></div></div>`;
 }
 function podFocus(i) { G.focusPick = i; renderGame(); }
 
@@ -637,6 +637,8 @@ function renderGame() {
     const phl = $('phoneHandLbl');
     if (phl) phl.textContent = `✋ Hand · ${me().hand.length}`;
     if (typeof applyPhoneHand === 'function') applyPhoneHand();
+    // While a choice is open (targets, attackers, blockers, paying) table talk fades back so it never hides what you pick
+    const tl = $('talkLayer'); if (tl) tl.classList.toggle('quiet', !!(G.mode && ['target', 'attack', 'block', 'pay'].includes(G.mode.type)));
     const fitKey = `${innerWidth}x${innerHeight}|${handSize}|${G.mode ? G.mode.type : ''}|${isPhone()}`;
     if (changed || renderGame.fitKey !== fitKey) { renderGame.fitKey = fitKey; fitTable(); }
 }
@@ -686,10 +688,32 @@ function fitSide(side) {
     }
     // A short row with only a few creatures (a pod on a laptop screen): one row of smaller cards reads better than tiles
     if (!fits) { const wFit = Math.floor((Hf - 10) / AR); if (wFit >= 48 && n * (wFit + gap) <= W + gap) { w = wFit; fits = true; } }
+    if (fits) {
+        // The estimate above uses a fixed gap and card height; real rows can be taller (attack labels, chips, wider gaps),
+        // which pushed the back row (lands, rocks) out of the side under the player bar (2026-12-10 multiplayer audit).
+        // So measure: shrink until the whole side fits, and fall back to tiles if it never does.
+        // Layout boxes only (a tapped or lifted card's rotation must not count as overflow): both rows inside the side, not overlapping
+        const over = () => {
+            const s = side.getBoundingClientRect(), f = front.getBoundingClientRect(), b = back ? back.getBoundingClientRect() : null;
+            if (f.bottom > s.bottom + 1 || f.top < s.top - 1) return true;
+            return !!b && (b.bottom > s.bottom + 1 || b.top < s.top - 1 || (f.top < b.bottom - 1 && b.top < f.bottom - 1));
+        };
+        side.style.setProperty('--card-w', `${w}px`);
+        for (let k = 0; over() && w > minW && k < 40; k++) { w = Math.max(minW, w - 4); side.style.setProperty('--card-w', `${w}px`); }
+        if (over()) fits = false;
+    }
     if (!fits) {
         w = phone ? 58 : 76;
         front.classList.add('compact');
         front.style.maxHeight = `${Math.max(96, Hf)}px`;
+        side.style.setProperty('--card-w', `${w}px`);
+        // Tiles scroll inside their own row; if the side still spills, give the row only the room that is left
+        for (let k = 0; k < 4; k++) {
+            const sr = side.getBoundingClientRect(), br = back ? back.getBoundingClientRect() : null, fr = front.getBoundingClientRect();
+            const spill = br ? Math.max(br.bottom - sr.bottom, fr.bottom > br.top && fr.top < br.top ? fr.bottom - br.top : 0) : fr.bottom - sr.bottom;
+            if (spill <= 1 || front.clientHeight <= 44) break;
+            front.style.maxHeight = `${Math.max(44, front.clientHeight - Math.ceil(spill))}px`;
+        }
         front.onscroll = () => { LANE_SCROLL[side.id] = front.scrollTop; };
         if (LANE_SCROLL[side.id]) front.scrollTop = LANE_SCROLL[side.id];
     } else {
@@ -697,6 +721,35 @@ function fitSide(side) {
         if (isOpen && !phone && w <= 68) front.classList.add('arena-dense');
     }
     side.style.setProperty('--card-w', `${w}px`);
+    watchSide(side);
+}
+// A side can change after it was fitted (the middle bar grows a line, a banner comes and goes, card pictures finish
+// loading): when its rows no longer fit inside it, fit it again (at most a few times a second, so it can never loop)
+function sideSpills(side) {
+    const front = side.querySelector('.lane.creatures'), back = side.querySelector('.row-back');
+    const s = side.getBoundingClientRect();
+    const rs = [front, back].filter(Boolean).map(e => e.getBoundingClientRect());
+    if (rs.some(r => r.height && (r.bottom > s.bottom + 1 || r.top < s.top - 1))) return true;
+    return rs.length === 2 && rs[0].top < rs[1].bottom - 1 && rs[1].top < rs[0].bottom - 1;
+}
+let sideRO = null;
+function watchSide(side) {
+    if (!sideRO) {
+        if (typeof ResizeObserver !== 'function') return;
+        sideRO = new ResizeObserver(entries => entries.forEach(en => {
+            const side = en.target.closest('.side');
+            if (!side || !G || $('game').classList.contains('hidden') || side._refit || (side._refits || 0) >= 4) return;
+            side._refit = requestAnimationFrame(() => {
+                side._refit = 0;
+                if (!sideSpills(side)) return;
+                side._refits = (side._refits || 0) + 1;
+                setTimeout(() => { side._refits = Math.max(0, (side._refits || 0) - 1); }, 1000);
+                fitSide(side);
+            });
+        }));
+    }
+    sideRO.observe(side);
+    ['.lane.creatures', '.row-back'].forEach(q => { const el = side.querySelector(q); if (el) sideRO.observe(el); });
 }
 function fitHand() {
     const el = $('hand');

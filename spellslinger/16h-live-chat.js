@@ -17,6 +17,8 @@ function liveHash(str, h) { h = h === undefined ? 2166136261 : h >>> 0; for (let
 const liveHex = n => (n >>> 0).toString(16).padStart(8, '0');
 const liveSeatName = seat => { const p = (LIVE.players || []).find(x => x.seat === seat); return p ? p.name : (G && G.players && G.players[seat] ? G.players[seat].name : `Player ${seat + 1}`); };
 const liveInRoom = () => !!(LIVE.joined && LIVE.code && !LIVE.leaving && !LIVE.viewer);
+// The chat panel is also open in a game against the computer with nobody else in it (16i-bot-chat.js): then there is no connection light and nothing leaves the browser
+const liveChatHere = () => liveInRoom() || (typeof bcLocal === 'function' && bcLocal());
 
 // ---- The heartbeat and the connection light
 const LIVE_PING_MS = 8000, LIVE_DEAD_MS = 24000;
@@ -66,9 +68,10 @@ function liveDockEl() {
     return el;
 }
 function liveDockUpdate() {
-    const show = liveInRoom() && !(LIVE.on && G && G.over);
+    const show = liveChatHere() && !(G && G.over);
     const el = liveDockEl(); el.classList.toggle('hidden', !show);
-    if (!show) { if (LIVE.chatOpen && !liveInRoom()) liveChatToggle(false); return; }
+    const lb = document.getElementById('liveLinkBtn'); if (lb) lb.classList.toggle('hidden', !liveInRoom());
+    if (!show) { if (LIVE.chatOpen && !liveChatHere()) liveChatToggle(false); return; }
     const dot = document.getElementById('liveDot'), rtt = document.getElementById('liveRtt'), b = document.getElementById('liveBadge');
     if (dot) dot.className = 'live-dot ' + (LIVE.link === 'ok' || LIVE.link === 'wait' || LIVE.link === 'down' ? LIVE.link : 'off');
     if (rtt) rtt.textContent = LIVE.link === 'ok' && LIVE.rtt ? `${LIVE.rtt} ms` : LIVE.link === 'wait' ? 'reconnecting' : LIVE.link === 'down' ? 'offline' : '';
@@ -97,8 +100,15 @@ async function liveInviteShare() {
     window.prompt('Copy this invite link and send it to your friends:', url);
 }
 // Reloads this page with a new fresh-copy stamp and joins the room again (with the seat token kept on this device): the way to pick up newer game files and to rebuild a game from the saved moves
-function liveReloadInto(code) {
+async function liveReloadInto(code) {
     if (!code) { location.reload(); return; }
+    if (LIVE.token && typeof liveTokenSet === 'function') liveTokenSet(code, LIVE.token, LIVE.name);
+    LIVE.leaving = true;
+    const ws = LIVE.ws; LIVE.ws = null;
+    if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch (e) { /* already closed */ } }
+    if (typeof STORAGE !== 'undefined' && STORAGE.flush) {
+        try { await Promise.race([STORAGE.flush(), new Promise(r => setTimeout(r, 300))]); } catch (e) { /* ignore */ }
+    }
     location.href = `${location.href.split('#')[0].split('?')[0]}?v=${Date.now().toString(36)}&join=${encodeURIComponent(code)}`;
 }
 function liveInviteCheck() {
@@ -106,6 +116,7 @@ function liveInviteCheck() {
     const m = location.search.match(/[?&]join=([A-Za-z0-9]{3,8})(?:&|$)/);
     if (!m) return;
     const code = m[1].toUpperCase();
+    LIVE.inviteJoining = true; // prevent liveAutoResume() from also joining the same room after ?join= is stripped
     try { history.replaceState(null, '', location.href.replace(/([?&])join=[^&#]*&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* the address stays as it is */ }
     livePanel();
     const c = document.getElementById('liveCode'); if (c) c.value = code;
@@ -120,13 +131,19 @@ function liveCodeHash() {
     if (liveCodeP) return liveCodeP;
     liveCodeP = (async () => {
         try {
-            const urls = [...document.scripts].map(s => s.src).filter(u => /\/spellslinger\/[^?#]+\.js(\?|#|$)/.test(u)).sort();
+            if (window.__BUILD && window.__BUILD.files) { // loaded from a stored build: its scripts are inline, the fingerprint comes from the same names and texts (tools/build_bundle.js)
+                const fs = window.__BUILD.files.map(([n, t]) => ({ n, t, u: 'https://x/spellslinger/' + n })).sort((a, b) => (a.u < b.u ? -1 : a.u > b.u ? 1 : 0));
+                let h = 2166136261; fs.forEach(f => { h = liveHash(f.n, h); h = liveHash(f.t, h); });
+                LIVE.codeHash = liveHex(h); return LIVE.codeHash;
+            }
+            const nameOf = u => u.replace(/^.*\/spellslinger\//, '').replace(/[?#].*$/, '');
+            const urls = [...document.scripts].map(s => s.src).filter(u => /\/spellslinger\/[^?#]+\.js(\?|#|$)/.test(u) && !/\/spellslinger\/00-storage\.js(\?|#|$)/.test(u)).sort((a, b) => { const na = nameOf(a), nb = nameOf(b); return na < nb ? -1 : na > nb ? 1 : 0; }); // the loader (00-storage.js) is not in loadGame([...]), so it is not in a stored build's script list either: leave it out, or this page's fingerprint never equals the stored build's id (tools/build_bundle.js)
             if (!urls.length) return '';
             const texts = new Array(urls.length); let next = 0;
             const worker = async () => { while (next < urls.length) { const i = next++; const r = await fetch(urls[i]); if (!r.ok) throw new Error('script ' + r.status); texts[i] = await r.text(); } };
             await Promise.all(Array.from({ length: 8 }, worker)); // the browser already holds these files, so this mostly reads its saved copies
             let h = 2166136261;
-            urls.forEach((u, i) => { h = liveHash(u.replace(/^.*\/spellslinger\//, '').replace(/\?.*$/, ''), h); h = liveHash(texts[i], h); });
+            urls.forEach((u, i) => { h = liveHash(nameOf(u), h); h = liveHash(texts[i], h); });
             LIVE.codeHash = liveHex(h);
             return LIVE.codeHash;
         } catch (e) { console.warn('live: could not fingerprint the game files', e); return ''; }
@@ -219,49 +236,80 @@ function liveDesyncBanner(who, what, turn) {
 }
 
 // ---- Table chat
+function liveHasMixedChat() { return liveInRoom() && !!(G && G.players && G.players.some(P => P.isAI)); }
+function liveChatTab() { return liveHasMixedChat() ? (LIVE.chatTab || 'players') : 'all'; }
+function liveChatSetTab(tab) {
+    LIVE.chatTab = tab === 'bots' ? 'bots' : 'players';
+    const el = document.getElementById('liveChat');
+    if (el) { el.remove(); LIVE.chatOpen = false; liveChatToggle(true); }
+}
+function liveChatIsBotMsg(e) {
+    if (!G || !G.players) return false;
+    if (e.from >= 0 && G.players[e.from] && G.players[e.from].isAI) return true;
+    if (e.to !== undefined && e.to !== null && G.players[e.to] && G.players[e.to].isAI) return true;
+    return !!(e.offer || e.counter || e.botOnly);
+}
 function liveChatAdd(e, quiet) {
     if (!e || typeof e.text !== 'string') return;
     const key = e.n === undefined ? `x${LIVE.chat.length}:${e.from}:${e.text}` : e.n;
     if (LIVE.chatSeen.has(key)) return;
     LIVE.chatSeen.add(key);
-    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now() });
+    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now(), ...(e.offer ? { offer: e.offer } : {}), ...(e.counter ? { counter: e.counter, forSeat: e.forSeat } : {}) });
     if (LIVE.chat.length > 500) LIVE.chat.shift();
+    if (e.offer && liveHasMixedChat()) LIVE.chatTab = 'bots';
     const mine = e.from === LIVE.seat;
-    if (!quiet && !mine && !LIVE.chatOpen) { LIVE.unread++; toast(`💬 ${liveSeatName(e.from)}${e.to !== undefined ? ' (private)' : ''}: ${e.text.slice(0, 80)}`); }
+    const ambientBot = liveHasMixedChat() && liveChatIsBotMsg(e) && !e.offer && !e.counter;
+    if (!quiet && !mine && !LIVE.chatOpen && !ambientBot) { LIVE.unread++; toast(`💬 ${liveSeatName(e.from)}${e.to !== undefined ? ' (private)' : ''}: ${e.text.slice(0, 80)}`); }
     liveChatDraw(); liveDockUpdate();
 }
 function liveChatHello(list) { (list || []).forEach(e => liveChatAdd(e, true)); }
-function liveChatReset() { LIVE.chat = []; LIVE.chatSeen = new Set(); LIVE.unread = 0; liveChatToggle(false); liveDockUpdate(); }
+function liveChatReset() { LIVE.chat = []; LIVE.chatSeen = new Set(); LIVE.unread = 0; LIVE.chatTab = 'players'; liveChatToggle(false); liveDockUpdate(); }
 function liveChatDraw() {
     const box = document.getElementById('liveChatList'); if (!box) return;
     const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-    box.innerHTML = LIVE.chat.length ? LIVE.chat.map(e => {
-        const mine = e.from === LIVE.seat, priv = e.to !== undefined && e.to !== null;
-        const who = mine ? 'You' : liveSeatName(e.from), to = priv ? (mine ? ` → ${liveSeatName(e.to)}` : ' → you') : '';
-        return `<div class="lc-msg${mine ? ' mine' : ''}${priv ? ' priv' : ''}"><span class="lc-who">${priv ? '🤫 ' : ''}${esc(who)}${esc(to)}</span> <span class="lc-text">${esc(e.text)}</span></div>`;
-    }).join('') : '<p class="note">No messages yet. Say hello, or make a deal.</p>';
+    const tab = liveChatTab();
+    const list = tab === 'players' ? LIVE.chat.filter(e => !liveChatIsBotMsg(e))
+        : tab === 'bots' ? LIVE.chat.filter(e => liveChatIsBotMsg(e) || e.from < 0)
+        : LIVE.chat;
+    box.innerHTML = list.length ? list.map(e => {
+        const me0 = !liveInRoom() && typeof bcMySeat === 'function' ? bcMySeat() : LIVE.seat, mine = e.from === me0, priv = e.to !== undefined && e.to !== null;
+        const who = mine ? 'You' : e.from < 0 ? 'Table' : liveSeatName(e.from), to = priv ? (mine ? ` → ${liveSeatName(e.to)}` : ' → you') : '';
+        return `<div class="lc-msg${mine ? ' mine' : ''}${priv ? ' priv' : ''}"><span class="lc-who">${priv ? (G && G.players[e.to] && G.players[e.to].isAI ? '' : '🤫 ') : ''}${e.from >= 0 && G && G.players[e.from] && G.players[e.from].isAI ? '🤖 ' : ''}${esc(who)}${esc(to)}</span> <span class="lc-text">${esc(e.text)}</span>${typeof bcEntryButtons === 'function' ? bcEntryButtons(e) : ''}</div>`;
+    }).join('') : `<p class="note">${tab === 'players' ? 'Players-only chat. Bots cannot see or reply here.' : tab === 'bots' ? 'Talk to the bots here (make deals, ask questions, or type "help").' : 'No messages yet. Say hello, or make a deal.'}</p>`;
     if (stick) box.scrollTop = box.scrollHeight;
 }
 function liveChatOptions() {
     const sel = document.getElementById('liveChatTo'); if (!sel) return;
     const keep = sel.value;
-    sel.innerHTML = '<option value="">Everyone</option>' + (LIVE.players || []).filter(p => p.seat !== LIVE.seat).map(p => `<option value="${p.seat}">🤫 ${esc(p.name)} only</option>`).join('');
+    const mySeat = typeof bcMySeat === 'function' ? bcMySeat() : LIVE.seat;
+    const tab = liveChatTab();
+    if (tab === 'players') {
+        sel.innerHTML = '<option value="">👥 All players</option>' + (LIVE.players || []).filter(p => p.seat !== LIVE.seat).map(p => `<option value="${p.seat}">🤫 ${esc(p.name)} only</option>`).join('');
+    } else if (tab === 'bots') {
+        sel.innerHTML = '<option value="">🤖 All bots</option>' + (G && G.players ? G.players.filter(p => p.isAI && !p.out).map(p => `<option value="${p.i}">🤖 ${esc(p.name.split(',')[0])}</option>`).join('') : '');
+    } else {
+        sel.innerHTML = '<option value="">Everyone</option>' + (G && G.players && G.players.some(P => P.isAI) ? G.players.filter(p => p.i !== mySeat && !p.out).map(p => `<option value="${p.i}">${p.isAI ? '🤖' : '🤫'} ${esc(p.name.split(',')[0])}${p.isAI ? '' : ' only'}</option>`) : (LIVE.players || []).filter(p => p.seat !== LIVE.seat).map(p => `<option value="${p.seat}">🤫 ${esc(p.name)} only</option>`)).join('');
+    }
     sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
 }
 function liveChatToggle(force) {
     const open = force === undefined ? !LIVE.chatOpen : !!force;
+    if (!open && typeof bcOfferOpen === 'function' && bcOfferOpen()) { toast('Answer the offer first (Accept or No).'); return; } // the game is waiting for the answer
     LIVE.chatOpen = open;
     let el = document.getElementById('liveChat');
     if (!open) { if (el) el.remove(); liveDockUpdate(); return; }
-    if (!liveInRoom()) { LIVE.chatOpen = false; return; }
+    if (!liveChatHere()) { LIVE.chatOpen = false; return; }
     LIVE.unread = 0;
+    const mixed = liveHasMixedChat(), tab = liveChatTab();
+    const showBotControls = !mixed ? !!(G && G.players && G.players.some(P => P.isAI)) : tab === 'bots';
     if (!el) {
         el = document.createElement('div'); el.id = 'liveChat'; el.className = 'live-chat'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Table chat');
-        el.innerHTML = `<div class="lc-head"><strong>💬 Table chat</strong><button type="button" class="btn small" onclick="liveChatToggle(false)" aria-label="Close the chat">✕</button></div>
+        el.innerHTML = `<div class="lc-head"><strong>💬 Table chat</strong>${typeof bcAiToggle === 'function' && showBotControls ? `<button type="button" class="btn small" onclick="bcAiToggle()" title="Let an AI work out what you mean when the bots do not understand you (off by default)">🧠 AI: ${store.get('botAi', 'off') === 'on' ? 'on' : 'off'}</button>` : ''}<button type="button" class="btn small" onclick="liveChatToggle(false)" aria-label="Close the chat">✕</button></div>
+            ${mixed ? `<div class="lc-tabs" role="tablist"><button type="button" class="btn small${tab === 'players' ? ' primary' : ''}" role="tab" aria-selected="${tab === 'players'}" onclick="liveChatSetTab('players')">👥 Players</button><button type="button" class="btn small${tab === 'bots' ? ' primary' : ''}" role="tab" aria-selected="${tab === 'bots'}" onclick="liveChatSetTab('bots')">🤖 Bots</button></div>` : ''}
             <div class="lc-list" id="liveChatList" aria-live="polite"></div>
-            <div class="lc-quick">${['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
-            <div class="lc-form"><select id="liveChatTo" aria-label="Send to"></select><input type="text" id="liveChatIn" maxlength="300" autocomplete="off" placeholder="Say something..." aria-label="Message"><button type="button" class="btn primary small" onclick="liveChatSend()">Send</button></div>
-            <p class="lc-note">The chat is saved with the game, private messages too, with names replaced by seat numbers, to help teach the computer players how people bargain.</p>`;
+            <div class="lc-quick">${typeof bcQuickHTML === 'function' && showBotControls ? bcQuickHTML() : ['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
+            <div class="lc-form"><select id="liveChatTo" aria-label="Send to"></select><input type="text" id="liveChatIn" maxlength="300" autocomplete="off" placeholder="${tab === 'players' ? 'Chat with players...' : 'Say something...'}" aria-label="Message"><button type="button" class="btn primary small" onclick="liveChatSend()">Send</button></div>
+            <p class="lc-note">${tab === 'players' ? 'Players-only channel: bots ignore messages here.' : liveInRoom() ? 'The chat is saved with the game, private messages too, with names replaced by seat numbers, to help teach the computer players how people bargain.' : 'Type in your own words (try "help"). What you say to the computer players is saved with the game record, to help teach them.'}</p>`;
         document.body.appendChild(el);
         const inp = el.querySelector('#liveChatIn');
         inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); liveChatSend(); } else if (ev.key === 'Escape') liveChatToggle(false); });
@@ -274,6 +322,8 @@ function liveChatSend() {
     const inp = document.getElementById('liveChatIn'), sel = document.getElementById('liveChatTo');
     if (!inp) return;
     const text = inp.value.trim(); if (!text) return;
+    const tab = liveChatTab();
+    if (tab !== 'players' && typeof bcSend === 'function' && G && G.players && G.players.some(P => P.isAI) && (liveInRoom() ? true : bcLocal())) { if (bcSend(text, sel ? sel.value : '')) { inp.value = ''; inp.focus(); } return; } // a message to a computer player (16i-bot-chat.js)
     if (!LIVE.ws || LIVE.ws.readyState !== 1) { toast('Not connected right now. Your message was not sent.'); return; }
     liveSend({ t: 'say', text, ...(sel && sel.value !== '' ? { to: Number(sel.value) } : {}) });
     inp.value = ''; inp.focus();

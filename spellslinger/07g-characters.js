@@ -76,10 +76,10 @@ function charBreaksPeace(P, F, power, open) {
 // ---- Taunts and compliments ----
 const EMOTE_GAP = 4; // turns before the same bot will react again
 function emoteReady(B) { return G.turn - (B.emoteAt ?? -99) >= EMOTE_GAP; }
-function emote(i, kind) {
-    const v = me(), B = G && G.players[i];
+function emote(i, kind, fromSeat) {
+    const v = fromSeat != null ? G.players[fromSeat] : me(), B = G && G.players[i];
     if (!G || G.over || !B || B.out || !B.isAI || !v || v.out) return;
-    if (!emoteReady(B)) { toast(`${nm(B)} is not in the mood to talk again yet.`); return; }
+    if (!emoteReady(B)) { if (fromSeat != null) { say(B, 'tooSoon', 'annoyed', { foe: nm(v) }, null); return false; } toast(`${nm(B)} is not in the mood to talk again yet.`); return; }
     B.emoteAt = G.turn;
     const h = habit(B), ch = B.char || { salt: 1 };
     closeModal();
@@ -87,17 +87,18 @@ function emote(i, kind) {
         B.grudge = B.grudge || {};
         B.grudge[v.i] = (B.grudge[v.i] || 0) + 1.5 * ch.salt;
         saltAdd(B, v, 'taunt', 1, { quiet: true });
-        log(`😏 You taunt ${who(B)}.`);
-        say(B, 'tauntReply', ch.salt >= 1 ? 'angry' : 'smug', { foe: 'you' }, null);
+        log(`😏 ${you(v) ? 'You taunt' : `${nm(v)} taunts`} ${who(B)}.`);
+        say(B, 'tauntReply', ch.salt >= 1 ? 'angry' : 'smug', { foe: nm(v) }, null);
     } else {
         const up = 0.5 * (h ? h.flatter : 1);
         B.trust = B.trust || {};
         B.trust[v.i] = Math.min(4, (B.trust[v.i] || 0) + up);
         B.salt = Math.max(0, (B.salt || 0) - 1);
-        log(`👏 You compliment ${who(B)}.`);
-        say(B, 'complimentReply', up > 0 ? 'cheerful' : 'scheming', { foe: 'you' }, null);
+        log(`👏 ${you(v) ? 'You compliment' : `${nm(v)} compliments`} ${who(B)}.`);
+        say(B, 'complimentReply', up > 0 ? 'cheerful' : 'scheming', { foe: nm(v) }, null);
     }
     renderGame();
+    return true;
 }
 function emoteButtonsHTML(B) {
     const ready = emoteReady(B);

@@ -217,7 +217,10 @@ Object.assign(CMD_SCORE, {
                 again = (typeof infiniteNow === 'function' && infiniteNow(P)) || live.some(F => F.life <= n + spare);
             } else {
                 // A person says how many more times, and at whom, in one step (2026-11-24, owner's pod record: 80 activations took about 160 taps)
-                const cap = Math.min(((typeof infiniteNow === 'function' && infiniteNow(P)) ? 400 : 150) - n, 400);
+                const isInf = typeof infiniteNow === 'function' && infiniteNow(P);
+                const availMana = (P.pool || []).length + P.bf.filter(x => !x.tapped && Rx(x).mana && (!isCreature(x) || !x.sick || has(x, 'haste'))).length;
+                const maxAfford = isInf ? 400 : Math.max(1, Math.floor(availMana / 2));
+                const cap = Math.min((isInf ? 400 : 150) - n, maxAfford, 400);
                 const more = await askNumber(P, `Goblin Cannon: its ability is on the stack and it isn't sacrificed until it resolves. Activate it how many more times (${n} so far)?`, 0, cap, 0, { card: o.card, ok: 'Activate', noCancel: true });
                 if (!(more > 0)) break;
                 let aim = null;
@@ -226,10 +229,14 @@ Object.assign(CMD_SCORE, {
                     if (typeof r === 'number' && r < live.length) aim = live[r];
                 } else aim = live[0];
                 let done = 0;
-                for (; done < more && !G.over && onBf(o.uid) && canActivate(P, o, a2); done++) {
-                    if (aim && (aim.out || aim.life <= 0)) { const alive = foes(P).filter(F => !F.out && F.life > 0); if (!alive.length) break; aim = alive[0]; }
-                    if (!(await prev.call(this, P, o, a2, aim ? { p: aim } : undefined, ...rest.slice(1)))) break;
-                }
+                const savedMana = typeof manaMode !== 'undefined' ? manaMode : null;
+                if (savedMana === 'manual') manaMode = 'auto'; // bulk activations pay automatically instead of opening manual payment mid-loop
+                try {
+                    for (; done < more && !G.over && onBf(o.uid) && canActivate(P, o, a2); done++) {
+                        if (aim && (aim.out || aim.life <= 0)) { const alive = foes(P).filter(F => !F.out && F.life > 0); if (!alive.length) break; aim = alive[0]; }
+                        if (!(await prev.call(this, P, o, a2, aim ? { p: aim } : undefined, ...rest.slice(1)))) break;
+                    }
+                } finally { if (savedMana !== null) manaMode = savedMana; }
                 n += done;
                 break;
             }

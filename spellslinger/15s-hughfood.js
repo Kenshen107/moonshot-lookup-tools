@@ -146,7 +146,7 @@ Object.assign(CMD, {
     // Skyclave Relic
     hh_relic(P, e, t, src) {
         if (!src || !src.kicked) return;
-        for (let i = 0; i < 2; i++) { const tok = tokenCopyOf(P, src.front && src.card === src.front ? src.front : src.card); if (tok) tok.tapped = true; }
+        for (let i = 0; i < 2; i++) { const tok = tokenCopyOf(P, src.front && src.card === src.front ? src.front : src.card, { tapped: true }); if (tok) tok.tapped = true; } // the log now says "tapped" (a player thought they entered untapped, report 2026-12-10)
     },
     // Sphinx of the Revelation
     hh_sphinx(P, e, t, src) { const n = (G.ctxRaw && G.ctxRaw.n) || 0; if (n <= 0) return; P.energy = (P.energy || 0) + n; log(`${P.name} ${you(P) ? 'get' : 'gets'} ${n} energy (${P.energy}).`); }
