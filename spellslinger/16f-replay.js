@@ -20,6 +20,7 @@ async function liveReplayRun(maxMs) {
     maxMs = maxMs || 20000;
     let idle = 0, sig = '', last = Date.now();
     for (;;) {
+        if (LIVE.leaving) return { ok: false, cancelled: true, error: 'Cancelled.' };
         if (G && G.over) return { ok: true };
         if (G) liveSample();
         if (G && liveStep()) { idle = 0; last = Date.now(); await liveYield(); continue; }
@@ -63,9 +64,54 @@ function liveBuildGo(id) {
     setTimeout(() => { location.href = `${base}?build=${encodeURIComponent(id)}&join=${encodeURIComponent(LIVE.code)}`; }, 700);
     return true;
 }
+// Circuit breaker for auto-rejoin: if rejoining a room fails, hangs, or is cancelled, stop auto-rejoining it so a bad session never locks the player out of the app.
+function liveNoAutoMap() {
+    const now = Date.now(), out = {};
+    let ls = {};
+    try { ls = JSON.parse(localStorage.getItem('duels:liveNoAuto') || '{}') || {}; } catch (e) { /* storage blocked */ }
+    const raw = { ...ls, ...(store.get('liveNoAuto', {}) || {}) };
+    for (const [k, t] of Object.entries(raw)) if (now - (t || 0) < 24 * 3600e3) out[k] = t;
+    return out;
+}
+function liveNoAutoHas(code) { return !!(code && liveNoAutoMap()[String(code).toUpperCase()]); }
+function liveNoAutoAdd(code) {
+    if (!code) return;
+    try {
+        const m = liveNoAutoMap(); m[String(code).toUpperCase()] = Date.now();
+        localStorage.setItem('duels:liveNoAuto', JSON.stringify(m));
+        store.set('liveNoAuto', m);
+    } catch (e) { /* storage blocked */ }
+}
+function liveNoAutoClear(code) {
+    if (!code) return;
+    try {
+        const m = liveNoAutoMap(); delete m[String(code).toUpperCase()];
+        localStorage.setItem('duels:liveNoAuto', JSON.stringify(m));
+        store.set('liveNoAuto', m);
+    } catch (e) { /* storage blocked */ }
+}
+function liveCleanUrl() {
+    try {
+        const u = new URL(location.href);
+        if (!u.searchParams.has('join') && !u.searchParams.has('build')) return;
+        u.searchParams.delete('join');
+        u.searchParams.delete('build');
+        history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || ''));
+    } catch (e) { /* ignore */ }
+}
+function liveCancelResume() {
+    const code = LIVE.code;
+    if (code) liveNoAutoAdd(code);
+    liveFast(false);
+    liveLeave();
+    liveCleanUrl();
+    if (typeof closeModal === 'function') closeModal();
+    if (typeof toast === 'function') toast('Stopped rejoining that game. You can resume or forget it under Play online.');
+}
 async function liveResumeGo() {
     const r = LIVE.resume; LIVE.resume = null;
     if (!r) return;
+    const code = LIVE.code;
     { // a game started on other game files than this page's cannot be rebuilt here: open the release it started on instead of trying
         const gc0 = LIVE.cfg && LIVE.cfg.code;
         if (gc0 && !window.__BUILD && !window.__BUILD_FAILED && typeof liveCodeHash === 'function') {
@@ -74,19 +120,23 @@ async function liveResumeGo() {
         }
     }
     const dec = r.log.slice().sort((a, b) => a.seq - b.seq);
-    showModal(`<h2>Catching up...</h2><p class="loading">Replaying ${dec.length} move${dec.length === 1 ? '' : 's'}...</p>`);
+    showModal(`<h2>Catching up...</h2><p class="loading">Replaying ${dec.length} move${dec.length === 1 ? '' : 's'}...</p><div class="row" style="margin-top:10px;"><button class="btn" onclick="liveCancelResume()">Cancel &amp; leave</button></div>`);
     const res = await liveReplayGame({ cfg: LIVE.cfg, infos: LIVE.infos, decisions: dec });
     LIVE.loading = false;
+    if (res.cancelled) { LIVE.on = false; return; }
     if (!res.ok) {
         LIVE.on = false;
+        if (code) liveNoAutoAdd(code);
+        liveCleanUrl();
         try { if (typeof liveCodeHash === 'function') await Promise.race([liveCodeHash(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* no fingerprint: the report says so */ }
         if (typeof liveStuckReport === 'function') liveStuckReport(res, dec); // the room logs what this browser saw
         const gc = LIVE.cfg && LIVE.cfg.code, other = !!(gc && LIVE.codeHash && gc !== LIVE.codeHash);
         showModal(`<h2>Could not catch up</h2><p class="note">${esc(res.error)}</p>
-            <p class="note">${other ? 'This page runs different game files from the ones this game was started with, so it cannot rebuild it. Open the newest copy of the page and try again. If the game was started on an older copy, ask the host to start a new one.' : 'The room still has the game. A page that was open before an update plays by older rules; the newest copy may fix it. Details were sent to the room so the cause can be found.'}</p>
-            <div class="row" style="gap:8px; flex-wrap:wrap;">${other && !window.__BUILD ? `<button class="btn primary" onclick="liveBuildGo('${esc(LIVE.cfg.code)}')">📦 Open the version this game started on</button>` : ''}<button class="btn ${other && !window.__BUILD ? '' : 'primary'}" onclick="liveReloadInto(LIVE.code)">🔄 Reload with the newest files and try again</button><button class="btn" onclick="liveLeave(); closeModal();">Close</button></div>`);
+            <p class="note">${other ? 'This page runs different game files from the ones this game was started with, so it cannot rebuild it. Open the newest copy of the page and try again. If the game was started on an older copy, ask the host to start a new one.' : 'The room still has the game, but auto-rejoin has been paused for it so you are not stuck. You can retry manually from Play online, or forget this game.'}</p>
+            <div class="row" style="gap:8px; flex-wrap:wrap;">${other && !window.__BUILD ? `<button class="btn primary" onclick="liveBuildGo('${esc(LIVE.cfg.code)}')">📦 Open the version this game started on</button>` : ''}<button class="btn ${other && !window.__BUILD ? '' : 'primary'}" onclick="liveReloadInto('${esc(code)}')">🔄 Reload with the newest files and try again</button><button class="btn" onclick="liveForget('${esc(code)}'); liveLeave(); liveCleanUrl(); closeModal();">🗑️ Forget this game</button><button class="btn" onclick="liveNoAutoAdd('${esc(code)}'); liveLeave(); liveCleanUrl(); closeModal();">Close</button></div>`);
         return;
     }
+    if (code) liveNoAutoClear(code);
     LIVE.buffered.splice(0).forEach(m => liveFeed(m, false));
     closeModal();
     if (typeof renderGame === 'function') renderGame();
@@ -110,7 +160,7 @@ async function liveFillResume() {
     const box = $('liveResume');
     if (box) box.innerHTML = rows.length ? `<p class="note" style="margin:10px 0 2px;"><strong>Your games</strong></p><ul style="list-style:none; padding:0; margin:0;">${rows.join('')}</ul>` : '';
 }
-function liveResumeClick(code, name) { const n = $('liveName'); if (n && name) n.value = name; liveGo(code); }
+function liveResumeClick(code, name) { liveNoAutoClear(code); const n = $('liveName'); if (n && name) n.value = name; liveGo(code); }
 
 // A phone drops a background tab and reloads it with a blank board: go straight back into a game this device is still seated in
 async function liveAutoResume() {
@@ -118,14 +168,17 @@ async function liveAutoResume() {
     if (/[?&]join=/.test(location.search)) return;
     for (const g of (store.get('liveGames', []) || []).slice(0, 3)) {
         if (Date.now() - (g.at || 0) > 6 * 3600e3) continue;
+        if (liveNoAutoHas(g.code)) continue;
         const tok = liveTokenGet(g.code); if (!tok) continue;
         try {
             const p = await (await fetch(`${liveHttp()}/api/rooms/${g.code}?token=${encodeURIComponent(tok)}`)).json();
             if (!p.exists || p.status !== 'playing' || p.mine === undefined) continue;
             if (LIVE.on || LIVE.joined) return;
+            // Mark before joining so a crash, hang, or refresh mid-replay never traps the player in a reload loop; liveResumeGo clears this on success.
+            liveNoAutoAdd(g.code);
             toast('Rejoining your online game…');
             await liveJoin(g.code, g.name || 'Player');
             return;
-        } catch (e) { /* server unreachable: leave it to the manual list */ }
+        } catch (e) { /* server unreachable or join failed: leave it to the manual list */ }
     }
 }

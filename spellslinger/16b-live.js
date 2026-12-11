@@ -48,7 +48,7 @@ function liveTokenSet(code, token, name) {
     try { sessionStorage.setItem('liveTok:' + code, token); store.set('liveTok:' + code, token); } catch (e) { /* storage blocked */ }
     try { const gs = (store.get('liveGames', []) || []).filter(g => g.code !== code); gs.unshift({ code, name, at: Date.now() }); store.set('liveGames', gs.slice(0, 12)); } catch (e) { /* ignore */ }
 }
-function liveForget(code) { try { sessionStorage.removeItem('liveTok:' + code); store.remove('liveTok:' + code); store.set('liveGames', (store.get('liveGames', []) || []).filter(g => g.code !== code)); } catch (e) { /* ignore */ } }
+function liveForget(code) { try { sessionStorage.removeItem('liveTok:' + code); store.remove('liveTok:' + code); store.set('liveGames', (store.get('liveGames', []) || []).filter(g => g.code !== code)); if (typeof liveNoAutoClear === 'function') liveNoAutoClear(code); } catch (e) { /* ignore */ } }
 function liveJoin(code, name) {
     code = String(code || '').trim().toUpperCase();
     return new Promise((resolve, reject) => {
@@ -90,7 +90,7 @@ function liveMsg(m) {
             if (m.status === 'over') { toast('That game has already ended.'); liveRenderLobby(); return; }
             LIVE.loading = true; LIVE.buffered = []; LIVE.resume = { log: [...(m.log || [])], total: m.total || (m.log || []).length, taken: m.taken || [] };
             if (LIVE.resume.log.length >= LIVE.resume.total) liveResumeGo();
-            else if (typeof showModal === 'function') showModal('<h2>Catching up...</h2><p class="loading">Getting the moves so far...</p>');
+            else if (typeof showModal === 'function') showModal('<h2>Catching up...</h2><p class="loading">Getting the moves so far...</p><div class="row" style="margin-top:10px;"><button class="btn" onclick="liveCancelResume()">Cancel &amp; leave</button></div>');
             return;
         }
         // Rejoining a lobby after tapping Reload: if this seat already picked a deck earlier, refresh its game-file fingerprint automatically so the version warning clears
