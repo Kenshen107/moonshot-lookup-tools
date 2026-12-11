@@ -129,18 +129,26 @@
 
         <!-- ============ COLLECTION & DECKS ============ -->
         <section id="view-decks" class="hidden">
-            <div class="panel" id="deckPicker"></div>
-            <div class="builder mx hidden" id="builder">
+            <div class="dk-studio" id="deckPicker"></div>
+            <div class="builder mx hidden" id="builder" data-mob-tab="deck">
                 <div class="panel mx-head" id="mxHead"></div>
-                <div class="mx-main">
+                <div class="mx-mob-tabs" id="mxMobTabs" role="tablist" aria-label="Deck builder sections">
+                    <button type="button" class="mx-mtab on" data-mt="deck" role="tab" aria-selected="true" onclick="bxMobTab('deck')">🃏 Deck</button>
+                    <button type="button" class="mx-mtab" data-mt="browse" role="tab" aria-selected="false" onclick="bxMobTab('browse')">➕ Add Cards</button>
+                    <button type="button" class="mx-mtab" data-mt="stats" role="tab" aria-selected="false" onclick="bxMobTab('stats')">📊 Stats &amp; Math</button>
+                </div>
+                <div class="mx-main" data-mob-pane="deck">
                     <aside class="mx-preview" id="mxPreview" aria-label="Card preview"></aside>
                     <div class="panel mx-deck" id="deckPanel"></div>
                 </div>
-                <div class="mx-stats" id="mxStats"></div>
-                <div class="panel" id="mxBrowse">
-                    <h2>Browse your collection</h2>
+                <div class="mx-stats" id="mxStats" data-mob-pane="stats"></div>
+                <div class="panel" id="mxBrowse" data-mob-pane="browse">
+                    <div class="mx-browse-head">
+                        <h2>Add from your collection</h2>
+                        <span class="note" id="mxBrowseCount"></span>
+                    </div>
                     <div class="filters">
-                        <input type="search" id="fName" placeholder="Search your collection" oninput="renderCollection()" aria-label="Search your collection">
+                        <input type="search" id="fName" placeholder="🔍 Search collection by name or text…" oninput="renderCollection()" aria-label="Search your collection">
                         <select id="fColor" onchange="renderCollection()" aria-label="Color">
                             <option value="">Any color</option><option value="W">White</option><option value="U">Blue</option><option value="B">Black</option><option value="R">Red</option><option value="G">Green</option><option value="C">Colorless</option><option value="M">Multicolor</option>
                         </select>

@@ -444,6 +444,82 @@ function deckUncastable(deck) {
 // Deck list and builder
 // ---------------------------------------------------------------------
 let editing = null; // the deck open in the builder (a copy until saved)
+let DKS = { tab: 'decks', q: '', fmt: 'all', colors: [], status: 'all', sort: 'default', colQ: '', colColor: '', colType: '', colSup: 'full', colSort: 'cmc' };
+
+function dkSetTab(t) { DKS.tab = t; renderDeckPicker(); }
+function dkToggleColor(c) {
+    const i = DKS.colors.indexOf(c);
+    if (i >= 0) DKS.colors.splice(i, 1); else DKS.colors.push(c);
+    renderDeckPickerBody();
+}
+function dkClearFilters() {
+    DKS.q = ''; DKS.fmt = 'all'; DKS.colors = []; DKS.status = 'all'; DKS.sort = 'default';
+    renderDeckPicker();
+}
+function dkNewMenu() {
+    menuSheet('Create a new deck', `<p class="note">Choose a format to start building, or import an existing list.</p>
+        <div class="menu-list">
+            <button class="btn primary" onclick="closeSheet(); newDeck('commander')">👑 New Commander deck (100 cards)</button>
+            <button class="btn primary" onclick="closeSheet(); newDeck('modern')">⚔️ New Modern deck (60 cards)</button>
+            <button class="btn primary" onclick="closeSheet(); newDeck('casual')">🎲 New Casual deck (40+ cards)</button>
+            <hr style="border:0; border-top:1px solid var(--border-subtle); margin:4px 0;">
+            <button class="btn" onclick="closeSheet(); importDialog()">📥 Import a decklist (Moxfield / text)</button>
+            <button class="btn gold" onclick="closeSheet(); starterPicker()">🎁 Pick a ready-to-play starter deck</button>
+        </div>`);
+}
+function cloneDeck(i) {
+    const src = profile.decks[i];
+    if (!src) return;
+    const copy = JSON.parse(JSON.stringify(src));
+    copy.id = `d${Date.now()}`;
+    copy.name = `${src.name} (copy)`.slice(0, 48);
+    copy.starter = false;
+    profile.decks.unshift(copy);
+    saveProfile();
+    renderDeckPicker();
+    toast(`Cloned "${src.name}".`);
+}
+function dkCoverImg(d) {
+    const c = (d.commander && CARDS.get(d.commander))
+        || Object.keys(d.cards).map(id => CARDS.get(id)).find(x => x && !isBasic(x) && (x.art || x.img || x.imgS))
+        || Object.keys(d.cards).map(id => CARDS.get(id)).find(x => x && (x.art || x.img || x.imgS));
+    return c ? (c.art || c.img || c.imgS || '') : '';
+}
+function dkColorsOf(d) {
+    try {
+        const cols = typeof deckTileColors === 'function' ? deckTileColors(d) : [];
+        if (cols && cols.length) return cols;
+    } catch (e) {}
+    const set = new Set();
+    const add = c => { if (c && c.ci) c.ci.forEach(x => set.add(x)); };
+    if (d.commander) add(CARDS.get(d.commander));
+    if (d.commander2) add(CARDS.get(d.commander2));
+    if (!set.size) Object.keys(d.cards).forEach(id => add(CARDS.get(id)));
+    return COLORS.filter(c => set.has(c));
+}
+function dkCollectionClick(id) {
+    const c = CARDS.get(id);
+    if (!c) return;
+    const owned = profile.collection[id] || 0;
+    const decksOpts = profile.decks.map((d, i) => `<button class="btn small" onclick="dkQuickAddToDeck(${i}, '${id}')">➕ ${esc(d.name)}</button>`).join('');
+    showCardSheet(id, `<div class="note" style="width:100%;">Owned: <strong>${owned}</strong>${c.usd ? ` · ${usd(+c.usd)} each` : ''}</div>
+        ${profile.decks.length ? `<div class="note" style="width:100%; margin-top:4px;">Quick add to a deck:</div><div class="row" style="gap:6px; flex-wrap:wrap; width:100%;">${decksOpts}</div>` : ''}`);
+}
+function dkQuickAddToDeck(deckIdx, cardId) {
+    const d = profile.decks[deckIdx], c = CARDS.get(cardId);
+    if (!d || !c) return;
+    const F = FORMATS[d.format];
+    const n = d.cards[cardId] || 0;
+    if (!isBasic(c)) {
+        if (n >= F.copies) { toast(`${F.name} allows ${F.copies === 1 ? 'one copy' : `${F.copies} copies`} of ${c.name}.`); return; }
+        const owned = profile.collection[cardId] || 0;
+        if (!d.starter && n + (d.commander === cardId ? 1 : 0) + (d.commander2 === cardId ? 1 : 0) >= owned) { toast(`You only own ${owned} ${c.name}.`); return; }
+    }
+    d.cards[cardId] = n + 1;
+    saveProfile();
+    closeSheet();
+    toast(`Added ${c.name} to "${d.name}".`);
+}
 
 async function renderDeckPicker() {
     $('builder').classList.add('hidden');
@@ -453,39 +529,256 @@ async function renderDeckPicker() {
     profile.decks.forEach(d => { Object.keys(d.cards).forEach(id => need.add(id)); if (d.commander) need.add(d.commander); if (d.commander2) need.add(d.commander2); });
     Object.keys(profile.collection).forEach(id => need.add(id));
     if ([...need].some(id => !CARDS.has(id))) {
-        el.innerHTML = '<div class="loading">Loading your cards...</div>';
+        el.innerHTML = '<div class="panel"><div class="loading">Loading your decks and collection…</div></div>';
         await cardsByIds([...need]);
     }
+    const totalOwned = Object.values(profile.collection).reduce((a, b) => a + b, 0);
     el.innerHTML = `
-        <h2>Your decks</h2>
-        ${(() => {
-            if (!profile.decks.length) return '<p class="note">No decks yet. Start one below, or grab a starter deck to play right away.</p>';
-            const rowHTML = (d, i) => {
-                const probs = deckProblems(d);
-                return `<div class="row" style="padding:6px 0; border-bottom:1px solid var(--border-subtle);">
-                <strong style="flex:1; min-width:180px;">${esc(d.name)}</strong>
-                ${dgBadge(dgDeckKind(d))}
-                <span class="note">${FORMATS[d.format].name} · ${deckCount(d)} cards</span>
-                ${probs.length ? `<span class="warn" title="${esc(probs.join('\n'))}">⚠ ${probs.length} to fix</span>` : '<span class="ok">✓ Ready</span>'}
-                <button class="btn small" onclick="playtestSaved(${i})">🧪 Playtest</button>
-                <button class="btn small" onclick="editDeck(${i})">Edit</button>
-                <button class="btn small danger" onclick="deleteDeck(${i})">Delete</button>
-            </div>`;
-            };
-            const cmd = profile.decks.map((d, i) => [d, i]).filter(([d]) => d.format === 'commander'), rest = profile.decks.map((d, i) => [d, i]).filter(([d]) => d.format !== 'commander');
-            return (cmd.length ? `<h3 style="font-size:1rem; margin:8px 0 4px;">👑 Commander decks</h3>` + dgView('mine', () => cmd.map(([d, i]) => ({ colors: deckTileColors(d), kind: dgDeckKind(d), html: rowHTML(d, i) }))) : '')
-                + (rest.length ? (cmd.length ? `<h3 style="font-size:1rem; margin:12px 0 4px;">Other formats</h3>` : '') + rest.map(([d, i]) => rowHTML(d, i)).join('') : '');
-        })()}
-        <div class="row" style="margin-top:12px;">
-            <button class="btn primary" onclick="newDeck('modern')">➕ New Modern deck</button>
-            <button class="btn primary" onclick="newDeck('commander')">➕ New Commander deck</button>
-            <button class="btn primary" onclick="newDeck('casual')">➕ New Casual deck</button>
-            <button class="btn gold" onclick="starterPicker()">🎁 Get a starter deck</button>
-            <button class="btn" onclick="importDialog()">📥 Import a decklist (Moxfield)</button>
+        <div class="panel dk-head">
+            <div class="dk-head-top">
+                <div class="dk-tabs" role="tablist" aria-label="Decks and Collection">
+                    <button type="button" class="dk-tab${DKS.tab === 'decks' ? ' on' : ''}" role="tab" aria-selected="${DKS.tab === 'decks'}" onclick="dkSetTab('decks')">🗂️ My Decks <span class="dk-pill">${profile.decks.length}</span></button>
+                    <button type="button" class="dk-tab${DKS.tab === 'collection' ? ' on' : ''}" role="tab" aria-selected="${DKS.tab === 'collection'}" onclick="dkSetTab('collection')">📚 Collection <span class="dk-pill">${totalOwned.toLocaleString()}</span></button>
+                </div>
+                <div class="dk-add-bar">
+                    <button type="button" class="btn primary" onclick="dkNewMenu()">➕ New Deck</button>
+                    <button type="button" class="btn" onclick="importDialog()">📥 Import</button>
+                    <button type="button" class="btn gold" onclick="starterPicker()">🎁 Starters</button>
+                </div>
+            </div>
         </div>
-        <p class="note" style="margin-top:8px;">Starter decks are ready to play and don't use your collection. Decks you build use cards you've pulled from packs (basic lands are free).</p>
-        <h2 style="margin-top:16px;">Your collection</h2>
-        <p class="note">${Object.keys(profile.collection).length ? `${Object.values(profile.collection).reduce((a, b) => a + b, 0)} cards. Open a deck to browse and add them.` : 'Empty so far - open some packs!'}</p>`;
+        <div id="dkBody"></div>`;
+    renderDeckPickerBody();
+}
+
+function renderDeckPickerBody() {
+    const body = $('dkBody');
+    if (!body) return;
+    if (DKS.tab === 'collection') {
+        renderStandaloneCollection(body);
+        return;
+    }
+    const fmtCounts = { all: profile.decks.length, commander: 0, modern: 0, casual: 0 };
+    profile.decks.forEach(d => { if (fmtCounts[d.format] !== undefined) fmtCounts[d.format]++; });
+
+    const q = DKS.q.trim().toLowerCase();
+    let list = profile.decks.map((d, i) => {
+        const probs = deckProblems(d);
+        const cols = dkColorsOf(d);
+        const cmd = d.commander && CARDS.get(d.commander);
+        const cmd2 = d.commander2 && CARDS.get(d.commander2);
+        return { d, i, probs, cols, cmd, cmd2, count: deckCount(d) };
+    });
+    if (q) {
+        list = list.filter(({ d, cmd, cmd2 }) =>
+            d.name.toLowerCase().includes(q)
+            || (cmd && cmd.fullName.toLowerCase().includes(q))
+            || (cmd2 && cmd2.fullName.toLowerCase().includes(q))
+        );
+    }
+    if (DKS.fmt !== 'all') list = list.filter(({ d }) => d.format === DKS.fmt);
+    if (DKS.colors.length) {
+        list = list.filter(({ cols }) => {
+            if (DKS.colors.includes('C') && !cols.length) return true;
+            return DKS.colors.filter(c => c !== 'C').every(c => cols.includes(c));
+        });
+    }
+    if (DKS.status === 'ready') list = list.filter(({ probs }) => !probs.length);
+    if (DKS.status === 'fix') list = list.filter(({ probs }) => probs.length > 0);
+    if (DKS.sort === 'name') list.sort((a, b) => a.d.name.localeCompare(b.d.name));
+    else if (DKS.sort === 'cards') list.sort((a, b) => b.count - a.count || a.d.name.localeCompare(b.d.name));
+    else if (DKS.sort === 'format') list.sort((a, b) => a.d.format.localeCompare(b.d.format) || a.d.name.localeCompare(b.d.name));
+
+    const hasFilters = !!(q || DKS.fmt !== 'all' || DKS.colors.length || DKS.status !== 'all');
+    const toolbar = `
+        <div class="panel dk-toolbar">
+            <div class="dk-search-row">
+                <input type="search" id="dkSearch" value="${esc(DKS.q)}" placeholder="🔍 Search decks or commanders…" aria-label="Search decks" oninput="DKS.q = this.value; renderDeckGridOnly()">
+                <select aria-label="Status filter" onchange="DKS.status = this.value; renderDeckGridOnly()">
+                    <option value="all"${DKS.status === 'all' ? ' selected' : ''}>All statuses</option>
+                    <option value="ready"${DKS.status === 'ready' ? ' selected' : ''}>✓ Ready to play</option>
+                    <option value="fix"${DKS.status === 'fix' ? ' selected' : ''}>⚠ Needs fixes</option>
+                </select>
+                <select aria-label="Sort decks" onchange="DKS.sort = this.value; renderDeckGridOnly()">
+                    <option value="default"${DKS.sort === 'default' ? ' selected' : ''}>Sort: Recent</option>
+                    <option value="name"${DKS.sort === 'name' ? ' selected' : ''}>Sort: Name (A–Z)</option>
+                    <option value="cards"${DKS.sort === 'cards' ? ' selected' : ''}>Sort: Card count</option>
+                    <option value="format"${DKS.sort === 'format' ? ' selected' : ''}>Sort: Format</option>
+                </select>
+            </div>
+            <div class="dk-filter-row">
+                <div class="dk-chips" role="group" aria-label="Filter by format">
+                    ${[['all', 'All'], ['commander', '👑 Commander'], ['modern', '⚔️ Modern'], ['casual', '🎲 Casual']].map(([k, lbl]) =>
+                        `<button type="button" class="chip${DKS.fmt === k ? ' on' : ''}" onclick="DKS.fmt='${k}'; renderDeckPickerBody()">${lbl} <small>(${fmtCounts[k] || 0})</small></button>`
+                    ).join('')}
+                </div>
+                <div class="dk-color-filters" role="group" aria-label="Filter by color identity">
+                    ${['W', 'U', 'B', 'R', 'G', 'C'].map(c =>
+                        `<button type="button" class="dk-cf${DKS.colors.includes(c) ? ' on' : ''}" onclick="dkToggleColor('${c}')" title="Filter ${c}" aria-pressed="${DKS.colors.includes(c)}"><span class="pip ${c}"></span></button>`
+                    ).join('')}
+                    ${hasFilters ? `<button type="button" class="linkish" onclick="dkClearFilters()">Clear</button>` : ''}
+                </div>
+            </div>
+        </div>
+        <div id="dkGridWrap"></div>`;
+    body.innerHTML = toolbar;
+    renderDeckGridOnly(list);
+}
+
+function renderDeckGridOnly(precomputed) {
+    const wrap = $('dkGridWrap');
+    if (!wrap) return;
+    let list = precomputed;
+    if (!list) {
+        const q = DKS.q.trim().toLowerCase();
+        list = profile.decks.map((d, i) => {
+            const probs = deckProblems(d), cols = dkColorsOf(d);
+            const cmd = d.commander && CARDS.get(d.commander), cmd2 = d.commander2 && CARDS.get(d.commander2);
+            return { d, i, probs, cols, cmd, cmd2, count: deckCount(d) };
+        });
+        if (q) list = list.filter(({ d, cmd, cmd2 }) => d.name.toLowerCase().includes(q) || (cmd && cmd.fullName.toLowerCase().includes(q)) || (cmd2 && cmd2.fullName.toLowerCase().includes(q)));
+        if (DKS.fmt !== 'all') list = list.filter(({ d }) => d.format === DKS.fmt);
+        if (DKS.colors.length) list = list.filter(({ cols }) => (DKS.colors.includes('C') && !cols.length) || DKS.colors.filter(c => c !== 'C').every(c => cols.includes(c)));
+        if (DKS.status === 'ready') list = list.filter(({ probs }) => !probs.length);
+        if (DKS.status === 'fix') list = list.filter(({ probs }) => probs.length > 0);
+        if (DKS.sort === 'name') list.sort((a, b) => a.d.name.localeCompare(b.d.name));
+        else if (DKS.sort === 'cards') list.sort((a, b) => b.count - a.count || a.d.name.localeCompare(b.d.name));
+        else if (DKS.sort === 'format') list.sort((a, b) => a.d.format.localeCompare(b.d.format) || a.d.name.localeCompare(b.d.name));
+    }
+
+    if (!profile.decks.length) {
+        wrap.innerHTML = `<div class="panel dk-empty">
+            <h3>No decks yet</h3>
+            <p class="note">Start a fresh Commander, Modern, or Casual deck above, import a Moxfield list, or grab a ready-to-play starter deck.</p>
+            <div class="row" style="justify-content:center; margin-top:12px; gap:8px;">
+                <button type="button" class="btn primary" onclick="newDeck('commander')">👑 New Commander</button>
+                <button type="button" class="btn primary" onclick="newDeck('modern')">⚔️ New Modern</button>
+                <button type="button" class="btn gold" onclick="starterPicker()">🎁 Starter Deck</button>
+            </div>
+        </div>`;
+        return;
+    }
+    if (!list.length) {
+        wrap.innerHTML = `<div class="panel dk-empty"><p class="note">No decks match your search or filters. <button type="button" class="linkish" onclick="dkClearFilters()">Reset filters</button></p></div>`;
+        return;
+    }
+
+    const cardsHTML = list.map(({ d, i, probs, cols, cmd, cmd2, count }) => {
+        const cover = dkCoverImg(d);
+        const target = d.format === 'commander' ? 100 : FORMATS[d.format].size;
+        const pips = cols.length ? cols.map(c => `<span class="pip ${c}"></span>`).join('') : `<span class="pip C"></span>`;
+        const sub = cmd ? `${esc(cmd.name)}${cmd2 ? ` &amp; ${esc(cmd2.name)}` : ''}` : (d.starter ? 'Starter deck' : FORMATS[d.format].name);
+        return `<article class="dk-card">
+            <div class="dk-card-art"${cover ? ` style="background-image:url('${esc(cover)}')"` : ''} onclick="editDeck(${i})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editDeck(${i});}">
+                <div class="dk-card-scrim">
+                    <div class="dk-card-badges">
+                        <span class="badge">${d.format === 'commander' ? '👑 ' : ''}${FORMATS[d.format].name}</span>
+                        ${typeof dgBadge === 'function' ? dgBadge(dgDeckKind(d)) : ''}
+                        <span class="dk-status ${probs.length ? 'warn' : 'ok'}" title="${esc(probs.join('\n'))}">${probs.length ? `⚠ ${probs.length} to fix` : '✓ Ready'}</span>
+                    </div>
+                    <div class="dk-card-title">
+                        <h3>${esc(d.name)}</h3>
+                        <p>${sub}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="dk-card-foot">
+                <div class="dk-card-meta">
+                    <span class="dk-pips-row">${pips}</span>
+                    <span class="note"><strong>${count}</strong>${d.format === 'commander' ? `/${target}` : ' cards'}</span>
+                </div>
+                <div class="dk-card-acts">
+                    <button type="button" class="btn small primary" onclick="editDeck(${i})">✏️ Edit</button>
+                    <button type="button" class="btn small" onclick="playtestSaved(${i})" title="Goldfish / Playtest">🧪 Playtest</button>
+                    <button type="button" class="btn small" onclick="cloneDeck(${i})" title="Duplicate deck">📋</button>
+                    <button type="button" class="btn small danger" onclick="deleteDeck(${i})" title="Delete deck">🗑️</button>
+                </div>
+            </div>
+        </article>`;
+    }).join('');
+    wrap.innerHTML = `<div class="dk-grid">${cardsHTML}</div>`;
+}
+
+function renderStandaloneCollection(body) {
+    const all = Object.entries(profile.collection).map(([id, n]) => ({ c: CARDS.get(id), n })).filter(e => e.c && e.n > 0);
+    const totalCards = all.reduce((a, e) => a + e.n, 0);
+    const totalVal = all.reduce((a, e) => a + (+e.c.usd || 0) * e.n, 0);
+    body.innerHTML = `
+        <div class="panel dk-toolbar">
+            <div class="dk-col-summary">
+                <span><strong>${totalCards.toLocaleString()}</strong> total cards (${all.length.toLocaleString()} unique)</span>
+                <span class="note">Est. value: <strong>${usd(totalVal)}</strong> · Basic lands are always free in deckbuilding.</span>
+            </div>
+            <div class="filters" style="margin-top:8px;">
+                <input type="search" id="colSearch" value="${esc(DKS.colQ)}" placeholder="🔍 Search your collection…" aria-label="Search your collection" oninput="DKS.colQ=this.value; renderStandaloneCollectionGrid()">
+                <select aria-label="Color" onchange="DKS.colColor=this.value; renderStandaloneCollectionGrid()">
+                    <option value=""${DKS.colColor === '' ? ' selected' : ''}>Any color</option>
+                    <option value="W"${DKS.colColor === 'W' ? ' selected' : ''}>White</option>
+                    <option value="U"${DKS.colColor === 'U' ? ' selected' : ''}>Blue</option>
+                    <option value="B"${DKS.colColor === 'B' ? ' selected' : ''}>Black</option>
+                    <option value="R"${DKS.colColor === 'R' ? ' selected' : ''}>Red</option>
+                    <option value="G"${DKS.colColor === 'G' ? ' selected' : ''}>Green</option>
+                    <option value="C"${DKS.colColor === 'C' ? ' selected' : ''}>Colorless</option>
+                    <option value="M"${DKS.colColor === 'M' ? ' selected' : ''}>Multicolor</option>
+                </select>
+                <select aria-label="Type" onchange="DKS.colType=this.value; renderStandaloneCollectionGrid()">
+                    <option value=""${DKS.colType === '' ? ' selected' : ''}>Any type</option>
+                    ${['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land'].map(t => `<option${DKS.colType === t ? ' selected' : ''}>${t}</option>`).join('')}
+                </select>
+                <select aria-label="Automation" onchange="DKS.colSup=this.value; renderStandaloneCollectionGrid()">
+                    <option value="full"${DKS.colSup === 'full' ? ' selected' : ''}>Automated only</option>
+                    <option value=""${DKS.colSup === '' ? ' selected' : ''}>Any automation</option>
+                    <option value="partial"${DKS.colSup === 'partial' ? ' selected' : ''}>Partly</option>
+                    <option value="none"${DKS.colSup === 'none' ? ' selected' : ''}>Not yet</option>
+                </select>
+                <select aria-label="Sort collection" onchange="DKS.colSort=this.value; renderStandaloneCollectionGrid()">
+                    <option value="cmc"${DKS.colSort === 'cmc' ? ' selected' : ''}>Sort: Mana value</option>
+                    <option value="name"${DKS.colSort === 'name' ? ' selected' : ''}>Sort: Name</option>
+                    <option value="price"${DKS.colSort === 'price' ? ' selected' : ''}>Sort: Price</option>
+                    <option value="owned"${DKS.colSort === 'owned' ? ' selected' : ''}>Sort: Copies owned</option>
+                </select>
+            </div>
+            <div class="cards" id="dkColGrid" style="margin-top:12px;"></div>
+        </div>`;
+    renderStandaloneCollectionGrid();
+}
+
+function renderStandaloneCollectionGrid() {
+    const grid = $('dkColGrid');
+    if (!grid) return;
+    const q = DKS.colQ.trim().toLowerCase();
+    const all = Object.entries(profile.collection).map(([id, n]) => ({ c: CARDS.get(id), n })).filter(e => e.c && e.n > 0);
+    let list = all
+        .filter(({ c }) => !q || c.fullName.toLowerCase().includes(q) || (c.type && c.type.toLowerCase().includes(q)) || (c.oracle && c.oracle.toLowerCase().includes(q)))
+        .filter(({ c }) => !DKS.colColor || cardColorsKey(c) === DKS.colColor)
+        .filter(({ c }) => !DKS.colType || c.type.includes(DKS.colType));
+    const filtered = list.filter(({ c }) => !DKS.colSup || isBasic(c) || rulesFor(c).support === DKS.colSup);
+    const hidden = list.length - filtered.length;
+    if (DKS.colSort === 'name') filtered.sort((a, b) => a.c.name.localeCompare(b.c.name));
+    else if (DKS.colSort === 'price') filtered.sort((a, b) => (+b.c.usd || 0) - (+a.c.usd || 0) || a.c.name.localeCompare(b.c.name));
+    else if (DKS.colSort === 'owned') filtered.sort((a, b) => b.n - a.n || a.c.name.localeCompare(b.c.name));
+    else filtered.sort((a, b) => a.c.cmc - b.c.cmc || a.c.name.localeCompare(b.c.name));
+
+    grid.innerHTML = (filtered.length ? filtered.slice(0, 240).map(({ c, n }) => `
+        <button type="button" class="ctile" onclick="dkCollectionClick('${c.id}')" title="${esc(c.name)}">
+            ${c.imgS || c.img ? `<img src="${c.img || c.imgS}" alt="${esc(c.name)}" loading="lazy">` : `<div class="noimg">${esc(c.name)}</div>`}
+            <span class="cnt">×${n}</span>
+            <span class="meta">${esc(c.name)}<br>${supportBadge(c)}${c.usd ? ` · ${usd(+c.usd)}` : ''}</span>
+        </button>`).join('')
+        : `<p class="note" style="grid-column:1/-1;">${all.length ? 'No cards match these filters.' : 'Your collection is empty — open some packs on the Packs tab!'}</p>`)
+        + (filtered.length > 240 ? `<p class="note" style="grid-column:1/-1;">Showing first 240 of ${filtered.length} matching cards — narrow your search to see more.</p>` : '')
+        + (hidden ? `<p class="note" style="grid-column:1/-1;">${hidden} more card${hidden === 1 ? '' : 's'} not fully automated yet. <button type="button" class="linkish" onclick="DKS.colSup=''; renderDeckPickerBody()">Show all</button></p>` : '');
+}
+
+function bxMobTab(t) {
+    const b = $('builder');
+    if (!b) return;
+    b.dataset.mobTab = t;
+    document.querySelectorAll('#mxMobTabs .mx-mtab').forEach(btn => {
+        const on = btn.dataset.mt === t;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
 }
 
 function newDeck(format) {
@@ -515,19 +808,20 @@ function deleteDeck(i) {
 // A head with Playtest / Bulk edit / Save and a "Find and add cards" box, a
 // sticky preview of the card under the pointer, the deck in type groups
 // (or by mana value, color or automation) in columns or as picture stacks,
-// then the mana curve, color stats and a sample hand, and a summary bar.
+// then the mana curve, color stats, hypergeometric math & test hands, and a summary bar.
 const BX_GROUPS = { type: 'Type', mv: 'Mana value', color: 'Color', support: 'Automation' };
 const BX_SORTS = { name: 'Name', mv: 'Mana value', price: 'Price' };
 let BX = Object.assign({ view: 'text', group: 'type', sort: 'name' }, store.get('builderPrefs', {}));
-let BXS = { hover: null, curveSel: null, hand: [], lib: [] };
+let BXS = { hover: null, curveSel: null, hand: [], lib: [], mull: 0, hgPreset: 'lands', hgK: 36, hgTurn: 1, hgPlay: true, hgWant: 3 };
 function bxPref(k, v) { BX[k] = v; store.set('builderPrefs', { view: BX.view, group: BX.group, sort: BX.sort }); renderDeckPanel(); }
 
 async function openBuilder() {
     $('deckPicker').classList.add('hidden');
     $('builder').classList.remove('hidden');
+    bxMobTab('deck');
     $('collectionGrid').innerHTML = '<div class="loading">Loading cards...</div>';
     $('fSupport').value = 'full'; // only Automated cards by default (owner, 2026-10-06)
-    BXS = { hover: null, curveSel: null, hand: [], lib: [] };
+    BXS = { hover: null, curveSel: null, hand: [], lib: [], mull: 0, hgPreset: 'lands', hgK: null, hgTurn: 3, hgPlay: true, hgWant: 3 };
     renderBuilderHead();
     await loadBasics().catch(() => {});
     await cardsByIds([...Object.keys(profile.collection), ...Object.keys(editing.cards), editing.commander, editing.commander2].filter(Boolean));
@@ -566,12 +860,13 @@ function renderCollection() {
     const col = $('fColor').value, type = $('fType').value, legal = $('fLegal').checked;
     const all = editing.starter ? Object.keys(editing.cards).map(id => CARDS.get(id)).filter(Boolean) : Object.keys(profile.collection).map(id => CARDS.get(id)).filter(Boolean);
     const base = all
-        .filter(c => !q || c.fullName.toLowerCase().includes(q))
+        .filter(c => !q || c.fullName.toLowerCase().includes(q) || (c.type && c.type.toLowerCase().includes(q)) || (c.oracle && c.oracle.toLowerCase().includes(q)))
         .filter(c => !col || cardColorsKey(c) === col)
         .filter(c => !type || c.type.includes(type))
         .filter(c => !legal || usableIn(editing, c));
     const list = base.filter(autoOk).sort((a, b) => a.cmc - b.cmc || a.name.localeCompare(b.name));
     const hidden = base.length - list.length;
+    if ($('mxBrowseCount')) $('mxBrowseCount').textContent = `${list.length.toLocaleString()} matching card${list.length === 1 ? '' : 's'}`;
     if ($('mxAutoNote')) $('mxAutoNote').innerHTML = autoNoteHTML();
     $('collectionGrid').innerHTML = (list.length ? list.map(c => {
         const owned = editing.starter ? '' : profile.collection[c.id] || 0;
@@ -831,13 +1126,14 @@ function renderDeckPanel() {
     renderBuilderBar(entries, cmd, probs);
 }
 
-// ---- Stats: mana curve, colors, sample hand ----
+// ---- Stats: mana curve, colors, test hands & hypergeometric calculator ----
 function renderBuilderStats(entries, cmd, cmd2) {
     const all = [...entries, ...(cmd ? [{ c: cmd, n: 1 }] : []), ...(cmd2 ? [{ c: cmd2, n: 1 }] : [])];
     $('mxStats').innerHTML = `
         <div class="panel mx-stat"><h3>Mana curve</h3>${mxCurveHTML(all)}</div>
-        <div class="panel mx-stat"><h3>Colors</h3>${mxColorsHTML(all)}</div>
-        <div class="panel mx-stat"><h3>Sample hand</h3><div id="mxHand">${mxHandHTML()}</div></div>`;
+        <div class="panel mx-stat"><h3>Colors &amp; Mana</h3>${mxColorsHTML(all)}</div>
+        <div class="panel mx-stat mx-stat-wide"><h3>🃏 Test hands</h3><div id="mxHand">${mxHandHTML()}</div></div>
+        <div class="panel mx-stat mx-stat-wide"><h3>📐 Hypergeometric calculator</h3><div id="mxHyper">${mxHyperHTML()}</div></div>`;
 }
 function mxCurveHTML(all) {
     const perm = Array(8).fill(0), spl = Array(8).fill(0);
@@ -943,38 +1239,161 @@ async function fillBasics() {
     builderChanged();
 }
 
-// Sample hand: 7 from the shuffled deck, Draw, Deal another hand
+// Sample hand: 7 from the shuffled deck, London Mulligan, Draw, Deal another hand
 function bxPool() {
     const pool = [];
     Object.entries(editing.cards).forEach(([id, n]) => { const c = CARDS.get(id); if (c) for (let i = 0; i < n; i++) pool.push(c); });
     return pool;
 }
-function bxDeal() {
+function bxDeal(resetMull = true) {
     const lib = shuffle(bxPool());
     BXS.hand = lib.splice(0, 7);
     BXS.lib = lib;
+    if (resetMull) BXS.mull = 0;
     if ($('mxHand')) $('mxHand').innerHTML = mxHandHTML();
+}
+function bxMulligan() {
+    const pool = bxPool();
+    if (pool.length < 7) return;
+    BXS.mull = Math.min(6, (BXS.mull || 0) + 1);
+    bxDeal(false);
 }
 function bxDraw() {
     if (!BXS.lib.length) { toast('No cards left to draw.'); return; }
     BXS.hand.push(BXS.lib.shift());
-    $('mxHand').innerHTML = mxHandHTML();
+    if ($('mxHand')) $('mxHand').innerHTML = mxHandHTML();
 }
-function hyperC(n, k) { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
+function hyperC(n, k) { if (k < 0 || k > n) return 0; k = Math.min(k, n - k); let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
+function hyperPMF(N, K, n, k) {
+    if (N <= 0 || n < 0 || n > N || K < 0 || K > N || k < 0 || k > K || k > n) return 0;
+    const denom = hyperC(N, n);
+    return denom ? (hyperC(K, k) * hyperC(N - K, n - k)) / denom : 0;
+}
+function hyperAtLeast(N, K, n, want) {
+    if (want <= 0) return 1;
+    if (N <= 0 || n <= 0 || K < want) return 0;
+    let sum = 0;
+    const hi = Math.min(K, n);
+    for (let k = want; k <= hi; k++) sum += hyperPMF(N, K, n, k);
+    return Math.min(1, Math.max(0, sum));
+}
+function bxHgCounts(pool) {
+    let lands = 0, creatures = 0, spells = 0, artifacts = 0;
+    pool.forEach(c => {
+        const k = rulesFor(c).kind;
+        if (k === 'land') lands++;
+        else if (k === 'creature') creatures++;
+        else if (k === 'instant' || k === 'sorcery') spells++;
+        else if (k === 'artifact') artifacts++;
+    });
+    return { lands, creatures, spells, artifacts };
+}
+function bxHgSet(patch) {
+    Object.assign(BXS, patch);
+    if ($('mxHyper')) $('mxHyper').innerHTML = mxHyperHTML();
+}
+function mxHyperHTML() {
+    const pool = bxPool();
+    const N = pool.length;
+    if (N < 7) return '<p class="note">Add at least 7 cards to run hypergeometric odds.</p>';
+    const counts = bxHgCounts(pool);
+    const preset = BXS.hgPreset || 'lands';
+    let K = preset === 'custom'
+        ? Math.max(0, Math.min(N, Number(BXS.hgK ?? 8)))
+        : (counts[preset] ?? counts.lands);
+    if (preset === 'custom' && BXS.hgK == null) { BXS.hgK = Math.min(N, 8); K = BXS.hgK; }
+    const turn = Math.max(0, Math.min(12, Number(BXS.hgTurn ?? 3)));
+    const onPlay = BXS.hgPlay !== false;
+    const want = Math.max(1, Math.min(7, Number(BXS.hgWant ?? 3)));
+    const seen = Math.min(N, turn === 0 ? 7 : (onPlay ? 6 + turn : 7 + turn));
+    const pAtLeast = hyperAtLeast(N, K, seen, want);
+    const pExact = hyperPMF(N, K, seen, want);
+    const pZero = hyperPMF(N, K, seen, 0);
+    const avg = (seen * K) / N;
+    const pct = Math.round(pAtLeast * 1000) / 10;
+    const tone = pct >= 80 ? 'ok' : pct >= 55 ? 'gold' : 'warn';
+    const presets = [
+        ['lands', `🗺️ Lands (${counts.lands})`],
+        ['creatures', `⚔️ Creatures (${counts.creatures})`],
+        ['spells', `⚡ Spells (${counts.spells})`],
+        ['artifacts', `💎 Artifacts (${counts.artifacts})`],
+        ['custom', '🎯 Custom']
+    ];
+    const curveTurns = [0, 2, 3, 4, 5].map(t => {
+        const s = Math.min(N, t === 0 ? 7 : (onPlay ? 6 + t : 7 + t));
+        const p = Math.round(hyperAtLeast(N, K, s, want) * 100);
+        return `<div class="hg-tcell${t === turn ? ' on' : ''}" onclick="bxHgSet({hgTurn:${t}})" role="button" tabindex="0"><span>${t === 0 ? 'Open 7' : `Turn ${t}`}</span><strong>${p}%</strong></div>`;
+    }).join('');
+    return `<div class="hg-calc">
+        <div class="hg-presets" role="group" aria-label="Card group preset">
+            ${presets.map(([k, lbl]) => `<button type="button" class="chip${preset === k ? ' on' : ''}" onclick="bxHgSet({hgPreset:'${k}'${k === 'custom' ? `,hgK:${K}` : ''}})">${lbl}</button>`).join('')}
+        </div>
+        <div class="hg-controls">
+            <label class="hg-ctl"><span>Copies in deck (K)</span>
+                <div class="hg-stepper">
+                    <button type="button" class="btn small" onclick="bxHgSet({hgPreset:'custom',hgK:${Math.max(0, K - 1)}})" aria-label="Decrease copies">−</button>
+                    <input type="number" min="0" max="${N}" value="${K}" aria-label="Copies in deck" onchange="bxHgSet({hgPreset:'custom',hgK:Math.max(0,Math.min(${N},Number(this.value)||0))})">
+                    <button type="button" class="btn small" onclick="bxHgSet({hgPreset:'custom',hgK:${Math.min(N, K + 1)}})" aria-label="Increase copies">＋</button>
+                </div>
+            </label>
+            <label class="hg-ctl"><span>Want at least (k)</span>
+                <div class="seg" role="group" aria-label="Minimum copies wanted">
+                    ${[1, 2, 3, 4].map(w => `<button type="button" aria-pressed="${want === w}" onclick="bxHgSet({hgWant:${w}})">≥${w}</button>`).join('')}
+                </div>
+            </label>
+            <label class="hg-ctl"><span>By turn</span>
+                <select aria-label="By turn" onchange="bxHgSet({hgTurn:Number(this.value)})">
+                    <option value="0"${turn === 0 ? ' selected' : ''}>Opening 7</option>
+                    ${[1, 2, 3, 4, 5, 6, 7, 8].map(t => `<option value="${t}"${turn === t ? ' selected' : ''}>Turn ${t}</option>`).join('')}
+                </select>
+            </label>
+            <label class="hg-ctl"><span>Seat</span>
+                <div class="seg" role="group" aria-label="On the play or draw">
+                    <button type="button" aria-pressed="${onPlay}" onclick="bxHgSet({hgPlay:true})">Play</button>
+                    <button type="button" aria-pressed="${!onPlay}" onclick="bxHgSet({hgPlay:false})">Draw</button>
+                </div>
+            </label>
+        </div>
+        <div class="hg-result">
+            <div class="hg-hero">
+                <div class="hg-pct ${tone}">${pct.toFixed(1)}%</div>
+                <div class="hg-desc">
+                    <strong>Chance of ≥ ${want} cop${want === 1 ? 'y' : 'ies'}</strong>
+                    <span class="note">${K} of ${N} cards · ${seen} cards seen (${turn === 0 ? 'opening 7' : `Turn ${turn}, on the ${onPlay ? 'play' : 'draw'}`})</span>
+                </div>
+            </div>
+            <div class="hg-meter" aria-hidden="true"><i class="${tone}" style="width:${pct}%"></i></div>
+            <div class="hg-metrics">
+                <div><span>Exact (= ${want})</span><strong>${(pExact * 100).toFixed(1)}%</strong></div>
+                <div><span>Miss (= 0)</span><strong>${(pZero * 100).toFixed(1)}%</strong></div>
+                <div><span>Expected avg</span><strong>${avg.toFixed(2)}</strong></div>
+            </div>
+        </div>
+        <div class="hg-turns" aria-label="Turn-by-turn odds">${curveTurns}</div>
+    </div>`;
+}
 function mxHandHTML() {
     const pool = bxPool();
     const N = pool.length, L = pool.filter(c => rulesFor(c).kind === 'land').length;
     if (N < 7) return '<p class="note">Add at least 7 cards to deal a sample hand.</p>';
     const hand = BXS.hand;
     const lands = hand.filter(c => rulesFor(c).kind === 'land').length;
-    const p24 = [2, 3, 4].reduce((a, k) => a + hyperC(L, k) * hyperC(N - L, 7 - k), 0) / hyperC(N, 7);
+    const early = hand.filter(c => rulesFor(c).kind !== 'land' && (c.cmc || 0) <= 2).length;
+    const draws = Math.max(0, hand.length - 7);
+    const p24 = [2, 3, 4].reduce((a, k) => a + hyperPMF(N, L, 7, k), 0);
     return `<div class="mx-hand">${hand.map((c, i) => `<button type="button" class="th-card" style="--i:${i}" onclick="showCardSheet('${c.id}')" onmouseenter="mxHover('${c.id}')" title="${esc(c.name)}">${c.imgS || c.img ? `<img src="${c.img || c.imgS}" alt="${esc(c.name)}">` : `<span class="noimg">${esc(c.name)}</span>`}</button>`).join('')}</div>
-        <div class="row" style="margin-top:8px;">
+        <div class="row" style="margin-top:10px; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn small primary" onclick="bxDeal(true)">🃏 New 7</button>
+            <button type="button" class="btn small" onclick="bxMulligan()">🔄 Mulligan${BXS.mull ? ` (${BXS.mull})` : ''}</button>
+            <button type="button" class="btn small" onclick="bxDraw()"${BXS.lib.length ? '' : ' disabled'}>${typeof uiIco === 'function' ? uiIco('phase-draw', '', 16) : '➕ '}Draw${draws ? ` (T${draws + 1})` : ''}</button>
             <button type="button" class="btn small gold" onclick="playtestDeck()">🧪 Playtest</button>
-            <button type="button" class="btn small" onclick="bxDraw()"${BXS.lib.length ? '' : ' disabled'}>${typeof uiIco === 'function' ? uiIco('phase-draw', '', 16) : ''}Draw</button>
-            <button type="button" class="btn small" onclick="bxDeal()">Deal another hand</button>
         </div>
-        <div class="note" style="margin-top:6px;">${hand.length ? `This hand: ${lands} land${lands === 1 ? '' : 's'} of ${hand.length}. ` : ''}Average lands in an opening hand: <strong>${(7 * L / N).toFixed(1)}</strong> (${L} lands in ${N} cards). ${Math.round(p24 * 100)}% of opening hands have 2-4 lands.</div>`;
+        <div class="hg-hand-stats">
+            <span>🗺️ <strong>${lands}</strong> land${lands === 1 ? '' : 's'}</span>
+            <span>⚡ <strong>${early}</strong> turn 1–2 play${early === 1 ? '' : 's'}</span>
+            ${BXS.mull ? `<span class="warn">Mulligan #${BXS.mull} (bottom ${BXS.mull})</span>` : ''}
+            <span class="note">Avg opening lands: <strong>${(7 * L / N).toFixed(1)}</strong> · <strong>${Math.round(p24 * 100)}%</strong> hands have 2–4 lands</span>
+        </div>`;
 }
 
 // ---- The bar along the bottom ----
