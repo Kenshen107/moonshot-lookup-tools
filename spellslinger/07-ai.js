@@ -407,6 +407,7 @@ function aiBestPlay(P) {
         if (reserve && r.kind !== 'instant' && (o.card.cmc || 0) > untapped - reserve) continue; // hold mana up
         if (r.kicker) o.kicked = canKick(P, o);
         o.giftPromised = !!r.gift && typeof giftWanted === 'function' && giftWanted(P, o);
+        if (r.gift) { o.giftFresh = true; o.giftTo = o.giftPromised && typeof weakestFoe === 'function' && weakestFoe(P) ? weakestFoe(P).i : undefined; }
         if (r.multikicker) { o.kickN = maxKick(P, o); o.kicked = o.kickN > 0; } else o.kickN = 0;
         o.sacN = 0; o.sacList = []; o.exileBlueN = 0; o.exileBlueList = [];
         if (r.sacReduce && typeof frAiSac === 'function') frAiSac(P, o);

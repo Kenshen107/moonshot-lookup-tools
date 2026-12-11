@@ -29,7 +29,6 @@ clx('Whenever you expend 8, return up to one target permanent card from your gra
 // Spells
 clx('~ deals 6 damage to each untapped creature.', R => { R.spell = [cmd('blc_cinders')]; });
 clx('Destroy target nonland permanent and all other permanents with the same name as that permanent.', R => { R.spell = [cmd('blc_pulse', { target: 'perm', filter: 'nonland permanent', good: false })]; });
-clx('For any number of opponents, destroy target nonland permanent that player controls.', R => { R.spell = [cmd('blc_judgment')]; });
 clx('Mill four cards. You may put a permanent card from among the cards milled this way into your hand. If you control a Squirrel or returned a Squirrel card to your hand this way, create a Food token.', R => { R.spell = [cmd('blc_cacheGrab')]; });
 clx('Create two 1/1 green Squirrel creature tokens. Then each creature that isn\'t an Insect, Rat, Spider, or Squirrel gets -1/-1 until end of turn for each creature you control that\'s an Insect, Rat, Spider, or Squirrel.', R => { R.spell = [cmd('blc_massacre')]; });
 CMD_REWRITES.push([/Choose an opponent\. You and that player each draw three cards\./g, '§blcOfferDraw.']);

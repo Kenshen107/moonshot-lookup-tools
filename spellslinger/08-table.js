@@ -9,7 +9,7 @@ function cardImg(card, big) {
         : `<span class="noimg">${esc(card.name)}${card.power !== undefined ? `<br>${esc(card.power)}/${esc(card.toughness)}` : ''}</span>`;
 }
 
-const COUNTER_KINDS = [['loyalty', '🔷'], ['charge', '🔌'], ['oil', '🛢️'], ['stun', '💫'], ['shield', '🔰'], ['lore', '📖'], ['time', '⏳'], ['ice', '🧊'], ['fade', '🌫️'], ['age', '📅'], ['quest', '🗝️'], ['level', '📶'], ['flood', '🌊'], ['other', '🔹']];
+const COUNTER_KINDS = [['loyalty', '🔷'], ['charge', '🔌'], ['oil', '🛢️'], ['stun', '💫'], ['shield', '🔰'], ['lore', '📖'], ['time', '⏳'], ['ice', '🧊'], ['fade', '🌫️'], ['age', '📅'], ['quest', '🗝️'], ['level', '📶'], ['flood', '🌊'], ['hoofprint', '🐾'], ['acorn', '🌰'], ['ingredient', '🧪'], ['other', '🔹']];
 const counterIcon = k => (COUNTER_KINDS.find(x => x[0] === k) || [k, '🔹'])[1];
 // Painted icons (Antigravity Batch 2, 2026-11-28) when the file exists, else the emoji; ascIco is in 13j-ascent-ui-art.js
 const uiIco = (id, fb, px) => typeof ascIco === 'function' ? ascIco(id, fb, px || 16) : fb;

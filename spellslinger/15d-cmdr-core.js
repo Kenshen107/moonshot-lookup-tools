@@ -82,18 +82,33 @@ async function readAheadPick(P, o) {
     log(`${P.name} ${you(P) ? 'read' : 'reads'} ahead: ${o.card.name} starts on chapter ${['I', 'II', 'III', 'IV', 'V'][n - 1]}.`);
 }
 // ---- Gift (Consumed by Greed, Scrapshooter): promise a card to an opponent for the bonus ----
+const GIFT_TEXTS = { card: 'the opponent draws a card', treasure: 'the opponent creates a Treasure token', food: 'the opponent creates a Food token', fish: 'the opponent creates a tapped 1/1 blue Fish creature token', octopus: 'when it enters, the opponent creates an 8/8 blue Octopus creature token', extraTurn: 'the opponent takes an extra turn after this one' };
+function giftTextOf(kind) { return GIFT_TEXTS[kind] || GIFT_TEXTS.card; }
 function giftWanted(P, o) {
     const n = o.card.name;
     if (n === 'Consumed by Greed') return P.gy.some(x => /\bCreature\b/.test(x.card.type));
     if (n === 'Scrapshooter') return oppsOf(P).some(F => F.bf.some(x => /Artifact|Enchantment/.test(x.card.type)));
+    if (n === 'Wear Down') return oppsOf(P).reduce((a, F) => a + F.bf.filter(x => /\b(Artifact|Enchantment)\b/.test(x.card.type) && !has(x, 'hexproof') && !has(x, 'shroud')).length, 0) >= 2;
+    if (n === 'Peerless Recycling') return P.gy.filter(x => !/\b(Instant|Sorcery)\b/.test(x.card.type)).length >= 2;
+    if (n === "Long River's Pull") { const top = G.stack[G.stack.length - 1]; return !!top && top.kind === 'spell' && top.P !== P && !!top.o && Rx(top.o).kind !== 'creature'; }
+    if (n === 'Perch Protection') return P.life <= 12 || foes(P).some(F => F.bf.filter(isCreature).reduce((a, x) => a + Math.max(0, pow(x)), 0) >= P.life);
     return false;
 }
-async function giftDraw(P, o) {
+// Gift: the chosen opponent (o.giftTo, picked when the gift was promised) receives it. Spells give it as they resolve, permanents when they enter.
+async function giftGive(P, o) {
     if (!o.giftPromised) return false;
-    const F = oppsOf(P)[0]; if (!F) return false;
-    drawCards(F, 1); log(`${F.name} ${you(F) ? 'draw' : 'draws'} a card (gift).`);
+    const F = (o.giftTo !== undefined && G.players[o.giftTo] && !G.players[o.giftTo].out) ? G.players[o.giftTo] : oppsOf(P)[0];
+    if (!F) return false;
+    const kind = Rx(o).gift || 'card';
+    if (kind === 'card') { drawCards(F, 1); log(`${F.name} ${you(F) ? 'draw' : 'draws'} a card (gift).`); }
+    else if (kind === 'treasure' || kind === 'food') await applyEffect(F, { t: 'artToken', kind, n: 1 }, null, o);
+    else if (kind === 'fish') await applyEffect(F, { t: 'token', n: 1, p: 1, q: 1, name: 'blue Fish', kw: [], tapped: true }, null, o);
+    else if (kind === 'octopus') await applyEffect(F, { t: 'token', n: 1, p: 8, q: 8, name: 'blue Octopus', kw: [] }, null, o);
+    else if (kind === 'extraTurn') { (G.extraQ = G.extraQ || []).push(F.i); log(`${F.name} will take an extra turn after this one (gift).`); }
+    fire('giftGiven', { P, o, to: F });
     return true;
 }
+const giftDraw = giftGive; // the cards written before gifts had kinds call giftDraw
 // ---- More conditions and counts ----
 COND_EXTRA.push(
     [/^you control another creature with power (\d+) or greater$/, m => (P, o) => P.bf.some(x => x !== o && isCreature(x) && pow(x) >= Number(m[1]))],

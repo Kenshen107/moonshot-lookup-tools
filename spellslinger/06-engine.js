@@ -645,7 +645,7 @@ function damage(target, n, src) {
         const S = G.players[src.owner], tOwner = target.life !== undefined ? target.i : target.owner, toOpp = tOwner !== S.i;
         S.bf.forEach(a => { const dp = Rx(a).dmgPlus; if (dp && toOpp && !lostAbilities(a) && (src.card.colors || []).includes(dp.color)) n += dp.n; });
         S.bf.forEach(a => { if (Rx(a).thorPlus && a !== src && toOpp && !lostAbilities(a)) n += 1; }); // Thor, Asgard's Avenger
-        S.bf.forEach(a => { const dm = Rx(a).dmgMult; if (dm && (!dm.oppOnly || toOpp) && (!dm.redSpell || (src.card.colors || []).includes('R') && /\b(Instant|Sorcery)\b/.test(src.card.type) && !onBf(src.uid)) && !lostAbilities(a)) n *= dm.n; });
+        S.bf.forEach(a => { const dm = Rx(a).dmgMult; if (dm && (!dm.oppOnly || toOpp) && (!dm.creatureSrc || (src.card && isCreature(src))) && (!dm.redSpell || (src.card.colors || []).includes('R') && /\b(Instant|Sorcery)\b/.test(src.card.type) && !onBf(src.uid)) && !lostAbilities(a)) n *= dm.n; });
     }
     // Calamity Bearer: damage from a Giant source you control is doubled
     if (src && src.card && src.uid !== undefined && G.players[src.owner]) { const k = G.players[src.owner].bf.filter(a => Rx(a).doubleType && hasType(src, Rx(a).doubleType) && !lostAbilities(a)).length; if (k) { n *= 2 ** k; log(`${src.card.name}'s damage is doubled.`); } }
@@ -1214,6 +1214,7 @@ function floatExcess(P, plan) {
 function payFor(P, o) {
     const plan = planPayment(P, totalCost(P, o), extraCost(P, o) + (costOf(P, o).x ? (o.xVal || 0) * xMult(o) : 0), null, payOpts(o));
     if (!plan) return false;
+    o.treasureSpent = plan.some(x => x.pool ? /~T/.test(x.color) : (!!x.card && x.token && /\bTreasure\b/.test(x.card.type))); // mana from a Treasure was spent to cast it
     o.manaSpent = costTotal(totalCost(P, o)) + extraCost(P, o) + (costOf(P, o).x ? (o.xVal || 0) * xMult(o) : 0); // "the amount of mana spent to cast it"
     // Carnelian Orb: its mana gives a Dragon creature spell haste
     if (Rx(o).kind === 'creature' && /\bDragon\b/.test(o.card.type) && plan.some(x => !x.pool && Rx(x).mana && Rx(x).mana.hasteDragon)) o.hasteOnEnter = G.turn;
@@ -1293,7 +1294,8 @@ function tapForMana(uid, color) {
     const lifeBefore = P.life;
     o._payColor = pick;
     tapSource(P, o);
-    const pool = added.map(c => c + (m.rider ? `!${m.rider}` : '') + tag);
+    const isTr = o.token && /\bTreasure\b/.test(o.card.type); // the '~T' marker follows the mana into the pool, so "mana from a Treasure was spent" can be told (Alchemist's Talent)
+    const pool = added.map(c => c + (isTr ? '~T' : '') + (m.rider ? `!${m.rider}` : '') + tag);
     P.pool = (P.pool || []).concat(pool);
     const pay = G.mode && G.mode.type === 'pay' ? G.mode : null;
     if (pay) pay.taps.push({ o, pool, life: lifeBefore - P.life, sac: !onBf(o.uid), fee: feePaid });
@@ -4801,7 +4803,14 @@ async function endTurn(P) {
     G.defender = null;
     G.extra = G.extra || Z();
     if (G.extra[P.i] > 0) { G.extra[P.i]--; P.begunExtraTurn = true; log(`${P.name} ${you(P) ? 'take' : 'takes'} an extra turn.`); } // begunExtraTurn: H.M.S. Bounty
-    else G.active = G.players.length === 2 ? 1 - G.active : seatAfter(G.active).i;
+    else if (G.extraQ && G.extraQ.length && G.players[G.extraQ[0]] && !G.players[G.extraQ[0]].out) { // an extra turn for another player (a gift): they play it, then the turn order goes on from the player whose turn it was
+        if (G.baseActive === undefined || G.baseActive === null) G.baseActive = G.active;
+        const w = G.players[G.extraQ.shift()]; G.active = w.i; w.begunExtraTurn = true; log(`${w.name} ${you(w) ? 'take' : 'takes'} an extra turn.`);
+    } else {
+        if (G.extraQ && G.extraQ.length) G.extraQ = G.extraQ.filter(i => G.players[i] && !G.players[i].out);
+        if (G.baseActive !== undefined && G.baseActive !== null && !(G.extraQ && G.extraQ.length)) { G.active = G.baseActive; G.baseActive = null; }
+        G.active = G.players.length === 2 ? 1 - G.active : seatAfter(G.active).i;
+    }
     G.turn++;
     await pause(250);
     beginTurn();
@@ -4838,7 +4847,12 @@ async function humanCast(uid) {
     if (Rx(o).sacReduce) { const fod = P.bf.filter(isCreature); if (fod.length) { const n = await askNumber(P, `Sacrifice how many creatures to reduce the cost of ${o.card.name} by {${Rx(o).sacReduce}} each?`, 0, fod.length, 0, { card: o.card, ok: 'Continue' }); if (n > 0) { const left = fod.slice(); for (let k = 0; k < n; k++) { const x = await pickCard(P, left, `${o.card.name}: sacrifice a creature (${k + 1} of ${n})`, { required: true }); if (!x) break; left.splice(left.indexOf(x), 1); o.sacList.push(x); } o.sacN = o.sacList.length; } } }
     if (Rx(o).exileBlueReduce) { const blue = P.hand.filter(x => x !== o && (x.card.colors || []).includes('U')); if (blue.length) { const n = await askNumber(P, `Exile how many blue cards from your hand to reduce the cost of ${o.card.name}?`, 0, blue.length, 0, { card: o.card, ok: 'Continue' }); if (n > 0) { const left = blue.slice(); for (let k = 0; k < n; k++) { const x = await pickCard(P, left, `${o.card.name}: exile a blue card (${k + 1} of ${n})`, { required: true }); if (!x) break; left.splice(left.indexOf(x), 1); o.exileBlueList.push(x); } o.exileBlueN = o.exileBlueList.length; } } }
     o.giftPromised = false;
-    if (Rx(o).gift && oppsOf(P).length) o.giftPromised = await askYes(P, `Promise a gift with ${o.card.name}? (An opponent draws a card; you get the bonus effect.)`, { card: o.card, yes: 'Promise the gift', no: 'No gift' });
+    if (Rx(o).gift && oppsOf(P).length) {
+        o.giftPromised = await askYes(P, `Promise a gift with ${o.card.name}? (${typeof giftTextOf === 'function' ? giftTextOf(Rx(o).gift) : 'An opponent draws a card'}; you get the bonus effect.)`, { card: o.card, yes: 'Promise the gift', no: 'No gift' });
+        o.giftTo = undefined;
+        if (o.giftPromised) { const GF = typeof chooseFoeTarget === 'function' ? await chooseFoeTarget(P, `${o.card.name}: which opponent gets the gift?`) : oppsOf(P)[0]; o.giftTo = GF ? GF.i : undefined; }
+    }
+    if (Rx(o).gift) o.giftFresh = true; // the promise was just asked for: castSpell keeps it (a spell cast another way starts with no promise)
     o.buyback = false;
     if (Rx(o).buyback && canBuyback(P, o)) o.buyback = await askYes(P, `Pay the buyback cost for ${o.card.name}? (It returns to your hand when it resolves.)`, { card: o.card });
     if (Rx(o).cost.x && !Rx(o).xFromTarget) {
