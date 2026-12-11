@@ -107,6 +107,15 @@ const PREP = async ({ LIST }) => {
         // the other player's attack is drawn as waiting, not as attack buttons (owner's report 2026-12-10)
         const seeAtk = await B.page.evaluate(() => { const keep = [G.mode, G.active, G.busy]; G.active = 0; G.busy = false; G.mode = { type: 'attack', sel: new Set() }; renderGame(); const txt = document.body.innerText; const has = /Choose attackers|All Attack/.test(txt), still = !!G.mode; G.mode = keep[0]; G.active = keep[1]; G.busy = keep[2]; renderGame(); return { has, still }; });
         ok("seat 0's attack choice is not offered to seat 1", !seeAtk.has && seeAtk.still, seeAtk);
+        // a stale view (left on the other seat by a replayed action) must not make taps on your own creatures vanish (Perry and the owner, 2026-12-11)
+        const stale = await B.page.evaluate(() => {
+            const keep = [G.mode, G.active, G.busy, G.phase, G.view], me1 = G.players[1];
+            let added = null; let o = me1.bf.find(x => isCreature(x)) || null; if (!o) { const c = [...CARDS.values()].find(x => /Creature/.test(x.type || '')); if (!c) return { skip: true }; o = makeObj(c, 1); putOntoBattlefield(me1, o); added = o; }
+            o.sick = false; o.tapped = false; G.active = 1; G.busy = false; G.phase = 'declareAttackers'; G.mode = { type: 'attack', sel: new Set() }; G.view = 0;
+            let r; try { permClick(o.uid); r = { picked: G.mode.sel.has(o.uid), view: G.view, onbf: !!onBf(o.uid), owner: o.owner, can: canAttackWith(o), mode: G.mode.type }; } catch (e) { r = { err: String(e) }; }
+            if (added)  pull(me1.bf, added); G.mode = keep[0]; G.active = keep[1]; G.busy = keep[2]; G.phase = keep[3]; G.view = keep[4]; renderGame(); return r;
+        });
+        if (!stale.skip) ok('a tap on your own creature counts even if the view was left on the other seat', stale.picked && stale.view === 1, stale);
         // a big hand-size discard: the asker and the other browser must end with the same hand and graveyard (a desync on exactly this was recorded in a real game, 2026-12-10)
         {
             const st = await A.page.evaluate(() => ({ active: G.active, phase: G.phase, mode: G.mode && G.mode.type, busy: G.busy, turn: G.turn }));

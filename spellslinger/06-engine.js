@@ -4869,7 +4869,7 @@ async function confirmAttack() {
     const sel = [...G.mode.sel].map(onBf).filter(o => o && canAttackWith(o));
     me().bf.filter(o => canAttackWith(o) && forcedAttack(o) && !sel.includes(o)).forEach(o => sel.push(o)); // they must attack if able
     G.mode = null;
-    if (!sel.length) { cancelAttack(); return; }
+    if (!sel.length) { toast('No creatures were chosen to attack, so combat was cancelled. Tap your creatures first, then Attack.'); cancelAttack(); return; }
     const pod = G.players.length > 2 && foes(me()).length > 1;
     const pws = pod ? [...foes(me()).flatMap(F => F.bf.filter(isPlaneswalker).filter(w => !jaceNoAttack(w, me()))), ...me().bf.filter(isBattle)] : [...foe().bf.filter(isPlaneswalker).filter(w => !jaceNoAttack(w, me())), ...me().bf.filter(isBattle)];
     if (pod) { const ok = await choosePodTargets(sel, foes(me()), pws); if (!ok) { cancelAttack(); return; } }
@@ -4992,6 +4992,9 @@ function permClick(uid) {
     if (!G || G.over) return;
     const o = onBf(uid);
     if (!o) return;
+    // Live play: another seat's replayed action can leave G.view on that seat, and a tap on your own creature was then ignored without a word
+    // (owner and Perry, 2026-12-11: attackers were hard to pick, then the attack came out empty). On your own turn, your seat is the view.
+    if (typeof LIVE !== 'undefined' && LIVE.on && !LIVE.viewer && G.active === LIVE.seat && G.view !== LIVE.seat && typeof decider === 'function' && decider() === LIVE.seat) G.view = LIVE.seat;
     const m = G.mode;
     if (m && m.type === 'target') { pickTarget({ o }); return; }
     if (m && m.type === 'pay') {
