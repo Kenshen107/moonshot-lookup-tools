@@ -94,8 +94,10 @@ function showBubble(P, mood, text) {
     const av = art
         ? `<span class="tb-av has-art" aria-hidden="true"><span class="seat-av-clip"><img src="${art}" alt=""></span><span class="tb-mood-pip">${m.emoji}</span></span>`
         : `<span class="tb-emoji" aria-hidden="true">${m.emoji}</span>`;
-    el.innerHTML = `${av}<span class="tb-body"><strong>${esc(who(P))}</strong> <em>is feeling ${esc(m.name)}</em><br><span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="tb-text">${esc(text)}</span></span>`;
-    el.onclick = () => el.remove();
+    el.innerHTML = `${av}<span class="tb-body"><strong>${esc(who(P))}</strong> <em>is feeling ${esc(m.name)}</em><br><span class="tb-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="tb-text">${esc(text)}</span></span><button type="button" class="tb-x" aria-label="Close">✕</button>`;
+    // The bubble lets clicks through to the cards under it (2026-12-10 multiplayer audit: bubbles covered lands,
+    // graveyards and a life total you could target); only its ✕ takes a tap
+    el.querySelector('.tb-x').onclick = ev => { ev.stopPropagation(); el.remove(); };
     host.appendChild(el);
     while (host.children.length > 3) host.firstChild.remove();
     renderGame();
@@ -119,6 +121,16 @@ function placeBubble(el, P) {
     const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
     el.classList.add('anchored');
     el.style.cssText = `left:${Math.round(left)}px; top:${Math.round(r.bottom + 10)}px; width:${w}px; --tail:${Math.round(Math.max(18, Math.min(w - 18, r.left + r.width / 2 - left)))}px;`;
+    // Two speakers next to each other: the newer bubble moves aside (or below) instead of covering the other one
+    const others = [...document.querySelectorAll('#talkLayer .talk-bubble.anchored')].filter(o => o !== el);
+    for (let k = 0; k < 4; k++) {
+        const a = el.getBoundingClientRect();
+        const hit = others.map(o => o.getBoundingClientRect()).find(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+        if (!hit) break;
+        const room = [hit.right + 8, hit.left - w - 8].find(x => x >= 8 && x + w <= innerWidth - 8);
+        if (room !== undefined) { el.style.left = `${Math.round(room)}px`; el.style.setProperty('--tail', `${Math.round(Math.max(18, Math.min(w - 18, r.left + r.width / 2 - room)))}px`); }
+        else el.style.top = `${Math.round(hit.bottom + 8)}px`;
+    }
 }
 // The mood on a bot's chip changes with the game; show a bubble when it changes to something worth saying
 function moodCheck(P) {
@@ -327,7 +339,7 @@ function dealDialog(step, to, type) {
     if (!G || G.players.length < 3 || G.over) return;
     const v = me();
     const bots = G.players.filter(P => P !== v && !P.out && P.isAI);
-    const active = dealsOf(v.i).map(d => { const o = G.players[d.a === v.i ? d.b : d.a]; return `<li>${DEAL_TYPES[d.type].emoji} ${DEAL_TYPES[d.type].name} with <b>${esc(nm(o))}</b>${d.type === 'pact' ? ` against <b>${esc(nm(G.players[d.x]))}</b>` : ''}</li>`; }).join('');
+    const active = dealsOf(v.i).map(d => { const o = G.players[d.a === v.i ? d.b : d.a]; return `<li>${DEAL_TYPES[d.type].emoji} ${DEAL_TYPES[d.type].name} with <b>${esc(whoFull(o))}</b>${d.type === 'pact' ? ` against <b>${esc(whoFull(G.players[d.x]))}</b>` : ''}</li>`; }).join('');
     if (step === 'target') {
         const others = G.players.filter(P => P !== v && P !== G.players[to] && !P.out);
         showModal(`<h2>${DEAL_TYPES.pact.emoji} Gang up with ${esc(nm(G.players[to]))}</h2><p class="note">Who should you both attack?</p><div class="row" style="flex-wrap:wrap; gap:8px;">${others.map(O => `<button class="btn" onclick="dealAsk(${to}, 'pact', ${O.i})">${esc(nm(O))}</button>`).join('')}</div><div class="row" style="margin-top:12px;"><button class="btn" onclick="dealDialog()">Back</button></div>`);
@@ -335,8 +347,8 @@ function dealDialog(step, to, type) {
     }
     showModal(`<h2>🤝 Make a deal</h2>
         <p class="note">A deal lasts until your next turn. Break one and that player (and, a little, everyone) remembers. Bots only deal when something is going on: someone is salty, a player is far ahead of the table, or someone is about to win. Then they decide from how much they trust you, what you did to them, how threatened they feel, and how they play.</p>
-        ${active ? `<p><b>Active deals</b></p><ul>${active}</ul>` : ''}
-        ${bots.map(B => `<div class="panel" style="margin:8px 0;"><div class="row"><b>${(MOODS[botMood(B).mood] || MOODS.calm).emoji} ${esc(nm(B))}</b> <span class="note">${esc(styleOf(B) ? styleOf(B).name : '')} · feeling ${esc((MOODS[botMood(B).mood] || MOODS.calm).name)}</span></div>
+        ${active ? `<p><b>Active deals</b></p><ul class="deal-active">${active}</ul>` : ''}
+        ${bots.map(B => `<div class="panel" style="margin:8px 0;"><div class="row"><b>${(MOODS[botMood(B).mood] || MOODS.calm).emoji} ${esc(whoFull(B))}</b> <span class="note">${esc(styleOf(B) ? styleOf(B).name : '')} · feeling ${esc((MOODS[botMood(B).mood] || MOODS.calm).name)}</span></div>
             <div class="row" style="flex-wrap:wrap; gap:6px; margin-top:6px;">${['peace', 'spare'].map(t => `<button class="btn small" title="${esc(DEAL_TYPES[t].desc)}" onclick="dealAsk(${B.i}, '${t}')">${DEAL_TYPES[t].emoji} ${DEAL_TYPES[t].name}</button>`).join('')}
             <button class="btn small" title="${esc(DEAL_TYPES.pact.desc)}" onclick="dealDialog('target', ${B.i})">${DEAL_TYPES.pact.emoji} ${DEAL_TYPES.pact.name}…</button>${typeof moreDealsHTML === 'function' ? moreDealsHTML(B) : ''}</div>
             ${typeof emoteButtonsHTML === 'function' ? `<div class="row" style="flex-wrap:wrap; gap:6px; margin-top:6px;">${emoteButtonsHTML(B)}</div>` : ''}</div>`).join('')}
