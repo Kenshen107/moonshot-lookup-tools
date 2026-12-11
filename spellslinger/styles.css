@@ -3535,3 +3535,4 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 .live-dock .live-voice-btn.on { border-color: var(--color-success); }
 .live-dock .live-voice-btn.speak { background: var(--color-success); color: var(--bg-canvas); }
 .live-dock .live-voice-btn.hidden { display: none; }
+.sheet-bg:has([data-voice]) { z-index: calc(var(--z-toast, 100) + 1); }
