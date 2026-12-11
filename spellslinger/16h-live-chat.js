@@ -63,6 +63,7 @@ function liveDockEl() {
     if (el) return el;
     el = document.createElement('div'); el.id = 'liveDock'; el.className = 'live-dock hidden';
     el.innerHTML = '<button type="button" class="live-link" id="liveLinkBtn" onclick="liveLinkInfo()" aria-label="Connection to the room"><span class="live-dot off" id="liveDot"></span><span id="liveRtt" class="live-rtt"></span></button>'
+        + '<button type="button" class="live-chat-btn hidden" id="liveUndoBtn" onclick="liveAskTakeBack()" title="Ask to take back my last move" aria-label="Ask to take back my last move">↶</button>'
         + '<button type="button" class="live-chat-btn" id="liveChatBtn" onclick="liveChatToggle()" aria-label="Table chat">💬<span class="live-badge hidden" id="liveBadge"></span></button>';
     document.body.appendChild(el);
     return el;
@@ -83,6 +84,7 @@ function liveLinkInfo() {
     menuSheet('🌐 Connection', `<p class="note">${state}</p><div class="menu-list">
         <button class="btn" onclick="closeSheet(); liveDead('asked for')">🔌 Reconnect now</button>
         <button class="btn" onclick="closeSheet(); liveInviteShare()">🔗 Share the invite link</button>
+        ${LIVE.on && !LIVE.viewer ? '<button class="btn" onclick="closeSheet(); liveAskTakeBack()">↶ Ask to take back my last move</button>' : ''}
         ${LIVE.on ? '<button class="btn" onclick="closeSheet(); liveReloadInto(LIVE.code)">🔄 Reload the page and catch up from the saved moves</button>' : ''}</div>
         <p class="note">If the game ever looks different on the two screens, the reload rebuilds it from the room's saved moves. The game also does this by itself once if it notices a difference.</p>`);
 }

@@ -128,6 +128,7 @@ function liveOnDec(m) {
         LIVE.seqSeen.add(m.seq); LIVE.nextSeq = Math.max(LIVE.nextSeq, m.seq + 1);
     }
     LIVE.log.push(m);
+    if (m.d && (m.d.k === 'ur' || m.d.k === 'ua') && !LIVE.loading && typeof liveOnUndoMsg === 'function') { liveOnUndoMsg(m); return; }
     if (LIVE.loading) { LIVE.buffered.push(m); return; }
     liveFeed(m, false);
 }

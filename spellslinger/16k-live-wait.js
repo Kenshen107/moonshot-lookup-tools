@@ -22,6 +22,7 @@ function liveWaitSeat() {
 }
 function liveWaitFmt(ms) { const t = Math.floor(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }
 function liveWaitTick() {
+    try { const ub = document.getElementById('liveUndoBtn'); if (ub) ub.classList.toggle('hidden', !(typeof G !== 'undefined' && G && typeof liveTakeBackStart === 'function' && liveTakeBackStart())); } catch (e) { /* the button is optional */ }
     try {
         const s = typeof G !== 'undefined' && G ? liveWaitSeat() : null;
         let el = LIVE_WAIT.el || document.getElementById('liveWait');
