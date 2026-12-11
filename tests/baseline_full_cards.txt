@@ -1650,6 +1650,7 @@ Boarding Action
 Boarding Party
 Boartusk Liege
 Body of Jukai
+Body of Knowledge
 Bofur, Reliable Guardian // Concerted Care
 Bog Badger
 Bog Elemental
@@ -1783,6 +1784,7 @@ Borrowing 100,000 Arrows
 Bosco, Just a Bear
 Boseiju, Who Endures
 Bosh, Iron Golem
+Boss's Chauffeur
 Bosses + Events
 Bot Bashing Time
 Botanical Plaza
@@ -2067,6 +2069,7 @@ Cabaretti Confluence
 Cabaretti Courtyard
 Cabaretti Initiate
 Cabbages
+Cache Grab
 Cached Defenses
 Cackling Counterpart
 Cackling Fiend
@@ -2087,6 +2090,7 @@ Cait Sith, Fortune Teller
 Cait, Cage Brawler
 Calamitous Tide
 Calamity Bearer
+Calamity of Cinders
 Calciderm
 Calculated Dismissal
 Caldaia Strongarm
@@ -2504,6 +2508,7 @@ Chitinous Cloak
 Chitinous Graspling
 Chittering Dispatcher
 Chittering Rats
+Chittering Witch
 Chivalric Alliance
 Cho-Arrim Bruiser
 Cho-Manno's Blessing
@@ -4848,6 +4853,7 @@ Fake Your Own Death
 Falcon Abomination
 Falcon and Redwing
 Falcon, Joaquin Torres
+Falcon, Winged Wonder
 Falconer Adept
 Faldorn, Dread Wolf Herald
 Falkenrath Celebrants
@@ -5776,6 +5782,7 @@ Ghave, Guru of Spores
 Ghen, Arcanum Weaver
 Ghirapur Aether Grid
 Ghirapur Gearcrafter
+Ghirapur Orrery
 Ghirapur Osprey
 Ghired, Conclave Exile
 Ghitu Amplifier
@@ -6940,6 +6947,7 @@ Honor of the Pure
 Honor the God-Pharaoh
 Honor's Reward
 Honorbound Page // Forum's Favor
+Honored Dreyleader
 Honored Heirloom
 Honored Hydra
 Hooded Brawler
@@ -7167,6 +7175,7 @@ Illusionary Wall
 Illusionist's Stratagem
 Illusions
 Illusions of Grandeur
+Illusory Ambusher
 Illvoi Galeblade
 Illvoi Light Jammer
 Ilysian Caryatid
@@ -7372,6 +7381,7 @@ Insurgent
 Insurrection
 Intangible Virtue
 Integrity // Intervention
+Intellectual Offering
 Interdict
 Interdimensional Web Watch
 Interdisciplinary Mascot
@@ -8704,6 +8714,7 @@ Madlands
 Madrush Cyclops
 Maelstrom Artisan // Rocket Volley
 Maelstrom Colossus
+Maelstrom Pulse
 Maelstrom Wanderer
 Maestros Confluence
 Maestros Initiate
@@ -9454,6 +9465,7 @@ Moonshaker Cavalry
 Moonsilver Key
 Moonsilver Spear
 Moonsnare Specialist
+Moonstone Eulogist
 Moonstone, Harsh Mistress
 Moonwing Moth
 Moopsy
@@ -9586,6 +9598,7 @@ Murderous Redcap
 Murdock's Crusade
 Murk Dwellers
 Murky Sewer
+Murmuration
 Murmuring Bosk
 Murmuring Mystic
 Murmuring Phantasm
@@ -9795,6 +9808,7 @@ Nessian Hornbeetle
 Nessian Wanderer
 Nest Invader
 Nest Robber
+Nested Shambler
 Nesting Grounds
 Netcaster Spider
 Nether Horror
@@ -10105,6 +10119,7 @@ Ogre Leadfoot
 Ogre Menial
 Ogre Resister
 Ogre Sentry
+Ogre Slumlord
 Ogre Taskmaster
 Ogre Warrior
 Ogre's Cleaver
@@ -11381,6 +11396,7 @@ Ravenous Lindwurm
 Ravenous Rats
 Ravenous Sailback
 Ravenous Skirge
+Ravenous Squirrel
 Ravenous Tyrannosaurus
 Ravine Raider
 Raving Oni-Slave
@@ -13172,6 +13188,7 @@ Skycloud Egg
 Skycloud Expanse
 Skycoach Conductor // All Aboard
 Skycrash
+Skyfisher Spider
 Skygames
 Skyhunter Cub
 Skyhunter Patrol
@@ -14345,6 +14362,7 @@ Swarm of Rats
 Swarm, Being of Bees
 Swarming of Moria
 Swarmyard
+Swarmyard Massacre
 Swashbuckler's Whip
 Swashbuckling
 Swat
@@ -14581,6 +14599,7 @@ Team Acceleration
 Team Perseverance
 Team Transmitter
 Teamwork
+Teapot Slinger
 Tear Asunder
 Teardrop Kami
 Tears of Valakut
@@ -15073,6 +15092,7 @@ Thriving Turtle
 Throes of Chaos
 Throne Warden
 Throne of Bone
+Throne of Eldraine
 Throne of Geth
 Throne of the High City
 Throttle
@@ -15342,6 +15362,7 @@ Trail of Evidence
 Trailblazer
 Trailblazer's Boots
 Trailblazing Historian
+Trailtracker Scout
 Trained
 Trained Armodon
 Trained Arynx
@@ -16441,6 +16462,7 @@ Wandering Tombshell
 Wandering Wolf
 Wanderlight Spirit
 Wanderlust
+Wandertale Mentor
 Wanderwine Distracter
 Wanderwine Hub
 Waning Wurm
@@ -16451,6 +16473,7 @@ War Elemental
 War Horn
 War Machine, Avenging Arsenal
 War Machine, James Rhodes
+War Machine, Legacy of Iron
 War Mammoth
 War Oracle
 War Priest of Thune
@@ -16761,6 +16784,7 @@ Windbrisk Raptor
 Windcrag Siege
 Windfall
 Windgrace Acolyte
+Windgrace's Judgment
 Winding Wurm
 Windmill Slam
 Windreaper Falcon
