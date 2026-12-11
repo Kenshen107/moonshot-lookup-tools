@@ -229,12 +229,23 @@ const LIVE_PAYLOAD = {
     confirmAttack: () => ({ sel: G.mode && G.mode.sel ? [...G.mode.sel] : [] }),
     confirmBlocks: () => ({ blocks: JSON.parse(JSON.stringify(G.blocks || {})) })
 };
+const LIVE_PAY_ACTS = new Set(['tapForMana', 'autoPayRest', 'cancelPay']);
+const LIVE_TURN_ACTS = new Set(['endMyTurn', 'goToCombat', 'throughCombat', 'dealDamage']);
 function liveWrapAct(name) {
     liveWrap(name, f => function (...a) {
         if (!liveIsLive() || LIVE.inAct) return f.apply(this, a);
         if (LIVE.viewer) { if (liveIsUserEvent()) toast('You are watching a replay.'); return; }
         if (!liveIsUserEvent()) return f.apply(this, a);
         if (G.view !== LIVE.seat) { toast(`Waiting for ${G.players[G.view].name}...`); return; }
+        // Mirror liveStep()'s preconditions before broadcasting: a double-tap while G.busy is true (or in the wrong mode) is a no-op locally,
+        // so broadcasting it would leave a phantom decision at the head of LIVE.queue that deadlocks replay/catch-up.
+        const dec = liveDecider();
+        if (dec !== LIVE.seat) { toast(dec === null ? 'Wait for the current action to finish.' : `Waiting for ${G.players[dec].name}...`); return; }
+        if (LIVE_PAY_ACTS.has(name) && !(G.mode && G.mode.type === 'pay' && G.mode.who === LIVE.seat)) return;
+        if (name === 'passPriority' && !(G.mode && G.mode.type === 'respond')) return;
+        if (name === 'confirmBlocks' && !(G.mode && G.mode.type === 'block')) return;
+        if ((name === 'confirmAttack' || name === 'cancelAttack') && !(G.mode && G.mode.type === 'attack')) return;
+        if (LIVE_TURN_ACTS.has(name) && G.mode && G.mode.type !== 'attack') { toast('Finish what you\'re choosing first.'); return; }
         liveSendDec({ k: 'a', fn: name, a: a.filter(x => x === null || ['number', 'string', 'boolean'].includes(typeof x)), s: LIVE.seat, ...(LIVE_PAYLOAD[name] ? LIVE_PAYLOAD[name]() : {}) });
         LIVE.inAct = true;
         try { return f.apply(this, a); } finally { LIVE.inAct = false; }
