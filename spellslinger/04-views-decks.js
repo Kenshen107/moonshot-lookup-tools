@@ -444,7 +444,29 @@ function deckUncastable(deck) {
 // Deck list and builder
 // ---------------------------------------------------------------------
 let editing = null; // the deck open in the builder (a copy until saved)
-let DKS = { tab: 'decks', q: '', fmt: 'all', colors: [], status: 'all', sort: 'default', colQ: '', colColor: '', colType: '', colSup: 'full', colSort: 'cmc' };
+let DKS = Object.assign(
+    { tab: 'decks', view: 'grid', q: '', fmt: 'all', colors: [], status: 'all', sort: 'default', colView: 'grid', colQ: '', colColors: [], colType: '', colSup: 'full', colSort: 'cmc' },
+    store.get('deckStudioPrefs', {})
+);
+function dkSavePrefs() { store.set('deckStudioPrefs', { view: DKS.view, colView: DKS.colView }); }
+function dkSetView(v) { DKS.view = v; dkSavePrefs(); renderDeckPickerBody(); }
+function dkSetColView(v) { DKS.colView = v; dkSavePrefs(); renderDeckPickerBody(); }
+function dkTogglePin(i) {
+    const d = profile.decks[i];
+    if (!d) return;
+    d.pinned = !d.pinned;
+    saveProfile();
+    renderDeckGridOnly();
+}
+function dkToggleColColor(c) {
+    const i = DKS.colColors.indexOf(c);
+    if (i >= 0) DKS.colColors.splice(i, 1); else DKS.colColors.push(c);
+    renderDeckPickerBody();
+}
+function dkColorBarHTML(cols) {
+    const segs = cols.length ? cols : ['C'];
+    return `<div class="dk-cbar" aria-hidden="true">${segs.map(c => `<span class="dk-cseg m-${c}"><span class="pip ${c}"></span></span>`).join('')}</div>`;
+}
 
 function dkSetTab(t) { DKS.tab = t; renderDeckPicker(); }
 function dkToggleColor(c) {
@@ -593,8 +615,11 @@ function renderDeckPickerBody() {
     const toolbar = `
         <div class="panel dk-toolbar">
             <div class="dk-search-row">
-                <input type="search" id="dkSearch" value="${esc(DKS.q)}" placeholder="🔍 Search decks or commanders…" aria-label="Search decks" oninput="DKS.q = this.value; renderDeckGridOnly()">
-                <select aria-label="Status filter" onchange="DKS.status = this.value; renderDeckGridOnly()">
+                <div class="dk-search-box">
+                    <input type="search" id="dkSearch" value="${esc(DKS.q)}" placeholder="🔍 Search decks or commanders…" aria-label="Search decks" oninput="DKS.q = this.value; renderDeckGridOnly()">
+                    <kbd class="dk-kbd" title="Press / to search">/</kbd>
+                </div>
+                <select aria-label="Status filter" onchange="DKS.status = this.value; renderDeckPickerBody()">
                     <option value="all"${DKS.status === 'all' ? ' selected' : ''}>All statuses</option>
                     <option value="ready"${DKS.status === 'ready' ? ' selected' : ''}>✓ Ready to play</option>
                     <option value="fix"${DKS.status === 'fix' ? ' selected' : ''}>⚠ Needs fixes</option>
@@ -605,6 +630,10 @@ function renderDeckPickerBody() {
                     <option value="cards"${DKS.sort === 'cards' ? ' selected' : ''}>Sort: Card count</option>
                     <option value="format"${DKS.sort === 'format' ? ' selected' : ''}>Sort: Format</option>
                 </select>
+                <div class="seg dk-view-seg" role="group" aria-label="Deck view mode">
+                    <button type="button" aria-pressed="${DKS.view !== 'table'}" onclick="dkSetView('grid')" title="Visual cards">▦ Cards</button>
+                    <button type="button" aria-pressed="${DKS.view === 'table'}" onclick="dkSetView('table')" title="Compact table">☰ Table</button>
+                </div>
             </div>
             <div class="dk-filter-row">
                 <div class="dk-chips" role="group" aria-label="Filter by format">
@@ -616,9 +645,9 @@ function renderDeckPickerBody() {
                     ${['W', 'U', 'B', 'R', 'G', 'C'].map(c =>
                         `<button type="button" class="dk-cf${DKS.colors.includes(c) ? ' on' : ''}" onclick="dkToggleColor('${c}')" title="Filter ${c}" aria-pressed="${DKS.colors.includes(c)}"><span class="pip ${c}"></span></button>`
                     ).join('')}
-                    ${hasFilters ? `<button type="button" class="linkish" onclick="dkClearFilters()">Clear</button>` : ''}
                 </div>
             </div>
+            <div class="dk-active-bar" id="dkActiveBar"></div>
         </div>
         <div id="dkGridWrap"></div>`;
     body.innerHTML = toolbar;
@@ -645,6 +674,20 @@ function renderDeckGridOnly(precomputed) {
         else if (DKS.sort === 'cards') list.sort((a, b) => b.count - a.count || a.d.name.localeCompare(b.d.name));
         else if (DKS.sort === 'format') list.sort((a, b) => a.d.format.localeCompare(b.d.format) || a.d.name.localeCompare(b.d.name));
     }
+    // Always keep pinned favorites at the top
+    list = list.slice().sort((a, b) => (b.d.pinned ? 1 : 0) - (a.d.pinned ? 1 : 0));
+
+    // Result count + removable active filter chips (Archidekt / Moxfield pattern)
+    const activeBar = $('dkActiveBar');
+    if (activeBar) {
+        const pills = [];
+        if (DKS.q.trim()) pills.push(`<button type="button" class="dk-fpill" onclick="DKS.q=''; renderDeckPickerBody()">× Search: "${esc(DKS.q.trim())}"</button>`);
+        if (DKS.fmt !== 'all') pills.push(`<button type="button" class="dk-fpill" onclick="DKS.fmt='all'; renderDeckPickerBody()">× Format: ${esc(FORMATS[DKS.fmt].name)}</button>`);
+        if (DKS.status !== 'all') pills.push(`<button type="button" class="dk-fpill" onclick="DKS.status='all'; renderDeckPickerBody()">× Status: ${DKS.status === 'ready' ? 'Ready' : 'Needs fixes'}</button>`);
+        DKS.colors.forEach(c => pills.push(`<button type="button" class="dk-fpill" onclick="dkToggleColor('${c}')">× Color: ${c}</button>`));
+        activeBar.innerHTML = `<span class="note">Showing <strong>${list.length}</strong> of <strong>${profile.decks.length}</strong> deck${profile.decks.length === 1 ? '' : 's'}</span>`
+            + (pills.length ? `<span class="dk-fpills">${pills.join('')}<button type="button" class="linkish" onclick="dkClearFilters()">Clear all</button></span>` : '');
+    }
 
     if (!profile.decks.length) {
         wrap.innerHTML = `<div class="panel dk-empty">
@@ -663,15 +706,39 @@ function renderDeckGridOnly(precomputed) {
         return;
     }
 
+    if (DKS.view === 'table') {
+        const rows = list.map(({ d, i, probs, cols, cmd, cmd2, count }) => {
+            const pips = cols.length ? cols.map(c => `<span class="pip ${c}"></span>`).join('') : `<span class="pip C"></span>`;
+            const target = d.format === 'commander' ? 100 : FORMATS[d.format].size;
+            const sub = cmd ? `${esc(cmd.name)}${cmd2 ? ` &amp; ${esc(cmd2.name)}` : ''}` : '';
+            return `<tr class="dk-trow${d.pinned ? ' pinned' : ''}">
+                <td class="dk-tpin"><button type="button" class="dk-pin${d.pinned ? ' on' : ''}" onclick="dkTogglePin(${i})" title="${d.pinned ? 'Unpin' : 'Pin to top'}" aria-label="Pin deck">${d.pinned ? '★' : '☆'}</button></td>
+                <td class="dk-tname"><button type="button" class="dk-tlink" onclick="editDeck(${i})"><strong>${esc(d.name)}</strong>${sub ? `<small>${sub}</small>` : ''}</button></td>
+                <td class="dk-tcols"><span class="dk-pips-row">${pips}</span></td>
+                <td class="dk-tfmt"><span class="badge">${d.format === 'commander' ? '👑 ' : ''}${FORMATS[d.format].name}</span></td>
+                <td class="dk-tcnt"><strong>${count}</strong>${d.format === 'commander' ? `/${target}` : ''}</td>
+                <td class="dk-tstat"><span class="dk-status ${probs.length ? 'warn' : 'ok'}" title="${esc(probs.join('\n'))}">${probs.length ? `⚠ ${probs.length}` : '✓ Ready'}</span></td>
+                <td class="dk-tacts">
+                    <button type="button" class="btn small primary" onclick="editDeck(${i})">Edit</button>
+                    <button type="button" class="btn small" onclick="playtestSaved(${i})" title="Playtest">🧪</button>
+                    <button type="button" class="btn small" onclick="cloneDeck(${i})" title="Clone">📋</button>
+                    <button type="button" class="btn small danger" onclick="deleteDeck(${i})" title="Delete">🗑️</button>
+                </td>
+            </tr>`;
+        }).join('');
+        wrap.innerHTML = `<div class="panel dk-table-wrap"><table class="dk-table"><thead><tr><th></th><th>Deck</th><th>Colors</th><th>Format</th><th>Cards</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        return;
+    }
+
     const cardsHTML = list.map(({ d, i, probs, cols, cmd, cmd2, count }) => {
         const cover = dkCoverImg(d);
         const target = d.format === 'commander' ? 100 : FORMATS[d.format].size;
-        const pips = cols.length ? cols.map(c => `<span class="pip ${c}"></span>`).join('') : `<span class="pip C"></span>`;
         const sub = cmd ? `${esc(cmd.name)}${cmd2 ? ` &amp; ${esc(cmd2.name)}` : ''}` : (d.starter ? 'Starter deck' : FORMATS[d.format].name);
-        return `<article class="dk-card">
+        return `<article class="dk-card${d.pinned ? ' pinned' : ''}">
             <div class="dk-card-art"${cover ? ` style="background-image:url('${esc(cover)}')"` : ''} onclick="editDeck(${i})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editDeck(${i});}">
                 <div class="dk-card-scrim">
                     <div class="dk-card-badges">
+                        <button type="button" class="dk-pin${d.pinned ? ' on' : ''}" onclick="event.stopPropagation(); dkTogglePin(${i})" title="${d.pinned ? 'Unpin' : 'Pin to top'}" aria-label="Pin deck">${d.pinned ? '★' : '☆'}</button>
                         <span class="badge">${d.format === 'commander' ? '👑 ' : ''}${FORMATS[d.format].name}</span>
                         ${typeof dgBadge === 'function' ? dgBadge(dgDeckKind(d)) : ''}
                         <span class="dk-status ${probs.length ? 'warn' : 'ok'}" title="${esc(probs.join('\n'))}">${probs.length ? `⚠ ${probs.length} to fix` : '✓ Ready'}</span>
@@ -682,9 +749,9 @@ function renderDeckGridOnly(precomputed) {
                     </div>
                 </div>
             </div>
+            ${dkColorBarHTML(cols)}
             <div class="dk-card-foot">
                 <div class="dk-card-meta">
-                    <span class="dk-pips-row">${pips}</span>
                     <span class="note"><strong>${count}</strong>${d.format === 'commander' ? `/${target}` : ' cards'}</span>
                 </div>
                 <div class="dk-card-acts">
@@ -703,33 +770,18 @@ function renderStandaloneCollection(body) {
     const all = Object.entries(profile.collection).map(([id, n]) => ({ c: CARDS.get(id), n })).filter(e => e.c && e.n > 0);
     const totalCards = all.reduce((a, e) => a + e.n, 0);
     const totalVal = all.reduce((a, e) => a + (+e.c.usd || 0) * e.n, 0);
+    const rarities = { common: 0, uncommon: 0, rare: 0, mythic: 0 };
+    all.forEach(({ c, n }) => { const r = (c.rarity || '').toLowerCase(); if (rarities[r] !== undefined) rarities[r] += n; });
     body.innerHTML = `
         <div class="panel dk-toolbar">
-            <div class="dk-col-summary">
-                <span><strong>${totalCards.toLocaleString()}</strong> total cards (${all.length.toLocaleString()} unique)</span>
-                <span class="note">Est. value: <strong>${usd(totalVal)}</strong> · Basic lands are always free in deckbuilding.</span>
-            </div>
-            <div class="filters" style="margin-top:8px;">
-                <input type="search" id="colSearch" value="${esc(DKS.colQ)}" placeholder="🔍 Search your collection…" aria-label="Search your collection" oninput="DKS.colQ=this.value; renderStandaloneCollectionGrid()">
-                <select aria-label="Color" onchange="DKS.colColor=this.value; renderStandaloneCollectionGrid()">
-                    <option value=""${DKS.colColor === '' ? ' selected' : ''}>Any color</option>
-                    <option value="W"${DKS.colColor === 'W' ? ' selected' : ''}>White</option>
-                    <option value="U"${DKS.colColor === 'U' ? ' selected' : ''}>Blue</option>
-                    <option value="B"${DKS.colColor === 'B' ? ' selected' : ''}>Black</option>
-                    <option value="R"${DKS.colColor === 'R' ? ' selected' : ''}>Red</option>
-                    <option value="G"${DKS.colColor === 'G' ? ' selected' : ''}>Green</option>
-                    <option value="C"${DKS.colColor === 'C' ? ' selected' : ''}>Colorless</option>
-                    <option value="M"${DKS.colColor === 'M' ? ' selected' : ''}>Multicolor</option>
-                </select>
+            <div class="dk-search-row">
+                <div class="dk-search-box">
+                    <input type="search" id="colSearch" value="${esc(DKS.colQ)}" placeholder="🔍 Search collection by name, type, or text…" aria-label="Search your collection" oninput="DKS.colQ=this.value; renderStandaloneCollectionGrid()">
+                    <kbd class="dk-kbd" title="Press / to search">/</kbd>
+                </div>
                 <select aria-label="Type" onchange="DKS.colType=this.value; renderStandaloneCollectionGrid()">
                     <option value=""${DKS.colType === '' ? ' selected' : ''}>Any type</option>
                     ${['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land'].map(t => `<option${DKS.colType === t ? ' selected' : ''}>${t}</option>`).join('')}
-                </select>
-                <select aria-label="Automation" onchange="DKS.colSup=this.value; renderStandaloneCollectionGrid()">
-                    <option value="full"${DKS.colSup === 'full' ? ' selected' : ''}>Automated only</option>
-                    <option value=""${DKS.colSup === '' ? ' selected' : ''}>Any automation</option>
-                    <option value="partial"${DKS.colSup === 'partial' ? ' selected' : ''}>Partly</option>
-                    <option value="none"${DKS.colSup === 'none' ? ' selected' : ''}>Not yet</option>
                 </select>
                 <select aria-label="Sort collection" onchange="DKS.colSort=this.value; renderStandaloneCollectionGrid()">
                     <option value="cmc"${DKS.colSort === 'cmc' ? ' selected' : ''}>Sort: Mana value</option>
@@ -737,8 +789,35 @@ function renderStandaloneCollection(body) {
                     <option value="price"${DKS.colSort === 'price' ? ' selected' : ''}>Sort: Price</option>
                     <option value="owned"${DKS.colSort === 'owned' ? ' selected' : ''}>Sort: Copies owned</option>
                 </select>
+                <div class="seg dk-view-seg" role="group" aria-label="Collection view mode">
+                    <button type="button" aria-pressed="${DKS.colView !== 'table'}" onclick="dkSetColView('grid')" title="Image grid">▦ Images</button>
+                    <button type="button" aria-pressed="${DKS.colView === 'table'}" onclick="dkSetColView('table')" title="Compact table">☰ Table</button>
+                </div>
             </div>
-            <div class="cards" id="dkColGrid" style="margin-top:12px;"></div>
+            <div class="dk-filter-row">
+                <div class="dk-color-filters" role="group" aria-label="Filter collection by color">
+                    ${['W', 'U', 'B', 'R', 'G', 'C'].map(c =>
+                        `<button type="button" class="dk-cf${(DKS.colColors || []).includes(c) ? ' on' : ''}" onclick="dkToggleColColor('${c}')" title="Filter ${c}" aria-pressed="${(DKS.colColors || []).includes(c)}"><span class="pip ${c}"></span></button>`
+                    ).join('')}
+                    ${(DKS.colColors || []).length ? `<button type="button" class="linkish" onclick="DKS.colColors=[]; renderDeckPickerBody()">Clear colors</button>` : ''}
+                </div>
+                <div class="row" style="gap:8px; align-items:center;">
+                    <select aria-label="Automation" onchange="DKS.colSup=this.value; renderStandaloneCollectionGrid()">
+                        <option value="full"${DKS.colSup === 'full' ? ' selected' : ''}>Automated only</option>
+                        <option value=""${DKS.colSup === '' ? ' selected' : ''}>Any automation</option>
+                        <option value="partial"${DKS.colSup === 'partial' ? ' selected' : ''}>Partly</option>
+                        <option value="none"${DKS.colSup === 'none' ? ' selected' : ''}>Not yet</option>
+                    </select>
+                    <span class="note" id="dkColCount"></span>
+                </div>
+            </div>
+            <div id="dkColGrid" style="margin-top:6px;"></div>
+        </div>
+        <div class="mx-bar dk-col-bar">
+            <span><strong>${totalCards.toLocaleString()}</strong> cards (${all.length.toLocaleString()} unique)</span>
+            <span class="mx-price">${usd(totalVal)}</span>
+            <span class="mx-kinds note">${rarities.mythic} mythic · ${rarities.rare} rare · ${rarities.uncommon} uncommon · ${rarities.common} common</span>
+            <span class="mx-bar-end note">Basic lands are always free in deckbuilding.</span>
         </div>`;
     renderStandaloneCollectionGrid();
 }
@@ -747,10 +826,11 @@ function renderStandaloneCollectionGrid() {
     const grid = $('dkColGrid');
     if (!grid) return;
     const q = DKS.colQ.trim().toLowerCase();
+    const cols = DKS.colColors || [];
     const all = Object.entries(profile.collection).map(([id, n]) => ({ c: CARDS.get(id), n })).filter(e => e.c && e.n > 0);
     let list = all
         .filter(({ c }) => !q || c.fullName.toLowerCase().includes(q) || (c.type && c.type.toLowerCase().includes(q)) || (c.oracle && c.oracle.toLowerCase().includes(q)))
-        .filter(({ c }) => !DKS.colColor || cardColorsKey(c) === DKS.colColor)
+        .filter(({ c }) => !cols.length || ((cols.includes('C') && !(c.colors || []).length) || cols.filter(x => x !== 'C').some(x => (c.colors || []).includes(x))))
         .filter(({ c }) => !DKS.colType || c.type.includes(DKS.colType));
     const filtered = list.filter(({ c }) => !DKS.colSup || isBasic(c) || rulesFor(c).support === DKS.colSup);
     const hidden = list.length - filtered.length;
@@ -759,16 +839,49 @@ function renderStandaloneCollectionGrid() {
     else if (DKS.colSort === 'owned') filtered.sort((a, b) => b.n - a.n || a.c.name.localeCompare(b.c.name));
     else filtered.sort((a, b) => a.c.cmc - b.c.cmc || a.c.name.localeCompare(b.c.name));
 
-    grid.innerHTML = (filtered.length ? filtered.slice(0, 240).map(({ c, n }) => `
+    if ($('dkColCount')) $('dkColCount').textContent = `Showing ${Math.min(filtered.length, 240)} of ${filtered.length.toLocaleString()}`;
+
+    if (!filtered.length) {
+        grid.innerHTML = `<p class="note">${all.length ? 'No cards match these filters.' : 'Your collection is empty — open some packs on the Packs tab!'}</p>`
+            + (hidden ? `<p class="note">${hidden} more card${hidden === 1 ? '' : 's'} not fully automated yet. <button type="button" class="linkish" onclick="DKS.colSup=''; renderDeckPickerBody()">Show all</button></p>` : '');
+        return;
+    }
+
+    if (DKS.colView === 'table') {
+        const rows = filtered.slice(0, 240).map(({ c, n }) => `<tr class="dk-trow" onclick="dkCollectionClick('${c.id}')" style="cursor:pointer;">
+            <td class="dk-tcnt"><strong>×${n}</strong></td>
+            <td class="dk-tname"><strong>${esc(c.name)}</strong><small>${esc(c.type || '')}</small></td>
+            <td>${costHTML(c.cost)}</td>
+            <td class="note">${esc(c.setName || '')}</td>
+            <td>${supportBadge(c)}</td>
+            <td class="dk-tcnt">${c.usd ? usd(+c.usd) : '<span class="note">—</span>'}</td>
+        </tr>`).join('');
+        grid.innerHTML = `<div class="dk-table-wrap"><table class="dk-table"><thead><tr><th>Qty</th><th>Card</th><th>Cost</th><th>Set</th><th>Rules</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table></div>`
+            + (filtered.length > 240 ? `<p class="note" style="margin-top:8px;">Showing first 240 of ${filtered.length} matching cards — narrow your search to see more.</p>` : '')
+            + (hidden ? `<p class="note" style="margin-top:4px;">${hidden} more card${hidden === 1 ? '' : 's'} not fully automated yet. <button type="button" class="linkish" onclick="DKS.colSup=''; renderDeckPickerBody()">Show all</button></p>` : '');
+        return;
+    }
+
+    grid.innerHTML = `<div class="cards">${filtered.slice(0, 240).map(({ c, n }) => `
         <button type="button" class="ctile" onclick="dkCollectionClick('${c.id}')" title="${esc(c.name)}">
             ${c.imgS || c.img ? `<img src="${c.img || c.imgS}" alt="${esc(c.name)}" loading="lazy">` : `<div class="noimg">${esc(c.name)}</div>`}
             <span class="cnt">×${n}</span>
             <span class="meta">${esc(c.name)}<br>${supportBadge(c)}${c.usd ? ` · ${usd(+c.usd)}` : ''}</span>
-        </button>`).join('')
-        : `<p class="note" style="grid-column:1/-1;">${all.length ? 'No cards match these filters.' : 'Your collection is empty — open some packs on the Packs tab!'}</p>`)
-        + (filtered.length > 240 ? `<p class="note" style="grid-column:1/-1;">Showing first 240 of ${filtered.length} matching cards — narrow your search to see more.</p>` : '')
-        + (hidden ? `<p class="note" style="grid-column:1/-1;">${hidden} more card${hidden === 1 ? '' : 's'} not fully automated yet. <button type="button" class="linkish" onclick="DKS.colSup=''; renderDeckPickerBody()">Show all</button></p>` : '');
+        </button>`).join('')}</div>`
+        + (filtered.length > 240 ? `<p class="note" style="margin-top:8px;">Showing first 240 of ${filtered.length} matching cards — narrow your search to see more.</p>` : '')
+        + (hidden ? `<p class="note" style="margin-top:4px;">${hidden} more card${hidden === 1 ? '' : 's'} not fully automated yet. <button type="button" class="linkish" onclick="DKS.colSup=''; renderDeckPickerBody()">Show all</button></p>` : '');
 }
+
+// Press "/" on the Decks or Collection view to jump straight to search (Moxfield pattern)
+document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+    const vd = document.getElementById('view-decks');
+    if (!vd || vd.classList.contains('hidden')) return;
+    const target = editing ? $('mxFind') : (DKS.tab === 'collection' ? $('colSearch') : $('dkSearch'));
+    if (target) { e.preventDefault(); target.focus(); target.select(); }
+});
 
 function bxMobTab(t) {
     const b = $('builder');
@@ -825,6 +938,7 @@ async function openBuilder() {
     renderBuilderHead();
     await loadBasics().catch(() => {});
     await cardsByIds([...Object.keys(profile.collection), ...Object.keys(editing.cards), editing.commander, editing.commander2].filter(Boolean));
+    renderBuilderHead();
     renderCollection();
     renderDeckPanel();
     if (bxPool().length >= 7) bxDeal();
@@ -930,6 +1044,7 @@ function setCommander(id) {
     // a second commander that doesn't go with the new one goes back to the main deck
     const c2 = editing.commander2 && CARDS.get(editing.commander2);
     if (c2 && pairProblem(c, c2)) { editing.cards[c2.id] = (editing.cards[c2.id] || 0) + 1; editing.commander2 = null; toast(`${c2.name} went back to the main deck: it doesn't pair with ${c.name}.`); }
+    renderBuilderHead();
     builderChanged();
 }
 function setSecondCommander(id) {
@@ -940,6 +1055,7 @@ function setSecondCommander(id) {
     takeFromMain(id);
     if (editing.commander2 && editing.commander2 !== id) editing.cards[editing.commander2] = (editing.cards[editing.commander2] || 0) + 1;
     editing.commander2 = id;
+    renderBuilderHead();
     builderChanged();
 }
 function unsetCommander(which) {
@@ -949,6 +1065,7 @@ function unsetCommander(which) {
     else if (id === editing.commander) { const c2 = editing.commander2 && CARDS.get(editing.commander2); editing.commander = c2 && canBeCommander(c2) ? c2.id : null; if (c2 && editing.commander === c2.id) editing.commander2 = null; else if (c2) { editing.cards[c2.id] = (editing.cards[c2.id] || 0) + 1; editing.commander2 = null; } }
     else return;
     editing.cards[id] = (editing.cards[id] || 0) + 1;
+    renderBuilderHead();
     builderChanged();
 }
 async function addBasic(color, n = 1) {
@@ -962,26 +1079,47 @@ async function addBasic(color, n = 1) {
 }
 function builderChanged() { renderDeckPanel(); renderCollection(); mxFindRender(true); }
 
-// ---- Head: name, actions, find and add ----
+// ---- Head: atmospheric Moxfield-style commander hero banner, actions, find and add ----
 function renderBuilderHead() {
     const d = editing;
-    $('mxHead').innerHTML = `
-        <div class="mx-title">
-            <input type="text" id="deckName" value="${esc(d.name)}" aria-label="Deck name" oninput="editing.name = this.value">
-            <span class="badge">${FORMATS[d.format].name}</span>${d.starter ? '<span class="note">Starter deck</span>' : ''}
+    const cover = dkCoverImg(d);
+    const cols = dkColorsOf(d);
+    const cmd = d.commander && CARDS.get(d.commander);
+    const cmd2 = d.commander2 && CARDS.get(d.commander2);
+    const pips = cols.length ? cols.map(c => `<span class="pip ${c}"></span>`).join('') : `<span class="pip C"></span>`;
+    const head = $('mxHead');
+    head.classList.add('mx-hero-panel');
+    head.innerHTML = `
+        <div class="mx-hero"${cover ? ` style="background-image:url('${esc(cover)}')"` : ''}>
+            <div class="mx-hero-scrim">
+                <div class="mx-hero-top">
+                    <div class="mx-hero-id">
+                        <div class="mx-hero-badges">
+                            <span class="badge">${d.format === 'commander' ? '👑 ' : ''}${FORMATS[d.format].name}</span>
+                            <span class="dk-pips-row">${pips}</span>
+                            ${d.starter ? '<span class="badge">Starter</span>' : ''}
+                        </div>
+                        <input type="text" id="deckName" class="mx-hero-name" value="${esc(d.name)}" aria-label="Deck name" oninput="editing.name = this.value">
+                        ${cmd ? `<div class="mx-hero-sub">${esc(cmd.name)}${cmd2 ? ` &amp; ${esc(cmd2.name)}` : ''}</div>` : ''}
+                    </div>
+                    <div class="mx-actions">
+                        <button class="btn gold" onclick="playtestDeck()">🧪 Playtest</button>
+                        <button class="btn" onclick="bulkEdit()">✏️ Bulk edit</button>
+                        <button class="btn primary" onclick="saveDeck()">💾 Save</button>
+                        <button class="btn" onclick="closeBuilder()">← Back</button>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="mx-actions">
-            <button class="btn gold" onclick="playtestDeck()">🧪 Playtest</button>
-            <button class="btn" onclick="bulkEdit()">✏️ Bulk edit</button>
-            <button class="btn primary" onclick="saveDeck()">💾 Save</button>
-            <button class="btn" onclick="closeBuilder()">← Back</button>
-        </div>
-        <div class="mx-find">
-            <input type="search" id="mxFind" placeholder="🔍 Find and add cards" autocomplete="off" aria-label="Find and add cards"
-                oninput="mxFindRender()" onfocus="mxFindRender()" onkeydown="mxFindKey(event)" onblur="setTimeout(() => $('mxFindList') && $('mxFindList').classList.add('hidden'), 150)">
-            <div class="mx-find-list hidden" id="mxFindList" role="listbox" aria-label="Matching cards"></div>
-        </div>
-        <div class="note" id="mxAutoNote">${autoNoteHTML()}</div>`;
+        ${dkColorBarHTML(cols)}
+        <div class="mx-hero-find">
+            <div class="mx-find">
+                <input type="search" id="mxFind" placeholder="🔍 Find and add cards to your deck… (press /)" autocomplete="off" aria-label="Find and add cards"
+                    oninput="mxFindRender()" onfocus="mxFindRender()" onkeydown="mxFindKey(event)" onblur="setTimeout(() => $('mxFindList') && $('mxFindList').classList.add('hidden'), 150)">
+                <div class="mx-find-list hidden" id="mxFindList" role="listbox" aria-label="Matching cards"></div>
+            </div>
+            <div class="note" id="mxAutoNote">${autoNoteHTML()}</div>
+        </div>`;
 }
 let mxFindHits = [];
 function mxFindRender(keepClosed) {
