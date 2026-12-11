@@ -4828,7 +4828,10 @@ function forcedAttack(o) {
     return !!(Rx(o).mustAttack || isGoaded(o) || (hasType(o, 'Juggernaut') && G.players[o.owner].bf.some(a => Rx(a).juggernautsAttack && !lostAbilities(a))) || o.mustAttackTurn === G.turn || (hasType(o, 'Goblin') && G.players[o.owner].bf.some(l => l !== o && Rx(l).forceGoblins && !lostAbilities(l))));
 }
 async function goToCombat() {
-    if (G.active !== G.view || G.phase !== 'main1' || G.busy) return;
+    if (G.active !== G.view || G.phase !== 'main1' || G.busy) { // say why, instead of doing nothing (a silent button looked broken: Perry's report 2026-12-10)
+        if (G && !G.over && G.active === G.view && !(typeof AUTOPLAY !== 'undefined' && AUTOPLAY)) toast(G.busy ? 'Wait for the current action to finish, then go to combat.' : G.phase === 'main2' ? 'Combat is over for this turn (you are in your second main phase).' : G.mode ? 'Finish what you are choosing first.' : 'You can go to combat from your first main phase.');
+        return;
+    }
     if (me().skip && me().skip.turn === G.turn && me().skip.what === 'combat') { toast('You skip combat this turn (Fatespinner).'); return; }
     G.combatCk = typeof slCheckpoint === 'function' && !G.stack.length ? slCheckpoint() : null; // so cancelling the attack can walk everything back (15x-casting.js)
     emptyPools();
