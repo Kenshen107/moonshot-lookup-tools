@@ -3926,3 +3926,90 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 .modal.pt-peek-clear { background: transparent !important; }
 .modal.pt-peek-clear .box { opacity: 0.08; transition: opacity .15s ease; }
 .modal.pt-peek-clear .pt-board-peek { opacity: 1; }
+
+/* ==========================================================================
+   Deck builder, pro pass (2026-12-11). Everything here is scoped to #builder
+   and uses theme tokens only. It restyles the existing builder; no feature
+   or data path changed.
+   ========================================================================== */
+#builder { font-variant-numeric: tabular-nums; }
+#builder .mx-tools { padding: 2px 0 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border-subtle); gap: 10px 16px; }
+#builder .mx-tools > label.note { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+#builder .mx-tools select { margin-left: 0; min-width: 9em; border-radius: var(--radius-sm); }
+#builder .mx-probs { margin: 0 0 8px; }
+#builder .mx-probs summary { cursor: pointer; font-size: 0.9em; }
+
+/* Group headers read like section titles in a pro list */
+#builder .mx-group h3 { font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-soft); border-bottom: 1px solid var(--border-subtle); padding: 6px 0; margin: 14px 0 4px; }
+#builder .mx-group h3 .mx-gn { color: var(--text-muted); font-weight: 600; }
+#builder .mx-group h3 .mx-gv { margin-left: auto; color: var(--text-muted); font-weight: 600; }
+
+/* Deck rows: fixed count column, tight rhythm, clear hover */
+#builder .mx-row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 3px 8px; border-radius: var(--radius-sm); }
+#builder .mx-row:hover { background: color-mix(in srgb, var(--brand) 12%, transparent); box-shadow: none; }
+#builder .mx-row .n { flex: 0 0 1.6em; text-align: right; color: var(--text-soft); font-weight: 700; }
+#builder .mx-row .nm { font-weight: 600; font-size: 0.97em; }
+#builder .mx-row .mx-q button { min-width: 28px; min-height: 28px; }
+#builder .mx-row .mx-menu { color: var(--text-muted); }
+#builder .mx-row.mx-token .nm { color: var(--text-soft); font-weight: 500; }
+
+/* Visual view: art stacks keep their rhythm */
+#builder .mx-vc img, #builder .mx-vc .noimg { box-shadow: 0 6px 14px -6px rgba(0,0,0,0.7); }
+
+/* Card-shaped placeholder when a card has no picture: reads as a card, not a hole */
+#builder .mx-preview .noimg, #builder .mx-vc .noimg {
+    background: linear-gradient(180deg, var(--bg-panel-raised) 0 14%, var(--bg-inset) 14% 100%);
+    font-family: var(--font-display, inherit); font-weight: 700; color: var(--text-heading);
+    border: 1px solid var(--border); letter-spacing: 0.01em; line-height: 1.2;
+}
+#builder .mx-preview .noimg { font-size: 1.05em; align-items: flex-start; padding-top: 12px; }
+#builder .mx-vc .noimg { font-size: 0.78em; }
+#builder .mx-pv-meta { padding-top: 8px; display: grid; gap: 4px; }
+#builder .mx-pv-meta strong { font-size: 1.02em; }
+#builder .mx-pv-price { font-weight: 700; font-size: 1.02em; display: flex; align-items: center; gap: 8px; }
+
+/* Find box: keyboard hint and clearer rows */
+#builder .mx-find { position: relative; }
+#builder .mx-find input { padding-right: 56px; }
+#builder .mx-find::after { content: '/'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.8em; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; pointer-events: none; }
+#builder .mx-find:focus-within::after { display: none; }
+#builder .mx-find-row { padding: 8px 10px; min-height: 36px; }
+#builder .mx-find-row .nm { font-weight: 600; }
+
+/* Hero: a steady title block, buttons aligned, no stray color fragments */
+#builder .mx-hero-name { font-family: var(--font-display, inherit); font-size: 1.35em; font-weight: 700; }
+#builder .mx-hero-top { align-items: center; }
+#builder .mx-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#builder .mx-actions .btn { min-height: 40px; }
+#builder .dk-cbar { display: none; }
+#builder .mx-hero-find .note { font-size: 0.85em; color: var(--text-muted); }
+
+/* Sticky totals bar: one calm row */
+#builder .mx-bar { box-shadow: 0 -8px 24px -12px rgba(0,0,0,0.6); }
+#builder .mx-bar > span strong { font-weight: 800; }
+#builder .mx-bar .mx-price { font-weight: 800; color: var(--color-success); }
+
+/* ---- Phones ---- */
+@media (max-width: 600px) {
+    /* The builder had two tab rows (Decklist / Collection / Curve, and Deck / Add / Stats). Keep the one with three panes. */
+    #builder .mob-deck-tabs { display: none !important; }
+    #builder .mx-hero-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    #builder .mx-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    #builder .mx-actions .btn { width: 100%; justify-content: center; }
+    #builder .mx-hero-name { max-width: none; }
+    #builder .mx-mob-tabs { top: 0; }
+    #builder .mx-mtab { min-height: 44px; font-size: 0.8em; padding: 0 4px; }
+    #builder .mx-bar > span:first-child { white-space: nowrap; }
+    /* One compact line above the bottom nav */
+    #builder .mx-bar { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; font-size: 0.82em; }
+    #builder .mx-bar .mx-kinds, #builder .mx-bar > span.ok, #builder .mx-bar > span.warn, #builder .mx-bar > span.note:not(.mx-kinds) { display: none; }
+    #builder .mx-bar .mx-bar-end { gap: 6px; flex: 0 0 auto; }
+    #builder .mx-bar .mx-bar-end > span:not(.mx-price) { display: none; }
+    #builder .mx-bar .mx-bar-end .btn.small { min-height: 34px; padding: 4px 10px; }
+    #builder .mx-row { min-height: 40px; }
+    #builder .mx-row .mx-q button { min-width: 40px; min-height: 40px; }
+}
+/* Visual view: status and count badges sit in the top-right corner, clear of the card name */
+#builder .mx-vc .mx-vs, #builder .mx-vc .mx-vq { position: absolute; top: 6px; right: 6px; left: auto; bottom: auto; z-index: 1; }
+#builder .mx-vc .mx-vq { right: auto; left: 6px; }
+#builder .mx-vc .noimg { padding-right: 26px; }
