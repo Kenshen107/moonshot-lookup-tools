@@ -4074,3 +4074,152 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     #view-home .home-tile.t-online .ht-name { font-size: 1.12rem; }
     #view-home .ht-badge { font-size: 0.62rem; padding: 1px 6px; }
 }
+
+/* =====================================================================
+   Match Launch "Play Blade" Redesign (2026-12-12)
+   Inspired by MTG Arena & Hearthstone:
+   - Visual 4-mode launch strip (Solo/Pods, Online, Weekly Challenge, Pass & Play)
+   - Rich sticky Match Blade showcase with deck art, format/life summary & 1-click Quick Match
+   ===================================================================== */
+#view-play .play-modes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 4px;
+}
+#view-play .pm-card {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; text-align: left; cursor: pointer; font: inherit;
+    border-radius: var(--radius-md, 10px);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--pmc, var(--brand)) 20%, var(--bg-panel-raised)), var(--bg-panel));
+    border: 1px solid color-mix(in srgb, var(--pmc, var(--border)) 48%, var(--border));
+    color: var(--text-primary);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--pmc, var(--bg-canvas)) 45%, var(--bg-canvas));
+    transition: transform .13s, border-color .15s, box-shadow .15s;
+}
+#view-play .pm-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--pmc, var(--brand-light));
+    box-shadow: 0 5px 0 color-mix(in srgb, var(--pmc, var(--bg-canvas)) 45%, var(--bg-canvas)), 0 0 18px -5px var(--pmc, var(--brand));
+}
+#view-play .pm-card.on {
+    border-color: var(--pmc, var(--mana-R));
+    background: linear-gradient(155deg, color-mix(in srgb, var(--pmc, var(--mana-R)) 32%, var(--bg-panel-raised)), color-mix(in srgb, var(--bg-panel) 95%, #000));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent), 0 4px 16px -6px var(--pmc, var(--mana-R));
+}
+#view-play .pm-solo { --pmc: var(--mana-R); }
+#view-play .pm-online { --pmc: var(--brand); }
+#view-play .pm-chal { --pmc: var(--gold); }
+#view-play .pm-local { --pmc: var(--mana-G); }
+#view-play .pm-ico { font-size: 1.7rem; line-height: 1; flex: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.45)); }
+#view-play .pm-body { display: grid; gap: 2px; min-width: 0; }
+#view-play .pm-body strong { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: var(--font-display, inherit); font-size: 1rem; color: var(--text-heading); }
+#view-play .pm-body small { font-size: 0.78rem; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-play .pm-tag {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.64rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 1px 7px; border-radius: 999px;
+    background: color-mix(in srgb, var(--pmc, var(--brand)) 28%, var(--bg-canvas));
+    border: 1px solid color-mix(in srgb, var(--pmc, var(--brand)) 60%, transparent);
+    color: var(--text-heading);
+}
+#view-play .pm-tag-priv {
+    background: color-mix(in srgb, #10b981 22%, var(--bg-canvas));
+    border-color: color-mix(in srgb, #34d399 55%, transparent);
+    color: #a7f3d0;
+}
+
+/* Sticky Match Blade on the right */
+#view-play .play-blade {
+    border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--border)) !important;
+    border-left: 3px solid var(--gold) !important;
+    background:
+        radial-gradient(90% 80% at 100% 0%, color-mix(in srgb, var(--mana-R) 20%, transparent), transparent 65%),
+        radial-gradient(90% 80% at 0% 100%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 65%),
+        linear-gradient(170deg, color-mix(in srgb, var(--bg-panel-raised) 94%, #000), var(--bg-canvas));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 24%, transparent), 0 12px 30px -14px rgba(0, 0, 0, 0.75);
+}
+#view-play .pb-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-bottom: 10px; margin-bottom: 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+#view-play .pb-kicker {
+    font-family: var(--font-display, inherit);
+    font-size: 0.84rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--gold);
+}
+#view-play .pb-status {
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--bg-inset) 85%, transparent);
+    border: 1px solid var(--border);
+    color: var(--text-soft);
+}
+#view-play .pb-status.on {
+    background: color-mix(in srgb, #10b981 22%, var(--bg-canvas));
+    border-color: color-mix(in srgb, #34d399 60%, transparent);
+    color: #a7f3d0;
+}
+#view-play .play-blade .vs-strip {
+    display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px;
+}
+#view-play .play-blade .vs-side {
+    display: flex; align-items: center; gap: 11px;
+    padding: 11px 13px; border-radius: var(--radius-md, 10px);
+    background: color-mix(in srgb, var(--bg-canvas) 66%, transparent);
+    border: 1px solid var(--border);
+    text-align: left;
+}
+#view-play .play-blade .vs-side.me {
+    border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 12%, var(--bg-canvas)), color-mix(in srgb, var(--bg-canvas) 75%, transparent));
+}
+#view-play .play-blade .vs-side.empty { border-style: dashed; opacity: 0.85; }
+#view-play .play-blade .vs-thumb {
+    width: 46px; height: 64px; object-fit: cover; border-radius: 5px; flex: none;
+    border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--border));
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+#view-play .play-blade .vs-txt { display: grid; gap: 2px; min-width: 0; flex: 1; }
+#view-play .play-blade .vs-txt small { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-soft); }
+#view-play .play-blade .vs-txt strong { font-size: 1.04rem; color: var(--text-heading); line-height: 1.2; white-space: normal; word-break: break-word; }
+#view-play .play-blade .vs-sub { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.76rem; color: var(--text-soft); margin-top: 2px; }
+#view-play .play-blade .vs-x {
+    text-align: center; font-family: var(--font-display, inherit);
+    font-size: 0.82rem; font-weight: 700; letter-spacing: 0.2em;
+    color: var(--mana-R); padding: 1px 0;
+}
+#view-play .play-blade .vs-foes { display: grid; gap: 6px; }
+#view-play .pb-actions { display: grid; gap: 8px; }
+#view-play .pb-start {
+    width: 100%; padding: 13px 18px; font-size: 1.05rem; font-weight: 700;
+    letter-spacing: 0.04em; text-transform: uppercase;
+}
+#view-play .pb-start.ready {
+    box-shadow: 0 6px 24px -4px color-mix(in srgb, var(--mana-R) 70%, transparent), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+#view-play .pb-quick {
+    width: 100%; padding: 10px 14px; font-weight: 600;
+    border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
+    background: color-mix(in srgb, var(--gold) 12%, var(--bg-panel));
+    color: var(--text-heading);
+}
+#view-play .pb-quick:hover {
+    border-color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 22%, var(--bg-panel));
+}
+#view-play .pb-note { text-align: center; margin: 0; }
+#view-play .play-step { padding: 16px 18px; }
+#view-play .play-step > h2 { margin-bottom: 10px; }
+
+@media (max-width: 900px) {
+    #view-play .play-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+@media (max-width: 600px) {
+    #view-play .pm-card { padding: 10px 10px; gap: 8px; }
+    #view-play .pm-ico { font-size: 1.35rem; }
+    #view-play .pm-body strong { font-size: 0.88rem; }
+    #view-play .pm-body small { font-size: 0.7rem; white-space: normal; }
+}

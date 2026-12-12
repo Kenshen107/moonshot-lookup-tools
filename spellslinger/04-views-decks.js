@@ -2420,17 +2420,42 @@ function seatPickLabel(v) {
     if (kind === 's') { const prof = a === accounts.current ? profile : store.get(`profile:${a}`, null), d = prof && prof.decks[Number(b)]; return d ? d.name : 'Saved deck'; }
     return '🎲 Random deck';
 }
+function playDeckArt(d) {
+    if (!d) return '';
+    const c = (d.commander && CARDS.get(d.commander)) || Object.keys(d.cards || {}).map(id => CARDS.get(id)).find(x => x && (x.imgS || x.img));
+    return c ? (c.imgS || c.img || '') : '';
+}
+function playQuickMatch() {
+    const deck = profile.decks[$('playDeck').value];
+    if (!deck) return;
+    const fmt = deck.format === 'commander' ? 'commander' : 'modern';
+    chooseOpponent({ type: 'random', fmt, name: 'Random playable deck' });
+    startMatch();
+}
 function renderVs() {
     const el = $('vsStrip'); if (!el) return;
     const deck = profile.decks[$('playDeck').value], opp = chosenOpponent ? oppName() : '';
     const pod = deck && deck.format === 'commander' && podSize > 2;
-    const side = (label, name, empty, cls) => `<div class="vs-side${empty ? ' empty' : ''}${cls || ''}"><small>${label}</small><strong>${name}</strong></div>`;
-    const seat2 = opp ? (chosenOpponent.type === 'random' ? '🎲 Random deck' : esc(opp)) : 'Pick one above';
+    const ci = deck ? deckTileColors(deck) : [];
+    const art = playDeckArt(deck);
+    const pips = ci.length ? `<span class="dk-pips">${ci.map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span>` : '';
+    const fmtInfo = deck ? `${FORMATS[deck.format].name} · ${deckCount(deck)} cards · ${deck.format === 'commander' ? '40' : '20'} life` : 'Pick or build a deck to begin';
+    const side = (label, name, sub, empty, cls, thumb) =>
+        `<div class="vs-side${empty ? ' empty' : ''}${cls || ''}">${thumb ? `<img class="vs-thumb" src="${thumb}" alt="">` : ''}<div class="vs-txt"><small>${label}</small><strong>${name}</strong>${sub ? `<span class="vs-sub">${sub}</span>` : ''}</div></div>`;
+    const seat2 = opp ? (chosenOpponent.type === 'random' ? '🎲 Random playable deck' : esc(opp)) : 'Pick an opponent on the left';
     el.classList.toggle('pod', !!pod);
     setHTML(el, pod
-        ? `${side('You', esc(deck.name), false, ' me')}<div class="vs-x">VS</div><div class="vs-foes">${side('Seat 2', seat2, !opp)}${Array.from({ length: podSize - 2 }, (x, k) => side(`Seat ${k + 3}`, esc(seatPickLabel(podSeatPick[k])))).join('')}</div>`
-        : `${side('You', deck ? esc(deck.name) : 'No deck yet', false, ' me')}<div class="vs-x">VS</div>${side('Opponent', opp ? esc(opp) : 'Pick one above', !opp)}`);
-    $('startBtn').classList.toggle('ready', !!(deck && chosenOpponent));
+        ? `${side('Your Deck', esc(deck.name), `${pips} ${esc(fmtInfo)}`, false, ' me', art)}<div class="vs-x">VS · ${podSize}P POD</div><div class="vs-foes">${side('Seat 2', seat2, '', !opp)}${Array.from({ length: podSize - 2 }, (x, k) => side(`Seat ${k + 3}`, esc(seatPickLabel(podSeatPick[k])), '', false)).join('')}</div>`
+        : `${side('Your Deck', deck ? esc(deck.name) : 'No deck yet', `${pips} ${esc(fmtInfo)}`, !deck, ' me', art)}<div class="vs-x">VS</div>${side('Opponent', opp ? (chosenOpponent.type === 'random' ? '🎲 Random playable deck' : esc(opp)) : 'Pick an opponent on the left', opp ? (deck && deck.format === 'commander' ? 'AI Commander opponent' : 'AI opponent') : '', !opp)}`);
+    const isReady = !!(deck && chosenOpponent);
+    $('startBtn').classList.toggle('ready', isReady);
+    const st = $('pbStatus');
+    if (st) {
+        st.textContent = isReady ? (pod ? `✓ ${podSize}P Pod Ready` : '✓ Match Ready') : (deck ? 'Pick Opponent' : 'Need Deck');
+        st.classList.toggle('on', isReady);
+    }
+    const qb = $('pbQuickBtn');
+    if (qb) qb.classList.toggle('hidden', !deck || isReady || (deck.format !== 'commander' && deck.format !== 'modern'));
 }
 async function renderOpponents() {
     const deck = profile.decks[$('playDeck').value];

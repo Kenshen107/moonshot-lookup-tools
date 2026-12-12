@@ -274,10 +274,25 @@
         </section>
 
         <section id="view-play" class="hidden">
-            <div class="panel online-banner">
-                <div class="row" style="gap:12px; align-items:center; flex-wrap:wrap;"><span style="font-size:1.6em;">🌐</span><div style="flex:1 1 220px;"><strong>Play with friends online</strong><div class="note" style="margin:2px 0 0;">Share a 5-letter code. Up to 4 players, and the computer can fill empty seats.</div></div><button class="btn primary" onclick="livePanel()">Play online</button></div>
+            <div class="play-modes online-banner" role="group" aria-label="Play modes">
+                <button type="button" class="pm-card pm-solo on" onclick="const el = document.getElementById('deckPick'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });">
+                    <span class="pm-ico">⚔️</span>
+                    <span class="pm-body"><strong>Solo &amp; Pods <span class="pm-tag">Active</span></strong><small>1v1 duels or 3–4P Commander vs AI</small></span>
+                </button>
+                <button type="button" class="pm-card pm-online" onclick="livePanel()">
+                    <span class="pm-ico">🌐</span>
+                    <span class="pm-body"><strong>Play Online <span class="pm-tag pm-tag-priv">🔒 Private</span></strong><small>Up to 4 friends · 5-letter room code</small></span>
+                </button>
+                <button type="button" class="pm-card pm-chal" onclick="if (typeof boardsPanel === 'function') boardsPanel('chal'); else showView('home');">
+                    <span class="pm-ico">🏆</span>
+                    <span class="pm-body"><strong>Weekly Challenge</strong><small>Same deck for everyone &amp; leaderboard</small></span>
+                </button>
+                <button type="button" class="pm-card pm-local" onclick="const fb = document.getElementById('friendBox'); if (fb) { fb.open = true; fb.scrollIntoView({ behavior: 'smooth', block: 'center' }); }">
+                    <span class="pm-ico">👥</span>
+                    <span class="pm-body"><strong>Pass &amp; Play</strong><small>2 players on this device</small></span>
+                </button>
             </div>
-            <div class="panel">
+            <div class="panel play-step">
                 <h2><span class="step-n">1</span> Your deck</h2>
                 <div class="row">
                     <select id="playDeck" aria-label="Your deck" onchange="renderPlayView()" hidden></select>
@@ -285,18 +300,23 @@
                     <span class="note" id="playDeckNote"></span>
                 </div>
             </div>
-            <div class="panel">
+            <div class="panel play-step">
                 <h2 id="oppHead"><span class="step-n">2</span> Your opponent</h2>
                 <div id="oppList"></div>
             </div>
-            <div class="panel play-go">
+            <div class="panel play-go play-blade">
+                <div class="pb-head">
+                    <span class="pb-kicker">⚔️ Match Blade</span>
+                    <span class="pb-status" id="pbStatus">Setup</span>
+                </div>
                 <div class="vs-strip" id="vsStrip" aria-live="polite"></div>
-                <div class="row">
-                    <button class="btn primary" id="startBtn" onclick="startMatch()">⚔️ Start the game</button>
-                    <span class="note" id="startNote"></span>
+                <div class="pb-actions">
+                    <button class="btn primary pb-start" id="startBtn" onclick="startMatch()">⚔️ Start the game</button>
+                    <button type="button" class="btn pb-quick hidden" id="pbQuickBtn" onclick="playQuickMatch()" title="Pick a random automated opponent and jump straight into a game">🎲 Quick Random Match</button>
+                    <span class="note pb-note" id="startNote"></span>
                 </div>
             </div>
-            <details class="panel" id="friendBox">
+            <details class="panel home-fold" id="friendBox">
                 <summary>👥 Play a friend on this device</summary>
                 <p class="note">Two players, one device: pass it back and forth. A cover screen hides the table whenever it's the other player's turn or decision. Each player uses a deck from their own account, and each account gets its own win or loss and coins.</p>
                 <div class="grid-2" style="margin-top:6px;">
@@ -304,7 +324,7 @@
                     <div><select id="frWho" aria-label="Your friend's account" onchange="renderFriendDecks()" style="width:100%;"></select><select id="frTheirDeck" aria-label="Your friend's deck" style="width:100%; margin-top:6px;"></select></div>
                 </div>
                 <div class="row" style="margin-top:10px;"><button class="btn primary" id="frStart" onclick="startFriendMatch()">👥 Start the game</button><span class="note" id="frNote"></span></div>
-                <div class="row" style="margin-top:10px;"><button class="btn" id="liveBtn" onclick="livePanel()">🌐 Play online (test)</button><span class="note">Two players on two devices, through a room server.</span></div>
+                <div class="row" style="margin-top:10px;"><button class="btn" id="liveBtn" onclick="livePanel()">🌐 Play online</button><span class="note">Two to four players on separate devices via private room server.</span></div>
             </details>
         </section>
     </main>
