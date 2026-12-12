@@ -173,6 +173,9 @@ function snapModeFor(mode, seat) {
     if (mode.sel) out.sel = [...mode.sel];
     if (mode.cost) out.cost = { ...mode.cost };
     if (mode.extra !== undefined) out.extra = mode.extra;
+    if (mode.item && typeof mode.item === 'object') {
+        out.item = { name: String(mode.item.name || ''), window: !!mode.item.window, kind: mode.item.kind || '' };
+    }
     return out;
 }
 
