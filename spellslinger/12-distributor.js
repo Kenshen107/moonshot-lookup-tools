@@ -288,11 +288,17 @@ function renderPackReveal(pack, areaId = 'packArea') {
     const n = order.length;
     $(areaId).innerHTML = `
         <div class="crack-stage">
-            ${packWrapperHTML(packLookKey(pack), code, pack.set.name, pack.name || '', `id="p3d-${areaId}" role="button" tabindex="0" aria-label="Tear the pack open" onclick="peelPack('${areaId}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); peelPack('${areaId}'); }"`)}
+            <div class="pack-rip-wrap" id="prw-${areaId}">
+                ${packWrapperHTML(packLookKey(pack), code, pack.set.name, pack.name || '', `id="p3d-${areaId}" role="button" tabindex="0" aria-label="Tear the pack open" onclick="peelPack('${areaId}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); peelPack('${areaId}'); }"`)}
+                <div class="pack-rip-track" id="prt-${areaId}" title="Swipe across or tap pack to tear open">
+                    <span class="pack-rip-fill" id="prf-${areaId}"></span>
+                    <span class="pack-rip-lbl">✂️ Swipe to tear foil (or tap pack)</span>
+                </div>
+            </div>
             <div class="stack-stage hidden" id="ss-${areaId}">
                 <button type="button" class="pstack" id="ps-${areaId}" onclick="nextPackCard('${areaId}')" aria-label="Next card">
                     <span class="rays" aria-hidden="true"></span>
-                    ${order.map((ci, k) => { const p = pack.cards[ci]; return `<span class="scard${p.foil ? ' foil' : ''}${p.copy && p.copy.s ? ' serial' : ''}" data-k="${k}" style="--i:${n - k}; z-index:${n - k}; --rot:${((k * 37) % 9) - 4}deg; --dx:${((k * 53) % 7) - 3}px; --dy:${Math.min(k, 6) * 2}px;">${p.card.img ? `<img src="${p.card.img}" alt="${esc(p.card.name)}" loading="${k < 3 ? 'eager' : 'lazy'}">` : `<span class="noimg">${esc(p.card.name)}</span>`}</span>`; }).join('')}
+                    ${order.map((ci, k) => { const p = pack.cards[ci]; const rCls = p.card.rarity === 'mythic' ? ' rar-mythic' : p.card.rarity === 'rare' ? ' rar-rare' : ''; return `<span class="scard${p.foil ? ' foil' : ''}${p.copy && p.copy.s ? ' serial' : ''}${rCls}" data-k="${k}" style="--i:${n - k}; z-index:${n - k}; --rot:${((k * 37) % 9) - 4}deg; --dx:${((k * 53) % 7) - 3}px; --dy:${Math.min(k, 6) * 2}px;">${p.card.img ? `<img src="${p.card.img}" alt="${esc(p.card.name)}" loading="${k < 3 ? 'eager' : 'lazy'}">` : `<span class="noimg">${esc(p.card.name)}</span>`}</span>`; }).join('')}
                 </button>
                 <div class="stack-info" id="si-${areaId}" aria-live="polite"></div>
                 <div class="row" style="justify-content:center;">
@@ -305,10 +311,33 @@ function renderPackReveal(pack, areaId = 'packArea') {
             <div class="pull-announce" id="ann-${areaId}" aria-live="polite"></div>
             <p class="note hidden" id="sum-${areaId}"></p>
         </div>`;
+    bindPackSwipeRip(areaId);
     if (!AUTOPLAY && !window.__LAB) setTimeout(() => { const el = $('p3d-' + areaId); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); // the bigger pack comes into view
+}
+function bindPackSwipeRip(areaId) {
+    const track = $(`prt-${areaId}`), fill = $(`prf-${areaId}`);
+    if (!track || !fill) return;
+    let dragging = false, startX = 0, done = false;
+    const pctOf = clientX => {
+        const r = track.getBoundingClientRect();
+        return Math.max(0, Math.min(100, ((clientX - Math.min(startX, r.left + 20)) / Math.max(80, r.width - 20)) * 100));
+    };
+    const onDown = e => { if (done) return; dragging = true; startX = e.clientX; track.setPointerCapture && track.setPointerCapture(e.pointerId); fill.style.width = '12%'; };
+    const onMove = e => {
+        if (!dragging || done) return;
+        const p = pctOf(e.clientX);
+        fill.style.width = `${p}%`;
+        if (p >= 65) { done = true; dragging = false; fill.style.width = '100%'; peelPack(areaId); }
+    };
+    const onUp = () => { if (!dragging || done) return; dragging = false; fill.style.width = '0%'; };
+    track.addEventListener('pointerdown', onDown);
+    track.addEventListener('pointermove', onMove);
+    track.addEventListener('pointerup', onUp);
+    track.addEventListener('pointercancel', onUp);
 }
 function peelPack(areaId) {
     const el = $(`p3d-${areaId}`);
+    const tr = $(`prt-${areaId}`); if (tr) tr.classList.add('hidden');
     packTear(el, null, () => { $(`ss-${areaId}`).classList.remove('hidden'); showTopCard(areaId); });
 }
 function topEl(areaId) { const R = REVEALS[areaId]; return document.querySelector(`#ps-${areaId} .scard[data-k="${R.pos}"]`); }

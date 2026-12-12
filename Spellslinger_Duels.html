@@ -66,6 +66,7 @@
                 <h2 class="home-title">Spellslinger Duels</h2>
                 <p class="home-tag">Crack packs, build a deck and duel real Magic decks. Free coins, real pack odds.</p>
                 <div class="home-quick" id="homeQuickPlay"></div>
+                <div class="home-showcase hidden" id="homeDeckShowcase"></div>
                 <div class="home-stats" id="homeStats"></div>
             </div>
             <div class="home-actions">
@@ -77,6 +78,7 @@
                 <button class="home-tile t-precon" id="homePrecon" onclick="preconPicker()"><span class="ht-ico">✨</span><span class="ht-name">Free starter precon</span><span class="ht-sub">Pick your first deck</span></button>
                 <button class="home-tile t-locker" onclick="lookPanel()"><span class="ht-ico">🎨</span><span class="ht-name">Locker</span><span class="ht-sub">Looks, sleeves, playmats &amp; pets</span></button>
             </div>
+            <div class="panel home-quests" id="homeQuests"></div>
             <details class="panel home-card home-fold">
                 <summary>🗺️ How it works</summary>
                 <ol class="home-steps">
@@ -145,11 +147,34 @@
                 <div class="panel" id="mxBrowse" data-mob-pane="browse">
                     <div class="mx-browse-head">
                         <h2>Add from your collection</h2>
+                        <div class="db-curve-mini" id="mxCurveMini" aria-label="Deck mana curve"></div>
                         <span class="note" id="mxBrowseCount"></span>
+                    </div>
+                    <div class="db-visual-bar">
+                        <div class="db-pips" id="dbColorPips" role="group" aria-label="Filter by color">
+                            <button type="button" class="db-pip on" data-c="" onclick="dbSetColor('')" title="Any color">All</button>
+                            <button type="button" class="db-pip" data-c="W" onclick="dbSetColor('W')" title="White"><i style="background:var(--mana-W)"></i>W</button>
+                            <button type="button" class="db-pip" data-c="U" onclick="dbSetColor('U')" title="Blue"><i style="background:var(--mana-U)"></i>U</button>
+                            <button type="button" class="db-pip" data-c="B" onclick="dbSetColor('B')" title="Black"><i style="background:var(--mana-B)"></i>B</button>
+                            <button type="button" class="db-pip" data-c="R" onclick="dbSetColor('R')" title="Red"><i style="background:var(--mana-R)"></i>R</button>
+                            <button type="button" class="db-pip" data-c="G" onclick="dbSetColor('G')" title="Green"><i style="background:var(--mana-G)"></i>G</button>
+                            <button type="button" class="db-pip" data-c="C" onclick="dbSetColor('C')" title="Colorless"><i style="background:var(--mana-C)"></i>C</button>
+                            <button type="button" class="db-pip" data-c="M" onclick="dbSetColor('M')" title="Multicolor"><i style="background:var(--gold)"></i>Multi</button>
+                        </div>
+                        <div class="db-cmcs" id="dbCmcPips" role="group" aria-label="Filter by mana value">
+                            <button type="button" class="db-cmc on" data-mv="" onclick="dbSetCmc('')">Any MV</button>
+                            <button type="button" class="db-cmc" data-mv="0" onclick="dbSetCmc('0')">0</button>
+                            <button type="button" class="db-cmc" data-mv="1" onclick="dbSetCmc('1')">1</button>
+                            <button type="button" class="db-cmc" data-mv="2" onclick="dbSetCmc('2')">2</button>
+                            <button type="button" class="db-cmc" data-mv="3" onclick="dbSetCmc('3')">3</button>
+                            <button type="button" class="db-cmc" data-mv="4" onclick="dbSetCmc('4')">4</button>
+                            <button type="button" class="db-cmc" data-mv="5" onclick="dbSetCmc('5')">5</button>
+                            <button type="button" class="db-cmc" data-mv="6+" onclick="dbSetCmc('6+')">6+</button>
+                        </div>
                     </div>
                     <div class="filters">
                         <input type="search" id="fName" placeholder="🔍 Search collection by name or text…" oninput="renderCollection()" aria-label="Search your collection">
-                        <select id="fColor" onchange="renderCollection()" aria-label="Color">
+                        <select id="fColor" onchange="dbSyncColorPips(); renderCollection()" aria-label="Color" class="hidden">
                             <option value="">Any color</option><option value="W">White</option><option value="U">Blue</option><option value="B">Black</option><option value="R">Red</option><option value="G">Green</option><option value="C">Colorless</option><option value="M">Multicolor</option>
                         </select>
                         <select id="fType" onchange="renderCollection()" aria-label="Type">

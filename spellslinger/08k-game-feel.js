@@ -614,4 +614,68 @@
         if (packDrag && packDrag.el) packDrag.el.style.removeProperty('--tear-pct');
         packDrag = null;
     }, { passive: true });
+
+    // ---- 12. Balatro-Style 3D Card Hover Tilt + Creature Damage Popups + Daily Quest Match Hook ----
+    if (!reduced()) {
+        let tilted = null;
+        document.addEventListener('pointermove', e => {
+            if (e.pointerType === 'touch') return;
+            const card = e.target && e.target.closest ? e.target.closest('#game .hcard, #game .perm') : null;
+            if (tilted && tilted !== card) { tilted.style.removeProperty('--rx'); tilted.style.removeProperty('--ry'); tilted = null; }
+            if (!card) return;
+            tilted = card;
+            const r = card.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+            const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+            card.style.setProperty('--ry', (nx * 7).toFixed(2) + 'deg');
+            card.style.setProperty('--rx', (-ny * 7).toFixed(2) + 'deg');
+        }, { passive: true });
+        document.addEventListener('pointerout', e => {
+            if (tilted && (!e.relatedTarget || !tilted.contains(e.relatedTarget))) {
+                tilted.style.removeProperty('--rx'); tilted.style.removeProperty('--ry'); tilted = null;
+            }
+        }, { passive: true });
+    }
+
+    // Track creature damage deltas & game-end quest credit after renderGame
+    const prevDmg = new Map();
+    let questGameRef = null;
+    if (typeof window.renderGame === 'function') {
+        const origRG = window.renderGame;
+        window.renderGame = function () {
+            const ret = origRG.apply(this, arguments);
+            try {
+                if (typeof G !== 'undefined' && G && G.players) {
+                    if (G.over && questGameRef !== G && typeof questProgress === 'function' && !silent()) {
+                        questGameRef = G;
+                        questProgress('games', 1);
+                        const mySeat = typeof seatNow === 'function' ? seatNow() : 0;
+                        if (G.winner === mySeat) questProgress('wins', 1);
+                    }
+                    if (!reduced() && !silent()) {
+                        const seen = new Set();
+                        G.players.forEach(P => (P.bf || []).forEach(o => {
+                            seen.add(o.uid);
+                            const prev = prevDmg.get(o.uid) || 0;
+                            const cur = o.dmg || 0;
+                            if (cur > prev) {
+                                const el = document.querySelector(`#game .perm[data-uid="${o.uid}"]`);
+                                if (el) {
+                                    const pop = document.createElement('span');
+                                    pop.className = 'gf-dmg-pop';
+                                    pop.textContent = `-${cur - prev}`;
+                                    el.appendChild(pop);
+                                    setTimeout(() => pop.remove(), 900);
+                                }
+                            }
+                            prevDmg.set(o.uid, cur);
+                        }));
+                        for (const k of prevDmg.keys()) if (!seen.has(k)) prevDmg.delete(k);
+                    }
+                }
+            } catch (e) { /* non-fatal */ }
+            return ret;
+        };
+    }
 })();

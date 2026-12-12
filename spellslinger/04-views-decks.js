@@ -45,6 +45,100 @@ function coverageHTML() {
         <div class="cov-legend note"><span><span class="cov-dot cov-full"></span>Automated <strong>${c.full.toLocaleString()}</strong> (${pct(c.full)}%)</span><span><span class="cov-dot cov-part"></span>Partly <strong>${c.partial.toLocaleString()}</strong> (${pct(c.partial)}%)</span><span><span class="cov-dot cov-none"></span>Not yet <strong>${c.none.toLocaleString()}</strong> (${pct(c.none)}%)</span></div>
         <div class="note">Of the 1,000 most-played Commander cards, <strong>${c.top1000.full}</strong> are fully automated and <strong>${c.top1000.full + c.top1000.partial}</strong> are playable. Counted over every paper card on ${c.measured}.</div>`;
 }
+// ---- Daily Quests & Mastery Road (#4) + Home Featured Deck Showcase (#1) ----
+const DAILY_QUEST_DEFS = [
+    { id: 'play1', icon: '⚔️', title: 'Play a match', kind: 'games', goal: 1, coins: 100, xp: 40 },
+    { id: 'win1', icon: '🏆', title: 'Win a duel or pod', kind: 'wins', goal: 1, coins: 150, xp: 60 },
+    { id: 'pack1', icon: '🎴', title: 'Crack a booster pack', kind: 'packs', goal: 1, coins: 80, xp: 30 },
+    { id: 'deck1', icon: '🗂️', title: 'Tune or build a deck', kind: 'decks', goal: 1, coins: 100, xp: 35 }
+];
+function ensureDailyQuests() {
+    const day = typeof todayISO === 'function' ? todayISO() : new Date().toISOString().slice(0, 10);
+    if (!profile.daily || profile.daily.day !== day) {
+        profile.daily = { day, prog: { games: 0, wins: 0, packs: 0, decks: 0 }, claimed: {} };
+    }
+    if (typeof profile.masteryXp !== 'number') profile.masteryXp = (profile.wins || 0) * 35 + Object.keys(profile.collection || {}).length;
+    return profile.daily;
+}
+function questProgress(kind, delta = 1) {
+    if (typeof profile === 'undefined' || !profile) return;
+    const d = ensureDailyQuests();
+    d.prog[kind] = (d.prog[kind] || 0) + delta;
+    profile.masteryXp = (profile.masteryXp || 0) + (kind === 'wins' ? 25 : kind === 'games' ? 10 : 5) * delta;
+    if (typeof saveProfile === 'function') saveProfile();
+    if ($('homeQuests') && !$('view-home').classList.contains('hidden')) renderHomeQuests();
+}
+function claimDailyQuest(id) {
+    const d = ensureDailyQuests();
+    const q = DAILY_QUEST_DEFS.find(x => x.id === id);
+    if (!q || d.claimed[id] || (d.prog[q.kind] || 0) < q.goal) return;
+    d.claimed[id] = true;
+    profile.coins = (profile.coins || 0) + q.coins;
+    profile.masteryXp = (profile.masteryXp || 0) + q.xp;
+    if (typeof saveProfile === 'function') saveProfile();
+    if (typeof updateCoins === 'function') updateCoins();
+    if (typeof sfx === 'function') sfx('coin');
+    toast(`Quest complete! +${q.coins} coins · +${q.xp} Mastery XP`);
+    renderHome();
+}
+function homeJumpIn(idx) {
+    const d = profile.decks[idx];
+    if (!d) { showView('play'); return; }
+    showView('play');
+    const sel = $('playDeck');
+    if (sel) { sel.value = String(idx); renderPlayView(); }
+    if (d.format === 'commander' || d.format === 'modern') {
+        playQuickMatch();
+    }
+}
+function renderHomeShowcase() {
+    const el = $('homeDeckShowcase'); if (!el) return;
+    const m = modeKey();
+    if (m !== 'sandbox' || !profile.decks.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    const lastIdx = Math.max(0, Math.min(profile.decks.length - 1, Number(store.get('lastDeckIdx', 0)) || 0));
+    const d = profile.decks[lastIdx] || profile.decks[0];
+    const art = typeof playDeckArt === 'function' ? playDeckArt(d) : '';
+    const ci = typeof deckTileColors === 'function' ? deckTileColors(d) : [];
+    const pips = ci.length ? `<span class="dk-pips">${ci.map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span>` : '';
+    el.classList.remove('hidden');
+    el.innerHTML = `${art ? `<img class="hs-art" src="${art}" alt="">` : '<div class="hs-art hs-art-ph">🃏</div>'}
+        <div class="hs-meta">
+            <span class="hs-lbl">Featured Deck</span>
+            <strong>${esc(d.name)}</strong>
+            <span class="hs-sub">${pips} ${esc(FORMATS[d.format].name)} · ${deckCount(d)} cards</span>
+        </div>
+        <button type="button" class="btn primary hs-go" onclick="homeJumpIn(${lastIdx})">⚡ Jump In</button>`;
+}
+function renderHomeQuests() {
+    const el = $('homeQuests'); if (!el) return;
+    const d = ensureDailyQuests();
+    const xp = profile.masteryXp || 0;
+    const lvl = Math.floor(xp / 100) + 1;
+    const inLvl = xp % 100;
+    const list = DAILY_QUEST_DEFS.slice(0, 3);
+    el.innerHTML = `<div class="hq-head">
+            <div class="hq-title"><strong>🎯 Daily Quests &amp; Mastery</strong><span class="note">Free bonus coins &amp; XP — resets daily</span></div>
+            <div class="hq-mastery">
+                <span class="hq-lvl">Lv. ${lvl}</span>
+                <div class="hq-bar"><i style="width:${inLvl}%"></i></div>
+                <span class="note">${inLvl}/100 XP</span>
+            </div>
+        </div>
+        <div class="hq-grid">${list.map(q => {
+            const cur = Math.min(q.goal, d.prog[q.kind] || 0);
+            const done = cur >= q.goal, claimed = !!d.claimed[q.id];
+            const pct = Math.round((cur / q.goal) * 100);
+            return `<div class="hq-card${done && !claimed ? ' ready' : ''}${claimed ? ' claimed' : ''}">
+                <span class="hq-ico">${q.icon}</span>
+                <div class="hq-body">
+                    <strong>${esc(q.title)}</strong>
+                    <div class="hq-prog"><i style="width:${pct}%"></i></div>
+                    <small>${claimed ? '✓ Claimed' : `${cur}/${q.goal} · +${q.coins} 🪙`}</small>
+                </div>
+                ${done && !claimed ? `<button type="button" class="btn small gold" onclick="claimDailyQuest('${q.id}')">Claim</button>` : ''}
+            </div>`;
+        }).join('')}</div>`;
+}
 function renderHome() {
     $('homeCoverage').innerHTML = coverageHTML();
     $('homePrecon').classList.toggle('hidden', !!profile.starterDeck);
@@ -72,6 +166,8 @@ function renderHome() {
         kpi('🗂️', profile.decks.length, plural(profile.decks.length, 'Deck')) +
         kpi('🃏', owned.toLocaleString(), 'Cards') +
         fourth;
+    renderHomeShowcase();
+    renderHomeQuests();
 }
 
 // ---------------------------------------------------------------------
@@ -280,6 +376,7 @@ async function buyPack(kind) {
         if (free) profile.freePacks--; else profile.coins -= price;
         profile.packs++;
         pack.cards.forEach(p => { p.copy = rollCopy(p.foil, pack.set.releaseDate); addCopy(p.id, p.copy); });
+        if (typeof questProgress === 'function') questProgress('packs', 1);
         saveProfile();
         renderPackReveal(pack);
     } catch (e) {
@@ -969,14 +1066,49 @@ function autoNoteHTML() {
 }
 function inDeckCount(id) { return (editing.cards[id] || 0) + (editing.commander === id ? 1 : 0) + (editing.commander2 === id ? 1 : 0); }
 
+let dbCmcFilter = '';
+function dbSetColor(c) {
+    const sel = $('fColor');
+    if (sel) sel.value = sel.value === c && c !== '' ? '' : c;
+    dbSyncColorPips();
+    renderCollection();
+}
+function dbSyncColorPips() {
+    const val = $('fColor') ? $('fColor').value : '';
+    document.querySelectorAll('#dbColorPips .db-pip').forEach(b => b.classList.toggle('on', b.dataset.c === val));
+}
+function dbSetCmc(mv) {
+    dbCmcFilter = dbCmcFilter === mv && mv !== '' ? '' : mv;
+    document.querySelectorAll('#dbCmcPips .db-cmc').forEach(b => b.classList.toggle('on', b.dataset.mv === dbCmcFilter));
+    renderCollection();
+}
+function renderDeckCurveMini() {
+    const el = $('mxCurveMini'); if (!el || !editing) return;
+    const bins = [0, 0, 0, 0, 0, 0, 0];
+    Object.entries(editing.cards || {}).forEach(([id, n]) => {
+        const c = CARDS.get(id);
+        if (!c || /\bLand\b/.test(c.type || '')) return;
+        const mv = Math.max(0, Math.min(6, Math.floor(Number(c.cmc) || 0)));
+        bins[mv] += n;
+    });
+    const max = Math.max(1, ...bins);
+    el.innerHTML = bins.map((n, i) => {
+        const h = n ? Math.max(18, Math.round((n / max) * 100)) : 6;
+        return `<span class="dcm-bar${n ? ' has' : ''}" title="${i === 6 ? '6+' : i} mana: ${n} card${n === 1 ? '' : 's'}"><i style="height:${h}%"></i><small>${i === 6 ? '6+' : i}</small></span>`;
+    }).join('');
+}
+
 function renderCollection() {
     if (!editing) return;
+    dbSyncColorPips();
+    renderDeckCurveMini();
     const q = $('fName').value.trim().toLowerCase();
     const col = $('fColor').value, type = $('fType').value, legal = $('fLegal').checked;
     const all = editing.starter ? Object.keys(editing.cards).map(id => CARDS.get(id)).filter(Boolean) : Object.keys(profile.collection).map(id => CARDS.get(id)).filter(Boolean);
     const base = all
         .filter(c => !q || c.fullName.toLowerCase().includes(q) || (c.type && c.type.toLowerCase().includes(q)) || (c.oracle && c.oracle.toLowerCase().includes(q)))
         .filter(c => !col || cardColorsKey(c) === col)
+        .filter(c => !dbCmcFilter || (dbCmcFilter === '6+' ? (Number(c.cmc) || 0) >= 6 : Math.floor(Number(c.cmc) || 0) === Number(dbCmcFilter)))
         .filter(c => !type || c.type.includes(type))
         .filter(c => !legal || usableIn(editing, c));
     const list = base.filter(autoOk).sort((a, b) => a.cmc - b.cmc || a.name.localeCompare(b.name));

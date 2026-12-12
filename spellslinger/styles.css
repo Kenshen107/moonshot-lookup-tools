@@ -4223,3 +4223,116 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     #view-play .pm-body strong { font-size: 0.88rem; }
     #view-play .pm-body small { font-size: 0.7rem; white-space: normal; }
 }
+
+/* =====================================================================
+   TCG Suite Upgrades (#1, #2, #3, #4, #6 — 2026-12-12)
+   ===================================================================== */
+/* #1 Home Featured Deck Showcase */
+#view-home .home-showcase {
+    display: flex; align-items: center; gap: 12px;
+    margin-top: 10px; padding: 10px 12px;
+    border-radius: var(--radius-md, 10px);
+    background: color-mix(in srgb, var(--bg-canvas) 66%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border));
+    text-align: left;
+    max-width: 520px;
+}
+#view-home .home-showcase.hidden { display: none; }
+#view-home .hs-art {
+    width: 44px; height: 60px; object-fit: cover; border-radius: 5px; flex: none;
+    border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--border));
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+#view-home .hs-art-ph { display: grid; place-items: center; background: var(--bg-inset); font-size: 1.4rem; }
+#view-home .hs-meta { display: grid; gap: 2px; flex: 1; min-width: 0; }
+#view-home .hs-lbl { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+#view-home .hs-meta strong { font-size: 0.98rem; color: var(--text-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-home .hs-sub { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--text-soft); }
+#view-home .hs-go { flex: none; padding: 8px 14px; font-weight: 700; }
+
+/* #4 Daily Quests & Mastery Bar */
+#view-home .home-quests { grid-column: 1 / -1; padding: 14px 16px; }
+#view-home .hq-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+#view-home .hq-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#view-home .hq-title strong { font-family: var(--font-display, inherit); font-size: 1.02rem; color: var(--text-heading); }
+#view-home .hq-mastery { display: flex; align-items: center; gap: 8px; }
+#view-home .hq-lvl { padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: color-mix(in srgb, var(--gold) 24%, var(--bg-canvas)); border: 1px solid var(--gold); color: var(--gold); }
+#view-home .hq-bar { width: 120px; height: 8px; border-radius: 999px; background: var(--bg-inset); border: 1px solid var(--border); overflow: hidden; }
+#view-home .hq-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--gold)); border-radius: 999px; transition: width .3s ease; }
+#view-home .hq-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#view-home .hq-card {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border-radius: var(--radius-md, 10px);
+    background: color-mix(in srgb, var(--bg-inset) 75%, transparent);
+    border: 1px solid var(--border);
+}
+#view-home .hq-card.ready { border-color: var(--gold); background: linear-gradient(150deg, color-mix(in srgb, var(--gold) 18%, var(--bg-panel)), var(--bg-inset)); }
+#view-home .hq-card.claimed { opacity: 0.62; }
+#view-home .hq-ico { font-size: 1.35rem; flex: none; }
+#view-home .hq-body { display: grid; gap: 3px; flex: 1; min-width: 0; }
+#view-home .hq-body strong { font-size: 0.88rem; color: var(--text-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-home .hq-body small { font-size: 0.72rem; color: var(--text-soft); }
+#view-home .hq-prog { height: 5px; border-radius: 999px; background: var(--bg-canvas); overflow: hidden; }
+#view-home .hq-prog > i { display: block; height: 100%; background: var(--brand-light); border-radius: 999px; }
+#view-home .hq-card.ready .hq-prog > i { background: var(--gold); }
+@media (max-width: 780px) { #view-home .hq-grid { grid-template-columns: 1fr; } }
+
+/* #2 Tactile Foil Pack-Rip Track & Rare/Mythic Stack Aura */
+.pack-rip-wrap { display: grid; justify-items: center; gap: 10px; }
+.pack-rip-track {
+    position: relative; width: min(260px, 86vw); height: 34px;
+    border-radius: 999px; overflow: hidden; cursor: ew-resize; user-select: none; touch-action: none;
+    background: color-mix(in srgb, var(--bg-panel-raised) 88%, #000);
+    border: 1px dashed color-mix(in srgb, var(--gold) 65%, var(--border));
+    display: grid; place-items: center;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.55);
+}
+.pack-rip-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 65%, transparent), color-mix(in srgb, var(--gold) 85%, transparent));
+    transition: width .05s linear;
+}
+.pack-rip-lbl { position: relative; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text-heading); pointer-events: none; }
+.scard.top.rar-rare { box-shadow: 0 0 24px -2px rgba(245, 198, 84, 0.85), 0 0 0 2px #f5c654; }
+.scard.top.rar-mythic { box-shadow: 0 0 32px 0 rgba(255, 118, 45, 0.95), 0 0 0 2px #ff762d; }
+
+/* #3 Visual Deckbuilder Color Pips, CMC Pills & Live Mini Mana Curve */
+.db-visual-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.db-pips, .db-cmcs { display: flex; flex-wrap: wrap; gap: 5px; }
+.db-pip, .db-cmc {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer; font: inherit;
+    font-size: 0.78rem; font-weight: 700;
+    background: var(--bg-inset); color: var(--text-soft);
+    border: 1px solid var(--border);
+    transition: transform .1s, border-color .12s, background .12s, color .12s;
+}
+.db-pip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; box-shadow: 0 0 6px currentColor; }
+.db-pip:hover, .db-cmc:hover { border-color: var(--brand-light); color: var(--text-heading); transform: translateY(-1px); }
+.db-pip.on, .db-cmc.on { background: color-mix(in srgb, var(--brand) 30%, var(--bg-panel)); border-color: var(--brand-light); color: var(--text-heading); box-shadow: 0 0 12px -4px var(--brand); }
+.db-curve-mini { display: inline-flex; align-items: flex-end; gap: 4px; height: 30px; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--bg-inset); border: 1px solid var(--border-subtle); }
+.dcm-bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; width: 14px; gap: 1px; }
+.dcm-bar i { width: 100%; border-radius: 2px 2px 0 0; background: var(--border); transition: height .2s ease; }
+.dcm-bar.has i { background: linear-gradient(180deg, var(--gold), var(--brand)); }
+.dcm-bar small { font-size: 0.56rem; line-height: 1; color: var(--text-muted); }
+
+/* #6 Balatro-Style 3D Hover Tilt & Floating Creature Damage Popups */
+#game .hcard, #game .perm { will-change: transform; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    #game .hcard:hover { transform: translateY(-14px) scale(1.06) perspective(600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+    #game .perm:hover { transform: translateY(-3px) perspective(600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+}
+.gf-dmg-pop {
+    position: absolute; left: 50%; top: 18%; transform: translate(-50%, 0);
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(185, 28, 28, 0.94); border: 1px solid #fca5a5;
+    color: #fff; font-weight: 800; font-size: 0.95rem; font-variant-numeric: tabular-nums;
+    pointer-events: none; z-index: 30;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+    animation: gfDmgFloat 0.88s cubic-bezier(.2,.8,.2,1) forwards;
+}
+@keyframes gfDmgFloat {
+    0% { opacity: 0; transform: translate(-50%, 8px) scale(0.75); }
+    18% { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+}
