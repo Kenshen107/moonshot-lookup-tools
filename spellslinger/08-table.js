@@ -351,7 +351,7 @@ function showRevealedHand(i) {
     showModal(`<h2>${esc(P.name)}'s hand (revealed)</h2><div class="pick-grid">${P.hand.map(o => `<button type="button" class="pick-card" title="${esc(o.card.name)}" onclick="closeModal()">${o.card.imgS ? `<img src="${o.card.imgS}" alt="${esc(o.card.name)}">` : `<span class="noimg">${esc(o.card.name)}</span>`}</button>`).join('') || '<p class="note">No cards.</p>'}</div><div class="row" style="justify-content:center; margin-top:10px;"><button class="btn" onclick="closeModal()">Close</button></div>`);
 }
 function logSheet() {
-    menuSheet('Game log', `<div class="log" id="logSheetBody" style="max-height:60vh; font-size:0.9rem;">${G.log.map(l => { const cls = typeof logLineClass === 'function' ? logLineClass(l) : ''; return `<div${cls ? ` class="${cls}"` : ''}>${esc(l)}</div>`; }).join('')}</div>`);
+    menuSheet('Game log', `<div class="log" id="logSheetBody" style="max-height:60vh; font-size:0.9rem;">${G.log.map(l => { const txt = typeof logText === 'function' ? logText(l) : String(l || ''); const cls = typeof logLineClass === 'function' ? logLineClass(txt) : ''; return `<div${cls ? ` class="${cls}"` : ''}>${esc(txt)}</div>`; }).join('')}</div>`);
     const b = $('logSheetBody'); if (b) b.scrollTop = b.scrollHeight;
 }
 // ---- Play-by-play (owner's request 2026-10-07: the opponent did everything at once) ----

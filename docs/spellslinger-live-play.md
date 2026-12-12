@@ -156,3 +156,13 @@ Owner's request: "build them all and turn on the logs ... a chat function so tha
 - **No game state depends on the AI's words**: `suites/botchatai.js` runs the same request with three different replies and compares deals, trust, grudge and salt.
 - **Tests.** `suites/botchatai.js` (22 checks against a fake `/api/talk`), `suites/livebotai.js` (two browsers and a bot: same deal, same line, only the sender asked).
 - **Owner steps before it can be used** (see the room server's README): an AI Gateway with a spend limit and logging off, the Workers AI binding, `AI_TALK=1`. Cloudflare's own model first; an outside model (Claude through AI Gateway) would need a provider key as a gateway secret and an answer to the plan's open question 5. Not measured: the real model's speed (the plan said to time 50 calls from the Worker first).
+
+## Server-authoritative hidden-info mode (`pv: 6`, 2026-12-12)
+
+Full design: `docs/spellslinger-hidden-info-redesign.md`. Opt-in from the lobby via `🔒 Private server mode (beta)` (or `?auth=1`).
+
+- **Zero hidden-info leaks:** The room Durable Object (`spellslinger-data/src/engine-host.js`) runs the real rules engine (`src/engine-bundle.js`, built by `node tools/build_engine.mjs`) and sends each seat an allow-listed redacted snapshot (`spellslinger/16n-snapshot.js`: `snapshotFor(G, seat)`). Opponents' hands, libraries, face-down exile, face-down morph/disguise `fdCard`, deck names, and private tutor/look logs (`logFor()`) never leave the server.
+- **Client replica (`spellslinger/16m-auth-client.js`):** Renders snapshots (`applySnapshot`), sends intents (`{t:'intent'}`) and prompt answers (`{t:'answer'}`), shows the privacy notice and snapshot undo (`{t:'undo'}`) in `☰ Table`, and rejoins instantly from `hello.snap` + `hello.prompt` without replaying decisions.
+- **Pods, bots & takeover:** 3–4 player Commander pods and server-side AI bots run once on the server; 5-minute away takeover (`takeSeat`) and reclaim (`reclaimSeat`) flip `P.isAI` directly on the server. Finished games save an `auditLog` to the Hub.
+- **Tests:** `tests/suites/authleak.js`, `tests/suites/authlive.js`, and `spellslinger-data/test/engine-host.test.mjs` (part of `npm test` in `spellslinger-data`).
+

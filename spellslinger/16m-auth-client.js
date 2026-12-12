@@ -57,6 +57,11 @@ function authSendIntent(fn, args = [], extra = {}) {
     liveSend({ t: 'intent', fn, a: args, ...extra });
 }
 
+function authUndo() {
+    if (!authIsOn() || LIVE.viewer) return;
+    liveSend({ t: 'undo' });
+}
+
 function authAnswer(id, v) {
     if (AUTH_CLIENT.promptId !== id) return;
     AUTH_CLIENT.promptOpen = false;

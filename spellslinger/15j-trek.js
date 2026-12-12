@@ -222,7 +222,8 @@ Object.assign(CMD, {
         const seen = P.library.splice(-X).reverse();
         if (!seen.length) return;
         const pick = (P.isAI || AUTOPLAY) ? seen.slice().sort((a, b) => (Rx(b).kind !== 'land') - (Rx(a).kind !== 'land') || tkBest(a, b))[0] : await pickCard(P, seen, `${src.card.name}: put one into your hand (the rest go to the bottom)`, { required: true }) || seen[0];
-        P.hand.push(pick); log(`${P.name} ${you(P) ? 'put' : 'puts'} ${you(P) ? pick.card.name : 'a card'} into ${you(P) ? 'your' : 'their'} hand.`);
+        P.hand.push(pick);
+        { const pub = `${P.name} puts a card into their hand.`, own = `${P.name} ${you(P) ? 'put' : 'puts'} ${pick.card.name} into ${you(P) ? 'your' : 'their'} hand.`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); }
         shuffle(seen.filter(x => x !== pick)).forEach(x => P.library.unshift(x));
     },
     // Saavik: X damage to target attacking or blocking creature an opponent controls
@@ -293,7 +294,7 @@ Object.assign(CMD, {
         if (!P.hand.length) return;
         const c = (P.isAI || AUTOPLAY) ? P.hand.slice().sort((a, b) => aiKeepValue(P, a) - aiKeepValue(P, b))[0] : await pickCard(P, P.hand, `${src.card.name}: exile a card from your hand`, { required: true }) || P.hand[0];
         pull(P.hand, c); P.exile.push(c); (src.exiledCards = src.exiledCards || []).push(c);
-        log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${you(P) ? c.card.name : 'a card'} from ${you(P) ? 'your' : 'their'} hand (${src.card.name}).`);
+        { const pub = `${P.name} exiles a card from their hand (${src.card.name}).`, own = `${P.name} ${you(P) ? 'exile' : 'exiles'} ${c.card.name} from ${you(P) ? 'your' : 'their'} hand (${src.card.name}).`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); }
     },
     async tkAllGoodIV(P, e, t, src) {
         const cs = src.exiledCards || [];
@@ -365,7 +366,7 @@ Object.assign(CMD, {
         const ok = x => (/\bPlains\b/.test(x.card.type) || (!/\bLand\b/.test(x.card.type) && !/Instant|Sorcery/.test(x.card.type) && (x.card.cmc || 0) <= 3));
         const pool = seen.filter(ok);
         const pick = pool.length ? ((P.isAI || AUTOPLAY) ? pool.slice().sort(tkBest)[0] : await pickCard(P, pool, `${src.card.name}: put a card into your hand (the rest go to the bottom)`, {})) : null;
-        if (pick) { P.hand.push(pick); log(`${P.name} ${you(P) ? 'put' : 'puts'} ${you(P) ? pick.card.name : 'a card'} into ${you(P) ? 'your' : 'their'} hand.`); }
+        if (pick) { P.hand.push(pick); const pub = `${P.name} puts a card into their hand.`, own = `${P.name} ${you(P) ? 'put' : 'puts'} ${pick.card.name} into ${you(P) ? 'your' : 'their'} hand.`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); }
         shuffle(seen.filter(x => x !== pick)).forEach(x => P.library.unshift(x));
     },
     async tkCommonGoal(P, e, t, src) {

@@ -81,17 +81,25 @@ function liveDockUpdate() {
     const btn = document.getElementById('liveLinkBtn'); if (btn) btn.title = LIVE.link === 'ok' ? `Connected to room ${LIVE.code}${LIVE.rtt ? ` (${LIVE.rtt} ms)` : ''}` : LIVE.link === 'wait' ? 'Connection lost, trying to get back' : 'Not connected';
 }
 function liveLinkInfo() {
+    const auth = typeof authIsOn === 'function' && authIsOn();
     const state = LIVE.link === 'ok' ? `Connected to room <strong>${esc(LIVE.code)}</strong>${LIVE.rtt ? ` · ${LIVE.rtt} ms to the room server` : ''}.` : LIVE.link === 'wait' ? 'The connection dropped. Trying to get back...' : 'Not connected to the room.';
-    menuSheet('☰ Table', `<p class="note">${state}</p><div class="menu-list">
+    const privNote = auth ? '<p class="note" style="color:#6ee7b7; margin-top:4px;">🔒 Private server mode: your opponent\'s hidden cards are never sent to your browser.</p>' : '';
+    const undoBtn = auth
+        ? '<button class="btn" onclick="closeSheet(); authUndo()">↶ Undo last move</button>'
+        : '<button class="btn" onclick="closeSheet(); liveAskTakeBack()">↶ Ask to take back my last move</button>';
+    const footNote = auth
+        ? 'The room server runs the rules and sends each player only what they are allowed to see. Reloading pulls the latest snapshot directly from the server.'
+        : 'If the game ever looks different on the two screens, the reload rebuilds it from the room\'s saved moves. The game also does this by itself once if it notices a difference.';
+    menuSheet('☰ Table', `<p class="note">${state}</p>${privNote}<div class="menu-list">
         <button class="btn" onclick="closeSheet(); liveDead('asked for')">🔌 Reconnect now</button>
         <button class="btn" onclick="closeSheet(); liveInviteShare()">🔗 Share the invite link</button>
-        ${LIVE.on && !LIVE.viewer && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me to respond</button>' : ''}
-        ${LIVE.on && !LIVE.viewer && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveDealsPanel()">🤝 Make a deal with another player</button>' : ''}
+        ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me to respond</button>' : ''}
+        ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveDealsPanel()">🤝 Make a deal with another player</button>' : ''}
         ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); toggleFullControl()">🎛️ Full Control: ${LIVE.fullControl ? 'ON (always stop)' : 'OFF (smart auto-pass)'}</button>` : ''}
         ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); livePauseToggle()">${LIVE.paused ? '▶ Resume game' : '⏸️ Pause 5-min AI takeover'}</button>` : ''}
-        ${LIVE.on && !LIVE.viewer ? '<button class="btn" onclick="closeSheet(); liveAskTakeBack()">↶ Ask to take back my last move</button>' : ''}
-        ${LIVE.on ? '<button class="btn" onclick="closeSheet(); liveReloadInto(LIVE.code)">🔄 Reload the page and catch up from the saved moves</button>' : ''}</div>
-        <p class="note">If the game ever looks different on the two screens, the reload rebuilds it from the room's saved moves. The game also does this by itself once if it notices a difference.</p>`);
+        ${LIVE.on && !LIVE.viewer ? undoBtn : ''}
+        ${LIVE.on ? '<button class="btn" onclick="closeSheet(); liveReloadInto(LIVE.code)">🔄 Reload the page and reconnect</button>' : ''}</div>
+        <p class="note">${footNote}</p>`);
 }
 
 // ---- Invite links and joining a room from one

@@ -143,7 +143,7 @@ Object.assign(CMD, {
     dr_basker(P, e, t, src) { drEnergy(P, P.bf.filter(isCreature).length); },
     async dr_marvel(P, e, t, src) {
         const top = P.library.splice(-Math.min(6, P.library.length)).reverse();
-        log(`${P.name} looks at the top ${top.length} cards${you(P) ? `: ${top.map(c => c.card.name).join(', ')}` : ''}.`);
+        { const pub = `${P.name} looks at the top ${top.length} cards.`, own = `${P.name} looks at the top ${top.length} cards: ${top.map(c => c.card.name).join(', ')}.`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); }
         const opts = top.filter(c => Rx(c).kind !== 'land' && Rx(c).support !== 'none');
         let pick = null;
         if (opts.length) pick = P.isAI || AUTOPLAY ? opts.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, opts, `${src.card.name}: you may cast a spell from among them without paying its mana cost`, { optional: true });

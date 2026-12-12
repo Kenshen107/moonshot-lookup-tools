@@ -42,7 +42,7 @@ function isRevealedTo(o, seat, game) {
     // Telepathy-style static: if any permanent on the battlefield reveals opponents' hands
     if (game && game.players && game.players[o.owner] && (game.players[o.owner].hand || []).includes(o)) {
         const allBf = game.players.flatMap(P => P.bf || []);
-        if (allBf.some(p => p.owner !== o.owner && typeof Rx === 'function' && Rx(p).revealHands && !(typeof lostAbilities === 'function' && lostAbilities(p)))) return true;
+        if (allBf.some(p => p.owner !== o.owner && typeof Rx === 'function' && (Rx(p).telepathy || Rx(p).revealHands) && !(typeof lostAbilities === 'function' && lostAbilities(p)))) return true;
     }
     return false;
 }

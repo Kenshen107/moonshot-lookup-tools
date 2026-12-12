@@ -198,15 +198,24 @@ function logLineClass(l) {
     if (/\b(?:gains? \d+ life|loses? \d+ life)\b/i.test(l)) return 'log-life';
     return '';
 }
+function logText(l) {
+    if (typeof l === 'string') return l;
+    if (typeof redactLogEntry === 'function') {
+        const seat = typeof LIVE_ON !== 'undefined' && LIVE_ON && typeof LIVE !== 'undefined' ? LIVE.seat : 0;
+        return redactLogEntry(l, seat);
+    }
+    return l && typeof l.public === 'string' ? l.public : String(l || '');
+}
 function log(msg) {
     G.log.push(msg);
-    showActBanner(msg);
+    showActBanner(logText(msg));
     if (G.log.length > 80) G.log.shift();
     const el = $('log');
     if (el) {
         el.innerHTML = G.log.slice(-40).map(l => {
-            const cls = logLineClass(l);
-            return `<div${cls ? ` class="${cls}"` : ''}>${esc(l).replace(/rule (\d{3}\.\d+[a-z]?)/g, (m, n) => `<a href="#" onclick="openRule('${n}'); return false;">rule ${n}</a>`)}</div>`;
+            const txt = logText(l);
+            const cls = logLineClass(txt);
+            return `<div${cls ? ` class="${cls}"` : ''}>${esc(txt).replace(/rule (\d{3}\.\d+[a-z]?)/g, (m, n) => `<a href="#" onclick="openRule('${n}'); return false;">rule ${n}</a>`)}</div>`;
         }).join('');
         el.scrollTop = el.scrollHeight;
     }
@@ -2442,7 +2451,9 @@ async function applyChoiceEffect(P, e, src, t) {
             order.push(...left);
         }
         P.library.splice(-top.length, top.length, ...order.slice().reverse());
-        log(`${P.name} ${you(P) ? 'look' : 'looks'} at the top ${top.length} card${top.length === 1 ? '' : 's'} and ${you(P) ? 'put' : 'puts'} them back${you(P) ? ` (${order.map(x => x.card.name).join(', ')}, top first)` : ''}.`);
+        const pubTop = `${P.name} looks at the top ${top.length} card${top.length === 1 ? '' : 's'} and puts them back.`;
+        const ownTop = `${P.name} ${you(P) ? 'look' : 'looks'} at the top ${top.length} card${top.length === 1 ? '' : 's'} and ${you(P) ? 'put' : 'puts'} them back (${order.map(x => x.card.name).join(', ')}, top first).`;
+        if (typeof logFor === 'function') logFor(P, ownTop, pubTop); else log(you(P) ? ownTop : pubTop);
         return;
     }
     // ---- Starter kits (2026-10-06) ----
@@ -2458,7 +2469,12 @@ async function applyChoiceEffect(P, e, src, t) {
         if (!top) return;
         if (/\bLand\b/.test(top.card.type)) {
             if (P.isAI || await askYes(P, `${src.card.name}: put ${top.card.name} onto the battlefield tapped? (Cancel = leave it on top.)`, { card: src.card })) { P.library.pop(); resetObj(top); top.tapped = true; P.bf.push(top); fire('landfall', { o: top }); log(`${P.name} ${you(P) ? 'put' : 'puts'} ${top.card.name} onto the battlefield tapped.`); }
-        } else { P.library.pop(); P.hand.push(top); log(`${P.name} ${you(P) ? 'put' : 'puts'} ${you(P) ? top.card.name : 'the top card'} into ${you(P) ? 'your' : 'their'} hand.`); }
+        } else {
+            P.library.pop(); P.hand.push(top);
+            const pub = `${P.name} puts the top card into their hand.`;
+            const own = `${P.name} ${you(P) ? 'put' : 'puts'} ${top.card.name} into ${you(P) ? 'your' : 'their'} hand.`;
+            if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub);
+        }
         return;
     }
     if (e.t === 'tutorNamed') {
@@ -2612,7 +2628,10 @@ async function applyChoiceEffect(P, e, src, t) {
         for (let k = 0; k < (e.keep || 1); k++) {
             const pick = await pickCard(P, pool.filter(x => !kept.includes(x)), `${src.card.name}: choose a card for your hand${e.keep > 1 ? ` (${k + 1} of ${e.keep})` : ''} (the rest go to the bottom)`);
             if (!pick) break;
-            kept.push(pick); P.hand.push(pick); log(`${P.name} ${you(P) ? 'put' : 'puts'} ${you(P) ? pick.card.name : 'a card'} into ${you(P) ? 'your' : 'their'} hand.`);
+            kept.push(pick); P.hand.push(pick);
+            const pub = `${P.name} puts a card into their hand.`;
+            const own = `${P.name} ${you(P) ? 'put' : 'puts'} ${pick.card.name} into ${you(P) ? 'your' : 'their'} hand.`;
+            if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub);
         }
         P.library.unshift(...shuffle(top.filter(x => !kept.includes(x))));
         return;
@@ -2679,10 +2698,20 @@ async function applyChoiceEffect(P, e, src, t) {
         }
         shuffle(P.library);
         got.forEach(pick => {
-            if (e.top) { P.library.push(pick); log(`${P.name} ${you(P) ? 'search' : 'searches'} for a card and ${you(P) ? 'put' : 'puts'} it on top of the library${you(P) ? ` (${pick.card.name})` : ''}.`); }
+            if (e.top) {
+                P.library.push(pick);
+                const pub = `${P.name} searches for a card and puts it on top of the library.`;
+                const own = `${P.name} ${you(P) ? 'search' : 'searches'} for a card and ${you(P) ? 'put' : 'puts'} it on top of the library (${pick.card.name}).`;
+                if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub);
+            }
             else if (e.bf) putOntoBattlefield(P, pick, false);
             else if (e.toGy) { P.gy.push(pick); log(`${P.name} ${you(P) ? 'put' : 'puts'} ${pick.card.name} into the graveyard.`); }
-            else { P.hand.push(pick); log(`${P.name} ${you(P) ? 'search' : 'searches'} for a card${you(P) ? ` (${pick.card.name})` : ''} and ${you(P) ? 'put' : 'puts'} it in hand.`); }
+            else {
+                P.hand.push(pick);
+                const pub = `${P.name} searches for a card and puts it in hand.`;
+                const own = `${P.name} ${you(P) ? 'search' : 'searches'} for a card (${pick.card.name}) and ${you(P) ? 'put' : 'puts'} it in hand.`;
+                if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub);
+            }
         });
     } else if (e.t === 'regrow') {
       for (let k = 0; k < (e.count || 1); k++) {
@@ -3111,7 +3140,7 @@ async function applyEffect(P, e, t, src) {
         case 'groundCantBlock': allPerms().filter(c => isCreature(c) && !has(c, 'flying')).forEach(c => c.tkw.push('cantblock')); log('Creatures without flying can\'t block this turn.'); break;
         case 'lastAllKw': (G.lastTargets || []).forEach(x => { if (x.o && onBf(x.o.uid)) x.o.tkw.push(...e.kw); }); break;
         case 'moveCounters': { const from = G.lastTargets && G.lastTargets[0] && G.lastTargets[0].o; if (from && onBf(from.uid) && from.counters > 0) { t.o.counters += from.counters; log(`${from.counters} +1/+1 counter${from.counters === 1 ? '' : 's'} move from ${from.card.name} to ${t.o.card.name}.`); from.counters = 0; } break; }
-        case 'revealHand': log(`${O.name} ${you(O) ? 'reveal' : 'reveals'} ${you(O) ? 'your' : 'their'} hand: ${O.hand.map(x => x.card.name).join(', ') || 'nothing'}.`); break;
+        case 'revealHand': if (typeof reveal === 'function') reveal(O.hand, 'all', 'turn'); log(`${O.name} ${you(O) ? 'reveal' : 'reveals'} ${you(O) ? 'your' : 'their'} hand: ${O.hand.map(x => x.card.name).join(', ') || 'nothing'}.`); break;
         case 'millToLand': {
             const X = G.lastPower ? G.lastPower.P : O, gone = [];
             while (X.library.length) { const c = X.library.pop(); gone.push(c); X.gy.push(c); if (/\bLand\b/.test(c.card.type)) break; }

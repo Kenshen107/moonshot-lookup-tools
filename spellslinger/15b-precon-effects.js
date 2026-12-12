@@ -189,7 +189,12 @@ async function preconEffect(P, e, t, src, O, name) {
             const mv = (src.front || src.card).cmc || 0;
             const pool = P.library.filter(x => (x.card.cmc || 0) === mv);
             const pick = pool.length ? (P.isAI ? pool.slice().sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a))[0] : await pickCard(P, pool, `${name}: search for a card with mana value ${mv} (transmute)`)) : null;
-            if (pick) { pull(P.library, pick); P.hand.push(pick); log(`${P.name} ${you(P) ? 'search' : 'searches'} for a card with mana value ${mv}${you(P) ? ` (${pick.card.name})` : ''}.`); }
+            if (pick) {
+                pull(P.library, pick); P.hand.push(pick);
+                const pub = `${P.name} searches for a card with mana value ${mv}.`;
+                const own = `${P.name} ${you(P) ? 'search' : 'searches'} for a card with mana value ${mv} (${pick.card.name}).`;
+                if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub);
+            }
             shuffle(P.library);
             break;
         }
