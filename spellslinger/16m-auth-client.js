@@ -179,6 +179,46 @@ function authOnPrompt(m) {
         return;
     }
 
+    if (m.kind === 'choosePodTargets') {
+        const atks = spec.attackers || [], foes = spec.foes || [], pws = spec.pws || [];
+        const opts = [
+            ...foes.map(f => ({ val: `p:${f.seat}`, label: f.name })),
+            ...pws.map(w => ({ val: `w:${w.uid}:${w.owner}`, label: `${w.name} (PW)` }))
+        ];
+        window.__authPodGo = (ok) => {
+            if (!ok) { authAnswer(id, { ok: false, t: [] }); return; }
+            const t = atks.map((a, i) => {
+                const sel = document.getElementById('authPodSel' + i);
+                const v = sel ? sel.value : (opts[0] && opts[0].val) || '';
+                if (v.startsWith('w:')) { const [, uid, ow] = v.split(':'); return [a.uid, Number(ow), Number(uid)]; }
+                if (v.startsWith('p:')) return [a.uid, Number(v.slice(2)), null];
+                return [a.uid, foes[0] ? foes[0].seat : null, null];
+            });
+            authAnswer(id, { ok: true, t });
+        };
+        showModal(`<h2>Choose who each creature attacks</h2>
+            <div class="menu-list" style="margin-top:10px;">${atks.map((a, i) => `<div class="row" style="justify-content:space-between; gap:8px; align-items:center;"><strong>${esc(a.name)}</strong><select id="authPodSel${i}">${opts.map(o => `<option value="${esc(o.val)}">${esc(o.label)}</option>`).join('')}</select></div>`).join('')}</div>
+            <div class="row" style="gap:8px; justify-content:center; margin-top:12px;"><button class="btn primary" onclick="__authPodGo(true)">⚔️ Attack</button><button class="btn" onclick="__authPodGo(false)">Cancel</button></div>`);
+        return;
+    }
+
+    if (m.kind === 'chooseAttackTargets') {
+        const atks = spec.attackers || [], pws = spec.pws || [];
+        window.__authAtkGo = (ok) => {
+            if (!ok) { authAnswer(id, { ok: false, t: [] }); return; }
+            const t = atks.map((a, i) => {
+                const sel = document.getElementById('authAtkSel' + i);
+                const v = sel ? sel.value : '';
+                return [a.uid, v ? Number(v) : null];
+            });
+            authAnswer(id, { ok: true, t });
+        };
+        showModal(`<h2>Attack opponent or planeswalker?</h2>
+            <div class="menu-list" style="margin-top:10px;">${atks.map((a, i) => `<div class="row" style="justify-content:space-between; gap:8px; align-items:center;"><strong>${esc(a.name)}</strong><select id="authAtkSel${i}"><option value="">Opponent</option>${pws.map(w => `<option value="${w.uid}">${esc(w.name)}</option>`).join('')}</select></div>`).join('')}</div>
+            <div class="row" style="gap:8px; justify-content:center; margin-top:12px;"><button class="btn primary" onclick="__authAtkGo(true)">⚔️ Attack</button><button class="btn" onclick="__authAtkGo(false)">Cancel</button></div>`);
+        return;
+    }
+
     // Fallback for any other prompt kind: fail loudly in console and close safely
     console.error('authOnPrompt: unhandled prompt kind', m.kind, m);
 }
