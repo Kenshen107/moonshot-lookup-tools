@@ -13,13 +13,11 @@
 const MODE_FIELDS = ['coins', 'usd', 'wins', 'losses', 'freePacks'];
 const MODES = {
     sandbox: { icon: '🧪', name: 'Sandbox', bucket: 'sandbox', views: ['home', 'packs', 'decks', 'play', 'precons', 'draft', 'welcome', 'rules'],
-        desc: 'Try anything: open packs, build decks, play any opponent, draft. Its coins and record are separate from Campaign and Shop.' },
-    campaign: { icon: '🗺️', name: 'Campaign', bucket: 'main', views: ['home', 'campaign', 'rules'], // Ascent has its own packs, collection and decks inside the Campaign tab
-        desc: 'Planeswalker\'s Ascent: climb three leagues with a slow, simple card pool, your own packs, decks and upgrades.' },
+        desc: 'Try anything: open packs, build decks, play any opponent, draft. Its coins and record are separate from Shop Simulator.' },
     shop: { icon: '🏪', name: 'Shop Simulator', bucket: 'main', views: ['home', 'decks', 'shop', 'dist', 'rules'],
         desc: 'Run the card shop: the case, the distributor, the stockroom and grading.' }
 };
-function modeKey() { return profile && MODES[profile.mode] ? profile.mode : 'campaign'; }
+function modeKey() { return profile && MODES[profile.mode] ? profile.mode : 'sandbox'; }
 // Sandbox has no shop cash at all (owner, 2026-10-09: "a true sandbox"): cards you import or add cost nothing there
 function cashOn() { return modeKey() !== 'sandbox'; }
 function modeAllows(view) { return MODES[modeKey()].views.includes(view); }

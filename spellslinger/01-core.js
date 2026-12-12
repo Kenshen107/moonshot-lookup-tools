@@ -47,16 +47,22 @@ function toast(msg) {
 }
 
 // ---- Saved data: `store` lives in 00-storage.js (IndexedDB, loaded into memory before this file runs) ----
-// Players: each has their own profile (duels:profile:<name>). A profile
-// saved before players existed (duels:profile) moves to the first one
-// signed in (Ovid, 2026-10-05).
-const DEFAULT_ACCOUNTS = ['Dustyn', 'Ovid'];
+// Single local player profile (duels:profile:<name>); cloud saves handle multi-device play.
+const DEFAULT_ACCOUNTS = ['Player'];
 let accounts = store.get('accounts', null);
 if (!accounts) {
-    accounts = { list: DEFAULT_ACCOUNTS.slice(), current: 'Ovid' };
+    accounts = { list: DEFAULT_ACCOUNTS.slice(), current: 'Player' };
     const old = store.get('profile', null);
-    if (old) { store.set('profile:Ovid', old); store.remove('profile'); }
+    if (old) { store.set('profile:Player', old); store.remove('profile'); }
     store.set('accounts', accounts);
+} else {
+    // Clean up legacy preset names ('Dustyn', 'Ovid') if they aren't the active profile
+    const pruned = (accounts.list || []).filter(n => n === accounts.current || (n !== 'Dustyn' && n !== 'Ovid'));
+    if (!pruned.length) pruned.push(accounts.current || 'Player');
+    if (pruned.length !== (accounts.list || []).length) {
+        accounts.list = pruned;
+        store.set('accounts', accounts);
+    }
 }
 let profile = store.get('profile:' + accounts.current, null);
 // The card cache shares browser storage with every player's profile (with IndexedDB the limit is far larger than
@@ -86,10 +92,12 @@ function setHTML(el, html) {
     el._html = html;
     return true;
 }
+const DISCORD_URL = 'https://discord.gg/cQdamztpV3';
+const PATREON_URL = 'https://www.patreon.com/Spellslinger_Duels';
 // Phones: one sheet for the rest of the tabs, one for the player and test buttons
 const isPhone = () => window.matchMedia('(max-width: 600px)').matches;
 function menuSheet(title, inner) { $('sheetHost').innerHTML = `<div class="sheet-bg" onclick="if (event.target === this) closeSheet()"><div class="sheet one" role="dialog" aria-label="${esc(title)}"><div><h3>${esc(title)}</h3>${inner}<div class="actions"><button class="btn" onclick="closeSheet()">Close</button></div></div></div></div>`; }
-function moreSheet() { menuSheet('More', `<div class="menu-list"><button class="btn" onclick="closeSheet(); lookPanel()">🎨 Locker (looks, sleeves, companions)</button><button class="btn" onclick="if(typeof toggleSfx==='function') toggleSfx(); moreSheet()">${store.get('sfxOn','1') !== '0' ? '🔊 Sound effects: ON' : '🔇 Sound effects: OFF'}</button>${MORE_VIEWS.filter(([k]) => modeAllows(k)).map(([k, label]) => `<button class="btn${$(`view-${k}`).classList.contains('hidden') ? '' : ' primary'}" onclick="showView('${k}')">${label}</button>`).join('')}<button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About</button><button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button></div>`); }
+function moreSheet() { menuSheet('More', `<div class="menu-list"><button class="btn" onclick="closeSheet(); lookPanel()">🎨 Locker (looks, sleeves, companions)</button><button class="btn" onclick="if(typeof toggleSfx==='function') toggleSfx(); moreSheet()">${store.get('sfxOn','1') !== '0' ? '🔊 Sound effects: ON' : '🔇 Sound effects: OFF'}</button>${MORE_VIEWS.filter(([k]) => modeAllows(k)).map(([k, label]) => `<button class="btn${$(`view-${k}`).classList.contains('hidden') ? '' : ' primary'}" onclick="showView('${k}')">${label}</button>`).join('')}<button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About</button><button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button><button class="btn" onclick="closeSheet(); window.open(DISCORD_URL, '_blank', 'noopener')">💬 Join our Discord</button><button class="btn" onclick="closeSheet(); window.open(PATREON_URL, '_blank', 'noopener')">❤️ Support on Patreon</button></div>`); }
 function desktopMenuSheet() {
     const m = modeKey();
     menuSheet('Menu', `<div class="menu-list">
@@ -99,21 +107,23 @@ function desktopMenuSheet() {
         <button class="btn" onclick="closeSheet(); replayPanel()">🎞️ Replay a game</button>
         <button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button>
         <button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About Spellslinger Duels</button>
+        <button class="btn" onclick="closeSheet(); window.open(DISCORD_URL, '_blank', 'noopener')">💬 Join our Discord</button>
+        <button class="btn" onclick="closeSheet(); window.open(PATREON_URL, '_blank', 'noopener')">❤️ Support on Patreon</button>
         <hr style="border:0; border-top:1px solid var(--border-subtle); margin:4px 0;">
         ${m !== 'sandbox' ? '<button class="btn" onclick="closeSheet(); addMoneyPanel()">＋ Add money (test build)</button>' : ''}
         ${m === 'sandbox' ? '<button class="btn" onclick="closeSheet(); addTestCoins()">＋🪙 Add coins (test build)</button><button class="btn danger" onclick="closeSheet(); restartPlayer()">↺ Start over (test build)</button>' : ''}
     </div>`);
 }
 function accountSheet() {
-    menuSheet('Player', `<label class="note" for="acctSel2">Who's playing</label>
-        <select id="acctSel2" onchange="closeSheet(); pickAccount(this.value)" style="width:100%; margin-top:4px;">${$('acctSel').innerHTML}</select>
-        <div class="menu-list"><button class="btn" onclick="closeSheet(); lookPanel()">🎨 Locker (looks, sleeves, companions)</button><button class="btn primary" onclick="closeSheet(); setMode('sandbox')">🧪 Sandbox</button><button class="btn primary" onclick="closeSheet(); setMode('campaign')">🗺️ Campaign</button><button class="btn primary" onclick="closeSheet(); setMode('shop')">🏪 Shop Simulator</button>${modeKey() !== 'sandbox' ? `<button class="btn" onclick="closeSheet(); addMoneyPanel()">＋ Add money (test build)</button>` : ''}${modeKey() === 'sandbox' ? `<button class="btn" onclick="closeSheet(); addTestCoins()">＋🪙 Add coins (test build)</button><button class="btn" onclick="closeSheet(); restartPlayer()">↺ Start over (test build)</button>` : ''}</div>`);
-    $('acctSel2').value = accounts.current;
+    menuSheet('Player', `<div class="menu-list"><button class="btn" onclick="closeSheet(); lookPanel()">🎨 Locker (looks, sleeves, companions)</button><button class="btn primary" onclick="closeSheet(); setMode('sandbox')">🧪 Sandbox</button><button class="btn primary" onclick="closeSheet(); setMode('shop')">🏪 Shop Simulator</button>${modeKey() !== 'sandbox' ? `<button class="btn" onclick="closeSheet(); addMoneyPanel()">＋ Add money (test build)</button>` : ''}${modeKey() === 'sandbox' ? `<button class="btn" onclick="closeSheet(); addTestCoins()">＋🪙 Add coins (test build)</button><button class="btn" onclick="closeSheet(); restartPlayer()">↺ Start over (test build)</button>` : ''}</div>`);
 }
 function renderAccounts() {
-    if ($('acctName')) $('acctName').textContent = accounts.current || '';
-    $('acctSel').innerHTML = accounts.list.map(n => `<option value="${esc(n)}"${n === accounts.current ? ' selected' : ''}>${esc(n)}</option>`).join('')
-        + '<option value="__add">＋ Add player…</option>';
+    const label = (typeof cloudLink === 'function' && cloudLink() && cloudLink().name) || accounts.current || 'Player';
+    if ($('acctName')) $('acctName').textContent = label;
+    if ($('acctDeskName')) $('acctDeskName').textContent = label;
+    if ($('acctSel')) {
+        $('acctSel').innerHTML = accounts.list.map(n => `<option value="${esc(n)}"${n === accounts.current ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    }
 }
 function pickAccount(name) {
     if (name === '__add') {
@@ -161,9 +171,8 @@ function addTestCoins() {
 // Test build (2026-11-28, owner: "a way for me to add money to the campaign and shop"): add coins, shop cash and Aether in Campaign and
 // Shop Simulator. Campaign and Shop share one bucket (04b-modes.js), so coins and cash added in either show in both; Aether is Ascent's.
 const ADD_MONEY = [
-    { k: 'coins', icon: '🪙', name: 'Coins', note: 'Campaign and Shop coins (the Locker spends these too)', quick: [1000, 10000, 100000] },
-    { k: 'usd', icon: '💵', name: 'Shop cash', note: 'Spent at the Distributor and on imported decks', quick: [100, 1000, 10000], money: true },
-    { k: 'aether', icon: '✨', name: 'Aether', note: 'Planeswalker\'s Ascent crafting and upgrades', quick: [500, 5000, 50000] }
+    { k: 'coins', icon: '🪙', name: 'Coins', note: 'In-game coins (the Locker spends these too)', quick: [1000, 10000, 100000] },
+    { k: 'usd', icon: '💵', name: 'Shop cash', note: 'Spent at the Distributor and on imported decks', quick: [100, 1000, 10000], money: true }
 ];
 function addMoneyNow(k, raw) {
     const n = Math.round(Number(String(raw ?? '').replace(/[$, ]/g, '')) * 100) / 100;
@@ -172,7 +181,6 @@ function addMoneyNow(k, raw) {
     if (!d) return;
     if (k === 'coins') profile.coins = Math.floor((profile.coins || 0) + amt);
     else if (k === 'usd') profile.usd = Math.round(((profile.usd || 0) + amt) * 100) / 100;
-    else if (k === 'aether') { const st = ascentState(); st.aether = Math.floor((st.aether || 0) + amt); }
     saveProfile(); renderCoins();
     const shown = k === 'usd' ? `$${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : Math.floor(amt).toLocaleString();
     toast(`${d.icon} +${shown} ${k === 'usd' ? 'shop cash' : d.name.toLowerCase()} for ${accounts.current}.`);
@@ -180,10 +188,9 @@ function addMoneyNow(k, raw) {
     addMoneyPanel();
 }
 function addMoneyPanel() {
-    const st = typeof ascentState === 'function' ? ascentState() : { aether: 0 };
-    const have = { coins: (profile.coins || 0).toLocaleString(), usd: `$${(profile.usd || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, aether: (st.aether || 0).toLocaleString() };
+    const have = { coins: (profile.coins || 0).toLocaleString(), usd: `$${(profile.usd || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` };
     const html = `<div class="add-money"><h2>＋ Add money <small class="muted">(test build)</small></h2>
-        <p class="note">Free in-game money for ${esc(accounts.current)}, for trying things out. Campaign and Shop Simulator share coins and cash. Nothing here is real money.</p>
+        <p class="note">Free in-game money for ${esc(accounts.current)}, for trying things out. Nothing here is real money.</p>
         ${ADD_MONEY.map(d => `<div class="am-row"><div class="am-head"><strong>${d.icon} ${d.name}</strong><span class="am-have">You have ${have[d.k]}</span></div>
             <small class="muted">${d.note}</small>
             <div class="am-ctl">${d.quick.map(q => `<button type="button" class="btn small" onclick="addMoneyNow('${d.k}', ${q})">+${d.money ? '$' : ''}${q.toLocaleString()}</button>`).join('')}

@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
-    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = SPV ? "?v=" + SPV : ""; document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
+    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = "?v=" + (SPV || "20261211j"); document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
 </head>
 <body>
 <div class="wrap">
@@ -33,10 +33,9 @@
             <h1><span class="brand-ico" aria-hidden="true">🪄 </span>Spellslinger Duels</h1>
             <span class="tag">Test build</span>
         </div>
-        <label class="acct" title="Each player has their own coins, collection, decks and record (saved in this browser)">👤 <select id="acctSel" onchange="pickAccount(this.value)" aria-label="Player"></select></label>
+        <button type="button" class="btn small acct desk-only" id="acctDeskBtn" onclick="cloudPanel()" title="Cloud save &amp; player profile">☁️ <span id="acctDeskName">Player</span></button>
         <span class="coins" id="coinPill" data-modes="sandbox shop" title="Coins: free, in-game only. Win games to earn more."><span class="cur" data-ico="cur-coin">🪙</span> <span id="coinCount">0</span></span>
         <button type="button" class="coins cash" id="cashPill" data-modes="shop" onclick="cashPillClick()" title="Shop cash: in-game money. Earn it in the Shop; spend it at the Distributor and on imported decks. Tap to open the Shop."><span class="cur" data-ico="cur-cash">💵</span> <span id="cashCount">$0.00</span></button>
-        <span class="coins aether" id="aetherPill" data-modes="campaign" title="Aether: Ascent's crafting currency. Dust spare cards to earn it."><span class="cur" data-ico="cur-aether">✨</span> <span id="aetherCount">0</span></span>
         <button type="button" class="btn small" id="sfxBtn" onclick="toggleSfx()" aria-pressed="true" title="Sound effects: ON (tap to mute)">🔊</button>
         <button type="button" class="btn small desk-only" id="lockerBtn" onclick="lookPanel()" title="Locker: looks, sleeves, playmats and companions">🎨 Locker</button>
         <button type="button" class="btn small desk-only" id="deskMenuBtn" onclick="desktopMenuSheet()" title="Menu: rules, records, about and test options">⚙️ Menu</button>
@@ -53,7 +52,6 @@
         <button class="tab" role="tab" id="tab-precons" aria-selected="false" onclick="showView('precons')">📚 Precons</button>
         <button class="tab" role="tab" id="tab-draft" aria-selected="false" onclick="showView('draft')">🃏 Draft</button>
         <button class="tab" role="tab" id="tab-welcome" aria-selected="false" onclick="showView('welcome')">🎁 Welcome Decks</button>
-        <button class="tab" role="tab" id="tab-campaign" aria-selected="false" onclick="showView('campaign')">🗺️ Campaign</button>
         <button class="tab" role="tab" id="tab-shop" aria-selected="false" onclick="showView('shop')">🏪 Shop</button>
         <button class="tab" role="tab" id="tab-dist" aria-selected="false" onclick="showView('dist')">📦 Distributor</button>
         <button class="tab" role="tab" id="tab-rules" aria-selected="false" onclick="showView('rules')">📖 Rules</button>
@@ -99,6 +97,13 @@
                 <p class="note" style="margin-top:6px;">Every card shows how much of its text the game can run: <span class="badge sup-full">Automated</span> <span class="badge sup-partial">Partly</span> <span class="badge sup-none">Not yet</span>. "Partly" cards still play, but the text the game can't read does nothing. "Not yet" cards (planeswalkers, X spells and most complex text) can't be cast yet. Spells and "when this enters" abilities use the stack: the other player can respond with instants (including counterspells) before each one resolves, and a spell whose target is gone doesn't resolve. The <a href="#rules" onclick="showView('rules'); return false;">📖 Rules</a> tab has the official Comprehensive Rules to look things up.</p>
             </div>
             </details>
+            <div class="panel home-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+                <p class="note" style="margin:0;">100% free with no paywalls. Join our community for multiplayer pods &amp; feedback, or help cover server costs.</p>
+                <div class="row" style="gap:8px;">
+                    <a class="btn small" href="https://discord.gg/cQdamztpV3" target="_blank" rel="noopener">💬 Join Discord</a>
+                    <a class="btn small" href="https://www.patreon.com/Spellslinger_Duels" target="_blank" rel="noopener">❤️ Support on Patreon</a>
+                </div>
+            </div>
         </section>
 
         <!-- ============ PACKS ============ -->
@@ -124,18 +129,26 @@
 
         <!-- ============ COLLECTION & DECKS ============ -->
         <section id="view-decks" class="hidden">
-            <div class="panel" id="deckPicker"></div>
-            <div class="builder mx hidden" id="builder">
+            <div class="dk-studio" id="deckPicker"></div>
+            <div class="builder mx hidden" id="builder" data-mob-tab="deck">
                 <div class="panel mx-head" id="mxHead"></div>
-                <div class="mx-main">
+                <div class="mx-mob-tabs" id="mxMobTabs" role="tablist" aria-label="Deck builder sections">
+                    <button type="button" class="mx-mtab on" data-mt="deck" role="tab" aria-selected="true" onclick="bxMobTab('deck')">🃏 Deck</button>
+                    <button type="button" class="mx-mtab" data-mt="browse" role="tab" aria-selected="false" onclick="bxMobTab('browse')">➕ Add Cards</button>
+                    <button type="button" class="mx-mtab" data-mt="stats" role="tab" aria-selected="false" onclick="bxMobTab('stats')">📊 Stats &amp; Math</button>
+                </div>
+                <div class="mx-main" data-mob-pane="deck">
                     <aside class="mx-preview" id="mxPreview" aria-label="Card preview"></aside>
                     <div class="panel mx-deck" id="deckPanel"></div>
                 </div>
-                <div class="mx-stats" id="mxStats"></div>
-                <div class="panel" id="mxBrowse">
-                    <h2>Browse your collection</h2>
+                <div class="mx-stats" id="mxStats" data-mob-pane="stats"></div>
+                <div class="panel" id="mxBrowse" data-mob-pane="browse">
+                    <div class="mx-browse-head">
+                        <h2>Add from your collection</h2>
+                        <span class="note" id="mxBrowseCount"></span>
+                    </div>
                     <div class="filters">
-                        <input type="search" id="fName" placeholder="Search your collection" oninput="renderCollection()" aria-label="Search your collection">
+                        <input type="search" id="fName" placeholder="🔍 Search collection by name or text…" oninput="renderCollection()" aria-label="Search your collection">
                         <select id="fColor" onchange="renderCollection()" aria-label="Color">
                             <option value="">Any color</option><option value="W">White</option><option value="U">Blue</option><option value="B">Black</option><option value="R">Red</option><option value="G">Green</option><option value="C">Colorless</option><option value="M">Multicolor</option>
                         </select>
@@ -150,32 +163,6 @@
                     <div class="cards" id="collectionGrid"></div>
                 </div>
                 <div class="mx-bar" id="mxBar"></div>
-            </div>
-        </section>
-
-        <!-- ============ CAMPAIGN ============ -->
-        <section id="view-campaign" class="hidden">
-            <div class="shop-floor">
-                <div id="ascentApp"><p class="loading">Loading Planeswalker's Ascent...</p></div>
-                <details id="oldCampaign" class="pos" style="margin-top:14px;" ontoggle="if (this.open) renderCampaign()">
-                    <summary><strong>Old ladder and Precon Circuit</strong> <span class="note">(the earlier Campaign; kept until the owner says it can go)</span></summary>
-            <div class="shop-floor">
-                <div class="pos">
-                    <div class="pos-title"><h2>🗺️ Campaign</h2><span class="note">Climb from the kitchen table to the Regional Qualifier. Opponents play real precons (MTGJSON decklists) or the personalities' own decks.</span></div>
-                    <div id="campaignHead"></div>
-                </div>
-                <div class="camp-grid">
-                    <div class="pos"><div id="campaignMap"></div></div>
-                    <div class="pos camp-side" id="campaignNode"></div>
-                </div>
-                <div class="pos" style="margin-top:14px;">
-                    <div class="pos-title"><h2>🃏 Precon Circuit</h2><span class="note" id="circuitNote"></span></div>
-                    <p class="note">A lane for each kind of pre-built deck. Beat a deck to tick it off; your own deck or any ready precon can play. Casual rules (20 life).</p>
-                    <div id="circuitBody"><p class="loading">Loading the circuit...</p></div>
-                    <div class="row" style="margin-top:12px;"><select id="circuitMine" aria-label="Your deck"></select><button class="btn primary" id="circuitStart" onclick="startCircuitMatch()" disabled>⚔️ Battle</button><span class="note" id="circuitStartNote">Pick a stop above.</span></div>
-                </div>
-            </div>
-                </details>
             </div>
         </section>
 
@@ -323,7 +310,7 @@
     </main>
 
     <footer>
-        <a href="#" onclick="aboutPanel(); return false;">ℹ️ About this game and what's new</a> &middot; <a href="#" id="recordsLink" onclick="recordsPanel(); return false;">📋 Game records</a><br>
+        <a href="#" onclick="aboutPanel(); return false;">ℹ️ About this game and what's new</a> &middot; <a href="#" id="recordsLink" onclick="recordsPanel(); return false;">📋 Game records</a> &middot; <a href="https://discord.gg/cQdamztpV3" target="_blank" rel="noopener">💬 Discord</a> &middot; <a href="https://www.patreon.com/Spellslinger_Duels" target="_blank" rel="noopener">❤️ Patreon</a><br>
         Spellslinger Duels is a free, fan-made test game. Card data and images from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>; pack odds from <a href="https://mtgjson.com" target="_blank" rel="noopener">MTGJSON</a>; Commander decks from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a>. Coins and shop cash are in-game only and can't be bought or cashed out.<br>
         Spellslinger Duels is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
     </footer>
@@ -335,7 +322,6 @@
     <button type="button" data-v="packs" onclick="showView('packs')"><span class="bn-ico">🎴</span>Packs</button>
     <button type="button" data-v="decks" onclick="showView('decks')"><span class="bn-ico">🗂️</span>Decks</button>
     <button type="button" data-v="play" onclick="showView('play')"><span class="bn-ico">⚔️</span>Play</button>
-    <button type="button" data-v="campaign" onclick="showView('campaign')"><span class="bn-ico">🗺️</span>Ascent</button>
     <button type="button" data-v="shop" onclick="showView('shop')"><span class="bn-ico">🏪</span>Shop</button>
     <button type="button" data-v="dist" onclick="showView('dist')"><span class="bn-ico">📦</span>Dist</button>
     <button type="button" data-v="more" onclick="moreSheet()"><span class="bn-ico">☰</span>More</button>
@@ -361,6 +347,7 @@
                         <div class="gear-row"><span class="gear-lbl">Speed</span><span class="seg speed-seg" role="group" aria-label="Game speed" title="Playback speed for opponent turns and play-by-play"><button type="button" data-sp="1" onclick="setGameSpeed(1)">1×</button><button type="button" data-sp="2" onclick="setGameSpeed(2)">2×</button><button type="button" data-sp="4" onclick="setGameSpeed(4)">⚡</button></span></div>
                         <div class="gear-row"><span class="gear-lbl">Board</span><button type="button" class="btn small" id="boardBtn" onclick="setBoardStyle(openBoard() ? 'classic' : 'open')" title="Switch between the open board (piles, art-first cards, one mat) and the classic board">▦<span class="mm-word"> Classic board</span></button></div>
                         <div class="gear-row"><span class="gear-lbl">Mat</span><select id="matSelect" aria-label="Interactive battlefield theme" onchange="setArenaMat(this.value)"><option value="auto">✨ Match Deck</option><option value="sanctum">🏛️ Sanctum</option><option value="plains">☀️ Citadel (W)</option><option value="island">🌊 Tidepool (U)</option><option value="swamp">💀 Crypt (B)</option><option value="mountain">🌋 Caldera (R)</option><option value="forest">🌲 Wildwood (G)</option></select></div>
+                        <div class="gear-row"><span class="gear-lbl">Exit</span><button type="button" class="btn small danger" onclick="forceExitGame()" title="Force-close this match and return to the menu if the game gets stuck">🚪 Exit to menu</button></div>
                     </div>
                 </details>
             </div>
@@ -391,6 +378,7 @@
 <div id="sheetHost"></div>
 <div id="modalHost"></div>
 <div class="toast" id="toast"></div>
+<div id="gameCrashBar" class="crash-bar hidden" role="alert"></div>
 <script>document.write('<script src="spellslinger/00-storage.js' + SPV + '"><\/script>');</script>
 <script>
 // The saved data is read from IndexedDB first; then these load one after another, in this order (they share one global scope)
