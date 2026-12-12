@@ -2,6 +2,23 @@
 // Wordings: rules/near-precons.js. CMD ids start with np_.
 
 TRIG_FN.np_rackUpkeep = (o, ctx) => !!ctx.P && o.npRackTarget !== undefined && ctx.P.i === o.npRackTarget;
+TRIG_FN.np_myNoncreature = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && !!ctx.o && Rx(ctx.o).kind !== 'creature';
+
+(function () {
+    const wc = wardCheck;
+    wardCheck = function (P, target, name) {
+        const ok = wc.apply(this, arguments);
+        if (!ok || !target || !target.o || target.o.owner === P.i || lostAbilities(target.o)) return ok;
+        const life = Rx(target.o).npWardLife;
+        if (!life) return ok;
+        if (P.life <= life) { log(`${name} is countered by ward - ${P.name} can't pay ${life} life.`); return false; }
+        P.life -= life;
+        fire('loseLife', { P, n: life });
+        log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${life} life for ward on ${target.o.card.name}.`);
+        sba();
+        return true;
+    };
+})();
 
 Object.assign(CMD, {
     // Symbiosis: Two target creatures each get +2/+2 until end of turn.
@@ -159,5 +176,22 @@ Object.assign(CMD, {
         chosen.forEach(c => { pull(P.gy, c); resetObj(c); P.library.push(c); });
         shuffle(P.library);
         if (chosen.length) log(`${P.name} shuffles ${chosen.length} creature card${chosen.length === 1 ? '' : 's'} from graveyard into library.`);
+    },
+
+    // Ovika, Enigma Goliath: create X 1/1 red Phyrexian Goblin tokens with haste until EOT (X = spell's mana value)
+    np_ovika(P, e, t, src) {
+        const castObj = G.ctxRaw && G.ctxRaw.o;
+        const mv = castObj && castObj.card ? (Number(castObj.card.cmc) || 0) + (Number(castObj.xVal) || 0) : 0;
+        if (mv <= 0) return;
+        const n = mv * (typeof tokenMult === 'function' ? tokenMult(P) : 1);
+        const created = [];
+        for (let i = 0; i < n; i++) {
+            const tok = ffToken(P, 'Phyrexian Goblin', 'Token Creature — Phyrexian Goblin', 1, 1, '', ['R']);
+            if (tok) { tok.tkw.push('haste'); created.push(tok); }
+        }
+        if (created.length) {
+            if (typeof tokenMade === 'function') tokenMade(P);
+            log(`${src.card.name} creates ${created.length} 1/1 red Phyrexian Goblin creature token${created.length === 1 ? '' : 's'} with haste.`);
+        }
     }
 });
