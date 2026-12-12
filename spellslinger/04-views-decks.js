@@ -49,7 +49,7 @@ function renderHome() {
     $('homeCoverage').innerHTML = coverageHTML();
     $('homePrecon').classList.toggle('hidden', !!profile.starterDeck);
     const owned = Object.values(profile.collection).reduce((a, b) => a + b, 0);
-    const chip = (ico, n, label) => `<div class="hstat"><span class="hs-ico">${ico}</span><strong>${n}</strong><span>${label}</span></div>`;
+    const kpi = (ico, val, label, cls = '') => `<div class="hstat${cls ? ' ' + cls : ''}"><span class="hs-ico">${ico}</span><div class="hs-body"><strong>${val}</strong><span>${label}</span></div></div>`;
     const plural = (n, w, pl) => n === 1 ? w : (pl || w + 's');
     const qp = $('homeQuickPlay');
     if (qp) {
@@ -59,18 +59,19 @@ function renderHome() {
         } else if (m === 'shop') {
             qp.innerHTML = `<button type="button" class="btn primary home-cta" onclick="showView('shop')">🏪 Open Your Shop</button><button type="button" class="btn" onclick="showView('dist')">📦 Distributor</button>`;
         } else if (!profile.decks.length && !profile.starterDeck) {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta" onclick="preconPicker()">✨ Pick Your Free Starter Deck</button><button type="button" class="btn gold" onclick="showView('packs')">🎴 Open Free Packs</button>`;
+            qp.innerHTML = `<button type="button" class="btn primary home-cta" onclick="preconPicker()">✨ Pick Your Free Starter Deck</button><button type="button" class="btn gold" onclick="showView('packs')">🎴 Open Free Packs${profile.freePacks ? ` (${profile.freePacks})` : ''}</button>`;
         } else {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta" onclick="showView('play')">⚔️ Play Now</button><button type="button" class="btn gold" onclick="showView('packs')">🎴 Open Packs${profile.freePacks ? ` (${profile.freePacks} free)` : ''}</button><button type="button" class="btn" onclick="showView('decks')">🗂️ Decks (${profile.decks.length})</button>`;
+            qp.innerHTML = `<button type="button" class="btn primary home-cta" onclick="showView('play')">⚔️ Quick Play</button><button type="button" class="btn" onclick="livePanel()">🌐 Play Online</button><button type="button" class="btn gold" onclick="showView('packs')">🎴 Packs${profile.freePacks ? ` (${profile.freePacks} free)` : ''}</button>`;
         }
     }
+    const fourth = profile.freePacks
+        ? kpi('🎁', profile.freePacks, `Free ${plural(profile.freePacks, 'pack')}`, 'hstat-gold')
+        : kpi('🪙', profile.coins.toLocaleString(), 'Coins');
     $('homeStats').innerHTML =
-        chip('🪙', profile.coins.toLocaleString(), 'coins') +
-        (profile.freePacks ? chip('🎁', profile.freePacks, `free ${plural(profile.freePacks, 'pack')} to open`) : '') +
-        chip('🃏', owned.toLocaleString(), `cards (${Object.keys(profile.collection).length} different)`) +
-        chip('🗂️', profile.decks.length, plural(profile.decks.length, 'deck')) +
-        chip('🏆', profile.wins, plural(profile.wins, 'win')) +
-        chip('💀', profile.losses, plural(profile.losses, 'loss', 'losses'));
+        kpi('🏆', `${profile.wins}–${profile.losses}`, 'Record') +
+        kpi('🗂️', profile.decks.length, plural(profile.decks.length, 'Deck')) +
+        kpi('🃏', owned.toLocaleString(), 'Cards') +
+        fourth;
 }
 
 // ---------------------------------------------------------------------

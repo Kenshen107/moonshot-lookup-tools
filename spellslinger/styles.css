@@ -3926,3 +3926,151 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 .modal.pt-peek-clear { background: transparent !important; }
 .modal.pt-peek-clear .box { opacity: 0.08; transition: opacity .15s ease; }
 .modal.pt-peek-clear .pt-board-peek { opacity: 1; }
+
+/* =====================================================================
+   Beginning / Home Screen Layout Redesign (2026-12-12)
+   Inspired by MTG Arena, Hearthstone, Marvel Snap & Balatro:
+   - Atmospheric hero focal point with aligned CTAs & 4-cell KPI readout
+   - Twin 50/50 Primary Play launchpad (Solo/Pods + Online Private Server)
+   - Zero-gap balanced bento grid & compact mobile above-the-fold density
+   ===================================================================== */
+#view-home .home-hero {
+    border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--border));
+    background:
+        radial-gradient(65% 110% at 12% 0%, color-mix(in srgb, var(--mana-R) 22%, transparent), transparent 62%),
+        radial-gradient(65% 110% at 90% 10%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 65%),
+        radial-gradient(90% 90% at 50% 100%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 70%),
+        linear-gradient(165deg, color-mix(in srgb, var(--bg-panel-raised) 92%, #000), var(--bg-canvas));
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--gold) 32%, transparent),
+        0 14px 36px -14px rgba(0, 0, 0, 0.72),
+        0 0 36px -12px color-mix(in srgb, var(--brand) 55%, transparent);
+}
+#view-home .home-hero::before {
+    background:
+        radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--gold) 10%, transparent) 1px, transparent 0);
+    background-size: 24px 24px;
+    opacity: 0.45;
+}
+#view-home .home-kicker {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.74rem; letter-spacing: 0.2em; opacity: 0.92;
+}
+#view-home .home-title {
+    font-size: clamp(1.95rem, 5.2vw, 2.85rem);
+    letter-spacing: 0.02em;
+    background: linear-gradient(180deg, #ffffff 10%, color-mix(in srgb, var(--gold) 45%, #fff) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 3px 16px color-mix(in srgb, var(--brand) 40%, rgba(0,0,0,0.75)));
+}
+#view-home .home-tag { font-size: 0.96rem; line-height: 1.45; }
+#view-home .home-quick { gap: 10px; margin: 12px 0 4px; }
+#view-home .home-quick .home-cta {
+    padding: 11px 22px; font-size: 1rem; font-weight: 700;
+    border-radius: var(--radius-md, 10px);
+    box-shadow: 0 6px 22px -4px color-mix(in srgb, var(--brand) 65%, transparent), inset 0 1px 0 rgba(255,255,255,0.22);
+}
+
+/* Crisp 4-cell glass KPI readout */
+#view-home .home-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(126px, 1fr));
+    gap: 10px;
+}
+#view-home .hstat {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md, 10px);
+    background: color-mix(in srgb, var(--bg-canvas) 62%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    text-align: left;
+    transition: border-color .15s, background .15s;
+}
+#view-home .hstat.hstat-gold {
+    border-color: color-mix(in srgb, var(--gold) 65%, var(--border));
+    background: linear-gradient(155deg, color-mix(in srgb, var(--gold) 18%, var(--bg-canvas)), color-mix(in srgb, var(--bg-canvas) 75%, transparent));
+}
+#view-home .hstat .hs-ico { font-size: 1.35rem; line-height: 1; flex: none; }
+#view-home .hstat .hs-body { display: grid; gap: 1px; min-width: 0; }
+#view-home .hstat strong { font-size: 1.15rem; line-height: 1.1; color: var(--text-heading); font-variant-numeric: tabular-nums; }
+#view-home .hstat span { font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Twin Primary Play launchpad & pill badges */
+#view-home .home-tile .ht-name { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#view-home .ht-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 8px; border-radius: 999px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    background: color-mix(in srgb, var(--tc, var(--brand)) 24%, var(--bg-canvas));
+    border: 1px solid color-mix(in srgb, var(--tc, var(--brand)) 55%, transparent);
+    color: var(--text-heading);
+    white-space: nowrap;
+}
+#view-home .ht-badge-priv {
+    background: color-mix(in srgb, #10b981 20%, var(--bg-canvas));
+    border-color: color-mix(in srgb, #34d399 55%, transparent);
+    color: #a7f3d0;
+}
+#view-home .home-tile.t-play,
+#view-home .home-tile.t-online {
+    padding: 18px 20px;
+    min-height: 98px;
+}
+#view-home .home-tile.t-play .ht-name,
+#view-home .home-tile.t-online .ht-name { font-size: 1.32rem; }
+#view-home .home-tile.t-play .ht-ico,
+#view-home .home-tile.t-online .ht-ico { font-size: 2.5rem; }
+#view-home .home-tile.t-play { order: 1; }
+#view-home .home-tile.t-online { order: 2; }
+#view-home .home-tile.t-chal { order: 3; --tc: var(--gold); }
+#view-home .home-tile.t-packs { order: 4; }
+#view-home .home-tile.t-draft { order: 5; }
+#view-home .home-tile.t-welcome { order: 6; }
+#view-home .home-tile.t-precon { order: 7; }
+#view-home .home-tile.t-locker { order: 8; --tc: var(--gold); }
+
+/* Desktop: tighter nav chrome + left-aligned hero CTAs + zero-gap 6-col bento */
+@media (min-width: 1100px) {
+    .topbar { padding: 10px 0 8px; margin-bottom: 8px; }
+    .modebar { padding: 5px 10px; margin-bottom: 8px; }
+    nav.tabs { padding-bottom: 8px; margin-bottom: 14px; }
+    nav.tabs .tab { padding: 7px 15px; }
+    #view-home { gap: 14px; }
+    #view-home > .home-hero { padding: 24px 30px; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.95fr); }
+    #view-home > .home-hero .home-quick { justify-content: flex-start; }
+    #view-home > .home-hero .home-stats { justify-content: stretch; align-self: center; }
+    #view-home > .home-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 13px; }
+    #view-home > .home-actions > .home-tile { grid-column: span 2; }
+    #view-home > .home-actions > .home-tile.t-play,
+    #view-home > .home-actions > .home-tile.t-online { grid-column: span 3; min-height: 102px; }
+}
+
+/* Mobile: compact hero + 4-up KPI strip so Play a Game & Play Online sit above the fold */
+@media (max-width: 600px) {
+    #view-home .home-hero { padding: 14px 12px 12px; margin-bottom: 10px; }
+    #view-home .home-pips { margin-bottom: 4px; gap: 6px; }
+    #view-home .home-pips i { width: 12px; height: 12px; }
+    #view-home .home-kicker { font-size: 0.66rem; }
+    #view-home .home-title { font-size: 1.65rem; margin: 2px 0 4px; }
+    #view-home .home-tag { font-size: 0.84rem; margin-bottom: 10px; }
+    #view-home .home-quick { margin: 8px 0 10px; gap: 8px; }
+    #view-home .home-quick .home-cta { padding: 9px 14px; font-size: 0.9rem; flex: 1 1 auto; }
+    #view-home .home-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    #view-home .hstat { flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 6px 4px; }
+    #view-home .hstat .hs-ico { font-size: 1rem; }
+    #view-home .hstat strong { font-size: 0.92rem; }
+    #view-home .hstat span { font-size: 0.62rem; }
+    #view-home .home-tile.t-play,
+    #view-home .home-tile.t-online { grid-column: 1 / -1; grid-template-columns: auto 1fr; text-align: left; justify-items: start; padding: 12px 14px; min-height: 70px; }
+    #view-home .home-tile.t-play .ht-ico,
+    #view-home .home-tile.t-online .ht-ico { grid-row: 1 / 3; font-size: 2rem; }
+    #view-home .home-tile.t-play .ht-name,
+    #view-home .home-tile.t-online .ht-name { font-size: 1.12rem; }
+    #view-home .ht-badge { font-size: 0.62rem; padding: 1px 6px; }
+}

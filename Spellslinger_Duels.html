@@ -69,8 +69,8 @@
                 <div class="home-stats" id="homeStats"></div>
             </div>
             <div class="home-actions">
-                <button class="home-tile t-play" data-needs="play" onclick="showView('play')"><span class="ht-ico">⚔️</span><span class="ht-name">Play a game</span><span class="ht-sub">1v1, 4P Commander &amp; more</span></button>
-                <button class="home-tile t-online" data-needs="play" onclick="livePanel()"><span class="ht-ico">🌐</span><span class="ht-name">Play online</span><span class="ht-sub">With friends on any device</span></button>
+                <button class="home-tile t-play" data-needs="play" onclick="showView('play')"><span class="ht-ico">⚔️</span><span class="ht-name">Play a game <span class="ht-badge">Solo &amp; Pods</span></span><span class="ht-sub">1v1 duels, 4-player Commander &amp; AI bots</span></button>
+                <button class="home-tile t-online" data-needs="play" onclick="livePanel()"><span class="ht-ico">🌐</span><span class="ht-name">Play online <span class="ht-badge ht-badge-priv">🔒 Private Server</span></span><span class="ht-sub">With friends on any device · hidden hands stay private</span></button>
                 <button class="home-tile t-packs" data-needs="packs" onclick="showView('packs')"><span class="ht-ico">🎴</span><span class="ht-name">Open packs</span><span class="ht-sub">Any set, Alpha to today</span></button>
                 <button class="home-tile t-draft" data-needs="draft" onclick="showView('draft')"><span class="ht-ico">🃏</span><span class="ht-name">Draft</span><span class="ht-sub">8 players, 3 packs, 3 rounds</span></button>
                 <button class="home-tile t-welcome" data-needs="welcome" onclick="showView('welcome')"><span class="ht-ico">🎁</span><span class="ht-name">Welcome Deck Duels</span><span class="ht-sub">Battle a ready-made deck</span></button>
@@ -91,8 +91,8 @@
                 <summary>📚 Card library coverage</summary>
                 <div class="coverage" id="homeCoverage"></div>
             </details>
-            <details class="panel home-card home-engine">
-                <summary>⚙️ What the rules engine does (and doesn't, yet)</summary><div class="home-engine-body">
+            <details class="panel home-card home-fold home-engine">
+                <summary>⚙️ Rules engine &amp; card support</summary><div class="home-engine-body">
                 <p class="note">This is a base model. It plays real turns: untap, draw, a land a turn, mana from lands and mana rocks, summoning sickness, combat with attackers and blockers, and Commander damage and commander tax. These keywords work: flying, reach, trample, first strike, double strike, deathtouch, lifelink, vigilance, haste, defender, menace, indestructible and hexproof. Card text is read automatically: damage, destroy / exile / bounce, draw, life gain and loss, pump spells, +1/+1 counters, tapping, tokens, discard, auras and equipment that give +N/+N, and "when this enters" effects.</p>
                 <p class="note" style="margin-top:6px;">Every card shows how much of its text the game can run: <span class="badge sup-full">Automated</span> <span class="badge sup-partial">Partly</span> <span class="badge sup-none">Not yet</span>. "Partly" cards still play, but the text the game can't read does nothing. "Not yet" cards (planeswalkers, X spells and most complex text) can't be cast yet. Spells and "when this enters" abilities use the stack: the other player can respond with instants (including counterspells) before each one resolves, and a spell whose target is gone doesn't resolve. The <a href="#rules" onclick="showView('rules'); return false;">📖 Rules</a> tab has the official Comprehensive Rules to look things up.</p>
             </div>
