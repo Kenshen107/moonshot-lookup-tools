@@ -13,3 +13,6 @@ clx('At the beginning of the chosen player\'s upkeep, ~ deals X damage to that p
 clx('At the beginning of your upkeep, look at the top card of your library. If it\'s a land card, you may put it onto the battlefield.', R => { R.trig.push({ ev: 'upkeep', fn: 'myUpkeep', effects: [cmd('np_wilds')] }); });
 clx('Untap target creature an opponent controls and gain control of it until end of turn. That creature gains haste until end of turn. When you lose control of the creature, tap it.', R => { R.spell = [cmd('np_rayOfCommand', { target: 'oppCreature' })]; });
 clx('Shuffle any number of target creature cards from your graveyard into your library.', R => { R.spell = [cmd('np_renewingTouch')]; });
+// Ovika, Enigma Goliath
+clx('Ward—{3}, Pay 3 life.', R => { R.ward = Math.max(R.ward || 0, 3); R.npWardLife = 3; });
+clx('Whenever you cast a noncreature spell, create X 1/1 red Phyrexian Goblin creature tokens, where X is the mana value of that spell. They gain haste until end of turn.', R => { R.trig.push({ ev: 'cast', fn: 'np_myNoncreature', effects: [cmd('np_ovika')] }); });
