@@ -46,7 +46,9 @@ function authOnSnap(snap) {
     if (AUTH_CLIENT.firstSnap) {
         AUTH_CLIENT.firstSnap = false;
         if (!AUTH_CLIENT.promptOpen && typeof closeModal === 'function') closeModal();
-        if (typeof showView === 'function') { try { showView('play'); } catch (e) { /* ok */ } }
+        const gEl = typeof $ === 'function' ? $('game') : document.getElementById('game');
+        if (gEl) gEl.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
     }
     if (typeof renderGame === 'function') renderGame();
     if (typeof liveSeatBanner === 'function') liveSeatBanner();
@@ -80,13 +82,32 @@ function authOnPrompt(m) {
 
     if (m.kind === 'mulligan') {
         const hand = spec.hand || [];
-        const cardsHtml = hand.map(c => `<div class="card-chip" style="padding:6px 8px; border:1px solid var(--border,#444); border-radius:6px; min-width:110px;"><strong>${esc(c.name)}</strong><div class="note">${esc(c.cost || '')} ${esc(c.type || '')}</div></div>`).join('');
-        showModal(`<h2>Opening Hand${spec.mulls ? ` (Mulligan ${spec.mulls})` : ''}</h2>
-            <p class="note">Only you can see these cards. Keep this hand or mulligan?</p>
-            <div class="row" style="gap:6px; flex-wrap:wrap; justify-content:center; margin:10px 0;">${cardsHtml}</div>
-            <div class="row" style="gap:8px; justify-content:center; margin-top:12px;">
-                <button class="btn primary" id="authMullKeep" onclick="__authAns(true)">✔ Keep hand</button>
-                ${(spec.mulls || 0) < 6 ? '<button class="btn" id="authMullAgain" onclick="__authAns(false)">🔄 Mulligan</button>' : ''}
+        const mulls = Number(spec.mulls) || 0;
+        const isPod = !!spec.pod || (G && G.players && G.players.length > 2);
+        const bottomN = isPod ? Math.max(0, mulls - 1) : mulls;
+        const mLands = hand.filter(c => /\bLand\b/i.test(c.type || '')).length;
+        const mEarly = hand.filter(c => !/\bLand\b/i.test(c.type || '') && (Number(c.cmc) || 0) <= 3).length;
+        const coachCls = mLands === 0 || mLands >= 6 ? 'warn' : (mLands >= 2 && mLands <= 4 && mEarly >= 1) ? 'ok' : 'mid';
+        const coachTxt = mLands === 0 ? '⚠ 0 lands — strongly consider a mulligan'
+            : mLands === 1 ? `⚠ 1 land · ${mEarly} early play${mEarly === 1 ? '' : 's'} — risky keep`
+            : mLands >= 6 ? `⚠ ${mLands} lands — land-heavy hand`
+            : mEarly >= 1 ? `✓ ${mLands} lands · ${mEarly} early play${mEarly === 1 ? '' : 's'} (MV ≤ 3) ready`
+            : `${mLands} lands · slow start (no MV ≤ 3 plays)`;
+        const cardsHtml = hand.map(c => {
+            const img = c.imgS || c.img;
+            const tip = `${c.name}${c.cost ? ' ' + c.cost : ''}${c.type ? ' — ' + c.type : ''}${c.text ? '\n' + c.text : ''}`;
+            return `<span class="hc" title="${esc(tip)}">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}">` : `<span class="noimg"><strong>${esc(c.name)}</strong><br><small>${esc(c.cost || '')} ${esc(c.type || '')}</small></span>`}</span>`;
+        }).join('');
+        const sub = mulls
+            ? (bottomN ? `Mulligan ${mulls}: you'll put ${bottomN} card${bottomN === 1 ? '' : 's'} on the bottom if you keep.` : 'Free mulligan: keep all seven of this new hand, or mulligan again.')
+            : (isPod ? 'Keep these seven, or take a free mulligan (a new seven, nothing on the bottom).' : 'Keep these seven, or shuffle and draw a new seven (and put one on the bottom).');
+        showModal(`<h2>Your opening hand</h2>
+            <div class="mull-coach ${coachCls}">${coachTxt}</div>
+            <p class="note">${sub} Only you can see these cards.</p>
+            <div class="hand mull-hand">${cardsHtml}</div>
+            <div class="mull-actions">
+                <button class="btn primary" id="authMullKeep" onclick="__authAns(true)">✔ Keep ${Math.max(0, hand.length - bottomN)}</button>
+                ${mulls < 6 ? '<button class="btn" id="authMullAgain" onclick="__authAns(false)">↻ Mulligan</button>' : ''}
             </div>`);
         return;
     }
@@ -137,9 +158,15 @@ function authOnPrompt(m) {
 
     if (m.kind === 'pickCard') {
         const cards = spec.cards || [];
-        const btns = cards.map((c, i) => `<button class="btn" onclick="__authAns(${i})">${esc(c.name)}${c.cost ? ` (${esc(c.cost)})` : ''}</button>`).join('');
+        const hasImgs = cards.some(c => c && (c.imgS || c.img));
+        const body = hasImgs
+            ? `<div class="pick-grid" style="margin-top:10px;">${cards.map((c, i) => {
+                const img = c.imgS || c.img;
+                return `<button type="button" class="pick-card" title="${esc(c.name)}" onclick="__authAns(${i})">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}">` : `<span class="noimg">${esc(c.name)}</span>`}</button>`;
+            }).join('')}</div>`
+            : `<div class="menu-list" style="margin-top:10px;">${cards.map((c, i) => `<button class="btn" onclick="__authAns(${i})">${esc(c.name)}${c.cost ? ` (${esc(c.cost)})` : ''}</button>`).join('')}</div>`;
         showModal(`<h2>${esc(spec.title || 'Choose a card')}</h2>
-            <div class="menu-list" style="margin-top:10px;">${btns}</div>
+            ${body}
             ${spec.required ? '' : '<div class="row" style="justify-content:center; margin-top:10px;"><button class="btn" onclick="__authAns(-1)">Done / Skip</button></div>'}`);
         return;
     }
