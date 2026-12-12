@@ -383,8 +383,8 @@ const DECK_PLANS = {
 
 // Auto plans (2026-11-19, owner: "use EDHREC synergy"): for a commander with no hand-written plan, the cards EDHREC says its decks play far more than other decks (synergy 0.25+,
 // in 20%+ of decks) are its engine, so the computer casts them sooner. spellslinger/data/auto-plans.json is written by `node tools/build_auto_plans.js`.
-// `AI_TUNE.autoPlans` (lab: `--tune autoPlans=1`, seat A only) switches it on; 0 = off.
-AI_TUNE.autoPlans = 0;
+// `AI_TUNE.autoPlans` (lab: `--tune autoPlans=0` to disable, default 1): switches on EDHREC auto-plans for 1,354 commanders.
+AI_TUNE.autoPlans = 1;
 const AUTO_PLANS = {}; let autoPlansLoaded = false;
 async function loadAutoPlans() {
     try { const r = await fetch('spellslinger/data/auto-plans.json'); const j = r.ok ? await r.json() : null; if (j && j.plans) Object.assign(AUTO_PLANS, j.plans); } catch (e) { /* no data: auto plans stay off */ }

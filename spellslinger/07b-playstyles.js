@@ -6,13 +6,13 @@
 // =====================================================================
 const PLAYSTYLES = {
     aggro:       { name: 'Aggro', emoji: '🔥', desc: 'Cheap creatures, haste and burn; attacks early and often, rarely chump blocks.',
-        atk: 1.5, blk: -1, hold: 0.9, target: 'weak',
-        w: { creature: 2, haste: 3.5, cheap: 2, top: -3, burn: 3, removal: 0.5, draw: -0.5, ramp: -1.5, evasive: 1, counter: -2, equip: 1 },
-        caps: { creature: 34, instant: 8, sorcery: 8, artifact: 6, enchantment: 4 } },
+        atk: 1.25, blk: -0.3, hold: 0.9, target: 'weak',
+        w: { creature: 2.2, haste: 3.5, cheap: 2, top: -1.5, burn: 2.5, removal: 0.8, draw: 0.8, ramp: 0.5, anthem: 1.5, evasive: 1.8, counter: -2, equip: 1.2 },
+        caps: { creature: 32, instant: 8, sorcery: 8, artifact: 8, enchantment: 4 } },
     control:     { name: 'Control', emoji: '🛡️', desc: 'Removal, counterspells and card draw; holds mana up, trades, wins late.',
-        atk: -1, blk: 1, hold: 0.55, target: 'threat',
-        w: { creature: -0.5, finisher: 1, removal: 3, counter: 3, draw: 2.5, ramp: 0.5, lifegain: 1, haste: -1, cheap: 0 },
-        caps: { creature: 14, instant: 16, sorcery: 12, artifact: 10, enchantment: 8 } },
+        atk: -0.25, blk: 0.8, hold: 0.65, target: 'threat',
+        w: { creature: 0.2, finisher: 3, evasive: 1.5, removal: 2.5, counter: 2.5, draw: 2, ramp: 1, lifegain: 1, haste: -0.5, cheap: 0 },
+        caps: { creature: 18, instant: 14, sorcery: 12, artifact: 10, enchantment: 8 } },
     midrange:    { name: 'Midrange', emoji: '⚖️', desc: 'Solid creatures and removal; attacks when it is ahead, blocks well.',
         atk: 0, blk: 0.5, hold: 0.75, target: 'threat',
         w: { creature: 1.5, removal: 1.5, draw: 1, ramp: 0.5, evasive: 0.5 },
@@ -30,9 +30,9 @@ const PLAYSTYLES = {
         w: { equip: 3, evasive: 1.5, haste: 1, protect: 2, pump: 1.5, creature: 0.5 },
         caps: { creature: 26, instant: 8, sorcery: 6, artifact: 12, enchantment: 10 } },
     spellslinger:{ name: 'Spellslinger', emoji: '🪄', desc: 'Instants and sorceries, cheap spells and card draw.',
-        atk: -0.5, blk: 0, hold: 0.7, target: 'revenge',
-        w: { spell: 3, draw: 2, cheap: 1, creature: -0.5, counter: 1.5, burn: 1 },
-        caps: { creature: 12, instant: 18, sorcery: 16, artifact: 8, enchantment: 6 } }
+        atk: 0, blk: 0, hold: 0.75, target: 'revenge',
+        w: { spell: 2.8, draw: 1.6, cheap: 1, creature: 0.5, token: 2.5, finisher: 2, evasive: 1, counter: 1.2, burn: 2.2 },
+        caps: { creature: 18, instant: 16, sorcery: 14, artifact: 10, enchantment: 6 } }
 };
 const PLAYSTYLE_KEYS = Object.keys(PLAYSTYLES);
 const styleOf = P => (P && P.aiStyle && PLAYSTYLES[P.aiStyle]) || null;
