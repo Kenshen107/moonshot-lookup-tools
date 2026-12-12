@@ -28,7 +28,10 @@ const liveMy = () => (G && G.players ? G.players[LIVE.seat] : null);
 // ---- Seeded random numbers for a live game (mulberry32). Same seed, same game.
 function liveRng(seed) {
     let s = seed >>> 0;
-    return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const fn = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    fn.getState = () => s;
+    fn.setState = v => { s = v >>> 0; };
+    return fn;
 }
 
 // ---- The connection
@@ -60,7 +63,7 @@ function liveTokenSet(code, token, name) {
     try { const gs = (store.get('liveGames', []) || []).filter(g => g.code !== code); gs.unshift({ code, name, at: Date.now() }); store.set('liveGames', gs.slice(0, 12)); } catch (e) { /* ignore */ }
 }
 function liveForget(code) { try { sessionStorage.removeItem('liveTok:' + code); store.remove('liveTok:' + code); store.set('liveGames', (store.get('liveGames', []) || []).filter(g => g.code !== code)); if (typeof liveNoAutoClear === 'function') liveNoAutoClear(code); } catch (e) { /* ignore */ } }
-function liveJoin(code, name) {
+function liveJoin(code, name, extraQuery = '') {
     code = String(code || '').trim().toUpperCase();
     return new Promise((resolve, reject) => {
         if (!liveServer()) { reject(new Error('Type the room server address first.')); return; }
@@ -69,7 +72,7 @@ function liveJoin(code, name) {
         else if (LIVE.ws) { const old = LIVE.ws; LIVE.ws = null; old.onclose = null; old.onmessage = null; try { old.close(); } catch (e) { /* already closed */ } } // never keep two sockets to the same room open at once
         LIVE.name = name; LIVE.code = code; LIVE.leaving = false;
         const since = LIVE.on && LIVE.nextSeq > 0 ? '&since=' + LIVE.nextSeq : ''; // a browser that only lost its connection asks for what it missed (joining another room left the old one above, so this is only ever the same room)
-        const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}${since}`);
+        const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}${since}${extraQuery}`);
         let opened = false;
         ws.onopen = () => { opened = true; LIVE.lastPong = Date.now(); LIVE.pingAt = 0; };
         ws.onerror = () => { if (!opened) reject(new Error('Could not reach the room server.')); };
@@ -102,7 +105,7 @@ function liveMsg(m) {
         if (m.status === 'playing' || m.status === 'over') {
             if (LIVE.on) { (m.log || []).forEach(liveOnDec); liveFlushOutbox(); return; } // the page still has the game: only the decisions missed while away are new, then resend any unacknowledged local moves
             if (m.status === 'over') { toast('That game has already ended.'); liveRenderLobby(); return; }
-            LIVE.loading = true; LIVE.buffered = []; LIVE.resume = { log: [...(m.log || [])], total: m.total || (m.log || []).length, taken: m.taken || [] };
+            LIVE.loading = true; LIVE.buffered = []; LIVE.resume = { log: [...(m.log || [])], total: m.total || (m.log || []).length, taken: m.taken || [], ckpt: m.ckpt || null };
             if (LIVE.resume.log.length >= LIVE.resume.total) liveResumeGo();
             else if (typeof showModal === 'function') showModal('<h2>Catching up...</h2><p class="loading">Getting the moves so far...</p><div class="row" style="margin-top:10px;"><button class="btn" onclick="liveCancelResume()">Cancel &amp; leave</button></div>');
             return;
@@ -378,8 +381,13 @@ function liveInstall() {
         if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, fn: 'chooseAttackTargets', v: { ok: !!ok, t: sel.map(o => [o.uid, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
         return liveWait(n, P.i, () => ({ ok: false, t: [] }), 'chooseAttackTargets').then(v => { (v.t || []).forEach(([uid, pw]) => { const o = onBf(uid); if (!o) return; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
     });
-    // At the start of every turn each browser tells the room a fingerprint of its game; the room compares them (16h-live-chat.js)
-    liveWrap('beginTurn', f => function (...a) { try { if (liveIsLive() && !LIVE.fast && !LIVE.viewer && G && !G.over && typeof liveSyncTurn === 'function') liveSyncTurn(); } catch (e) { console.warn('live: could not report the turn', e); } return f.apply(this, a); });
+    // At the start of every turn each browser tells the room a fingerprint of its game; the room compares them (16h-live-chat.js). Every 5 turns, seat 0 saves a compact checkpoint once main1 is idle for fast reconnects (16f-replay.js).
+    liveWrap('beginTurn', f => function (...a) {
+        try { if (liveIsLive() && !LIVE.fast && !LIVE.viewer && G && !G.over && typeof liveSyncTurn === 'function') liveSyncTurn(); } catch (e) { console.warn('live: could not report the turn', e); }
+        const r = f.apply(this, a);
+        if (liveIsLive() && !LIVE.fast && !LIVE.viewer && typeof liveMaybeSaveCkpt === 'function') Promise.resolve(r).then(() => { try { liveMaybeSaveCkpt(); } catch (e) { /* checkpoint is optional */ } });
+        return r;
+    });
     liveWrapMulligan();
     Object.entries(LIVE_PROMPTS).forEach(([n, s]) => liveWrapPrompt(n, s));
     liveWrapPrompt('chooseTarget', { skip: a => !a[0] || !liveTargetList(a).length, enc: (r, a) => (r ? liveTargetList(a).findIndex(v => sameTarget(v, r)) : -1), dec: (v, a) => liveTargetList(a)[v] || null, def: a => (a[3] ? null : liveTargetList(a)[0] || null) });
