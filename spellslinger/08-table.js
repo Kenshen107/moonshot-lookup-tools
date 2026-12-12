@@ -609,8 +609,10 @@ function midControlsHTML() {
     return `${apActive}<span class="note">${G.players[G.active] && G.players[G.active].isAI && G.active !== seatNow() ? `${esc(turnName())} is thinking…` : ''}</span>`;
 }
 
+// In an online game the hand shown is always this browser's own seat, whatever the engine is doing for another seat (owner's rule 2026-12-12: never see an opponent's hand)
+const viewP = () => (typeof LIVE !== 'undefined' && LIVE && LIVE.on && LIVE.seat >= 0 && !LIVE.viewer && G.players[LIVE.seat]) || me();
 function handHTML() {
-    const P = me();
+    const P = viewP();
     // Cards you may play from exile this turn sit at the end of your hand, marked
     const top = P.library[P.library.length - 1];
     const topCard = top && (topCastOk(P, top) || pitTop(P) === top) ? [top] : [];
@@ -634,10 +636,10 @@ function renderGame() {
     changed = setHTML($('meSide'), sideHTML(me())) || changed;
     changed = setHTML($('midBar'), midHTML()) || changed;
     changed = setHTML($('hand'), handHTML()) || changed;
-    const handLabel = `Hand · ${me().hand.length}`;
+    const handLabel = `Hand · ${viewP().hand.length}`;
     if ($('handCount').textContent !== handLabel) $('handCount').textContent = handLabel;
     const phl = $('phoneHandLbl');
-    if (phl) phl.textContent = `✋ Hand · ${me().hand.length}`;
+    if (phl) phl.textContent = `✋ Hand · ${viewP().hand.length}`;
     if (typeof applyPhoneHand === 'function') applyPhoneHand();
     // While a choice is open (targets, attackers, blockers, paying) table talk fades back so it never hides what you pick
     const tl = $('talkLayer'); if (tl) tl.classList.toggle('quiet', !!(G.mode && ['target', 'attack', 'block', 'pay'].includes(G.mode.type)));

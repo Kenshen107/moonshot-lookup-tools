@@ -235,7 +235,7 @@
 
         // Newly drawn hand cards + digital de-rez for cards just played/cast out of hand
         const curHand = new Set(), curHandInfo = {};
-        const myHandList = (me() && me().hand) || [];
+        const myHandList = (viewP() && viewP().hand) || [];
         document.querySelectorAll('#hand .hc[data-uid]').forEach(el => {
             const uid = el.dataset.uid;
             curHand.add(uid);
