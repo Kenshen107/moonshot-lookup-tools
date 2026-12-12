@@ -104,6 +104,10 @@ function liveMsg(m) {
         liveTokenSet(m.code, m.token, LIVE.name);
         if (typeof liveChatHello === 'function') liveChatHello(m.chat || []);
         if (typeof liveLinkSet === 'function') liveLinkSet('ok');
+        if (m.auth && m.status === 'playing' && m.lost) { // the room's server game was lost from memory (server restart or update): say so, never draw an empty table
+            if (typeof showModal === 'function') showModal('<h2>This game was interrupted</h2><p class="note">The game server restarted, so this online game could not be picked back up. Leave the room and start a new one.</p><div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" onclick="closeModal();liveLeave()">OK</button></div>');
+            return;
+        }
         if (m.auth && m.status === 'playing' && typeof authOnHello === 'function') { authOnHello(m); return; }
         if (m.status === 'playing' || m.status === 'over') {
             if (LIVE.on) { (m.log || []).forEach(liveOnDec); liveFlushOutbox(); return; } // the page still has the game: only the decisions missed while away are new, then resend any unacknowledged local moves
@@ -137,7 +141,7 @@ function liveMsg(m) {
         LIVE.mode = 'lockstep'; LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.stops = {}; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; if (typeof liveDockUpdate === 'function') liveDockUpdate(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return;
     }
     else if (m.t === 'dec') { liveOnDec(m); return; }
-    else if (m.t === 'error') { LIVE.pendingActCid = null; if (LIVE.outbox.length && /computer|started|too long/.test(String(m.error || ''))) LIVE.outbox.shift(); toast(m.error); }
+    else if (m.t === 'error') { if (LIVE.loading && typeof closeModal === 'function') { LIVE.loading = false; LIVE.status = 'lobby'; if (LIVE.mode === 'auth') { LIVE.on = false; LIVE.mode = null; } closeModal(); if (typeof liveRenderLobby === 'function') liveRenderLobby(); } LIVE.pendingActCid = null; if (LIVE.outbox.length && /computer|started|too long/.test(String(m.error || ''))) LIVE.outbox.shift(); toast(m.error); }
     if (!LIVE.on && !LIVE.loading) liveRenderLobby();
 }
 // A decision arrives (numbered by the room). Decisions that came while this browser was still loading are held and fed in order once the game exists.
