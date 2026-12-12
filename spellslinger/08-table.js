@@ -482,7 +482,7 @@ function stackHTML() {
     const m = G.mode;
     return `<div class="stackbar" aria-label="The stack, top first"><span class="lane-label">Stack ↓</span>${G.stack.slice().reverse().map((it, i) => {
         const sel = m && m.type === 'target' && m.valid.some(v => v.item && v.item.id === it.id);
-        return `<button type="button" class="stack-item${i === 0 ? ' top' : ''}${sel ? ' selectable' : ''}" data-stack-id="${it.id}" onclick="stackClick(${it.id})" title="${esc(it.name)}">${it.o.card.imgS ? `<img src="${it.o.card.imgS}" alt="">` : ''}<span>${esc(it.name)}${stackBy(it)}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</span></button>`;
+        return `<button type="button" class="stack-item${i === 0 ? ' top' : ''}${sel ? ' selectable' : ''}" data-stack-id="${it.id}" onclick="stackClick(${it.id})" title="${esc(it.name)}">${it.o && it.o.card && it.o.card.imgS ? `<img src="${it.o && it.o.card && it.o.card.imgS}" alt="">` : ''}<span>${esc(it.name)}${stackBy(it)}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</span></button>`;
     }).join('')}</div>`;
 }
 function stackClick(id) {
