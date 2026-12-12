@@ -187,8 +187,10 @@ function snapshotFor(game, seat) {
         }
         if (P.i === seat && P.deckName !== undefined) pOut.deckName = P.deckName;
         pOut.pool = Array.isArray(P.pool) ? P.pool.slice() : [];
-        if (P.cmdDmg && typeof P.cmdDmg === 'object') pOut.cmdDmg = { ...P.cmdDmg };
-        if (Array.isArray(P.cmdCastN)) pOut.cmdCastN = P.cmdCastN.slice();
+        pOut.cmdDmg = typeof P.cmdDmg === 'number' ? P.cmdDmg : 0;
+        pOut.cmdBy = P.cmdBy && typeof P.cmdBy === 'object' ? { ...P.cmdBy } : {};
+        pOut.cmdByC = P.cmdByC && typeof P.cmdByC === 'object' ? { ...P.cmdByC } : {};
+        pOut.cmdCastN = P.cmdCastN && typeof P.cmdCastN === 'object' ? (Array.isArray(P.cmdCastN) ? P.cmdCastN.slice() : { ...P.cmdCastN }) : {};
 
         // Public zones: battlefield, graveyard, command
         pOut.bf = (P.bf || []).map(o => (o.fdCard || o.faceDown) ? snapObjFaceDown(o, seat, game) : snapObjPublic(o));
@@ -238,6 +240,8 @@ function snapshotFor(game, seat) {
         busy: !!game.busy,
         attackers: Array.isArray(game.attackers) ? game.attackers.slice() : [],
         blocks: game.blocks && typeof game.blocks === 'object' ? JSON.parse(JSON.stringify(game.blocks)) : {},
+        deals: Array.isArray(game.deals) ? game.deals.map(d => ({ ...d })) : [],
+        arch: game.arch !== undefined ? game.arch : null,
         mode: snapModeFor(game.mode, seat),
         stack: (game.stack || []).map(it => snapStackItem(it, seat, game)).filter(Boolean),
         log: (game.log || []).slice(-120).map(e => redactLogEntry(e, seat)),
@@ -302,6 +306,8 @@ function applySnapshot(targetG, snap, opts = {}) {
     g.view = snap.seat;
     g.attackers = (snap.attackers || []).slice();
     g.blocks = snap.blocks ? JSON.parse(JSON.stringify(snap.blocks)) : {};
+    g.deals = Array.isArray(snap.deals) ? snap.deals.map(d => ({ ...d })) : [];
+    g.arch = snap.arch !== undefined ? snap.arch : null;
     g.mode = snap.mode ? { ...snap.mode, ...(snap.mode.sel ? { sel: new Set(snap.mode.sel) } : {}) } : null;
     g.log = (snap.log || []).slice();
     g.revealed = snap.revealed ? hydrateObj(snap.revealed) : null;
@@ -316,6 +322,10 @@ function applySnapshot(targetG, snap, opts = {}) {
         P.command = (sp.command || []).map(hydrateObj);
         P.library = (sp.library || []).map(hydrateObj);
         P.pool = (sp.pool || []).slice();
+        P.cmdDmg = typeof sp.cmdDmg === 'number' ? sp.cmdDmg : 0;
+        P.cmdBy = sp.cmdBy && typeof sp.cmdBy === 'object' ? { ...sp.cmdBy } : {};
+        P.cmdByC = sp.cmdByC && typeof sp.cmdByC === 'object' ? { ...sp.cmdByC } : {};
+        P.cmdCastN = sp.cmdCastN && typeof sp.cmdCastN === 'object' ? { ...sp.cmdCastN } : {};
         return P;
     });
 

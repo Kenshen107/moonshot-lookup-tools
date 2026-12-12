@@ -241,7 +241,7 @@ function podStripHTML() {
             if (defP) atkOther = who(defP).split(',')[0];
         }
         const tgt = m && m.type === 'target' && m.valid.some(t => t.p && t.p.i === X.i);
-        const dmg = G.format === 'commander' ? (v.cmdBy[X.i] || 0) : 0;
+        const dmg = G.format === 'commander' ? ((v.cmdBy && v.cmdBy[X.i]) || 0) : 0;
         const mood = botMood(X), crs = X.bf.filter(isCreature), power = crs.reduce((n, o) => n + Math.max(0, pow(o)), 0);
         const avail = typeof availableMana === 'function' ? availableMana(X) : 0;
         const start = (FORMATS[G.format] && FORMATS[G.format].life) || 40, pct = Math.max(0, Math.min(100, Math.round(100 * X.life / start)));
