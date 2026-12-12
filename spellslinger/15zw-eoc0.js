@@ -178,3 +178,6 @@ async function ecDredgePrompt(P, n) {
     }
     return left;
 }
+
+// "the number of artifacts your opponents control" (Avalanche of Sector 7's power; fic2 read it but nothing could count it, which hung games in the lab)
+COUNT_EXTRA.push([/^the number of artifacts your opponents control$/, () => o => foes(G.players[o.owner]).reduce((n, F) => n + F.bf.filter(x => /\bArtifact\b/.test(x.card.type)).length, 0)]);
