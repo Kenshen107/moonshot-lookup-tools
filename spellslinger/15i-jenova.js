@@ -23,7 +23,8 @@ async function jvBlight(P, n, src) {
     const pool = P.bf.filter(isCreature);
     if (!pool.length) return;
     const pick = (P.isAI || AUTOPLAY) ? pool.slice().sort((a, b) => creatureValue(a) - creatureValue(b))[0] : await pickCard(P, pool, `${src ? src.card.name : 'Blight'}: put ${n} -1/-1 counters on a creature you control`, { required: true }) || pool[0];
-    pick.counters -= n; log(`${pick.card.name} gets ${n} -1/-1 counters (blight ${n}).`);
+    if (typeof putMinus === 'function') putMinus(pick, n, P); else pick.counters -= n;
+    log(`${pick.card.name} gets ${n} -1/-1 counter${n === 1 ? '' : 's'} (blight ${n}).`);
 }
 
 Object.assign(CMD_SCORE, {

@@ -56,6 +56,8 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
             reset(); { const ss = give(A, 'Shadow Summoning'); const sp = Rx(ss).spell[0]; ok('Shadow Summoning: two tapped Spirit tokens', sp.n === 2 && sp.tapped && sp.kw.includes('flying'), []); }
             reset(); { const ex = give(A, 'Expansion'); ok('Expansion: reads as a copy spell', Rx(ex).support === 'full', [Rx(ex).support]); }
 
+            const atk = async (P, list) => { list.forEach(g => { g.atkTo = 1; g.sick = false; }); G.attackers = list.map(g => g.uid); G.defender = 1; G.active = P.i; fire('attacks', { list }); await settle2(); };
+            reset(); { const wr = put(A, 'Within Range'); const gs = [put(A, 'Grizzly Bears'), put(A, 'Grizzly Bears'), put(A, 'Grizzly Bears')]; const l0 = B.life; await atk(A, gs); ok('Within Range: each opponent loses life equal to the creatures attacking them', B.life === l0 - 3, [B.life]); }
             reset(); { G.attackers = []; ok('No broken invariants', T.invariants().length === 0, T.invariants()); }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
         return out;

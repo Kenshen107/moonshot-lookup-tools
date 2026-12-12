@@ -62,7 +62,7 @@ Object.assign(CMD, {
 
     // 3. Incubate N (CR 701.51): create an Incubator artifact token with N +1/+1 counters and "{2}: Transform ~."
     ag1_incubate(P, e, t, src) {
-        const n = Math.max(0, Number(e.n) || 1);
+        const n = Math.max(0, Number.isFinite(Number(e.n)) ? Number(e.n) : 1);
         const copies = typeof tokenMult === 'function' ? tokenMult(P) : 1;
         for (let k = 0; k < copies; k++) {
             const card = {

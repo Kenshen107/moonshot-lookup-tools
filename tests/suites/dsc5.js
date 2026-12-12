@@ -48,6 +48,8 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
             reset(); { const mf = put(A, 'Metamorphosis Fanatic'); const bear = toGy(A, 'Grizzly Bears'); G.curMulti = { cmd: { ds_fanatic: bear } }; CMD.ds_fanatic(A, {}, null, mf); G.curMulti = null; ok('Metamorphosis Fanatic: returns the creature with a lifelink counter', onBf(bear.uid) && has(bear, 'lifelink'), [has(bear, 'lifelink')]); }
             reset(); { const od = put(A, 'Ondu Spiritdancer'); const n0 = A.bf.length; const en = put(A, 'Life Insurance'); await settle2(); ok('Ondu Spiritdancer: a copy of the enchantment, once a turn', A.bf.filter(x => x.card.name === 'Life Insurance').length === 2, [A.bf.filter(x => x.card.name === 'Life Insurance').length]); }
 
+            const atk = async (P, list) => { list.forEach(g => { g.atkTo = 1; g.sick = false; }); G.attackers = list.map(g => g.uid); G.defender = 1; G.active = P.i; fire('attacks', { list }); await settle2(); };
+            reset(); { const sd = put(A, 'Shriekwood Devourer'); const ls = []; for (let i = 0; i < 6; i++) { const l = put(A, 'Forest'); l.tapped = true; ls.push(l); } await atk(A, [sd]); ok('Shriekwood Devourer: the real attack event untaps lands equal to the greatest power', ls.filter(l => !l.tapped).length >= 1, [ls.filter(l => !l.tapped).length]); }
             reset(); { G.attackers = []; ok('No broken invariants', T.invariants().length === 0, T.invariants()); }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
         return out;

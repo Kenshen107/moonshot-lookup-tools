@@ -10,8 +10,8 @@ TRIG_FN.ff_vehicleHit = (o, ctx) => !!ctx.src && ctx.src.owner === o.owner && ha
 TRIG_FN.ff_someoneLost4 = (o, ctx) => G.players.some(X => X.dsLost && X.dsLost.turn === G.turn && X.dsLost.n >= 4);
 TRIG_FN.ff_myBigNoncreature = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && !!ctx.o && !/\bCreature\b/.test(ctx.o.card.type) && (ctx.o.card.cmc || 0) >= 3;
 const ffAtkCount = P => G.attackers.map(onBf).filter(a => a && a.owner === P.i).length;
-TRIG_FN.ff_attackFour = (o, ctx) => { if (!ctx.o || ctx.o.owner !== o.owner || ffAtkCount(G.players[o.owner]) < 4) return false; const k = `${G.turn}:${G.extraCombatOn ? 1 : 0}`; if (o.ffAtk4 === k) return false; o.ffAtk4 = k; return true; };
-TRIG_FN.ff_attackEight = (o, ctx) => { if (!ctx.o || ctx.o.owner !== o.owner || ffAtkCount(G.players[o.owner]) < 8) return false; const k = `${G.turn}:${G.extraCombatOn ? 1 : 0}`; if (o.ffAtk8 === k) return false; o.ffAtk8 = k; return true; };
+TRIG_FN.ff_attackFour = (o, ctx) => (ctx.list || []).filter(x => x.owner === o.owner).length >= 4;
+TRIG_FN.ff_attackEight = (o, ctx) => (ctx.list || []).filter(x => x.owner === o.owner).length >= 8;
 TRIG_FN.ff_oppDrawsOffTurn = (o, ctx) => { if (!ctx.P || ctx.P.i === o.owner || G.active === ctx.P.i) return false; if (o.ffTataruTurn === G.turn) return false; o.ffTataruTurn = G.turn; return true; };
 
 (function () {
@@ -88,10 +88,9 @@ TRIG_FN.ff_oppDrawsOffTurn = (o, ctx) => { if (!ctx.P || ctx.P.i === o.owner || 
     const f = fire;
     fire = function (ev, ctx = {}) {
         if (G && ev === 'enters' && ctx.o && ctx.o.ffEnterTapped) { ctx.o.tapped = true; ctx.o.ffEnterTapped = false; }
-        if (G && ev === 'attacks' && ctx.o) {
-            const P = G.players[ctx.o.owner];
-            // Interceptor, Shadow's Hound: attacking with legendary creatures
-            if (P && /\bLegendary\b/.test(ctx.o.card.type) && isCreature(ctx.o)) { const k = `${G.turn}:${G.extraCombatOn ? 1 : 0}`; if (P.ffInterceptorKey !== k) { P.ffInterceptorKey = k; P.gy.filter(c => Rx(c).ffInterceptor).forEach(c => (G.trigQ = G.trigQ || []).push({ P, o: c, effects: [cmd('ff_interceptor')] })); } }
+        if (G && ev === 'attacks' && ctx.list) {
+            // Interceptor, Shadow's Hound: attacking with one or more legendary creatures (the event carries the whole list of attackers)
+            G.players.forEach(P => { if (ctx.list.some(x => x.owner === P.i && /\bLegendary\b/.test(x.card.type) && isCreature(x))) P.gy.filter(c => Rx(c).ffInterceptor).forEach(c => (G.trigQ = G.trigQ || []).push({ P, o: c, effects: [cmd('ff_interceptor')] })); });
             // the granted triggers of Planisphere (cast / third draw) live in the cast and draw hooks below
         }
         if (G && ev === 'cast' && ctx.P && ctx.o) { if (!/\bCreature\b/.test(ctx.o.card.type)) ctx.P.bf.filter(h => isCreature(h) && attachmentsOf(h.uid).some(a => Rx(a).ffPlanisphere && !lostAbilities(a))).forEach(h => putCounters(h, 1, ctx.P)); }

@@ -661,7 +661,7 @@ function actCost(o, a) {
     return cut ? { ...mana, generic: Math.max(0, mana.generic - cut) } : mana;
 }
 function actPlan(P, o, a, xExtra = 0) {
-    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : !P.bf.includes(o)) return null;
+    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : (a.oppOnly ? !onBf(o.uid) : !P.bf.includes(o))) return null; // Oft-Nabbed Goat: only an opponent of its controller activates it
     if (o.detainedUntil > G.turn) return null;
     if (a.needPrepared && !o.prepared) return null;
     if (a.cost && a.cost.sacSelf && o.token && /\bTreasure\b/.test(o.card.type) && allPerms().some(x => Rx(x).noSacTreasure && !lostAbilities(x))) return null; // Quark: you can't sacrifice Treasure tokens
@@ -691,6 +691,9 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.removeNamedN && (o.ctr[a.cost.removeNamedN.kind] || 0) < a.cost.removeNamedN.n) return null; // Weather Maker
     if (a.cost.removeP1 && o.counters < a.cost.removeP1) return null; // Mindless Automaton: remove +1/+1 counters as a cost
     if (a.cost.removeAny && !P.bf.some(x => x.counters > 0 || Object.values(x.ctr || {}).some(v => v > 0))) return null;
+    if (a.cost.ecDiscardLand && !P.hand.some(c => /\bLand\b/.test(c.card.type) && c !== o)) return null;
+    if (a.cost.ekRemoveMinus && !(o.counters <= -a.cost.ekRemoveMinus)) return null;
+    if (a.cost.ecAmong && P.bf.filter(x => x !== o && (/\b(Artifact|Creature|Planeswalker)\b/.test(x.card.type) || isCreature(x))).reduce((n, x) => n + ecTotalCtr(x), 0) < a.cost.ecAmong) return null;
     if (a.cost.removeCounter && o.counters < a.cost.removeCounter) return null;
     if (a.cost.energy && (P.energy || 0) < a.cost.energy) return null;
     if (a.cost.discard && !P.hand.length) return null;
@@ -894,6 +897,9 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.removeNamedN) { o.ctr[a.cost.removeNamedN.kind] -= a.cost.removeNamedN.n; log(`${a.cost.removeNamedN.n} ${a.cost.removeNamedN.kind} counters are removed from ${o.card.name}.`); }
         if (a.cost.removeNamed) { o.ctr[a.cost.removeNamed]--; log(`A ${a.cost.removeNamed} counter is removed from ${o.card.name}.`); }
         if (a.cost.removeAny) await removeAnyCounter(P, o);
+        if (a.cost.ecAmong) await ecRemoveAmong(P, o, a.cost.ecAmong);
+        if (a.cost.ekRemoveMinus) { o.counters += a.cost.ekRemoveMinus; log(`A -1/-1 counter is removed from ${o.card.name}.`); }
+        if (a.cost.ecDiscardLand) await ecDiscardLandCost(P, o);
         if (a.cost.exileGy) { const ex = P.gy.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0)).slice(0, a.cost.exileGy); ex.forEach(x => { pull(P.gy, x); P.exile.push(x); }); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${ex.map(x => x.card.name).join(', ')} from ${you(P) ? 'your' : 'their'} graveyard.`); }
         if (a.cost.exileSelfGy) { pull(P.gy, o); P.exile.push(o); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${o.card.name} from the graveyard.`); }
         if (a.cost.returnArt) { const ar = P.bf.filter(x => /\bArtifact\b/.test(x.card.type) && x !== o).sort((x, y) => (Rx(y).etb.length - Rx(x).etb.length) || (permValue(x) - permValue(y)))[0]; leaveBattlefield(ar, 'hand'); if (ar.token) pull(P.hand, ar); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${ar.card.name} to hand.`); }
