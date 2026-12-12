@@ -81,7 +81,7 @@ const PREP = async ({ LIST }) => {
         await A.page.evaluate(c => liveJoin(c, 'Ana'), code); await B.page.evaluate(c => liveJoin(c, 'Bo'), code);
         await A.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } })); await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } }));
         await A.page.waitForFunction(() => LIVE.players.length === 2 && LIVE.players.every(p => p.ready), null, { timeout: 15000 });
-        await A.page.evaluate(() => liveStartClick());
+        await A.page.evaluate(() => (LIVE.authMode = false, liveStartClick()));
         // a player who switches to tapping lands by hand must not change how the other browser pays (owner's report 2026-12-10)
         await B.page.waitForFunction(() => typeof G !== 'undefined' && G && G.players, null, { timeout: 150000 });
         // both players switch to tapping lands themselves: each choice applies to that seat on BOTH browsers
