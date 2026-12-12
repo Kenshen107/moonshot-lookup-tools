@@ -83,7 +83,7 @@ const SNAP_PLAYER_FIELDS = [
     'i', 'name', 'life', 'startLife', 'poison', 'energy', 'exp', 'rad', 'speed',
     'tax', 'out', 'isAI', 'aiStyle', 'aiLevel', 'landsPlayed', 'extraLandTurn',
     'mulligans', 'monarch', 'initiative', 'ringLevel', 'cityBlessing', 'keepPoolTurn',
-    'dayNight', 'deckName', 'commanderUid', 'commanderUid2'
+    'dayNight', 'commanderUid', 'commanderUid2'
 ];
 
 function snapCard(card) {
@@ -185,6 +185,7 @@ function snapshotFor(game, seat) {
         for (const k of SNAP_PLAYER_FIELDS) {
             if (P[k] !== undefined) pOut[k] = P[k];
         }
+        if (P.i === seat && P.deckName !== undefined) pOut.deckName = P.deckName;
         pOut.pool = Array.isArray(P.pool) ? P.pool.slice() : [];
         if (P.cmdDmg && typeof P.cmdDmg === 'object') pOut.cmdDmg = { ...P.cmdDmg };
         if (Array.isArray(P.cmdCastN)) pOut.cmdCastN = P.cmdCastN.slice();
