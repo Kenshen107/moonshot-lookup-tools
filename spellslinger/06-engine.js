@@ -2162,7 +2162,7 @@ function moveSpellCard(o, zone) {
     if (chronoSusp) { o.chronoPending = false; o.suspended = true; o.ctr.time = 3; log(`${o.card.name} is exiled with three time counters on it.`); }
 }
 
-function targetName(t) { return t.p ? (you(t.p) ? 'you' : t.p.name) : t.item ? t.item.name : t.o.card.name; }
+function targetName(t) { return !t ? '' : t.p ? (you(t.p) ? 'you' : t.p.name) : t.item ? (t.item.name || 'spell') : (t.o && t.o.card ? t.o.card.name : (t.name || 'target')); }
 
 // Numbers that are worked out when the effect resolves ("equal to the number of creatures you control")
 function dynN(P, e, source) {

@@ -157,8 +157,8 @@ function snapStackItem(it, seat, game) {
     }
     if (it.target) {
         if (it.target.p) out.target = { seat: it.target.p.i };
-        else if (it.target.o) out.target = { uid: it.target.o.uid };
-        else if (it.target.item) out.target = { stackId: it.target.item.id };
+        else if (it.target.o) out.target = { uid: it.target.o.uid, name: it.target.o.card ? it.target.o.card.name : '' };
+        else if (it.target.item) out.target = { stackId: it.target.item.id, name: it.target.item.name || (it.target.item.o && it.target.item.o.card ? it.target.item.o.card.name : 'spell') };
     }
     return out;
 }
@@ -338,8 +338,12 @@ function applySnapshot(targetG, snap, opts = {}) {
         if (it.target) {
             if (it.target.seat !== undefined) item.target = { p: g.players[it.target.seat] };
             else if (it.target.uid !== undefined) {
-                const found = g.players.flatMap(P => P.bf).find(x => x.uid === it.target.uid);
-                item.target = found ? { o: found } : null;
+                const found = g.players.flatMap(P => [...P.bf, ...P.gy, ...P.exile, ...P.command]).find(x => x.uid === it.target.uid);
+                item.target = found ? { o: found } : (it.target.name ? { name: it.target.name } : null);
+            } else if (it.target.stackId !== undefined) {
+                item.target = { item: { id: it.target.stackId, name: it.target.name || 'spell' } };
+            } else {
+                item.target = null;
             }
         }
         return item;
