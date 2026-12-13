@@ -514,20 +514,24 @@ function liveTakeApply(seat) {
     P.isAI = true; P.aiLevel = P.aiLevel || 'normal';
     log(`${P.name} is away: the computer plays this seat now.`);
     waits.forEach(([n, w]) => { const v = w.def(); LIVE.answers.set(n, v); const r = LIVE.waiters.get(n); if (r) { LIVE.waiters.delete(n); r(v); } });
-    if (!waits.length && liveDecider() === seat) liveKick(P);
+    if (!waits.length && liveDecider() === seat) liveKickSeat(P);
     liveSeatBanner();
     if (!LIVE.fast && typeof renderGame === 'function') renderGame();
 }
-function liveKick(P) {
+function liveKickSeat(P) {
     const keep = G.view;
     LIVE.inAct = true; G.view = P.i;
     try {
         const m = G.mode;
-        if (m && m.type === 'block') confirmBlocks();
-        else if (m && m.type === 'respond') passPriority();
-        else if (m && m.type === 'target') { if (m.cancelable) cancelTarget(); else if (m.valid && m.valid.length) pickTarget(m.valid[0]); }
-        else if (m && m.type === 'pay') cancelPay();
-        else endMyTurn();
+        // run as the taken seat: since the fixed-seat change seatNow() is this browser's own seat unless LIVE.actor says otherwise, so End turn was ignored and the game stalled
+        const r = liveAs(P.i, () => {
+            if (m && m.type === 'block') return confirmBlocks();
+            if (m && m.type === 'respond') return passPriority();
+            if (m && m.type === 'target') { if (m.cancelable) return cancelTarget(); if (m.valid && m.valid.length) return pickTarget(m.valid[0]); return; }
+            if (m && m.type === 'pay') return cancelPay();
+            return endMyTurn();
+        });
+        if (r && typeof r.catch === 'function') r.catch(e => console.warn('live: could not skip the turn of the seat the computer took', e));
     } catch (e) { console.warn('live: could not skip the turn of the seat the computer took', e); }
     finally { LIVE.inAct = false; if (!LIVE.fast) G.view = keep; }
 }
