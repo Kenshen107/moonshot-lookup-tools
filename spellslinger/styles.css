@@ -3749,11 +3749,11 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     #view-play > .online-banner { grid-column: 1 / -1; }
     #view-play > .panel:nth-child(2),
     #view-play > .panel:nth-child(3) { grid-column: 1; }
-    #view-play > .play-go { grid-column: 2; grid-row: 2; position: sticky; top: 16px; }
-    #view-play > #friendBox { grid-column: 2; grid-row: 3; }
+    #view-play > .play-go { grid-column: 2; grid-row: 2 / span 2; position: sticky; top: 16px; }
 
     /* Precons & Welcome Decks: library on the left, sticky Battle panel on the right */
     #view-precons, #view-welcome { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 380px); gap: 16px; align-items: start; }
+    #view-precons > .play-subnav, #view-welcome > .play-subnav { grid-column: 1 / -1; margin-bottom: 0; }
     #view-precons > .panel, #view-welcome > .panel { margin-top: 0; }
     #view-precons > .panel:last-child, #view-welcome > .panel:last-child { position: sticky; top: 16px; }
 

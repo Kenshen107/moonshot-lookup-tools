@@ -2404,42 +2404,6 @@ function podSeatPickersHTML(deck) {
 }
 const OPPSEL = { kind: 'all', q: '', tab: '' };
 function oppSel(k, v) { OPPSEL[k] = v; renderOpponents(); }
-// Pass and play: your deck and another account's deck on this device
-function renderFriendPanel() {
-    const others = accounts.list.filter(n => n !== accounts.current);
-    $('frMeName').textContent = `${accounts.current}'s deck`;
-    $('frMyDeck').innerHTML = profile.decks.length ? profile.decks.map((d, i) => `<option value="${i}">${esc(d.name)} · ${FORMATS[d.format].name}</option>`).join('') : '<option value="">No decks yet</option>';
-    const sel = $('frWho'), prev = sel.value;
-    sel.innerHTML = others.length ? others.map(n => `<option value="${esc(n)}">Friend: ${esc(n)}</option>`).join('') : '<option value="">Add another player first (👤 menu)</option>';
-    if (prev && others.includes(prev)) sel.value = prev;
-    renderFriendDecks();
-}
-function renderFriendDecks() {
-    const name = $('frWho').value, prof = name ? store.get(`profile:${name}`, null) : null;
-    const decks = (prof && prof.decks) || [];
-    $('frTheirDeck').innerHTML = decks.length ? decks.map((d, i) => `<option value="${i}">${esc(d.name)} · ${FORMATS[d.format].name}</option>`).join('') : `<option value="">${name ? `${esc(name)} has no decks yet` : '-'}</option>`;
-    $('frStart').disabled = !profile.decks.length || !decks.length;
-    $('frNote').textContent = !name ? 'Your friend needs their own player: 👤 → Add player.' : !decks.length ? `Switch to ${name} to build or pick a deck first.` : 'Both Commander decks play Commander; anything else plays Casual (20 life).';
-}
-async function startFriendMatch() {
-    const name = $('frWho').value, prof = store.get(`profile:${name}`, null);
-    const mine = profile.decks[$('frMyDeck').value], theirs = prof && prof.decks[$('frTheirDeck').value];
-    if (!mine || !theirs) { toast('Pick both decks first.'); return; }
-    showModal('<h2>Shuffling up...</h2><p class="loading">Loading both decks...</p>');
-    try {
-        await cardsByIds([...Object.keys(mine.cards), mine.commander, mine.commander2, ...Object.keys(theirs.cards), theirs.commander, theirs.commander2].filter(Boolean));
-        await loadBasics();
-        const A = deckToEntries(mine), B = deckToEntries(theirs);
-        const fmt = mine.format === 'commander' && theirs.format === 'commander' ? 'commander' : 'casual';
-        A.format = B.format = fmt;
-        if (fmt !== 'commander') { A.commander = null; B.commander = null; A.commander2 = null; B.commander2 = null; }
-        closeModal();
-        newGame(A, B, { accounts: [accounts.current, name] });
-    } catch (e) {
-        console.error(e);
-        showModal(`<h2>Couldn't start</h2><p class="warn">${esc(e.message)}</p><div class="row" style="justify-content:center; margin-top:12px;"><button class="btn" onclick="closeModal()">OK</button></div>`);
-    }
-}
 // Step 1 of the Play tab: pick a TYPE of deck (Commander, Modern, Casual, Limited), then one of your decks of that type.
 // The hidden #playDeck select still holds the choice (value = index in profile.decks), so the rest of the game reads it as before.
 const PLAYSEL = { type: null, q: '', getOpen: false };
@@ -2449,7 +2413,6 @@ function playPickDeck(i) { $('playDeck').value = String(i); renderPlayView(); }
 function playDeckSearch(v) { PLAYSEL.q = v; renderPlayView(); const el = $('playDeckQ'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } }
 const _playArtAsked = new Set();
 function renderPlayView() {
-    renderFriendPanel();
     const sel = $('playDeck');
     const prev = sel.value;
     sel.innerHTML = profile.decks.map((d, i) => `<option value="${i}">${esc(d.name)} · ${FORMATS[d.format].name}</option>`).join('');
