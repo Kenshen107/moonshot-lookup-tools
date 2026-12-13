@@ -40,7 +40,7 @@ const BODY = async function () {
     ok('picking a saved deck makes it the opponent', chosenOpponent && chosenOpponent.type === 'saved' && chosenOpponent.name === 'Cas C' && chosenOpponent.fmt === 'casual', chosenOpponent);
     playPickType('commander'); await new Promise(r => setTimeout(r, 600));
     ok('a saved deck of another format is cleared when the type changes', chosenOpponent === null, chosenOpponent);
-    ok('the friend panel is folded and the new-deck box is collapsed', document.getElementById('friendBox') && !document.getElementById('friendBox').open && !document.querySelector('details.get-deck').open);
+    ok('pass-and-play is removed and the new-deck box is collapsed', !document.getElementById('friendBox') && !document.querySelector('details.get-deck').open);
     playPickType('casual'); await new Promise(r => setTimeout(r, 1500));
     return out;
 };

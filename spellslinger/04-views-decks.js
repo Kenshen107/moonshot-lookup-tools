@@ -2,15 +2,17 @@
 // Views, packs, collection and decks
 // =====================================================================
 const VIEWS = ['home', 'packs', 'decks', 'play', 'precons', 'draft', 'welcome', 'shop', 'dist', 'rules'];
-const MORE_VIEWS = [['precons', '📚 Precons'], ['draft', '🃏 Draft'], ['welcome', '🎁 Welcome Decks'], ['shop', '🏪 Shop'], ['dist', '📦 Distributor'], ['rules', '📖 Rules']];
+const PLAY_SUBVIEWS = ['play', 'precons', 'draft', 'welcome'];
+const MORE_VIEWS = [['shop', '🏪 Shop'], ['dist', '📦 Distributor'], ['rules', '📖 Rules']];
 function showView(v) {
     closeSheet();
     if (profile && !modeAllows(v)) { toast(`${$(`tab-${v}`) ? $(`tab-${v}`).textContent.trim() : v} isn't in ${MODES[modeKey()].name} mode. Use the mode buttons at the top.`); v = 'home'; }
     VIEWS.forEach(k => {
         $(`view-${k}`).classList.toggle('hidden', k !== v);
-        $(`tab-${k}`).setAttribute('aria-selected', String(k === v));
+        const tab = $(`tab-${k}`);
+        if (tab) tab.setAttribute('aria-selected', String(k === v || (k === 'play' && PLAY_SUBVIEWS.includes(v))));
     });
-    document.querySelectorAll('.bottom-nav [data-v]').forEach(b => { const on = b.dataset.v === v || (b.dataset.v === 'more' && MORE_VIEWS.some(([k]) => k === v)); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    document.querySelectorAll('.bottom-nav [data-v]').forEach(b => { const on = b.dataset.v === v || (b.dataset.v === 'play' && PLAY_SUBVIEWS.includes(v)) || (b.dataset.v === 'more' && MORE_VIEWS.some(([k]) => k === v)); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'welcome') renderWelcomeView();
     if (v === 'precons') renderPreconLibrary();
     if (v === 'home') renderHome();
@@ -2402,42 +2404,6 @@ function podSeatPickersHTML(deck) {
 }
 const OPPSEL = { kind: 'all', q: '', tab: '' };
 function oppSel(k, v) { OPPSEL[k] = v; renderOpponents(); }
-// Pass and play: your deck and another account's deck on this device
-function renderFriendPanel() {
-    const others = accounts.list.filter(n => n !== accounts.current);
-    $('frMeName').textContent = `${accounts.current}'s deck`;
-    $('frMyDeck').innerHTML = profile.decks.length ? profile.decks.map((d, i) => `<option value="${i}">${esc(d.name)} · ${FORMATS[d.format].name}</option>`).join('') : '<option value="">No decks yet</option>';
-    const sel = $('frWho'), prev = sel.value;
-    sel.innerHTML = others.length ? others.map(n => `<option value="${esc(n)}">Friend: ${esc(n)}</option>`).join('') : '<option value="">Add another player first (👤 menu)</option>';
-    if (prev && others.includes(prev)) sel.value = prev;
-    renderFriendDecks();
-}
-function renderFriendDecks() {
-    const name = $('frWho').value, prof = name ? store.get(`profile:${name}`, null) : null;
-    const decks = (prof && prof.decks) || [];
-    $('frTheirDeck').innerHTML = decks.length ? decks.map((d, i) => `<option value="${i}">${esc(d.name)} · ${FORMATS[d.format].name}</option>`).join('') : `<option value="">${name ? `${esc(name)} has no decks yet` : '-'}</option>`;
-    $('frStart').disabled = !profile.decks.length || !decks.length;
-    $('frNote').textContent = !name ? 'Your friend needs their own player: 👤 → Add player.' : !decks.length ? `Switch to ${name} to build or pick a deck first.` : 'Both Commander decks play Commander; anything else plays Casual (20 life).';
-}
-async function startFriendMatch() {
-    const name = $('frWho').value, prof = store.get(`profile:${name}`, null);
-    const mine = profile.decks[$('frMyDeck').value], theirs = prof && prof.decks[$('frTheirDeck').value];
-    if (!mine || !theirs) { toast('Pick both decks first.'); return; }
-    showModal('<h2>Shuffling up...</h2><p class="loading">Loading both decks...</p>');
-    try {
-        await cardsByIds([...Object.keys(mine.cards), mine.commander, mine.commander2, ...Object.keys(theirs.cards), theirs.commander, theirs.commander2].filter(Boolean));
-        await loadBasics();
-        const A = deckToEntries(mine), B = deckToEntries(theirs);
-        const fmt = mine.format === 'commander' && theirs.format === 'commander' ? 'commander' : 'casual';
-        A.format = B.format = fmt;
-        if (fmt !== 'commander') { A.commander = null; B.commander = null; A.commander2 = null; B.commander2 = null; }
-        closeModal();
-        newGame(A, B, { accounts: [accounts.current, name] });
-    } catch (e) {
-        console.error(e);
-        showModal(`<h2>Couldn't start</h2><p class="warn">${esc(e.message)}</p><div class="row" style="justify-content:center; margin-top:12px;"><button class="btn" onclick="closeModal()">OK</button></div>`);
-    }
-}
 // Step 1 of the Play tab: pick a TYPE of deck (Commander, Modern, Casual, Limited), then one of your decks of that type.
 // The hidden #playDeck select still holds the choice (value = index in profile.decks), so the rest of the game reads it as before.
 const PLAYSEL = { type: null, q: '', getOpen: false };
@@ -2445,8 +2411,8 @@ const DECK_TYPE_ICONS = { commander: '👑', modern: '⚔️', casual: '🎴', l
 function playPickType(t) { PLAYSEL.type = t; PLAYSEL.q = ''; const first = profile.decks.findIndex(d => d.format === t); if (first >= 0 && profile.decks[$('playDeck').value] && profile.decks[$('playDeck').value].format !== t) $('playDeck').value = String(first); renderPlayView(); }
 function playPickDeck(i) { $('playDeck').value = String(i); renderPlayView(); }
 function playDeckSearch(v) { PLAYSEL.q = v; renderPlayView(); const el = $('playDeckQ'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } }
+const _playArtAsked = new Set();
 function renderPlayView() {
-    renderFriendPanel();
     const sel = $('playDeck');
     const prev = sel.value;
     sel.innerHTML = profile.decks.map((d, i) => `<option value="${i}">${esc(d.name)} · ${FORMATS[d.format].name}</option>`).join('');
@@ -2457,17 +2423,35 @@ function renderPlayView() {
     if (!PLAYSEL.type || !counts[PLAYSEL.type]) PLAYSEL.type = cur ? cur.format : types[0] || null;
     if (cur && cur.format !== PLAYSEL.type) { const i = profile.decks.findIndex(d => d.format === PLAYSEL.type); if (i >= 0) sel.value = String(i); }
     const box = $('deckPick');
-    const randomBuild = `<details class="get-deck" style="margin-top:10px;"${PLAYSEL.getOpen ? ' open' : ''} ontoggle="PLAYSEL.getOpen = this.open"><summary>➕ Get a new deck</summary><div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap; align-items:center;"><button type="button" class="btn" id="randomDeckBtn" onclick="buildRandomPlayerDeck()" title="Builds a new themed Commander deck from a random fully automated commander and adds it to your decks">🎲 Build me a random Commander deck</button><span class="note" id="randomDeckNote" style="margin:0;">A random commander and deck, saved to your decks. Uses the theme picked under Surprise me.</span></div>
+    const randomBuild = `<details class="get-deck" style="margin-top:12px;"${PLAYSEL.getOpen ? ' open' : ''} ontoggle="PLAYSEL.getOpen = this.open"><summary>➕ Get a new deck</summary><div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap; align-items:center;"><button type="button" class="btn" id="randomDeckBtn" onclick="buildRandomPlayerDeck()" title="Builds a new themed Commander deck from a random fully automated commander and adds it to your decks">🎲 Build me a random Commander deck</button><span class="note" id="randomDeckNote" style="margin:0;">A random commander and deck, saved to your decks. Uses the theme picked under Surprise me.</span></div>
         <div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap; align-items:center;"><input type="search" id="topCmdFind" list="topCmdSuggest" placeholder="Type a fully automated commander" aria-label="Commander for a top-played deck" oninput="suggestTopCommanders(this.value)" onkeydown="if (event.key === 'Enter') buildTopPlayerDeck()" style="flex:1 1 220px;"><datalist id="topCmdSuggest"></datalist><button type="button" class="btn" id="topDeckBtn" onclick="buildTopPlayerDeck()" title="Builds EDHREC's most-played version of this commander's deck, using only fully automated cards, and adds it to your decks">🏆 Build its top-played deck</button></div><div class="note" id="topDeckNote" style="margin-top:4px;">Type a commander (only fully automated ones are suggested): you get the deck EDHREC players play most, saved to your decks.</div></details>`;
     if (!profile.decks.length) box.innerHTML = `<p class="note">No decks yet.</p>${randomBuild}`;
     else {
         const q = PLAYSEL.q.trim().toLowerCase();
         const mine = profile.decks.map((d, i) => [d, i]).filter(([d]) => d.format === PLAYSEL.type && (!q || d.name.toLowerCase().includes(q)));
         const chosen = Number(sel.value);
-        const tileOf = ([d, i]) => { const pr = deckProblems(d); const ci = deckTileColors(d); return `<button type="button" class="opp dk${pr.length ? ' fix' : ''}" style="--dk:${ci.length ? (ci.length === 1 ? `var(--mana-${ci[0]})` : `linear-gradient(to bottom, ${ci.map(c => `var(--mana-${c})`).join(', ')})`) : 'var(--mana-C)'}" aria-pressed="${i === chosen}" onclick="playPickDeck(${i})"><strong>${esc(d.name)}</strong>${dgBadge(dgDeckKind(d))}<span class="dk-meta"><span class="dk-pips" aria-label="Colors: ${ci.join('') || 'colorless'}">${(ci.length ? ci : ['C']).map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span><small>${deckCount(d)} cards${pr.length ? ` · ⚠ ${pr.length} to fix` : ' · ✓ ready'}</small></span></button>`; };
-        box.innerHTML = `<div class="chips" style="margin:0 0 8px;" role="group" aria-label="Deck type">${types.map(k => `<button type="button" class="chip${PLAYSEL.type === k ? ' on' : ''}" aria-pressed="${PLAYSEL.type === k}" onclick="playPickType('${k}')">${DECK_TYPE_ICONS[k] || ''} ${esc(FORMATS[k].name)} (${counts[k]})</button>`).join('')}</div>
-            ${counts[PLAYSEL.type] > 6 ? `<input type="search" id="playDeckQ" value="${esc(PLAYSEL.q)}" placeholder="Find one of your ${esc(FORMATS[PLAYSEL.type].name)} decks" aria-label="Find a deck" oninput="playDeckSearch(this.value)" style="width:100%; margin-bottom:8px;">` : ''}
-            ${PLAYSEL.type === 'commander' && mine.length ? dgView('play', () => mine.map(([d, i]) => ({ colors: deckTileColors(d), kind: dgDeckKind(d), html: tileOf([d, i]) })), { grid: true, gridClass: 'deck-pick' }) : `<div class="opp-grid deck-pick">${mine.map(tileOf).join('') || '<p class="note">No deck matches.</p>'}</div>`}${randomBuild}`;
+        // Lazily hydrate cover-card art for decks whose commander/lead card isn't cached yet
+        const needArt = [];
+        mine.forEach(([d]) => {
+            const lead = d.commander || Object.keys(d.cards || {})[0];
+            if (lead && !CARDS.get(lead) && !_playArtAsked.has(lead)) { _playArtAsked.add(lead); needArt.push(lead); }
+        });
+        if (needArt.length && typeof cardsByIds === 'function') {
+            cardsByIds(needArt.slice(0, 24)).then(() => { if ($('view-play') && !$('view-play').classList.contains('hidden')) renderPlayView(); }).catch(() => {});
+        }
+        const tileOf = ([d, i]) => {
+            const pr = deckProblems(d);
+            const ci = deckTileColors(d);
+            const art = playDeckArt(d);
+            const cmdr = d.commander && CARDS.get(d.commander);
+            const isSel = i === chosen;
+            const bar = ci.length ? (ci.length === 1 ? `var(--mana-${ci[0]})` : `linear-gradient(90deg, ${ci.map(c => `var(--mana-${c})`).join(', ')})`) : 'var(--mana-C)';
+            const artLayer = art ? `<span class="dk-art" style="background-image:url('${esc(art)}')" aria-hidden="true"></span>` : `<span class="dk-art dk-art-fallback" aria-hidden="true"></span>`;
+            return `<button type="button" class="opp dk dk-card${pr.length ? ' fix' : ''}${isSel ? ' is-sel' : ''}" style="--dk:${bar}" aria-pressed="${isSel}" onclick="playPickDeck(${i})">${artLayer}<span class="dk-top"><span class="dk-badges">${dgBadge(dgDeckKind(d))}</span>${isSel ? '<span class="dk-sel-pill">✓ Selected</span>' : ''}</span><span class="dk-body"><strong>${esc(d.name)}</strong>${cmdr && cmdr.name !== d.name ? `<span class="dk-cmdr">${esc(cmdr.name)}</span>` : ''}<span class="dk-meta"><span class="dk-pips" aria-label="Colors: ${ci.join('') || 'colorless'}">${(ci.length ? ci : ['C']).map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span><small>${deckCount(d)} cards${pr.length ? ` · ⚠ ${pr.length} to fix` : ' · ✓ Ready'}</small></span></span></button>`;
+        };
+        box.innerHTML = `<div class="chips" style="margin:0 0 10px;" role="group" aria-label="Deck type">${types.map(k => `<button type="button" class="chip${PLAYSEL.type === k ? ' on' : ''}" aria-pressed="${PLAYSEL.type === k}" onclick="playPickType('${k}')">${DECK_TYPE_ICONS[k] || ''} ${esc(FORMATS[k].name)} (${counts[k]})</button>`).join('')}</div>
+            ${counts[PLAYSEL.type] > 6 ? `<input type="search" id="playDeckQ" value="${esc(PLAYSEL.q)}" placeholder="Find one of your ${esc(FORMATS[PLAYSEL.type].name)} decks" aria-label="Find a deck" oninput="playDeckSearch(this.value)" style="width:100%; margin-bottom:10px;">` : ''}
+            ${PLAYSEL.type === 'commander' && mine.length > 12 ? dgView('play', () => mine.map(([d, i]) => ({ colors: deckTileColors(d), kind: dgDeckKind(d), html: tileOf([d, i]) })), { grid: true, gridClass: 'deck-pick' }) : `<div class="opp-grid deck-pick">${mine.map(tileOf).join('') || '<p class="note">No deck matches.</p>'}</div>`}${randomBuild}`;
     }
     $('oppHead').innerHTML = `<span class="step-n">2</span> Your opponent${cur ? ` <small>${esc(FORMATS[PLAYSEL.type].name)} decks, so it's a fair match</small>` : ''}`;
     renderOpponents();

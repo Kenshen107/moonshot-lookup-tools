@@ -11,18 +11,18 @@ const SP_LOOKS = [
     { key: 'grove', icon: '🌿', name: 'Grove', frame: 'spring', note: 'Deep forest greens.' },
     { key: 'royal', icon: '👑', name: 'Royal', frame: 'newyear', note: 'Dark with gold.' }
 ];
-let spLook = { name: 'classic', frames: true };
+let spLook = { name: 'classic', frames: false };
 function spLookInfo(key) { return SP_LOOKS.find(l => l.key === key) || SP_LOOKS[0]; }
 function applyLook() {
     const root = document.documentElement, info = spLookInfo(spLook.name);
     if (info.key === 'classic') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', info.key);
-    root.setAttribute('data-frames', spLook.frames ? 'on' : 'off');
-    root.style.setProperty('--sp-frame', `url('../art/site/frame-panel-${info.frame}.png')`);
-    try { localStorage.setItem('spLook', JSON.stringify({ name: info.key, frames: !!spLook.frames })); } catch (e) { /* this session only */ }
+    root.setAttribute('data-frames', 'off');
+    root.style.removeProperty('--sp-frame');
+    try { localStorage.setItem('spLook', JSON.stringify({ name: info.key, frames: false })); } catch (e) { /* this session only */ }
 }
-function setLook(key, frames) {
+function setLook(key) {
     if (key != null) spLook.name = spLookInfo(key).key;
-    if (frames != null) spLook.frames = !!frames;
+    spLook.frames = false;
     store.set('look', spLook);
     applyLook();
     if (document.querySelector('#modalHost .looks')) lookPanel();
@@ -34,16 +34,15 @@ function matsTabHTML() {
            <div class="mat-grid">${ARENA_MATS.map(m => `<button type="button" class="mat-card${m.key === arenaMatPref ? ' on' : ''}" data-mat-pick="${m.key}" onclick="setArenaMat('${m.key}')" aria-pressed="${m.key === arenaMatPref}"><span class="mat-sw" aria-hidden="true"></span><strong>${m.icon} ${m.name}</strong><small>${m.note}</small></button>`).join('')}</div>`;
 }
 function looksTabHTML() {
-    return `<p class="note">Pick a look. It changes the colors of the whole game and is saved on this device. Frames draw a pixel border around panels and dialogs.</p>
-        <div class="look-grid">${SP_LOOKS.map(l => `<button type="button" class="look-card${l.key === spLook.name ? ' on' : ''}" data-look="${l.key}" onclick="setLook('${l.key}')" aria-pressed="${l.key === spLook.name}"><span class="look-sw" aria-hidden="true"></span><strong>${l.icon} ${l.name}</strong><small>${l.note}</small></button>`).join('')}</div>
-        <label class="look-frames"><input type="checkbox" ${spLook.frames ? 'checked' : ''} onchange="setLook(null, this.checked)"> Show pixel frames</label>`;
+    return `<p class="note">Pick a look. It changes the colors and painted backdrop of the whole game and is saved on this device.</p>
+        <div class="look-grid">${SP_LOOKS.map(l => `<button type="button" class="look-card${l.key === spLook.name ? ' on' : ''}" data-look="${l.key}" onclick="setLook('${l.key}')" aria-pressed="${l.key === spLook.name}"><span class="look-sw" aria-hidden="true"></span><strong>${l.icon} ${l.name}</strong><small>${l.note}</small></button>`).join('')}</div>`;
 }
 function lookPanel() { // replaced by the Locker in 04j-cosmetics.js; this plain version stays as a fallback
-    showModal(`<div class="looks"><h2>🎨 Looks and frames</h2>${looksTabHTML()}${matsTabHTML() ? `<h3 class="mat-pick-h">🗺️ Battlefields</h3>${matsTabHTML()}` : ''}
+    showModal(`<div class="looks"><h2>🎨 Looks</h2>${looksTabHTML()}${matsTabHTML() ? `<h3 class="mat-pick-h">🗺️ Battlefields</h3>${matsTabHTML()}` : ''}
         <div class="row" style="justify-content:center; margin-top:12px;"><button class="btn primary" onclick="closeModal()">Done</button></div></div>`);
 }
 (function initLook() {
     const saved = store.get('look');
-    if (saved && saved.name) spLook = { name: spLookInfo(saved.name).key, frames: saved.frames !== false };
+    if (saved && saved.name) spLook = { name: spLookInfo(saved.name).key, frames: false };
     applyLook();
 })();

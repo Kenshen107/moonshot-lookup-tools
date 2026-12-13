@@ -1219,10 +1219,9 @@
         .asc-back.art .asc-ico { width: 100%; height: auto; }
         .asc-flame { position: absolute; right: 2px; top: 2px; width: 40px; height: 40px; background: var(--ui-mythic-flame) 0 0 / 600% 100% no-repeat; image-rendering: pixelated; pointer-events: none; animation: asc-strip6 0.8s steps(5) infinite; z-index: 2; }
         @keyframes asc-strip6 { to { background-position-x: 100%; } }
-        body.asc-has-frames .asc-tile::after { content: ''; position: absolute; inset: -2px; pointer-events: none; border: 8px solid transparent; border-image-slice: 24; image-rendering: pixelated; }
-        body.asc-has-frames .asc-tile.asc-r-common::after, body.asc-has-frames .asc-tile.asc-r-uncommon::after { border-image-source: var(--ui-card-frame-common); }
-        body.asc-has-frames .asc-tile.asc-r-rare::after { border-image-source: var(--ui-card-frame-rare); }
-        body.asc-has-frames .asc-tile.asc-r-mythic::after, body.asc-has-frames .asc-tile.asc-r-trophy::after { border-image-source: var(--ui-card-frame-mythic); }
+        /* Modern sleek rarity borders (16-bit pixel card frames removed 2026-12-13) */
+        body.asc-has-frames .asc-tile.asc-r-rare { border-color: color-mix(in srgb, var(--gold) 65%, var(--border)); }
+        body.asc-has-frames .asc-tile.asc-r-mythic, body.asc-has-frames .asc-tile.asc-r-trophy { border-color: #f08a38; box-shadow: 0 0 12px rgba(240, 138, 56, 0.35); }
         .asc-flip.foil::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--ui-foil-sheen) 0 0 / 800% 100% no-repeat; mix-blend-mode: screen; opacity: 0.55; image-rendering: pixelated; animation: asc-strip8 1s steps(7) infinite; }
         @keyframes asc-strip8 { to { background-position-x: 100%; } }
         @media (prefers-reduced-motion: reduce) { .asc-barface.idle, .asc-pose, .asc-flame, .asc-flip.foil::after { animation: none; } }
@@ -1241,8 +1240,8 @@
         html[data-theme="yule"] { --brand: #b52f3a; --brand-light: #e5636d; --bg-canvas: #14201a; --bg-panel: #1e2d24; --bg-panel-raised: #283a2f; --bg-inset: #0f1813; --border: #3f5a48; --border-subtle: #2c4034; --color-link: #ff9aa2; --felt-1: #123222; --felt-2: #0c241a; --gold: #f2cf6a; }
         html[data-theme="grove"] { --brand: #2f7d40; --brand-light: #7fd58f; --bg-canvas: #131f17; --bg-panel: #1c2c20; --bg-panel-raised: #263a2a; --bg-inset: #0e1710; --border: #3d5a41; --border-subtle: #2a4030; --color-link: #a6e8b0; --felt-1: #12331f; --felt-2: #0b2415; --gold: #f0d77a; }
         html[data-theme="royal"] { --brand: #8f6d12; --brand-light: #f0cf62; --bg-canvas: #1a1710; --bg-panel: #29241a; --bg-panel-raised: #352e21; --bg-inset: #141109; --border: #5f5230; --border-subtle: #3b3320; --color-link: #ffe08a; --felt-1: #2c2410; --felt-2: #201a0a; --gold: #ffd860; }
-        /* Pixel frames (modals only since 2026-11-16: on wide panels the stretched edge ornament showed as flecks): the 9-slice is drawn over the box's padding (the 1px border stays, so nothing moves). The picture is chosen with the look (--sp-frame). */
-        html[data-frames="on"] .modal .box { border-image: var(--sp-frame, none) var(--sp-frame-slice, 16) / var(--sp-frame-w, 12px) / 0 stretch; image-rendering: pixelated; border-radius: 2px; }
+        /* Modern AAA glass modal frame (16-bit pixel frames removed 2026-12-13) */
+        .modal .box { border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--border)); border-radius: 16px; box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.05) inset; }
         .looks h2 { font-size: 1.4rem; margin-bottom: 6px; }
         .look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; text-align: left; }
         .look-card { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg-panel-raised); color: var(--text-primary); text-align: left; }
@@ -3194,10 +3193,7 @@ html[data-theme="gravelantern"] { --brand: #1f7a55; --brand-light: #5fd6a0; --bg
 html[data-theme="verdanthollow"] { --brand: #2f7d2f; --brand-light: #7cd65a; --bg-canvas: #0b130d; --bg-panel: #132017; --bg-panel-raised: #1a2c20; --bg-inset: #080e0a; --border: #34503a; --border-subtle: #223626; --color-link: #a6e87a; --felt-1: #12261a; --felt-2: #0b1a11; --gold: #e0c060; }
 html[data-theme="dawnspire"] { --brand: #8a5a12; --brand-light: #f0c060; --bg-canvas: #14172a; --bg-panel: #1e2238; --bg-panel-raised: #272c47; --bg-inset: #0f1121; --border: #4a4d6e; --border-subtle: #333757; --color-link: #ffd98a; --felt-1: #232846; --felt-2: #181c34; --gold: #f2c96a; }
 html[data-theme="frostveil"] { --brand: #1f6fa8; --brand-light: #6fc4f5; --bg-canvas: #0a1220; --bg-panel: #121f34; --bg-panel-raised: #192a45; --bg-inset: #070d18; --border: #2f4a70; --border-subtle: #1f3352; --color-link: #9fdcff; --felt-1: #0f2540; --felt-2: #0a1a30; --gold: #c8d8ea; }
-/* A painted theme's own UI kit (fill, button, divider), only while pixel frames are on. Frames sit on modals, so the kit does too. */
-html[data-theme-art][data-frames="on"] .modal .box { background-image: linear-gradient(color-mix(in srgb, var(--bg-panel) 90%, transparent), color-mix(in srgb, var(--bg-panel) 90%, transparent)), var(--theme-fill); background-size: auto, 256px; }
-html[data-theme-art][data-frames="on"] .modal .box h2::after { content: ""; display: block; height: 16px; margin: 6px 0 2px; background: var(--theme-divider) center / 100% 100% no-repeat; image-rendering: pixelated; }
-html[data-theme-art][data-frames="on"] .modal .box .btn.primary { background: var(--theme-button) center / 100% 100% no-repeat; border-color: transparent; image-rendering: pixelated; color: var(--text-heading); }
+/* Painted theme UI kit pixel overrides removed 2026-12-13; painted themes keep their full-bleed backdrop & hero art */
 /* the painted page background, with a veil so text reads; the tall picture on portrait screens */
 html[data-theme-art] body { background: linear-gradient(color-mix(in srgb, var(--bg-canvas) 62%, transparent), color-mix(in srgb, var(--bg-canvas) 62%, transparent)), var(--theme-bg) center / cover fixed no-repeat, var(--bg-canvas); }
 @media (max-aspect-ratio: 10/13) { html[data-theme-art] body { background: linear-gradient(color-mix(in srgb, var(--bg-canvas) 62%, transparent), color-mix(in srgb, var(--bg-canvas) 62%, transparent)), var(--theme-bg-phone) center / cover fixed no-repeat, var(--bg-canvas); } }
@@ -3753,11 +3749,11 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     #view-play > .online-banner { grid-column: 1 / -1; }
     #view-play > .panel:nth-child(2),
     #view-play > .panel:nth-child(3) { grid-column: 1; }
-    #view-play > .play-go { grid-column: 2; grid-row: 2; position: sticky; top: 16px; }
-    #view-play > #friendBox { grid-column: 2; grid-row: 3; }
+    #view-play > .play-go { grid-column: 2; grid-row: 2 / span 2; position: sticky; top: 16px; }
 
     /* Precons & Welcome Decks: library on the left, sticky Battle panel on the right */
     #view-precons, #view-welcome { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 380px); gap: 16px; align-items: start; }
+    #view-precons > .play-subnav, #view-welcome > .play-subnav { grid-column: 1 / -1; margin-bottom: 0; }
     #view-precons > .panel, #view-welcome > .panel { margin-top: 0; }
     #view-precons > .panel:last-child, #view-welcome > .panel:last-child { position: sticky; top: 16px; }
 
@@ -4083,7 +4079,7 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
    ===================================================================== */
 #view-play .play-modes {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
     margin-bottom: 4px;
 }
@@ -4110,6 +4106,9 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 }
 #view-play .pm-solo { --pmc: var(--mana-R); }
 #view-play .pm-online { --pmc: var(--brand); }
+#view-play .pm-draft { --pmc: #a855f7; }
+#view-play .pm-precons { --pmc: #f59e0b; }
+#view-play .pm-welcome { --pmc: var(--mana-G); }
 #view-play .pm-chal { --pmc: var(--gold); }
 #view-play .pm-local { --pmc: var(--mana-G); }
 #view-play .pm-ico { font-size: 1.7rem; line-height: 1; flex: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.45)); }
@@ -4423,3 +4422,161 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 }
 #liveWait { top: 64px !important; }
 @media (max-width: 600px) { #liveWait { top: 54px !important; font-size: 0.76rem; padding: 4px 10px; } }
+
+/* =====================================================================
+   Unified Play Tab & Art-First Deck Selector (2026-12-13)
+   ===================================================================== */
+.tabs .nav-folded { display: none !important; }
+
+/* Play sub-mode switcher bar on Draft / Precons / Welcome views */
+.play-subnav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
+    margin-bottom: 14px; padding: 8px 10px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--bg-panel) 88%, var(--bg-canvas));
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+}
+.ps-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 999px;
+    font: inherit; font-size: 0.84rem; font-weight: 600;
+    cursor: pointer; color: var(--text-soft);
+    background: color-mix(in srgb, var(--bg-canvas) 65%, transparent);
+    border: 1px solid var(--border);
+    transition: background .14s, border-color .14s, color .14s, transform .12s;
+}
+.ps-pill:hover { color: var(--text-heading); border-color: var(--brand-light); transform: translateY(-1px); }
+.ps-pill.on {
+    color: var(--text-heading);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 36%, var(--bg-panel-raised)), color-mix(in srgb, var(--brand) 16%, var(--bg-panel)));
+    border-color: var(--brand-light);
+    box-shadow: 0 0 14px -4px color-mix(in srgb, var(--brand) 65%, transparent);
+}
+.ps-pill.ps-online {
+    border-color: color-mix(in srgb, #34d399 45%, var(--border));
+    color: #a7f3d0;
+}
+.ps-pill.ps-online:hover { border-color: #34d399; background: color-mix(in srgb, #10b981 18%, var(--bg-panel)); }
+
+/* MTG Arena-style Art-First Deck Cards on Play screen */
+#view-play .deck-pick {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 11px;
+}
+#view-play .deck-pick .opp.dk-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    min-height: 118px;
+    padding: 10px 12px 11px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+    background: linear-gradient(155deg, var(--bg-panel-raised), var(--bg-canvas));
+    text-align: left;
+    isolation: isolate;
+    box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.7);
+    transition: transform .15s ease, border-color .16s ease, box-shadow .16s ease;
+}
+/* Top color-identity accent bar */
+#view-play .deck-pick .opp.dk-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--dk, var(--brand));
+    z-index: 3;
+}
+/* Override old left-stripe & checkmark pseudos from legacy .opp */
+#view-play .deck-pick .opp.dk-card::after { display: none; }
+#view-play .deck-pick .opp.dk-card[aria-pressed="true"] strong::before { content: none !important; }
+#view-play .deck-pick .dk-art {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: 50% 20%;
+    z-index: 0;
+    opacity: 0.82;
+    transform: scale(1.01);
+    transition: transform .25s ease, opacity .2s ease;
+}
+#view-play .deck-pick .dk-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(10, 14, 22, 0.1) 0%, rgba(10, 14, 22, 0.42) 50%, rgba(10, 14, 22, 0.92) 100%),
+        linear-gradient(90deg, rgba(10, 14, 22, 0.35) 0%, transparent 55%);
+}
+#view-play .deck-pick .dk-art.dk-art-fallback {
+    opacity: 0.5;
+    background: radial-gradient(80% 90% at 85% 15%, color-mix(in srgb, var(--brand) 35%, transparent), transparent 70%),
+                linear-gradient(145deg, var(--bg-panel-raised), var(--bg-canvas));
+}
+#view-play .deck-pick .opp.dk-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--gold) 65%, var(--border));
+    box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.85), 0 0 18px -6px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+#view-play .deck-pick .opp.dk-card:hover .dk-art {
+    transform: scale(1.07);
+    opacity: 0.94;
+}
+#view-play .deck-pick .opp.dk-card[aria-pressed="true"],
+#view-play .deck-pick .opp.dk-card.is-sel {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold), 0 10px 26px -6px color-mix(in srgb, var(--gold) 52%, transparent);
+}
+#view-play .deck-pick .opp.dk-card.is-sel .dk-art { opacity: 0.96; }
+#view-play .deck-pick .dk-top {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    min-height: 20px;
+}
+#view-play .deck-pick .dk-badges { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+#view-play .deck-pick .dk-sel-pill {
+    font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 999px;
+    background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 70%, #b45309));
+    color: #0b0f17;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    flex: none;
+}
+#view-play .deck-pick .dk-body {
+    position: relative; z-index: 2;
+    display: grid; gap: 3px;
+    margin-top: auto;
+    padding-top: 14px;
+}
+#view-play .deck-pick .dk-body strong {
+    font-family: var(--font-display, inherit);
+    font-size: 0.98rem; line-height: 1.18;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+#view-play .deck-pick .dk-cmdr {
+    font-size: 0.72rem; color: color-mix(in srgb, var(--gold) 75%, #e2e8f0);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+#view-play .deck-pick .dk-meta {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-top: 2px;
+}
+#view-play .deck-pick .dk-meta small {
+    font-size: 0.72rem; font-weight: 600;
+    color: #cbd5e1;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+#view-play .deck-pick .opp.dk-card.fix {
+    border-color: color-mix(in srgb, var(--color-warning, #f59e0b) 65%, var(--border));
+}
+@media (max-width: 600px) {
+    #view-play .deck-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    #view-play .deck-pick .opp.dk-card { min-height: 104px; padding: 8px 9px; }
+    #view-play .deck-pick .dk-body strong { font-size: 0.86rem; }
+}
