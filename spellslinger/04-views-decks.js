@@ -2572,6 +2572,20 @@ function renderVs() {
     }
     const qb = $('pbQuickBtn');
     if (qb) qb.classList.toggle('hidden', !deck || isReady || (deck.format !== 'commander' && deck.format !== 'modern'));
+    const mg = $('playMobGo');
+    if (mg) {
+        if (!deck) { mg.classList.add('hidden'); mg.innerHTML = ''; }
+        else {
+            mg.classList.remove('hidden');
+            const oppLbl = opp ? (chosenOpponent.type === 'random' ? '🎲 Random opponent' : esc(opp)) : (deck.format === 'commander' || deck.format === 'modern' ? 'Tap Quick Match or pick foe' : 'Pick an opponent below');
+            const btn = isReady
+                ? `<button type="button" class="btn primary" onclick="startMatch()">⚔️ Start</button>`
+                : (deck.format === 'commander' || deck.format === 'modern'
+                    ? `<button type="button" class="btn primary" onclick="playQuickMatch()">🎲 Quick Match</button>`
+                    : `<button type="button" class="btn" onclick="const o=$('oppHead'); if(o) o.scrollIntoView({behavior:'smooth'});">Pick Foe</button>`);
+            mg.innerHTML = `<div class="pmg-txt"><strong>${esc(deck.name)}</strong><small>${pod ? `${podSize}P Pod · ` : ''}${oppLbl}</small></div>${btn}`;
+        }
+    }
 }
 async function renderOpponents() {
     const deck = profile.decks[$('playDeck').value];
