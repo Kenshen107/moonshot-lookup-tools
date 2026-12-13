@@ -523,14 +523,16 @@ function liveKickSeat(P) {
     LIVE.inAct = true; G.view = P.i;
     try {
         const m = G.mode;
-        // run as the taken seat: since the fixed-seat change seatNow() is this browser's own seat unless LIVE.actor says otherwise, so End turn was ignored and the game stalled
-        const r = liveAs(P.i, () => {
-            if (m && m.type === 'block') return confirmBlocks();
-            if (m && m.type === 'respond') return passPriority();
-            if (m && m.type === 'target') { if (m.cancelable) return cancelTarget(); if (m.valid && m.valid.length) return pickTarget(m.valid[0]); return; }
-            if (m && m.type === 'pay') return cancelPay();
-            return endMyTurn();
-        });
+        // run as the taken seat: since the fixed-seat change seatNow() is this browser's own seat unless LIVE.actor says otherwise. Only for the call itself:
+        // each of these reads the acting seat on its first line, and keeping it longer would leak into the next player's turn
+        const prevActor = LIVE.actor; LIVE.actor = P.i; let r;
+        try {
+            if (m && m.type === 'block') r = confirmBlocks();
+            else if (m && m.type === 'respond') r = passPriority();
+            else if (m && m.type === 'target') { if (m.cancelable) r = cancelTarget(); else if (m.valid && m.valid.length) r = pickTarget(m.valid[0]); }
+            else if (m && m.type === 'pay') r = cancelPay();
+            else r = endMyTurn();
+        } finally { LIVE.actor = prevActor; }
         if (r && typeof r.catch === 'function') r.catch(e => console.warn('live: could not skip the turn of the seat the computer took', e));
     } catch (e) { console.warn('live: could not skip the turn of the seat the computer took', e); }
     finally { LIVE.inAct = false; if (!LIVE.fast) G.view = keep; }
