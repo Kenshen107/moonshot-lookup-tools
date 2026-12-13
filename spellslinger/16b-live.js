@@ -573,20 +573,56 @@ function liveRunAct(m) {
 // For tests and scripts: do something as if the player clicked it
 function liveDo(name, ...args) { LIVE.forceUser = true; try { return window[name](...args); } finally { LIVE.forceUser = false; } }
 
-// ---- The lobby
+// ---- The lobby (AAA glass redesign, 2026-12-13)
+const LIVE_SEAT_COLS = ['#f5c654', '#58b4ff', '#34d399', '#f87171'];
+function liveInitials(name) {
+    const parts = String(name || 'P').trim().split(/\s+/).filter(Boolean);
+    return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : String(name || 'P').slice(0, 2).toUpperCase();
+}
+function liveCopyCode() {
+    if (!LIVE.code) return;
+    try { navigator.clipboard.writeText(LIVE.code); toast(`Room code ${LIVE.code} copied!`); } catch (e) { window.prompt('Room code:', LIVE.code); }
+}
 function liveDeckOptions() {
     const ds = (profile && profile.decks) || [];
     return ds.length ? ds.map((d, i) => `<option value="${i}" ${String(LIVE.deckIdx) === String(i) ? 'selected' : ''}>${esc(d.name)} · ${esc(FORMATS[d.format].name)}</option>`).join('') : '<option value="">No decks yet</option>';
 }
 function livePanel() {
     const saved = liveServer();
-    showModal(`<h2>🌐 Play online</h2>
-        <p class="note">Test build. Two players, each on their own device. Needs the room server address (it is set up once; ask whoever runs it).</p>
-        <label class="note" for="liveSrv">Room server</label><input id="liveSrv" type="text" value="${esc(saved)}" placeholder="wss://..." style="width:100%;" onchange="store.set('liveServer', this.value.trim())">
-        <label class="note" for="liveName" style="margin-top:8px; display:block;">Your name at the table</label><input id="liveName" type="text" maxlength="24" value="${esc((accounts && accounts.current) || 'Player')}" style="width:100%;">
-        <div class="row" style="gap:8px; margin-top:12px; flex-wrap:wrap;"><button class="btn primary" onclick="liveHostClick()">Host a game</button>
-            <input id="liveCode" type="text" maxlength="8" placeholder="Join code" style="width:110px; text-transform:uppercase;"><button class="btn" onclick="liveJoinClick()">Join</button><button class="btn" onclick="replayPanel()">🎞️ Replay a game</button><button class="btn" onclick="closeModal()">Close</button></div>
-        <p class="note" id="liveNote" style="margin-top:8px;"></p><div id="liveResume"></div>`);
+    const curName = (accounts && accounts.current) || 'Player';
+    showModal(`<div class="live-hub">
+        <div class="lh-head">
+            <div><h2 style="margin:0;">🌐 Play Online</h2><p class="note" style="margin:2px 0 0;">2–4 players on any device · Commander &amp; Casual</p></div>
+            <span class="lh-priv-pill">🔒 Private Server</span>
+        </div>
+        <div class="lh-name-row">
+            <span class="lh-av" style="--sc:${LIVE_SEAT_COLS[0]}">${esc(liveInitials(curName))}</span>
+            <div style="flex:1;"><label class="note" for="liveName" style="display:block; margin-bottom:3px;">Your display name</label><input id="liveName" type="text" maxlength="24" value="${esc(curName)}" style="width:100%;"></div>
+        </div>
+        <div class="lh-split">
+            <div class="lh-card lh-host">
+                <div class="lh-card-ico">✨</div>
+                <strong>Host a Table</strong>
+                <p class="note">Create a private room for 2–4 players. Add AI bots to fill empty seats.</p>
+                <button class="btn primary" style="width:100%;" onclick="liveHostClick()">Host a Game</button>
+            </div>
+            <div class="lh-card lh-join">
+                <div class="lh-card-ico">🔑</div>
+                <strong>Join with Code</strong>
+                <p class="note">Enter your friend's 5-letter room code to sit down.</p>
+                <div class="row" style="gap:6px;"><input id="liveCode" type="text" maxlength="8" placeholder="ABCDE" style="flex:1; min-width:0; text-transform:uppercase; text-align:center; letter-spacing:.18em; font-weight:700;" onkeydown="if(event.key==='Enter') liveJoinClick()"><button class="btn primary" onclick="liveJoinClick()">Join</button></div>
+            </div>
+        </div>
+        <p class="note" id="liveNote" style="margin:6px 0 0; min-height:1.1em;"></p>
+        <div id="liveResume"></div>
+        <div class="lh-foot">
+            <button class="btn small" onclick="replayPanel()">🎞️ Watch a Replay</button>
+            <details class="lh-adv"><summary class="note">⚙️ Advanced server</summary>
+                <div style="margin-top:6px;"><label class="note" for="liveSrv">Room server URL</label><input id="liveSrv" type="text" value="${esc(saved)}" placeholder="wss://..." style="width:100%; margin-top:3px;" onchange="store.set('liveServer', this.value.trim())"></div>
+            </details>
+            <button class="btn small" onclick="closeModal()">Close</button>
+        </div>
+    </div>`);
     liveFillResume();
 }
 async function liveHostClick() { await liveGo(null); }
@@ -636,7 +672,7 @@ async function liveBuildBots(n) {
 function liveBotPickHTML(k) {
     const cur = (LIVE.botPicks || [])[k] || 'random', mine = ((profile && profile.decks) || []).map((d, i) => ({ d, i })).filter(x => x.d.format === 'commander');
     const opt = (v, t) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`;
-    return `<li class="row" style="gap:6px; align-items:center; flex-wrap:wrap;">🤖 <label class="note" for="liveBot${k}" style="margin:0;">Computer ${k + 1}:</label><select id="liveBot${k}" onchange="liveSetBotDeck(${k}, this.value)">${opt('random', '🎲 Random Commander deck')}<optgroup label="✅ Fully working decks">${VERIFIED_DECKS.map(v => opt('v|' + v.key, v.name || v.key)).join('')}</optgroup>${mine.length ? `<optgroup label="Your Commander decks">${mine.map(x => opt('s|' + x.i, x.d.name)).join('')}</optgroup>` : ''}</select></li>`;
+    return `<div class="lb-seat lb-bot"><span class="lb-av" style="--sc:#94a3b8">🤖</span><div class="lb-info"><strong>Computer ${k + 1}</strong><select id="liveBot${k}" onchange="liveSetBotDeck(${k}, this.value)" style="width:100%; margin-top:3px; font-size:0.78rem;">${opt('random', '🎲 Random Commander')}<optgroup label="✅ Fully working decks">${VERIFIED_DECKS.map(v => opt('v|' + v.key, v.name || v.key)).join('')}</optgroup>${mine.length ? `<optgroup label="Your Commander decks">${mine.map(x => opt('s|' + x.i, x.d.name)).join('')}</optgroup>` : ''}</select></div></div>`;
 }
 function liveSetBotDeck(k, v) { (LIVE.botPicks = LIVE.botPicks || [])[k] = v; }
 function liveBotCount() { return Math.max(0, Math.min(LIVE.botCount || 0, 4 - LIVE.players.length)); }
@@ -663,14 +699,63 @@ function liveRenderLobby() {
     const odd = typeof liveVersionOdd === 'function' ? liveVersionOdd() : [];
     const ready = LIVE.players.length >= 2 && LIVE.players.every(p => p.ready) && !odd.length;
     const room = 4 - LIVE.players.length;
-    if (typeof liveCodeHash === 'function' && !LIVE.codeHash) liveCodeHash().then(() => { if (LIVE.codeHash && !LIVE.on) liveRenderLobby(); }); // fingerprint of this browser's game files, ready by the time a deck is chosen
-    showModal(`<h2>🌐 Room <span style="letter-spacing:.15em;">${esc(LIVE.code)}</span></h2>
-        <p class="note">${host ? 'Share this code with your friends (up to 4 players), or send them the invite link. ' : ''}Everyone picks a deck, then the host starts. ${seats > 2 ? 'A table of three or four plays Commander.' : ''}</p>
-        <div class="row" style="gap:8px; flex-wrap:wrap; margin:4px 0;"><button class="btn" onclick="liveInviteShare()">🔗 Share invite link</button><button class="btn" onclick="liveChatToggle(true)">💬 Table chat</button>${typeof voicePanel === 'function' ? '<button class="btn" onclick="voicePanel()">🎙️ Voice chat</button>' : ''}</div>
-        ${odd.length ? `<p class="note" style="color:var(--color-warning);">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} on an old or different copy of the game page, so the game cannot start yet (a page opened before an update plays by older rules). Everyone should tap Reload below (your seat and deck are kept).</p><div class="row"><button class="btn" onclick="liveReloadInto(LIVE.code)">🔄 Reload this page with the newest game files</button></div>` : ''}
-        <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li style="margin:3px 0;">${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}${host && p.seat > 0 ? ` <button class="btn small" style="margin-left:6px; padding:2px 7px;" onclick="liveKick(${p.seat})" title="Remove this seat from the lobby">✕ Kick</button>` : ''}</li>`).join('')}${Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : '<li>🤖 Computer player</li>').join('')}</ul>
-        ${host ? `<div class="row" style="gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0;"><label class="note" for="liveBots" style="margin:0;">Fill empty seats with computer players:</label><select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 computer player' : '2 computer players'}</option>`).join('')}</select></div><label class="row note" style="gap:6px; align-items:center; margin:4px 0;"><input type="checkbox" ${LIVE.authMode !== false ? 'checked' : ''} onchange="LIVE.authMode = this.checked;"> 🔒 Private server mode (opponents never receive your hidden cards)</label>` : (nb ? `<p class="note">🤖 The host added ${nb} computer player${nb > 1 ? 's' : ''}.</p>` : '')}
-        <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks, the moves and the table chat (private messages too), with names replaced by seat numbers.</p>
-        <div class="row" style="gap:8px; flex-wrap:wrap;"><select id="liveDeck" onchange="liveSetDeck()">${liveDeckOptions()}</select><button class="btn" onclick="liveSetDeck()">Use this deck</button>
-            ${host ? `<button class="btn primary" id="liveStartBtn" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>Start the game</button>` : '<span class="note">Waiting for the host to start...</span>'}<button class="btn" onclick="liveLeave(); closeModal();">Leave</button></div>`);
+    if (typeof liveCodeHash === 'function' && !LIVE.codeHash) liveCodeHash().then(() => { if (LIVE.codeHash && !LIVE.on) liveRenderLobby(); });
+    const seatDeckInfo = (seat) => {
+        const entry = (LIVE.infos || []).find(x => x.seat === seat);
+        const inf = entry && entry.info;
+        if (!inf) return '';
+        if (inf.deck) {
+            const cnt = inf.deck.cards ? Object.values(inf.deck.cards).reduce((a, b) => a + b, 0) + (inf.deck.commander ? 1 : 0) + (inf.deck.commander2 ? 1 : 0) : 0;
+            const fmt = FORMATS[inf.deck.format] ? FORMATS[inf.deck.format].name : (inf.deck.format || '');
+            return `${esc(inf.deck.name)} · ${esc(fmt)}${cnt ? ` (${cnt})` : ''}`;
+        }
+        if (inf.ready) {
+            const fmt = FORMATS[inf.format] ? FORMATS[inf.format].name : (inf.format || 'Deck');
+            return `${esc(fmt)}${inf.count ? ` (${inf.count} cards)` : ''} · locked in`;
+        }
+        return '';
+    };
+    const seatCards = LIVE.players.map(p => {
+        const col = LIVE_SEAT_COLS[p.seat % LIVE_SEAT_COLS.length];
+        const dInfo = seatDeckInfo(p.seat);
+        return `<div class="lb-seat${p.ready ? ' ready' : ''}${p.seat === LIVE.seat ? ' me' : ''}">
+            <span class="lb-av" style="--sc:${col}">${esc(liveInitials(p.name))}<i class="lb-dot ${p.connected ? 'on' : 'off'}"></i></span>
+            <div class="lb-info">
+                <div class="lb-name"><strong>${esc(p.name)}</strong>${p.seat === 0 ? '<span class="lb-tag lb-host">👑 Host</span>' : ''}${p.seat === LIVE.seat ? '<span class="lb-tag">You</span>' : ''}</div>
+                <small class="${p.ready ? 'ok' : ''}">${p.ready ? (dInfo || '✓ Deck ready') : 'Choosing a deck…'}</small>
+            </div>
+            ${host && p.seat > 0 ? `<button class="btn small lb-kick" onclick="liveKick(${p.seat})" title="Remove this seat">✕</button>` : ''}
+        </div>`;
+    }).join('');
+    const botCards = Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : `<div class="lb-seat lb-bot"><span class="lb-av" style="--sc:#94a3b8">🤖</span><div class="lb-info"><strong>Computer ${k + 1}</strong><small>AI Commander</small></div></div>`).join('');
+    const openSlots = Array.from({ length: Math.max(0, 4 - seats) }, () => `<div class="lb-seat lb-open"><span class="lb-av" style="--sc:#475569">+</span><div class="lb-info"><strong>Open Seat</strong><small>Share code to join</small></div></div>`).join('');
+    showModal(`<div class="live-lobby">
+        <div class="lb-banner">
+            <div class="lb-code-wrap">
+                <span class="lb-code-lbl">ROOM CODE</span>
+                <span class="lb-code">${esc(LIVE.code)}</span>
+            </div>
+            <div class="lb-tools">
+                <button class="btn small" onclick="liveCopyCode()">📋 Copy code</button>
+                <button class="btn small" onclick="liveInviteShare()">🔗 Invite link</button>
+                <button class="btn small" onclick="liveChatToggle(true)">💬 Chat</button>
+                ${typeof voicePanel === 'function' ? '<button class="btn small" onclick="voicePanel()">🎙️ Voice</button>' : ''}
+            </div>
+        </div>
+        ${odd.length ? `<div class="lb-warn">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} on a different version of the game. Tap Reload so everyone matches (your seat &amp; deck are kept). <button class="btn small" style="margin-left:6px;" onclick="liveReloadInto(LIVE.code)">🔄 Reload</button></div>` : ''}
+        <div class="lb-seats">${seatCards}${botCards}${openSlots}</div>
+        ${host ? `<div class="lb-host-opts">
+            <label class="row note" style="gap:6px; align-items:center; margin:0;">🤖 AI Bots: <select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 Bot' : '2 Bots'}</option>`).join('')}</select></label>
+            <label class="row note lb-priv-chk" style="gap:6px; align-items:center; margin:0;"><input type="checkbox" ${LIVE.authMode !== false ? 'checked' : ''} onchange="LIVE.authMode = this.checked;"> 🔒 Private server mode</label>
+        </div>` : (nb ? `<p class="note" style="margin:4px 0;">🤖 The host added ${nb} AI player${nb > 1 ? 's' : ''}. ${seats > 2 ? '3–4 player tables play Commander.' : ''}</p>` : '')}
+        <div class="lb-deck-bar">
+            <select id="liveDeck" onchange="liveSetDeck()" style="flex:1; min-width:180px;">${liveDeckOptions()}</select>
+            <button class="btn" onclick="liveSetDeck()">✓ Use Deck</button>
+        </div>
+        <div class="lb-footer">
+            ${host ? `<button class="btn primary lb-start" id="liveStartBtn" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>⚔️ Start Match</button>` : '<span class="note">⏳ Waiting for the host to start…</span>'}
+            <button class="btn" onclick="liveLeave(); closeModal();">Leave</button>
+        </div>
+        <p class="note lb-hub-note">Finished games are saved anonymously to the Spellslinger hub to improve AI play.</p>
+    </div>`);
 }

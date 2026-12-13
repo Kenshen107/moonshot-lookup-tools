@@ -91,14 +91,13 @@ function liveLinkInfo() {
         ? 'The room server runs the rules and sends each player only what they are allowed to see. Reloading pulls the latest snapshot directly from the server.'
         : 'If the game ever looks different on the two screens, the reload rebuilds it from the room\'s saved moves. The game also does this by itself once if it notices a difference.';
     menuSheet('☰ Table', `<p class="note">${state}</p>${privNote}<div class="menu-list">
-        <button class="btn" onclick="closeSheet(); liveDead('asked for')">🔌 Reconnect now</button>
-        <button class="btn" onclick="closeSheet(); liveInviteShare()">🔗 Share the invite link</button>
-        ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me to respond</button>' : ''}
+        <button class="btn" onclick="closeSheet(); liveInviteShare()">🔗 Share invite link</button>
+        ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me</button>' : ''}
         ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveDealsPanel()">🤝 Make a deal with another player</button>' : ''}
         ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); toggleFullControl()">🎛️ Full Control: ${LIVE.fullControl ? 'ON (always stop)' : 'OFF (smart auto-pass)'}</button>` : ''}
         ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); livePauseToggle()">${LIVE.paused ? '▶ Resume game' : '⏸️ Pause 5-min AI takeover'}</button>` : ''}
         ${LIVE.on && !LIVE.viewer ? undoBtn : ''}
-        ${LIVE.on ? '<button class="btn" onclick="closeSheet(); liveReloadInto(LIVE.code)">🔄 Reload the page and reconnect</button>' : ''}</div>
+        <button class="btn" onclick="closeSheet(); ${LIVE.on ? 'liveReloadInto(LIVE.code)' : "liveDead('asked for')"}">🔌 Having trouble? Reconnect</button></div>
         <p class="note">${footNote}</p>`);
 }
 

@@ -180,6 +180,7 @@ function manaSourcesSummary(P) {
     const counts = {};
     srcs.forEach(o => { const m = manaOf(o); const key = m.colors.length > 1 ? 'any' : m.colors[0]; counts[key] = (counts[key] || 0) + m.n; });
     const total = availableMana(P);
+    if (!total) return '';
     return `<span class="pool" title="Untapped mana">⚡ ${total}${Object.entries(counts).map(([c, n]) => c === 'any' ? ` · ${n}${uiIco('gem-multi', ' multi', 15)}` : ` · ${n}<span class="pip ${c}"></span>`).join('')}</span>`;
 }
 
@@ -289,10 +290,12 @@ function barHTML(P) {
     }).join('');
     const cmdrObj = playerCmdr(P);
     const avArt = cmdrObj && cmdrObj.art;
-    const avCol = cmdrObj && cmdrObj.col ? cmdrObj.col : (you(P) ? 'var(--gold)' : 'var(--brand-light)');
+    const seatCols = ['#f5c654', '#58b4ff', '#34d399', '#f87171'];
+    const avCol = cmdrObj && cmdrObj.col ? cmdrObj.col : (P.isAI ? 'var(--brand-light)' : seatCols[(P.i || 0) % seatCols.length]);
+    const mono = !P.isAI ? (String(P.name || 'P').trim().split(/\s+/).filter(Boolean).length >= 2 ? (P.name.trim().split(/\s+/)[0][0] + P.name.trim().split(/\s+/)[1][0]).toUpperCase() : String(P.name || 'P').slice(0, 2).toUpperCase()) : '🤖';
     const avHTML = avArt
         ? `<span class="${you(P) ? 'me-av' : 'opp-av'} arena-av" style="--sc:${avCol}" aria-hidden="true"><span class="seat-av-clip"><img src="${avArt}" alt=""></span></span>`
-        : `<span class="${you(P) ? 'me-av' : 'opp-av'} arena-av no-art" style="--sc:${avCol}" aria-hidden="true">${you(P) ? '🧙' : '🤖'}</span>`;
+        : `<span class="${you(P) ? 'me-av' : 'opp-av'} arena-av no-art${P.isAI ? '' : ' human-mono'}" style="--sc:${avCol}" aria-hidden="true">${esc(mono)}</span>`;
     const topGy = P.gy && P.gy.length ? P.gy[P.gy.length - 1] : null;
     const gyArt = topGy && topGy.card && (topGy.card.imgS || topGy.card.img);
     const gyPile = `<button type="button" class="zone-count zone-btn pile-card pile-gy${gyArt ? ' has-art' : ''}" title="Graveyard (${P.gy.length}): tap to look" onclick="showGraveyard(${P.i})">${gyArt ? `<img class="pile-art" src="${gyArt}" alt="">` : ''}<span class="pile-ico" aria-hidden="true">${uiIco('zone-graveyard', '🪦', 22)}</span><span class="pile-cnt">${P.gy.length}</span></button>`;
@@ -602,7 +605,11 @@ function midControlsHTML() {
     if (G.active === seatNow() && !G.busy) {
         const hint = nextStepHint();
         const hintHTML = hint ? `<span class="hint">${esc(hint)}</span>` : '';
-        if (G.phase === 'main1') return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
+        if (G.phase === 'main1') {
+            const canAtk = me().bf.some(canAttackWith) || !!forcedCombatNote(me());
+            if (!canAtk) return hintHTML || '<span class="hint">Main phase: play a land or cast a spell, or end your turn.</span>';
+            return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
+        }
         if (G.phase === 'afterBlocks') return `<span class="prompt">Blocks are set. Cast a trick now, or:</span><button class="btn primary act-atk" onclick="dealDamage()">${uiIco('phase-damage', '💥', 18)} Deal damage</button>`;
         if (G.phase === 'main2') return hintHTML || '<span class="hint">Second main phase: cast anything else, then end your turn.</span>';
     }
