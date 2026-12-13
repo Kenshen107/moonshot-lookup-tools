@@ -11,7 +11,7 @@
     <link rel="manifest" href="spellslinger/manifest.json">
     <link rel="apple-touch-icon" href="spellslinger/art/ui/nav-play.png">
     <title>Spellslinger Duels</title>
-    <script>try { var l = JSON.parse(localStorage.getItem('spLook') || '{}'); if (l.name && l.name !== 'classic') document.documentElement.setAttribute('data-theme', l.name); document.documentElement.setAttribute('data-frames', l.frames === false ? 'off' : 'on'); } catch (e) { document.documentElement.setAttribute('data-frames', 'on'); }</script>
+    <script>try { var l = JSON.parse(localStorage.getItem('spLook') || '{}'); if (l.name && l.name !== 'classic') document.documentElement.setAttribute('data-theme', l.name); document.documentElement.setAttribute('data-frames', 'off'); } catch (e) { document.documentElement.setAttribute('data-frames', 'off'); }</script>
     <!-- Hide the page until start-up has filled it in (player name, mode bar, coins, icons), so it doesn't show a half-built screen and then jump. spReveal() runs at the end of init(), or after 8 seconds / on a load error at the latest. Tests and the lab skip the veil. -->
     <style>html.sp-loading body { visibility: hidden; } html.sp-loading { background: var(--bg-canvas, #0f141c); } html.sp-loading::after { content: "Loading Spellslinger Duels…"; visibility: visible; position: fixed; inset: 0; display: grid; place-items: center; color: var(--text-soft, #9fb0c8); font: 600 0.95em system-ui, sans-serif; }</style>
     <script>(function () { var d = document.documentElement; if (!window.__TEST && !/[?&](autoplay|uilab|lab)(=|&|$)/.test(location.search)) { d.classList.add('sp-loading'); setTimeout(function () { d.classList.remove('sp-loading'); }, 8000); } window.spReveal = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.remove('sp-loading'); }); }); }; })();</script>
@@ -49,9 +49,9 @@
         <button class="tab" role="tab" id="tab-packs" aria-selected="false" onclick="showView('packs')">🎴 Packs</button>
         <button class="tab" role="tab" id="tab-decks" aria-selected="false" onclick="showView('decks')">🗂️ Collection &amp; Decks</button>
         <button class="tab" role="tab" id="tab-play" aria-selected="false" onclick="showView('play')">⚔️ Play</button>
-        <button class="tab" role="tab" id="tab-precons" aria-selected="false" onclick="showView('precons')">📚 Precons</button>
-        <button class="tab" role="tab" id="tab-draft" aria-selected="false" onclick="showView('draft')">🃏 Draft</button>
-        <button class="tab" role="tab" id="tab-welcome" aria-selected="false" onclick="showView('welcome')">🎁 Welcome Decks</button>
+        <button class="tab nav-folded" role="tab" id="tab-precons" aria-selected="false" onclick="showView('precons')">📚 Precons</button>
+        <button class="tab nav-folded" role="tab" id="tab-draft" aria-selected="false" onclick="showView('draft')">🃏 Draft</button>
+        <button class="tab nav-folded" role="tab" id="tab-welcome" aria-selected="false" onclick="showView('welcome')">🎁 Welcome Decks</button>
         <button class="tab" role="tab" id="tab-shop" aria-selected="false" onclick="showView('shop')">🏪 Shop</button>
         <button class="tab" role="tab" id="tab-dist" aria-selected="false" onclick="showView('dist')">📦 Distributor</button>
         <button class="tab" role="tab" id="tab-rules" aria-selected="false" onclick="showView('rules')">📖 Rules</button>
@@ -260,8 +260,16 @@
             </div>
         </section>
 
-        <!-- ============ WELCOME DECKS (owner's request 2026-10-06) ============ -->
+        <!-- ============ PLAY SUB-MODES (unified under Play tab) ============ -->
         <section id="view-draft" class="hidden">
+            <div class="play-subnav" role="navigation" aria-label="Play modes">
+                <button type="button" class="ps-pill" onclick="showView('play')">⚔️ Solo &amp; Pods</button>
+                <button type="button" class="ps-pill ps-online" onclick="livePanel()">🌐 Play Online</button>
+                <button type="button" class="ps-pill on" aria-current="page" onclick="showView('draft')">🃏 Booster Draft</button>
+                <button type="button" class="ps-pill" onclick="showView('precons')">📚 Precon Library</button>
+                <button type="button" class="ps-pill" onclick="showView('welcome')">🎁 Welcome Decks</button>
+                <button type="button" class="ps-pill" onclick="if (typeof boardsPanel === 'function') boardsPanel('chal');">🏆 Weekly Challenge</button>
+            </div>
             <div class="panel">
                 <h2>🃏 Booster draft</h2>
                 <div id="draftArea"></div>
@@ -269,6 +277,14 @@
         </section>
 
         <section id="view-welcome" class="hidden">
+            <div class="play-subnav" role="navigation" aria-label="Play modes">
+                <button type="button" class="ps-pill" onclick="showView('play')">⚔️ Solo &amp; Pods</button>
+                <button type="button" class="ps-pill ps-online" onclick="livePanel()">🌐 Play Online</button>
+                <button type="button" class="ps-pill" onclick="showView('draft')">🃏 Booster Draft</button>
+                <button type="button" class="ps-pill" onclick="showView('precons')">📚 Precon Library</button>
+                <button type="button" class="ps-pill on" aria-current="page" onclick="showView('welcome')">🎁 Welcome Decks</button>
+                <button type="button" class="ps-pill" onclick="if (typeof boardsPanel === 'function') boardsPanel('chal');">🏆 Weekly Challenge</button>
+            </div>
             <div class="panel">
                 <h2>🎁 Welcome Deck Duels</h2>
                 <p class="note">Battle a Welcome Deck: the 30-card decks Wizards makes for brand-new players. Pick one of six random opponents, or shuffle for six new ones. Games use the Casual format (20 life).</p>
@@ -283,6 +299,14 @@
         </section>
 
         <section id="view-precons" class="hidden">
+            <div class="play-subnav" role="navigation" aria-label="Play modes">
+                <button type="button" class="ps-pill" onclick="showView('play')">⚔️ Solo &amp; Pods</button>
+                <button type="button" class="ps-pill ps-online" onclick="livePanel()">🌐 Play Online</button>
+                <button type="button" class="ps-pill" onclick="showView('draft')">🃏 Booster Draft</button>
+                <button type="button" class="ps-pill on" aria-current="page" onclick="showView('precons')">📚 Precon Library</button>
+                <button type="button" class="ps-pill" onclick="showView('welcome')">🎁 Welcome Decks</button>
+                <button type="button" class="ps-pill" onclick="if (typeof boardsPanel === 'function') boardsPanel('chal');">🏆 Weekly Challenge</button>
+            </div>
             <div class="panel">
                 <h2>📚 Precon Library</h2>
                 <p class="note">Every pre-built deck from Magic's history, grouped by kind and set. ✅ means the game plays every card in it. Pick one to battle, then choose your own deck below. Games use the Casual format (20 life).</p>
@@ -308,13 +332,21 @@
                     <span class="pm-ico">🌐</span>
                     <span class="pm-body"><strong>Play Online <span class="pm-tag pm-tag-priv">🔒 Private</span></strong><small>Up to 4 friends · 5-letter room code</small></span>
                 </button>
+                <button type="button" class="pm-card pm-draft" onclick="showView('draft')">
+                    <span class="pm-ico">🃏</span>
+                    <span class="pm-body"><strong>Booster Draft <span class="pm-tag">Limited</span></strong><small>8-player table · 3 packs · 3 rounds</small></span>
+                </button>
+                <button type="button" class="pm-card pm-precons" onclick="showView('precons')">
+                    <span class="pm-ico">📚</span>
+                    <span class="pm-body"><strong>Precon Library <span class="pm-tag">Historic</span></strong><small>Battle pre-built decks from MTG history</small></span>
+                </button>
+                <button type="button" class="pm-card pm-welcome" onclick="showView('welcome')">
+                    <span class="pm-ico">🎁</span>
+                    <span class="pm-body"><strong>Welcome Decks <span class="pm-tag">Quick 30</span></strong><small>Fast 30-card casual duels</small></span>
+                </button>
                 <button type="button" class="pm-card pm-chal" onclick="if (typeof boardsPanel === 'function') boardsPanel('chal'); else showView('home');">
                     <span class="pm-ico">🏆</span>
                     <span class="pm-body"><strong>Weekly Challenge</strong><small>Same deck for everyone &amp; leaderboard</small></span>
-                </button>
-                <button type="button" class="pm-card pm-local" onclick="const fb = document.getElementById('friendBox'); if (fb) { fb.open = true; fb.scrollIntoView({ behavior: 'smooth', block: 'center' }); }">
-                    <span class="pm-ico">👥</span>
-                    <span class="pm-body"><strong>Pass &amp; Play</strong><small>2 players on this device</small></span>
                 </button>
             </div>
             <div class="panel play-step">
