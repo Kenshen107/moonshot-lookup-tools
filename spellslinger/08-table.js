@@ -290,7 +290,7 @@ function barHTML(P) {
     }).join('');
     const cmdrObj = playerCmdr(P);
     const avArt = cmdrObj && cmdrObj.art;
-    const seatCols = ['#f5c654', '#58b4ff', '#34d399', '#f87171'];
+    const seatCols = ['var(--gold)', 'var(--mana-U)', 'var(--mana-G)', 'var(--mana-R)'];
     const avCol = cmdrObj && cmdrObj.col ? cmdrObj.col : (P.isAI ? 'var(--brand-light)' : seatCols[(P.i || 0) % seatCols.length]);
     const mono = !P.isAI ? (String(P.name || 'P').trim().split(/\s+/).filter(Boolean).length >= 2 ? (P.name.trim().split(/\s+/)[0][0] + P.name.trim().split(/\s+/)[1][0]).toUpperCase() : String(P.name || 'P').slice(0, 2).toUpperCase()) : '🤖';
     const avHTML = avArt
@@ -607,7 +607,8 @@ function midControlsHTML() {
         const hintHTML = hint ? `<span class="hint">${esc(hint)}</span>` : '';
         if (G.phase === 'main1') {
             const canAtk = me().bf.some(canAttackWith) || !!forcedCombatNote(me());
-            if (!canAtk) return hintHTML || '<span class="hint">Main phase: play a land or cast a spell, or end your turn.</span>';
+            // No attackers: hide Go to combat, but keep Through combat (beginning-of-combat triggers and the second main phase still matter)
+            if (!canAtk) return `${hintHTML}<button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
             return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
         }
         if (G.phase === 'afterBlocks') return `<span class="prompt">Blocks are set. Cast a trick now, or:</span><button class="btn primary act-atk" onclick="dealDamage()">${uiIco('phase-damage', '💥', 18)} Deal damage</button>`;

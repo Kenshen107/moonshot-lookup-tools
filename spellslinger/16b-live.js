@@ -514,20 +514,26 @@ function liveTakeApply(seat) {
     P.isAI = true; P.aiLevel = P.aiLevel || 'normal';
     log(`${P.name} is away: the computer plays this seat now.`);
     waits.forEach(([n, w]) => { const v = w.def(); LIVE.answers.set(n, v); const r = LIVE.waiters.get(n); if (r) { LIVE.waiters.delete(n); r(v); } });
-    if (!waits.length && liveDecider() === seat) liveKick(P);
+    if (!waits.length && liveDecider() === seat) liveKickSeat(P);
     liveSeatBanner();
     if (!LIVE.fast && typeof renderGame === 'function') renderGame();
 }
-function liveKick(P) {
+function liveKickSeat(P) {
     const keep = G.view;
     LIVE.inAct = true; G.view = P.i;
     try {
         const m = G.mode;
-        if (m && m.type === 'block') confirmBlocks();
-        else if (m && m.type === 'respond') passPriority();
-        else if (m && m.type === 'target') { if (m.cancelable) cancelTarget(); else if (m.valid && m.valid.length) pickTarget(m.valid[0]); }
-        else if (m && m.type === 'pay') cancelPay();
-        else endMyTurn();
+        // run as the taken seat: since the fixed-seat change seatNow() is this browser's own seat unless LIVE.actor says otherwise. Only for the call itself:
+        // each of these reads the acting seat on its first line, and keeping it longer would leak into the next player's turn
+        const prevActor = LIVE.actor; LIVE.actor = P.i; let r;
+        try {
+            if (m && m.type === 'block') r = confirmBlocks();
+            else if (m && m.type === 'respond') r = passPriority();
+            else if (m && m.type === 'target') { if (m.cancelable) r = cancelTarget(); else if (m.valid && m.valid.length) r = pickTarget(m.valid[0]); }
+            else if (m && m.type === 'pay') r = cancelPay();
+            else r = endMyTurn();
+        } finally { LIVE.actor = prevActor; }
+        if (r && typeof r.catch === 'function') r.catch(e => console.warn('live: could not skip the turn of the seat the computer took', e));
     } catch (e) { console.warn('live: could not skip the turn of the seat the computer took', e); }
     finally { LIVE.inAct = false; if (!LIVE.fast) G.view = keep; }
 }
@@ -574,7 +580,7 @@ function liveRunAct(m) {
 function liveDo(name, ...args) { LIVE.forceUser = true; try { return window[name](...args); } finally { LIVE.forceUser = false; } }
 
 // ---- The lobby (AAA glass redesign, 2026-12-13)
-const LIVE_SEAT_COLS = ['#f5c654', '#58b4ff', '#34d399', '#f87171'];
+const LIVE_SEAT_COLS = ['var(--gold)', 'var(--mana-U)', 'var(--mana-G)', 'var(--mana-R)'];
 function liveInitials(name) {
     const parts = String(name || 'P').trim().split(/\s+/).filter(Boolean);
     return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : String(name || 'P').slice(0, 2).toUpperCase();
@@ -672,7 +678,7 @@ async function liveBuildBots(n) {
 function liveBotPickHTML(k) {
     const cur = (LIVE.botPicks || [])[k] || 'random', mine = ((profile && profile.decks) || []).map((d, i) => ({ d, i })).filter(x => x.d.format === 'commander');
     const opt = (v, t) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`;
-    return `<div class="lb-seat lb-bot"><span class="lb-av" style="--sc:#94a3b8">🤖</span><div class="lb-info"><strong>Computer ${k + 1}</strong><select id="liveBot${k}" onchange="liveSetBotDeck(${k}, this.value)" style="width:100%; margin-top:3px; font-size:0.78rem;">${opt('random', '🎲 Random Commander')}<optgroup label="✅ Fully working decks">${VERIFIED_DECKS.map(v => opt('v|' + v.key, v.name || v.key)).join('')}</optgroup>${mine.length ? `<optgroup label="Your Commander decks">${mine.map(x => opt('s|' + x.i, x.d.name)).join('')}</optgroup>` : ''}</select></div></div>`;
+    return `<div class="lb-seat lb-bot"><span class="lb-av" style="--sc:var(--text-muted)">🤖</span><div class="lb-info"><strong>Computer ${k + 1}</strong><select id="liveBot${k}" onchange="liveSetBotDeck(${k}, this.value)" style="width:100%; margin-top:3px; font-size:0.78rem;">${opt('random', '🎲 Random Commander')}<optgroup label="✅ Fully working decks">${VERIFIED_DECKS.map(v => opt('v|' + v.key, v.name || v.key)).join('')}</optgroup>${mine.length ? `<optgroup label="Your Commander decks">${mine.map(x => opt('s|' + x.i, x.d.name)).join('')}</optgroup>` : ''}</select></div></div>`;
 }
 function liveSetBotDeck(k, v) { (LIVE.botPicks = LIVE.botPicks || [])[k] = v; }
 function liveBotCount() { return Math.max(0, Math.min(LIVE.botCount || 0, 4 - LIVE.players.length)); }
@@ -727,8 +733,8 @@ function liveRenderLobby() {
             ${host && p.seat > 0 ? `<button class="btn small lb-kick" onclick="liveKick(${p.seat})" title="Remove this seat">✕</button>` : ''}
         </div>`;
     }).join('');
-    const botCards = Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : `<div class="lb-seat lb-bot"><span class="lb-av" style="--sc:#94a3b8">🤖</span><div class="lb-info"><strong>Computer ${k + 1}</strong><small>AI Commander</small></div></div>`).join('');
-    const openSlots = Array.from({ length: Math.max(0, 4 - seats) }, () => `<div class="lb-seat lb-open"><span class="lb-av" style="--sc:#475569">+</span><div class="lb-info"><strong>Open Seat</strong><small>Share code to join</small></div></div>`).join('');
+    const botCards = Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : `<div class="lb-seat lb-bot"><span class="lb-av" style="--sc:var(--text-muted)">🤖</span><div class="lb-info"><strong>Computer ${k + 1}</strong><small>AI Commander</small></div></div>`).join('');
+    const openSlots = Array.from({ length: Math.max(0, 4 - seats) }, () => `<div class="lb-seat lb-open"><span class="lb-av" style="--sc:var(--border)">+</span><div class="lb-info"><strong>Open Seat</strong><small>Share code to join</small></div></div>`).join('');
     showModal(`<div class="live-lobby">
         <div class="lb-banner">
             <div class="lb-code-wrap">

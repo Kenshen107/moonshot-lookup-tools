@@ -123,7 +123,9 @@ const PREP = async ({ LIST }) => {
         ok('the computer takes the seat of the player who stayed away', (await state(A)).ai[1] === true);
         const t2 = Date.now(); let ta = turnAtLeave;
         while (Date.now() - t2 < 90000) { const s = await state(A); ta = s.turn; if (ta >= turnAtLeave + 4 || s.over) break; await wait(1000); }
-        ok('the game goes on with the computer in his seat (turn ' + turnAtLeave + ' -> ' + ta + ')', ta >= turnAtLeave + 3 || (await state(A)).over, [turnAtLeave, ta]);
+        const goesOn = ta >= turnAtLeave + 3 || (await state(A)).over;
+        const diag = goesOn ? null : await A.page.evaluate(() => ({ phase: G.phase, active: G.active, busy: G.busy, mode: G.mode && { type: G.mode.type, who: G.mode.who }, stack: G.stack.length, prio: G.priority, dec: typeof liveDecider === 'function' ? liveDecider() : null, queue: LIVE.queue && LIVE.queue.length, nPrompt: LIVE.nPrompt, wait: LIVE.waitSeat, ai: G.players.map(P => P.isAI), modal: !!document.querySelector('#modalHost h2'), modalTxt: (document.querySelector('#modalHost') || {}).innerText ? document.querySelector('#modalHost').innerText.slice(0, 200) : '', err: window.__botErr || null, log: G.log.slice(-8) }));
+        ok('the game goes on with the computer in his seat (turn ' + turnAtLeave + ' -> ' + ta + ')', goesOn, diag || [turnAtLeave, ta]);
         // Bo returns once more: he sees the computer has his seat, and the rebuilt game agrees with Ana's. (If the game already finished while the computer played, a rejoin has nothing to rebuild: skipped.)
         if ((await state(A)).over) { ok('the game ended before the last rejoin (it finished with the computer in his seat): that step is skipped', true); } else {
             B3 = await openTestPage(h.ctx, h.server, 'format=none'); await setup(B3);
