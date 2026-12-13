@@ -631,7 +631,9 @@ Before the fixed-seat / human-pacing redesign of live play, `main` was saved as 
 
 ## Server-authoritative hidden-info mode (`pv: 6`, Phases 0–4, 2026-12-12)
 
-Design: `docs/spellslinger-hidden-info-redesign.md`. Opt-in via the lobby checkbox `🔒 Private server mode (beta)` (or `?auth=1`). Older `pv: 1..5` lockstep rooms and replays remain intact.
+Design: `docs/spellslinger-hidden-info-redesign.md`. **On by default for new rooms since 2026-12-12**; the host can untick `🔒 Private server mode`. Older `pv: 1..5` lockstep rooms and replays remain intact.
+
+- **Surviving restarts (2026-12-12):** the server game lives in memory, so every deploy or restart used to wipe it. The room now stores each accepted input (`h:` rows: actions, answers, mana mode, takeovers, take backs, each with a fingerprint of the game) and `ensureHost` replays them to rebuild the game when anyone returns (`EngineHost.restore`). A rebuild that no longer matches (a rules change that affects that game) reports the game as lost; a card-loading failure is retried. **Any new way of changing a server game must go through `EngineHost.record`**, or rebuilds will diverge. Test: `node test/restore.test.mjs` in `spellslinger-data` (real restarts; needs the internet).
 
 - **How it works:** The Durable Object room (`spellslinger-data/src/engine-host.js`) runs the real rules engine headlessly via `src/engine-bundle.js` (generated from this repo's `spellslinger/` scripts by `node tools/build_engine.mjs`, zero `eval`/`vm`, ~1.13 MB gz). Browsers never receive opponents' hidden cards (hands, libraries, face-down exile/foretell, face-down morph/disguise `fdCard`, deck lists, or private tutor/look logs).
 - **Files:**
