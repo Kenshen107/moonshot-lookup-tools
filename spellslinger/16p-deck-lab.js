@@ -41,6 +41,65 @@
         return `${d.format}|${d.commander || ''}|${d.commander2 || ''}|${ks}`;
     }
 
+    function labStoreKey(d) { return d && d.name ? `deckLab:${d.name}` : ''; }
+    function loadSavedGauntlet(d) {
+        if (!d || !d.name || typeof store === 'undefined') return null;
+        if (LAB.gauntlet && LAB.gauntlet.deckName === d.name) return LAB.gauntlet;
+        const saved = store.get(labStoreKey(d), null);
+        if (saved && saved.played) { LAB.gauntlet = saved; return saved; }
+        return null;
+    }
+    function saveGauntlet(d, data) {
+        if (!d || !d.name || typeof store === 'undefined') return;
+        try { store.set(labStoreKey(d), data); } catch (e) { /* storage full */ }
+    }
+
+    // Extract high-impact Notable Plays from a real engine game log
+    function extractNotablePlays(logLines, cmdName, gameNum, won, oppName) {
+        const out = [];
+        let curTurn = 1;
+        const seen = new Set();
+        const pushPlay = (tag, icon, text, score) => {
+            const clean = String(text || '').trim();
+            if (!clean || seen.has(clean)) return;
+            seen.add(clean);
+            out.push({ game: gameNum, turn: curTurn, tag, icon, text: clean, won, opp: oppName, score });
+        };
+        for (const raw of (logLines || [])) {
+            const txt = String((raw && raw.text) || raw || '').trim();
+            if (!txt) continue;
+            const tm = txt.match(/Turn\s+(\d+)/i);
+            if (tm) { curTurn = Number(tm[1]) || curTurn; continue; }
+            if (/^Game over:/i.test(txt)) {
+                pushPlay(won ? 'Win' : 'Finish', won ? '🏆' : '🏁', txt.replace(/^Game over:\s*/i, ''), 100);
+                continue;
+            }
+            const dmgM = txt.match(/deals?\s+(\d+)\s+damage/i);
+            if (dmgM && Number(dmgM[1]) >= 5) {
+                pushPlay('Big Hit', '💥', txt, 80 + Number(dmgM[1]));
+                continue;
+            }
+            if (cmdName && txt.includes(cmdName) && /\bcasts?\b/i.test(txt)) {
+                pushPlay('Commander', '👑', txt, 75);
+                continue;
+            }
+            if (/\b(counters?|destroys?|exiles?)\b/i.test(txt) && /^You\b/i.test(txt)) {
+                pushPlay('Removal', '🎯', txt, 70);
+                continue;
+            }
+            const tokM = txt.match(/creates?\s+(\d+)\b/i);
+            if (tokM && Number(tokM[1]) >= 2 && /^You\b/i.test(txt)) {
+                pushPlay('Board Surge', '⚡', txt, 72 + Number(tokM[1]));
+                continue;
+            }
+            const drawM = txt.match(/draws?\s+(\d+)\s+cards?/i);
+            if (drawM && Number(drawM[1]) >= 2 && /^You\b/i.test(txt)) {
+                pushPlay('Card Draw', '📚', txt, 68 + Number(drawM[1]));
+            }
+        }
+        return out.sort((a, b) => b.score - a.score).slice(0, 4);
+    }
+
     // Parse exact colored pip requirements for a card (e.g. {2}{U}{U} -> { total: 4, req: { U: 2 } })
     function parsePips(card) {
         const req = { W: 0, U: 0, B: 0, R: 0, G: 0 };
@@ -306,6 +365,9 @@
 
         let wins = 0, losses = 0, draws = 0, totalTurns = 0, winTurns = 0, screwGames = 0;
         const matchLog = [];
+        const notablePlays = [];
+        const cmdCard = d.commander && CARDS.get(d.commander);
+        const cmdName = cmdCard ? cmdCard.name : '';
 
         try {
             await loadBasics();
@@ -400,6 +462,9 @@
                     turns: res.turns || 0,
                     reason: res.reason || ''
                 });
+                if (G && Array.isArray(G.log)) {
+                    notablePlays.push(...extractNotablePlays(G.log, cmdName, i + 1, won, oppDeck.name || 'AI'));
+                }
             }
 
             const played = wins + losses + draws;
@@ -412,15 +477,21 @@
                 .filter(c => c.stranded > 0)
                 .sort((a, b) => (b.stranded - a.stranded) || (b.cmc - a.cmc))
                 .slice(0, 5);
+            const cardMap = {};
+            allCards.forEach(c => { cardMap[c.name] = { seen: c.seen, cast: c.cast, stranded: c.stranded, winsWhenCast: c.winsWhenCast, cmc: c.cmc }; });
 
             LAB.gauntlet = {
+                deckName: d.name || '',
+                sig: deckSig(d),
                 played, wins, losses, draws,
                 winRate: played ? Math.round((wins / played) * 100) : 0,
                 avgTurns: played ? Math.round((totalTurns / played) * 10) / 10 : 0,
                 avgWinTurn: wins ? Math.round((winTurns / wins) * 10) / 10 : null,
                 screwPct: played ? Math.round((screwGames / played) * 100) : 0,
-                mvps, deadCards, matchLog
+                mvps, deadCards, matchLog, cardMap,
+                notablePlays: notablePlays.sort((a, b) => b.score - a.score).slice(0, 10)
             };
+            saveGauntlet(d, LAB.gauntlet);
         } catch (e) {
             console.error('Deck Lab Gauntlet error:', e);
             toast('Deck Lab Gauntlet stopped: ' + (e.message || e));
@@ -434,7 +505,8 @@
             document.body.style.overflow = '';
             LAB.gauntletRunning = false;
             LAB.gauntletProg = null;
-            renderDeckLab();
+            if (typeof renderDeckPanel === 'function' && editing) renderDeckPanel();
+            else renderDeckLab();
         }
     }
 
@@ -548,11 +620,12 @@
                 </div>`;
         }
 
-        const g = LAB.gauntlet;
+        const g = loadSavedGauntlet(d);
         if (!g) {
-            return `${controls}<p class="note" style="margin-top:8px;">Plays real rules-enforced AI vs. AI games in the background using your exact decklist, then surfaces your <strong>Win Rate</strong>, <strong>🏆 MVP Cards</strong>, and <strong>💀 Dead Cards</strong> left stranded in hand.</p>`;
+            return `${controls}<p class="note" style="margin-top:8px;">Plays real rules-enforced AI vs. AI games in the background using your exact decklist, then lights up your decklist with <strong>🏆 MVP</strong> badges, <strong>💀 Dead-Card</strong> flags, and <strong>🎬 Notable Plays</strong>.</p>`;
         }
 
+        const plays = g.notablePlays || [];
         return `${controls}
             <div class="dl-kpis" style="margin-top:10px;">
                 <div class="dl-kpi ${g.winRate >= 55 ? 'ok' : g.winRate >= 40 ? 'gold' : 'warn'}"><span>Win Rate</span><strong>${g.winRate}%</strong><small>${g.wins}W – ${g.losses}L${g.draws ? ` – ${g.draws}D` : ''}</small></div>
@@ -570,6 +643,7 @@
                     ${g.deadCards.length ? g.deadCards.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong class="warn">${c.stranded}/${g.played} games · ${c.cmc} MV</strong></div>`).join('') : '<p class="note">No cards stranded in hand!</p>'}
                 </div>
             </div>
+            ${plays.length ? `<div class="dl-plays"><h4>🎬 Notable Plays From Simulated Games</h4>${plays.slice(0, 6).map(p => `<div class="dl-play"><span class="dl-ptag">${p.icon} ${esc(p.tag)} · G${p.game} T${p.turn}</span><span class="dl-ptxt">${esc(p.text)}</span></div>`).join('')}</div>` : ''}
             <div class="dl-matches">${g.matchLog.map((m, i) => `<span class="dl-mpill r-${m.res}">G${i + 1}: ${m.res} (T${m.turns}) vs ${esc(m.opp.split(',')[0])}</span>`).join('')}</div>`;
     }
 
@@ -649,8 +723,58 @@
         el.innerHTML = deckLabHTML(editing);
     }
 
+    // ---- Inline Deckbuilder Telemetry Strip & Per-Card Badges ----
+    function deckLabCardBadge(d, c) {
+        if (!d || !c) return '';
+        const g = loadSavedGauntlet(d);
+        if (!g || !g.cardMap || !g.played) return '';
+        const st = g.cardMap[c.name];
+        if (!st) return '';
+        const isDead = st.stranded >= Math.max(1, Math.ceil(g.played * 0.4));
+        const isMvp = st.cast > 0 && (g.mvps || []).slice(0, 3).some(m => m.name === c.name) && (g.wins === 0 ? st.cast >= 2 : st.winsWhenCast > 0);
+        const pills = [];
+        if (isMvp) {
+            const wr = Math.round((st.winsWhenCast / st.cast) * 100);
+            pills.push(`<span class="dl-ibadge dl-mvp" title="Deck Lab MVP: cast ${st.cast}× across ${g.played} games (${wr}% WR when cast)">🏆 MVP</span>`);
+        }
+        if (isDead) {
+            pills.push(`<button type="button" class="dl-ibadge dl-dead" onclick="event.stopPropagation(); deckLabTestCut('${esc(c.id)}')" title="Stranded uncast in hand in ${st.stranded}/${g.played} simulated games. Tap to test cutting it in A/B Swap Tester.">💀 Dead ${st.stranded}/${g.played}</button>`);
+        }
+        return pills.join('');
+    }
+
+    function deckLabInlineStrip(d) {
+        if (!d || deckCount(d) < 10) return '';
+        const sig = deckSig(d);
+        if (!LAB.stress || LAB.stressSig !== sig) {
+            LAB.stress = runStressTest(d);
+            LAB.stressSig = sig;
+        }
+        const s = LAB.stress;
+        const g = loadSavedGauntlet(d);
+        if (!s) return '';
+        const deadN = g && g.deadCards ? g.deadCards.filter(x => x.stranded >= Math.max(1, Math.ceil(g.played * 0.4))).length : 0;
+        const topPlay = g && g.notablePlays && g.notablePlays[0];
+        const stale = g && g.sig && g.sig !== sig;
+        return `<div class="dl-inline-strip">
+            <div class="dl-is-stats">
+                <span class="dl-is-pill">⚡ Keepable <strong>${s.keepFirstPct}%</strong></span>
+                <span class="dl-is-pill">🗺️ T4 Mana <strong>${s.onCurveT4Pct}%</strong></span>
+                <span class="dl-is-pill${s.colorScrewPct > 25 ? ' warn' : ''}">🎨 Color-Screw <strong>${s.colorScrewPct}%</strong></span>
+                ${g ? `<span class="dl-is-pill${g.winRate >= 50 ? ' ok' : ' warn'}">🤖 Gauntlet <strong>${g.wins}W–${g.losses}L</strong>${stale ? ' (edited)' : ''}</span>` : ''}
+                ${deadN ? `<span class="dl-is-pill warn">💀 <strong>${deadN}</strong> Dead Card${deadN === 1 ? '' : 's'}</span>` : ''}
+            </div>
+            <div class="dl-is-act">
+                ${topPlay ? `<button type="button" class="btn small" onclick="deckLabJump('gauntlet')" title="${esc(topPlay.text)}">🎬 ${g.notablePlays.length} Notable Plays</button>` : ''}
+                <button type="button" class="btn small primary" onclick="deckLabQuickGauntlet()">${g ? '🔄 Re-run Gauntlet' : '🤖 Test vs AI (3 Games)'}</button>
+            </div>
+        </div>`;
+    }
+
     window.deckLabHTML = deckLabHTML;
     window.renderDeckLab = renderDeckLab;
+    window.deckLabCardBadge = deckLabCardBadge;
+    window.deckLabInlineStrip = deckLabInlineStrip;
     window.deckLabSet = function (patch) { Object.assign(LAB, patch); renderDeckLab(); };
     window.deckLabRerunStress = function () {
         if (!editing) return;
@@ -659,11 +783,25 @@
         renderDeckLab();
     };
     window.deckLabRunGauntlet = runGauntlet;
+    window.deckLabQuickGauntlet = function () {
+        LAB.tab = 'gauntlet';
+        LAB.gauntletCount = 3;
+        window.deckLabJump('gauntlet');
+        runGauntlet();
+    };
     window.deckLabStopGauntlet = function () { LAB.gauntletStop = true; };
     window.deckLabRunAB = runABSwap;
     window.deckLabApplyAB = applyABSwap;
-    window.deckLabJump = function () {
+    window.deckLabTestCut = function (cardId) {
+        LAB.tab = 'ab';
+        LAB.abCut = cardId;
+        LAB.abRes = null;
+        window.deckLabJump('ab');
+    };
+    window.deckLabJump = function (tab) {
+        if (tab) LAB.tab = tab;
         if (typeof bxSetMob === 'function') bxSetMob('stats');
+        renderDeckLab();
         const el = $('mxDeckLab');
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };

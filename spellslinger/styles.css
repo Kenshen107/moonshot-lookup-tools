@@ -4926,3 +4926,62 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     .dl-kpis, .dl-turns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dl-lists { grid-template-columns: 1fr; }
 }
+
+/* Inline Deckbuilder Telemetry Strip, Card Badges & Notable Plays */
+.dl-inline-strip {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 8px 0 12px; padding: 8px 11px; border-radius: 10px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 12%, var(--bg-panel-raised)), color-mix(in srgb, var(--bg-canvas) 82%, transparent));
+    border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--border));
+}
+.dl-is-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dl-is-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 999px; font-size: 0.74rem;
+    background: color-mix(in srgb, var(--bg-canvas) 75%, transparent);
+    border: 1px solid var(--border); color: var(--text-soft);
+}
+.dl-is-pill strong { color: var(--text-heading); }
+.dl-is-pill.ok { border-color: color-mix(in srgb, #34d399 55%, var(--border)); color: #6ee7b7; }
+.dl-is-pill.ok strong { color: #a7f3d0; }
+.dl-is-pill.warn { border-color: color-mix(in srgb, #f87171 55%, var(--border)); color: #fca5a5; }
+.dl-is-pill.warn strong { color: #fecaca; }
+.dl-is-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.dl-ibadge {
+    display: inline-flex; align-items: center; gap: 3px;
+    font: inherit; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.03em;
+    padding: 1px 6px; border-radius: 999px; flex: none; white-space: nowrap;
+}
+.dl-ibadge.dl-mvp {
+    background: color-mix(in srgb, var(--gold) 22%, var(--bg-canvas));
+    border: 1px solid color-mix(in srgb, var(--gold) 65%, transparent);
+    color: var(--gold);
+}
+.dl-ibadge.dl-dead {
+    cursor: pointer;
+    background: color-mix(in srgb, #ef4444 20%, var(--bg-canvas));
+    border: 1px solid color-mix(in srgb, #f87171 65%, transparent);
+    color: #fca5a5;
+}
+.dl-ibadge.dl-dead:hover { background: color-mix(in srgb, #ef4444 34%, var(--bg-canvas)); color: #fff; }
+
+.dl-plays {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-canvas) 62%, transparent);
+    border: 1px solid var(--border);
+}
+.dl-plays h4 { margin: 0 0 8px; font-size: 0.84rem; color: var(--text-heading); }
+.dl-play {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
+    padding: 5px 0; font-size: 0.8rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 65%, transparent);
+}
+.dl-play:last-child { border-bottom: 0; }
+.dl-ptag {
+    font-size: 0.68rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; flex: none;
+    background: color-mix(in srgb, var(--brand) 22%, var(--bg-inset));
+    border: 1px solid color-mix(in srgb, var(--brand-light) 45%, var(--border));
+    color: var(--text-heading);
+}
+.dl-ptxt { color: var(--text-primary); flex: 1 1 200px; }

@@ -1332,6 +1332,7 @@ function bxRowHTML(c, n, isCmd) {
     return `<div class="mx-row" onmouseenter="mxHover('${c.id}')">
         <span class="n">${n}</span>
         <button type="button" class="nm" onclick="mxRowMenu('${c.id}')">${esc(c.fullName)}</button>
+        ${typeof deckLabCardBadge === 'function' ? deckLabCardBadge(editing, c) : ''}
         ${sup !== 'full' ? `<span class="badge sup-${sup}" title="${sup === 'none' ? 'Not yet castable' : 'Partly automated'}">${sup === 'none' ? '!' : '~'}</span>` : ''}
         ${typeof synBadge === 'function' ? synBadge(c, isCmd) : ''}
         ${costHTML(c.cost)}
@@ -1349,6 +1350,7 @@ function mxRowMenu(id) {
         ? `<button class="btn" onclick="unsetCommander('${id}'); closeSheet();">↩ Move to the main deck</button>`
         : `<button class="btn primary" onclick="addToDeck('${id}'); closeSheet();">＋ Add one</button>
            ${editing.cards[id] ? `<button class="btn" onclick="removeFromDeck('${id}'); closeSheet();">− Remove one</button>` : ''}
+           ${editing.cards[id] && typeof deckLabTestCut === 'function' ? `<button class="btn" onclick="closeSheet(); deckLabTestCut('${id}');">⚖️ Test cutting in Deck Lab</button>` : ''}
            ${editing.cards[id] > 1 ? `<button class="btn danger" onclick="removeFromDeck('${id}', true); closeSheet();">✖ Remove all ${editing.cards[id]}</button>` : ''}
            ${canCmd ? `<button class="btn gold" onclick="setCommander('${id}'); closeSheet();">👑 Make commander</button>` : ''}
            ${secondCommanderButton(c)}`);
@@ -1390,6 +1392,7 @@ function renderDeckPanel() {
             <label class="note">Sort by <select onchange="bxPref('sort', this.value)">${Object.entries(BX_SORTS).map(([k, v]) => `<option value="${k}"${BX.sort === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
         </div>
         ${probs.length ? `<details class="mx-probs"><summary class="warn">⚠ ${probs.length} thing${probs.length === 1 ? '' : 's'} to fix before this deck can play</summary><ul>${probs.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''}
+        ${typeof deckLabInlineStrip === 'function' ? deckLabInlineStrip(d) : ''}
         <div class="mx-cols${BX.view === 'visual' ? ' visual' : ''}">
             ${d.format === 'commander' ? `<section class="mx-group mx-cmd"><h3>Commander${cmd2 ? 's' : ''} <span class="mx-gn">(${(cmd ? 1 : 0) + (cmd2 ? 1 : 0)})</span></h3>${cmd ? `<div class="${BX.view === 'visual' ? 'mx-stack' : 'mx-rows'}">${bxRowHTML(cmd, 1, true)}${cmd2 ? bxRowHTML(cmd2, 1, true) : ''}</div>${cmd2 ? `<p class="note">Together: ${esc(pairKind(cmd, cmd2) || 'not a legal pair')}.</p>` : `<p class="note">A partner, Friends forever, Background or Doctor\'s companion goes in the second slot: open it and choose 👑 Make second commander.</p>${legacyPartnerId(d) ? `<p class="note"><strong>${esc(CARDS.get(legacyPartnerId(d)).name)}</strong> is in the main deck but pairs with your commander. <button type="button" class="btn small gold" onclick="moveToCommandZone('${legacyPartnerId(d)}')">👑 Move it to the command zone</button></p>` : ''}`}` : '<p class="note">None yet. Open a legendary creature and choose 👑 Make commander.</p>'}</section>` : ''}
             ${groups || (d.format === 'commander' ? '' : '<p class="note">No cards yet. Use "Find and add cards" above, or browse your collection below.</p>')}
