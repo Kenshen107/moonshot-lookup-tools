@@ -4985,3 +4985,52 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     color: var(--text-heading);
 }
 .dl-ptxt { color: var(--text-primary); flex: 1 1 200px; }
+
+/* #3 Role & Synergy Audit + #4 1-Click Auto-Tuned Mana Base */
+.dl-roles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.dl-role {
+    padding: 9px 11px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-canvas) 62%, transparent);
+    border: 1px solid var(--border);
+}
+.dl-role.low { border-color: color-mix(in srgb, #f59e0b 55%, var(--border)); }
+.dl-role-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.82rem; margin-bottom: 5px; }
+.dl-role-cnt { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--text-heading); }
+.dl-role-cnt small { font-weight: 400; color: var(--text-soft); font-size: 0.72rem; }
+.dl-rtag { font-style: normal; font-size: 0.66rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); }
+.dl-rtag.ok { color: #6ee7b7; border-color: color-mix(in srgb, #34d399 55%, transparent); }
+.dl-rtag.low { color: #fcd34d; border-color: color-mix(in srgb, #f59e0b 60%, transparent); }
+.dl-rtag.high { color: var(--brand-light); border-color: color-mix(in srgb, var(--brand-light) 55%, transparent); }
+.dl-role-bar { height: 6px; border-radius: 999px; background: var(--bg-inset); overflow: hidden; margin-bottom: 5px; }
+.dl-role-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--brand), #34d399); }
+.dl-role.low .dl-role-bar > i { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.dl-role-cards { font-size: 0.72rem; color: var(--text-soft); line-height: 1.3; }
+.dl-role-cards.empty { opacity: 0.55; font-style: italic; }
+.dl-gaps {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: color-mix(in srgb, #f59e0b 10%, var(--bg-canvas));
+    border: 1px solid color-mix(in srgb, #f59e0b 40%, var(--border));
+}
+.dl-gaps h4 { margin: 0 0 6px; font-size: 0.84rem; color: #fcd34d; }
+.dl-gap { font-size: 0.8rem; padding: 3px 0; color: var(--text-primary); }
+.dl-tuner-box {
+    margin-top: 12px; padding: 12px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-inset) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--border));
+}
+.dl-tuner-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.dl-tuner-head h4 { margin: 0; font-size: 0.9rem; color: var(--text-heading); }
+.dl-tune-res { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
+.dl-tune-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dl-tune-grid > div {
+    display: grid; gap: 3px; padding: 9px 11px; border-radius: 8px;
+    background: color-mix(in srgb, var(--bg-canvas) 65%, transparent);
+    border: 1px solid var(--border);
+}
+.dl-tune-grid small { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-soft); }
+.dl-tune-grid strong { font-size: 0.94rem; color: var(--text-heading); }
+.dl-tune-grid strong.ok { color: #6ee7b7; }
+.dl-tune-grid span { font-size: 0.76rem; color: var(--text-soft); }
+@media (max-width: 720px) {
+    .dl-roles-grid, .dl-tune-grid { grid-template-columns: 1fr; }
+}

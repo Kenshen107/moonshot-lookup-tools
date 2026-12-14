@@ -19,7 +19,9 @@
         gauntletOpp: 'verified', // 'verified' | 'saved:<idx>'
         abCut: '',              // card id to cut
         abAdd: '',              // card id to add
-        abRes: null             // last A/B comparison
+        abRes: null,            // last A/B comparison
+        tuneRes: null,          // last Mana Auto-Tuner result
+        tuneSig: ''             // deck sig for last Mana Auto-Tuner
     };
 
     const COLS = ['W', 'U', 'B', 'R', 'G'];
@@ -544,8 +546,235 @@
         editing.cards[addId] = (editing.cards[addId] || 0) + 1;
         LAB.abRes = null;
         LAB.stressSig = '';
+        LAB.tuneSig = '';
         toast(`✅ Swapped ${cutName} → ${addName}`);
         if (typeof renderDeckPanel === 'function') renderDeckPanel();
+    }
+
+    // ---- TOOL 4: Rule-Parsed Role & Synergy Audit (#3) ----
+    function analyzeRoles(d) {
+        const isCmd = d.format === 'commander';
+        const roles = [
+            { key: 'ramp', icon: '💎', name: 'Ramp & Mana', min: isCmd ? 10 : 0, max: isCmd ? 14 : 6, cards: [] },
+            { key: 'removal', icon: '🎯', name: 'Removal & Counters', min: isCmd ? 8 : 6, max: isCmd ? 12 : 12, cards: [] },
+            { key: 'wipes', icon: '💥', name: 'Board Wipes', min: isCmd ? 2 : 0, max: isCmd ? 4 : 3, cards: [] },
+            { key: 'draw', icon: '📚', name: 'Card Draw & Advantage', min: isCmd ? 10 : 4, max: isCmd ? 14 : 10, cards: [] },
+            { key: 'protect', icon: '🛡️', name: 'Protection & Recursion', min: isCmd ? 3 : 0, max: isCmd ? 7 : 4, cards: [] },
+            { key: 'synergy', icon: '⚡', name: 'Engines & Tokens', min: isCmd ? 8 : 4, max: isCmd ? 20 : 16, cards: [] },
+            { key: 'finish', icon: '🏆', name: 'Finishers & Threats', min: isCmd ? 5 : 8, max: isCmd ? 12 : 24, cards: [] }
+        ];
+        const byKey = Object.fromEntries(roles.map(r => [r.key, r]));
+        const addRole = (k, name, n) => {
+            const r = byKey[k];
+            const prev = r.cards.find(x => x.name === name);
+            if (prev) prev.n += n; else r.cards.push({ name, n });
+        };
+
+        const all = Object.entries(d.cards || {}).map(([id, n]) => ({ c: CARDS.get(id), n })).filter(x => x.c);
+        if (d.commander && CARDS.get(d.commander)) all.push({ c: CARDS.get(d.commander), n: 1 });
+        if (d.commander2 && CARDS.get(d.commander2)) all.push({ c: CARDS.get(d.commander2), n: 1 });
+
+        let totalNonlands = 0, instantSpeedAnswers = 0;
+        all.forEach(({ c, n }) => {
+            const R = typeof rulesFor === 'function' ? rulesFor(c) : { kind: /\bLand\b/.test(c.type || '') ? 'land' : 'other' };
+            if (R.kind === 'land' || /\bLand\b/.test(c.type || '')) return;
+            totalNonlands += n;
+            const txt = [c.text, c.back && c.back.text].filter(Boolean).join(' ');
+            const type = String(c.type || '');
+            const isInst = /\bInstant\b/i.test(type) || /\bFlash\b/i.test(txt);
+
+            // 1. Ramp & Mana
+            if (R.mana || /search your library for (?:a|up to \w+) (?:basic )?land|create (?:a|\w+) Treasure token|add \{[WUBRGC]\}/i.test(txt)) {
+                addRole('ramp', c.name, n);
+            }
+            // 2. Board Wipes
+            const isWipe = /(?:destroy|exile) all (?:creatures|nonland|artifacts|enchantments|permanents)|each creature gets -\d+\/-\d+|deals? (?:\d+|X) damage to each creature/i.test(txt);
+            if (isWipe) addRole('wipes', c.name, n);
+            // 3. Targeted Removal & Counters
+            if (!isWipe && (R.counter || /\b(?:destroy|exile) target (?:creature|artifact|enchantment|permanent|planeswalker|nonland)|counter target (?:spell|noncreature|creature)|return target (?:creature|nonland|permanent) to its owner's hand|deals? (?:\d+|X) damage to (?:any target|target creature)/i.test(txt))) {
+                addRole('removal', c.name, n);
+                if (isInst) instantSpeedAnswers += n;
+            }
+            // 4. Card Draw & Advantage
+            if (R.draw || /\bdraw (?:a|two|three|four|X|\d+) cards?|look at the top \w+ cards? of your library.*put .* into your hand|exile the top \w+ cards? of your library.*you may play/i.test(txt)) {
+                addRole('draw', c.name, n);
+            }
+            // 5. Protection & Recursion
+            if (/\b(?:hexproof|indestructible|shroud|ward|phase out|regenerate)\b|return target .* card from your graveyard to/i.test(txt)) {
+                addRole('protect', c.name, n);
+            }
+            // 6. Engines & Tokens
+            if (/create (?:a|X|\w+) .* tokens?|\+1\/\+1 counter|whenever (?:you cast|a creature|another creature|a land)/i.test(txt)) {
+                addRole('synergy', c.name, n);
+            }
+            // 7. Finishers & Threats
+            if (/\b(?:extra turn|extra combat|you win the game|double|triple)\b/i.test(txt) || (/\b(?:Creature|Planeswalker)\b/i.test(type) && (Number(c.cmc) || 0) >= (isCmd ? 5 : 3)) || /\b(?:Creature)\b/i.test(type) && !isCmd) {
+                addRole('finish', c.name, n);
+            }
+        });
+
+        const gaps = [];
+        roles.forEach(r => {
+            r.count = r.cards.reduce((a, x) => a + x.n, 0);
+            r.status = r.count < r.min ? 'low' : r.count > r.max + 4 ? 'high' : 'ok';
+            if (r.count < r.min) {
+                gaps.push(`${r.icon} <strong>Low on ${r.name}</strong> (${r.count} vs. ${r.min}–${r.max} target) — consider adding +${r.min - r.count}.`);
+            }
+        });
+        if (isCmd && instantSpeedAnswers < 4) {
+            gaps.push(`⚡ <strong>Low Instant-Speed Interaction</strong> (${instantSpeedAnswers} instant-speed answers) — vulnerable to combos on opponents' turns.`);
+        }
+        return { roles, gaps, totalNonlands, instantSpeedAnswers };
+    }
+
+    // ---- TOOL 5: 1-Click Auto-Tuned Mana Base (#4) ----
+    async function runManaTuner() {
+        if (!editing) return;
+        if (typeof loadBasics === 'function') await loadBasics();
+        const d = editing;
+        const basicMap = {}; // col -> id
+        const curBasics = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+        const usedCols = new Set();
+
+        Object.entries(d.cards || {}).forEach(([id, n]) => {
+            const c = CARDS.get(id);
+            if (!c) return;
+            const info = classifyCard(c);
+            if (info.isLand && typeof isBasic === 'function' && isBasic(c)) {
+                const col = COLS.find(k => (c.name || '') === (typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : '') || info.prod.includes(k));
+                if (col) { curBasics[col] += n; basicMap[col] = id; usedCols.add(col); }
+            } else if (!info.isLand) {
+                COLS.forEach(k => { if (info.req[k] > 0) usedCols.add(k); });
+            }
+        });
+        if (d.commander && CARDS.get(d.commander)) {
+            const cmdInfo = classifyCard(CARDS.get(d.commander));
+            COLS.forEach(k => { if (cmdInfo.req[k] > 0) usedCols.add(k); });
+        }
+        COLS.forEach(k => {
+            if (!basicMap[k] && typeof BASIC_IDS !== 'undefined' && BASIC_IDS[k] && CARDS.get(BASIC_IDS[k])) {
+                basicMap[k] = BASIC_IDS[k];
+            }
+        });
+
+        const cols = COLS.filter(k => usedCols.has(k) && basicMap[k]);
+        const totalBasics = COLS.reduce((a, k) => a + curBasics[k], 0);
+        if (cols.length < 2 || totalBasics < 4) {
+            toast('Add at least 2 colors and 4 basic lands to auto-tune your mana base.');
+            return;
+        }
+
+        // Helper: clone deck with a candidate basic-land split
+        const withBasics = (split) => {
+            const nextCards = { ...(d.cards || {}) };
+            COLS.forEach(k => {
+                Object.keys(nextCards).forEach(id => {
+                    const c = CARDS.get(id);
+                    if (c && typeof isBasic === 'function' && isBasic(c) && (c.name === (typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : '') || (basicMap[k] === id))) {
+                        delete nextCards[id];
+                    }
+                });
+            });
+            cols.forEach(k => { if (split[k] > 0) nextCards[basicMap[k]] = split[k]; });
+            return { ...d, cards: nextCards };
+        };
+
+        const scoreOf = (st) => st ? (st.colorScrewPct * 1.6 - st.keepFirstPct * 0.35 - st.onCurveT4Pct * 0.45 - st.avgPlaysByT4 * 4) : 9999;
+        const seed = 773311;
+        const baseStress = runStressTest(d, { trials: 150, seed });
+        let bestSplit = { ...curBasics };
+        let bestStress = baseStress;
+        let bestScore = scoreOf(baseStress);
+
+        // Coordinate ascent: move 1 basic at a time between colors until local optimum
+        for (let step = 0; step < 12; step++) {
+            let improved = false;
+            for (const from of cols) {
+                if (bestSplit[from] <= 1) continue;
+                for (const to of cols) {
+                    if (from === to) continue;
+                    const cand = { ...bestSplit, [from]: bestSplit[from] - 1, [to]: bestSplit[to] + 1 };
+                    const st = runStressTest(withBasics(cand), { trials: 150, seed });
+                    const sc = scoreOf(st);
+                    if (sc < bestScore - 0.15) {
+                        bestScore = sc;
+                        bestSplit = cand;
+                        bestStress = st;
+                        improved = true;
+                    }
+                }
+            }
+            if (!improved) break;
+        }
+
+        const changed = cols.some(k => bestSplit[k] !== curBasics[k]);
+        LAB.tuneRes = { cols, curBasics, bestSplit, basicMap, baseStress, bestStress, changed };
+        LAB.tuneSig = deckSig(d);
+        renderDeckLab();
+    }
+
+    function applyManaTune() {
+        if (!editing || !LAB.tuneRes || !LAB.tuneRes.changed) return;
+        const { cols, bestSplit, basicMap } = LAB.tuneRes;
+        COLS.forEach(k => {
+            Object.keys(editing.cards).forEach(id => {
+                const c = CARDS.get(id);
+                if (c && typeof isBasic === 'function' && isBasic(c) && (c.name === (typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : '') || basicMap[k] === id)) {
+                    delete editing.cards[id];
+                }
+            });
+        });
+        cols.forEach(k => { if (bestSplit[k] > 0) editing.cards[basicMap[k]] = bestSplit[k]; });
+        LAB.tuneRes = null;
+        LAB.tuneSig = '';
+        LAB.stressSig = '';
+        const summary = cols.map(k => `${bestSplit[k]} ${typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : COL_NAME[k]}`).join(' · ');
+        toast(`✨ Applied optimal basics: ${summary}`);
+        if (typeof renderDeckPanel === 'function') renderDeckPanel();
+    }
+
+    function rolesManaTabHTML(d) {
+        const audit = analyzeRoles(d);
+        const sig = deckSig(d);
+        const t = LAB.tuneRes && LAB.tuneSig === sig ? LAB.tuneRes : null;
+        const roleRows = audit.roles.map(r => {
+            const pct = Math.min(100, Math.round((r.count / Math.max(1, r.max)) * 100));
+            const badge = r.status === 'low' ? '⚠ Low' : r.status === 'high' ? 'ℹ Heavy' : '✓ Good';
+            const cardList = r.cards.slice(0, 8).map(x => `${x.n > 1 ? `${x.n}× ` : ''}${esc(x.name)}`).join(', ') + (r.cards.length > 8 ? ` +${r.cards.length - 8} more` : '');
+            return `<div class="dl-role ${r.status}">
+                <div class="dl-role-top">
+                    <span>${r.icon} <strong>${r.name}</strong></span>
+                    <span class="dl-role-cnt">${r.count} <small>(target ${r.min}–${r.max})</small> <em class="dl-rtag ${r.status}">${badge}</em></span>
+                </div>
+                <div class="dl-role-bar"><i style="width:${pct}%"></i></div>
+                ${cardList ? `<div class="dl-role-cards">${cardList}</div>` : '<div class="dl-role-cards empty">None found in this deck</div>'}
+            </div>`;
+        }).join('');
+
+        const tuneHTML = t ? (t.changed ? `<div class="dl-tune-res">
+            <div class="dl-ab-head">
+                <span><strong>Optimal Basic Split Found</strong> (tested on 150 shared Turn-4 seeds)</span>
+                <span class="dl-verdict ok">✨ ${Math.round((t.baseStress.colorScrewPct - t.bestStress.colorScrewPct) * 10) / 10}% Less Color-Screw</span>
+            </div>
+            <div class="dl-tune-grid">
+                <div><small>Current Basics</small><strong>${t.cols.map(k => `${t.curBasics[k]} ${typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : COL_NAME[k]}`).join(' · ')}</strong><span>Color-Screw: ${t.baseStress.colorScrewPct}% · T4 Mana: ${t.baseStress.onCurveT4Pct}%</span></div>
+                <div><small>Auto-Tuned Basics</small><strong class="ok">${t.cols.map(k => `${t.bestSplit[k]} ${typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : COL_NAME[k]}`).join(' · ')}</strong><span>Color-Screw: ${t.bestStress.colorScrewPct}% ${deltaPill(Math.round((t.bestStress.colorScrewPct - t.baseStress.colorScrewPct) * 10) / 10, '%', true)}</span></div>
+            </div>
+            <div class="row" style="margin-top:8px; justify-content:flex-end;">
+                <button type="button" class="btn primary small" onclick="deckLabApplyTune()">✨ Apply Optimal Basics</button>
+            </div>
+        </div>` : `<div class="dl-tip" style="margin-top:8px;">✅ <strong>Your basic land split is already optimal!</strong> (${t.cols.map(k => `${t.curBasics[k]} ${typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : COL_NAME[k]}`).join(' · ')} — ${t.baseStress.colorScrewPct}% color-screw across 150 seeds.)</div>`) : '';
+
+        return `
+            <div class="dl-roles-grid">${roleRows}</div>
+            ${audit.gaps.length ? `<div class="dl-gaps"><h4>🔎 Engine Role Callouts</h4>${audit.gaps.map(g => `<div class="dl-gap">${g}</div>`).join('')}</div>` : '<div class="dl-tip">✅ <strong>Well-balanced deck roles!</strong> Every core category hits its format target.</div>'}
+            <div class="dl-tuner-box">
+                <div class="dl-tuner-head">
+                    <div><h4>🗺️ 1-Click Auto-Tuned Mana Base</h4><p class="note" style="margin:2px 0 0;">Optimizes your basic land split by simulating 150 Turn-4 hands per permutation to minimize color-screw.</p></div>
+                    <button type="button" class="btn primary" onclick="deckLabRunTune()">✨ Auto-Tune Basics</button>
+                </div>
+                ${tuneHTML}
+            </div>`;
     }
 
     // ---- Rendering ----
@@ -702,10 +931,12 @@
         const tabs = [
             ['stress', '⚡ Turn-4 Stress Test'],
             ['gauntlet', '🤖 AI Gauntlet'],
-            ['ab', '⚖️ A/B Swap Tester']
+            ['ab', '⚖️ A/B Swap Tester'],
+            ['roles', '🧭 Roles & Mana Tuner']
         ];
         const body = LAB.tab === 'stress' ? stressTabHTML(d)
             : LAB.tab === 'gauntlet' ? gauntletTabHTML(d)
+            : LAB.tab === 'roles' ? rolesManaTabHTML(d)
             : abTabHTML(d);
         return `
             <div class="dl-head">
@@ -792,6 +1023,8 @@
     window.deckLabStopGauntlet = function () { LAB.gauntletStop = true; };
     window.deckLabRunAB = runABSwap;
     window.deckLabApplyAB = applyABSwap;
+    window.deckLabRunTune = runManaTuner;
+    window.deckLabApplyTune = applyManaTune;
     window.deckLabTestCut = function (cardId) {
         LAB.tab = 'ab';
         LAB.abCut = cardId;
