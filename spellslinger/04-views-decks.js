@@ -1239,6 +1239,7 @@ function renderBuilderHead() {
                     </div>
                     <div class="mx-actions">
                         <button class="btn gold" onclick="playtestDeck()">🧪 Playtest</button>
+                        <button class="btn" onclick="if (typeof deckLabJump === 'function') deckLabJump()" title="Run Turn-4 stress test, AI Gauntlet &amp; A/B card swap tests">🔬 Deck Lab</button>
                         <button class="btn" onclick="bulkEdit()">✏️ Bulk edit</button>
                         <button class="btn primary" onclick="saveDeck()">💾 Save</button>
                         <button class="btn" onclick="closeBuilder()">← Back</button>
@@ -1403,6 +1404,7 @@ function renderDeckPanel() {
 function renderBuilderStats(entries, cmd, cmd2) {
     const all = [...entries, ...(cmd ? [{ c: cmd, n: 1 }] : []), ...(cmd2 ? [{ c: cmd2, n: 1 }] : [])];
     $('mxStats').innerHTML = `
+        <div class="panel mx-stat mx-stat-wide deck-lab-panel" id="mxDeckLab">${typeof deckLabHTML === 'function' ? deckLabHTML(editing) : ''}</div>
         <div class="panel mx-stat"><h3>Mana curve</h3>${mxCurveHTML(all)}</div>
         <div class="panel mx-stat"><h3>Colors &amp; Mana</h3>${mxColorsHTML(all)}</div>
         <div class="panel mx-stat mx-stat-wide"><h3>🃏 Test hands</h3><div id="mxHand">${mxHandHTML()}</div></div>

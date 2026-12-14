@@ -8,7 +8,7 @@
 // =====================================================================
 let G = null;
 let uidSeq = 1;
-const AUTOPLAY = new URLSearchParams(location.search).has('autoplay'); // testing: the game plays both sides
+let AUTOPLAY = new URLSearchParams(location.search).has('autoplay'); // testing: the game plays both sides
 
 function makeObj(card, owner, extra) {
     // counters: net +1/+1 (negative = -1/-1; the two cancel, rule 704.5q); ctr: other named counters
@@ -337,8 +337,10 @@ async function newGame(myDeck, oppDeck, friend, more = []) {
         : friend ? [makePlayer(0, friend.accounts[0], myDeck, false), makePlayer(1, friend.accounts[1], oppDeck, false)]
         : [makePlayer(0, 'You', myDeck, AUTOPLAY), makePlayer(1, oppDeck.commander ? oppDeck.commander.name : oppDeck.name, oppDeck, true),
             ...more.map((d, k) => makePlayer(2 + k, d.commander ? d.commander.name : d.name, d, true))];
-    $('game').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
+    if (!window.__DECKLAB_SILENT) {
+        $('game').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
     log(`${FORMATS[G.format].name} game: ${myDeck.name} vs ${oppDeck.name}${oppDeck.source ? ` (${oppDeck.source})` : ''}.`);
     G.players.forEach(P => drawCards(P, 7, true));
     renderGame();

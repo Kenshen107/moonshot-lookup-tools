@@ -4818,3 +4818,111 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
     .play-mob-go .btn { flex: none; padding: 8px 14px; font-weight: 700; min-height: 40px; }
     #view-play { padding-bottom: 76px; }
 }
+
+/* =====================================================================
+   The Deck Lab (16p-deck-lab.js — 2026-12-14)
+   ===================================================================== */
+.deck-lab-panel {
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border)) !important;
+    background:
+        radial-gradient(80% 70% at 100% 0%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 65%),
+        linear-gradient(170deg, color-mix(in srgb, var(--bg-panel-raised) 95%, #000), var(--bg-panel));
+}
+.dl-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding-bottom: 10px; margin-bottom: 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+.dl-head h3 { margin: 0; display: inline-flex; align-items: center; gap: 8px; }
+.dl-badge {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.64rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 999px;
+    background: color-mix(in srgb, var(--gold) 22%, var(--bg-canvas));
+    border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+    color: var(--gold);
+}
+.dl-kpis {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+}
+.dl-kpi {
+    display: grid; gap: 3px; padding: 11px 12px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-canvas) 65%, transparent);
+    border: 1px solid var(--border);
+}
+.dl-kpi span { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-soft); }
+.dl-kpi strong { font-family: var(--font-display, inherit); font-size: 1.38rem; color: var(--text-heading); line-height: 1.1; }
+.dl-kpi small { font-size: 0.74rem; color: var(--text-soft); }
+.dl-kpi.ok strong { color: #6ee7b7; }
+.dl-kpi.gold strong { color: var(--gold); }
+.dl-kpi.warn strong { color: #fca5a5; }
+.dl-turns {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px;
+}
+.dl-tbox {
+    display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; text-align: center;
+    background: color-mix(in srgb, var(--bg-inset) 70%, transparent);
+    border: 1px solid var(--border-subtle);
+}
+.dl-tbox span { font-size: 0.7rem; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+.dl-tbox strong { font-size: 0.94rem; color: var(--text-heading); }
+.dl-tbox small { font-size: 0.72rem; color: var(--text-soft); }
+.dl-tip {
+    margin-top: 10px; padding: 9px 12px; border-radius: 9px; font-size: 0.84rem;
+    background: color-mix(in srgb, var(--brand) 14%, var(--bg-canvas));
+    border: 1px solid color-mix(in srgb, var(--brand-light) 35%, var(--border));
+    color: var(--text-primary);
+}
+.dl-controls {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px;
+}
+.dl-ctl { display: grid; gap: 4px; font-size: 0.78rem; color: var(--text-soft); }
+.dl-ctl select { min-width: 170px; }
+.dl-prog {
+    margin-top: 12px; padding: 12px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-inset) 80%, transparent);
+    border: 1px solid color-mix(in srgb, var(--brand-light) 45%, var(--border));
+}
+.dl-prog-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.84rem; margin-bottom: 8px; }
+.dl-prog-bar { height: 8px; border-radius: 999px; background: var(--bg-canvas); overflow: hidden; }
+.dl-prog-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--gold)); transition: width .2s ease; }
+.dl-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.dl-list-box {
+    padding: 10px 12px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-canvas) 62%, transparent);
+    border: 1px solid var(--border);
+}
+.dl-list-box h4 { margin: 0 0 8px; font-size: 0.84rem; color: var(--text-heading); }
+.dl-row {
+    display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem;
+    padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 65%, transparent);
+}
+.dl-row:last-child { border-bottom: 0; }
+.dl-row strong { color: #6ee7b7; white-space: nowrap; }
+.dl-row strong.warn { color: #fca5a5; }
+.dl-matches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.dl-mpill {
+    font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-inset); color: var(--text-soft);
+}
+.dl-mpill.r-W { border-color: color-mix(in srgb, #34d399 60%, var(--border)); color: #6ee7b7; }
+.dl-mpill.r-L { border-color: color-mix(in srgb, #f87171 55%, var(--border)); color: #fca5a5; }
+.dl-ab-res {
+    margin-top: 12px; padding: 12px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-inset) 65%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--border));
+}
+.dl-ab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 0.9rem; }
+.dl-verdict { font-size: 0.76rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); }
+.dl-verdict.ok { color: #6ee7b7; border-color: #34d399; background: color-mix(in srgb, #10b981 18%, var(--bg-canvas)); }
+.dl-verdict.gold { color: var(--gold); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, var(--bg-canvas)); }
+.dl-verdict.warn { color: #fca5a5; border-color: #f87171; background: color-mix(in srgb, #ef4444 16%, var(--bg-canvas)); }
+.dl-delta { font-size: 0.76rem; font-weight: 800; }
+.dl-delta.up { color: #6ee7b7; }
+.dl-delta.down { color: #fca5a5; }
+.dl-delta.flat { color: var(--text-soft); }
+
+@media (max-width: 720px) {
+    .dl-kpis, .dl-turns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dl-lists { grid-template-columns: 1fr; }
+}
