@@ -573,6 +573,8 @@
         .pick-card:hover img { box-shadow: 0 0 0 2px var(--gold); }
         .pick-card { position: relative; }
         .dock .hand .hc.from-exile img { box-shadow: 0 0 0 2px var(--mythic), 0 0 10px var(--mythic); }
+        .dock .hand .hc.lib-top img { box-shadow: 0 0 0 2px var(--mana-U), 0 0 10px var(--mana-U); }
+        .hc .lib-top-tag { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); white-space: nowrap; font-size: 0.72em; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--bg-panel-raised); color: var(--text-heading); border: 1px solid var(--mana-U); pointer-events: none; }
         .pick-card.scry-away img { filter: grayscale(0.8) brightness(0.6); }
         .scry-tag { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); background: var(--bg-canvas); border: 1px solid var(--border); border-radius: 999px; font-size: 0.72rem; padding: 0 8px; color: var(--text-soft); }
         .scry-top .scry-tag { color: var(--color-success); border-color: var(--color-success); }

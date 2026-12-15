@@ -221,6 +221,8 @@ function snapshotFor(game, seat) {
         pOut.libraryCount = lib.length;
         pOut.library = lib.map((o, idx) => {
             if (isRevealedTo(o, seat, game) && o.revealedTo) return snapObjPublic(o);
+            // The owner's own top card when they may look at it or play it (Fortune Teller's Talent, Future Sight-style cards)
+            if (P.i === seat && idx === lib.length - 1 && libTopForOwner(P, o)) return snapObjPublic(o);
             return snapHiddenPlaceholder(P.i, 'library', idx);
         });
 

@@ -949,6 +949,9 @@ function extraCost(P, o) { return (Rx(o).taxOffTurn && G.active !== P.i ? Rx(o).
 function lockerOk(P, o) { return P.lockerTurn === G.turn && P.gy.includes(o) && Rx(o).kind === 'creature' && P.gy.filter(x => x !== o).length >= (P.lockerN || 4); }
 function energyAltN(P) { const a = P.bf.find(x => Rx(x).energyAlt && !lostAbilities(x)); return a ? Rx(a).energyAlt : 0; }
 function energyAltOk(P, o) { const n = energyAltN(P); return !!n && (P.energy || 0) >= n && P.hand.includes(o) && !['instant', 'sorcery'].includes(Rx(o).kind) && !Rx(o).cost.x; }
+// "You may look at the top card of your library any time" (Fortune Teller's Talent, Case of the Locked Hothouse...): the top card is shown to its owner only (player report 2026-12-15)
+function mayLookTop(P) { return !!(P && P.library.length && P.bf.some(x => Rx(x).lookTop && !lostAbilities(x))); }
+function libTopForOwner(P, top) { try { return mayLookTop(P) || topCastOk(P, top) || pitTop(P) === top || (typeof extraLandZones === 'function' && extraLandZones(P).includes(top)); } catch (e) { return false; } }
 function pitTop(P) { const top = P.library[P.library.length - 1]; return top && P.bf.some(x => Rx(x).castTopSac && !lostAbilities(x)) && Rx(top).kind !== 'land' && P.bf.some(x => !/\bLand\b/.test(x.card.type)) ? top : null; }
 function castAsOk(P, o, mode) {
     const R = Rx(o);
@@ -2243,7 +2246,7 @@ async function resolveEffects(P, effects, presetTarget, source) {
             const Q = opp(P), cost = { ...parseCost(''), generic: un }, plan = planPayment(Q, cost);
             if (plan && (Q.isAI ? Q.hand.length < 3 || un <= 1 : await askYes(Q, `${source.card.name}: pay {${un}} to stop it?`, { card: source.card }))) { plan.forEach(x => tapSource(Q, x)); if (un) log(`${Q.name} ${you(Q) ? 'pay' : 'pays'} {${un}}.`); continue; }
         }
-        if (e.t === 'modal') { const i = await pickModes(P, { modeN: { min: e.min ?? 1, max: e.n || 1 } }, e.modes, source); if (i !== null) await resolveEffects(P, [].concat(i).flatMap(k => e.modes[k]), null, source); continue; }
+        if (e.t === 'modal') { const preM = G.curMulti && G.curMulti.modal ? G.curMulti.modal[ei] : undefined; const i = preM !== undefined ? preM : await pickModes(P, { modeN: { min: e.min ?? 1, max: e.n || 1 } }, e.modes, source); if (i !== null) await resolveEffects(P, [].concat(i).flatMap(k => e.modes[k]), null, source); continue; } // modal: chosen as it went on the stack (15x-casting.js preChoose)
         if (e.kickedP && source && source.kicked) e = { ...e, p: e.kickedP.p, q: e.kickedP.q };
         if (e.t === 'optOppDraw') { G.lastDo = await optionalCost(P, e, source); continue; }
         if (e.nCount || e.nFrom) e = { ...e, n: dynN(P, e, source) * (e.nFrom && e.per && e.t !== 'pump' && typeof e.per === 'number' ? e.per : 1) };
@@ -3581,7 +3584,17 @@ async function applyEffect(P, e, t, src) {
             break;
         }
         case 'vatCopy': if (src.imprinted) { const tok = tokenCopyOf(P, src.imprinted.card); tok.tkw.push('haste'); tok.exileAtEnd = G.turn; } break;
-        case 'windfallMay': for (const X of [P, O]) { const yes = X.isAI ? X.hand.length <= 3 : await askYes(X, `${name}: discard your hand (${X.hand.length}) and draw seven?`, { card: src.card }); if (yes) { const n = X.hand.length; discardMark(X.hand); X.gy.push(...X.hand.splice(0)); noteDiscard(X, n); drawCards(X, e.n); log(`${X.name} ${you(X) ? 'discard' : 'discards'} ${n} and ${you(X) ? 'draw' : 'draws'} ${e.n}.`); } } break;
+        case 'windfallMay': {
+            // "Each player may discard their hand and draw seven cards" (Arc of Fortune): every player still in the game chooses, starting with the active
+            // player and going round the table (rule 101.4), then everyone who said yes discards and draws at the same time (player report 2026-12-15:
+            // only the caster and one opponent were asked)
+            const order = []; for (let k = 0; k < G.players.length; k++) { const X = G.players[(G.active + k) % G.players.length]; if (alive(X)) order.push(X); }
+            const takers = [];
+            for (const X of order) { const yes = X.isAI ? X.hand.length <= 3 : await askYes(X, `${name}: discard your hand (${X.hand.length}) and draw ${e.n}?`, { card: src.card, yes: 'Discard and draw', no: 'Keep my hand' }); if (yes) takers.push(X); else log(`${X.name} ${you(X) ? 'keep' : 'keeps'} ${you(X) ? 'your' : 'their'} hand.`); }
+            const counts = takers.map(X => { const n = X.hand.length; discardMark(X.hand); X.gy.push(...X.hand.splice(0)); noteDiscard(X, n); return n; });
+            takers.forEach((X, k) => { drawCards(X, e.n); log(`${X.name} ${you(X) ? 'discard' : 'discards'} ${counts[k]} and ${you(X) ? 'draw' : 'draws'} ${e.n}.`); });
+            break;
+        }
         case 'discardDrawUpTo': {
             const out = [];
             for (let k = 0; k < e.n && P.hand.length; k++) {
@@ -5228,7 +5241,8 @@ function showGameCard(uid) {
     const P = me();
     const r = Rx(o);
     let actions = '';
-    if (P.hand.includes(o) || P.command.includes(o) || (P.gy.includes(o) && (r.flashback || gyCastOk(P, o) || castAsOk(P, o, 'beam'))) || (P.exile.includes(o) && (o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn))) || extraLandZones(P).includes(o) || pitTop(P) === o) {
+    const peekNote = P.library[P.library.length - 1] === o && !P.hand.includes(o) ? `<p class="note">The top card of your library. Only you can see it.</p>` : '';
+    if (P.hand.includes(o) || P.command.includes(o) || (P.gy.includes(o) && (r.flashback || gyCastOk(P, o) || castAsOk(P, o, 'beam'))) || (P.exile.includes(o) && (o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn))) || extraLandZones(P).includes(o) || pitTop(P) === o || (P.library[P.library.length - 1] === o && Rx(o).kind !== 'land' && (topCastOk(P, o) || (typeof svForgeOk === 'function' && svForgeOk(P, o))))) {
         if (r.kind === 'land') actions = `<button class="btn primary" ${canPlayLand(P, o) ? '' : 'disabled'} onclick="humanPlayLand(${uid})">Play land</button>`;
         else {
             const ok = canCastNow(P, o) && canPay(P, o);
@@ -5299,7 +5313,7 @@ function showGameCard(uid) {
                     ${tracker}
                     <div id="kwHelp"></div>
                 </div>
-                <div class="actions cs-actions">${actions}<button class="btn" onclick="closeSheet()">Close</button></div>
+                <div class="actions cs-actions">${peekNote}${actions}<button class="btn" onclick="closeSheet()">Close</button></div>
             </div>
         </div>`;
     fillKeywordHelp(o.card);

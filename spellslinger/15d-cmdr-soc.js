@@ -562,7 +562,7 @@ Object.assign(CMD, {
         const lands = seen.filter(x => /\bLand\b/.test(x.card.type)), rest = seen.filter(x => !lands.includes(x));
         lands.forEach(x => putOntoBattlefield(P, x, true));
         shuffle(rest).forEach(x => P.library.unshift(x));
-        log(`${P.name} ${you(P) ? 'reveal' : 'reveals'} ${seen.length} cards: ${lands.length} land${lands.length === 1 ? '' : 's'} enter${lands.length === 1 ? 's' : ''} tapped.`);
+        log(`${P.name} ${you(P) ? 'reveal' : 'reveals'} ${seen.length} card${seen.length === 1 ? '' : 's'}${seen.length ? ` (${seen.map(x => x.card.name).join(', ')})` : ''}: ${lands.length ? `${lands.map(x => x.card.name).join(', ')} ${lands.length === 1 ? 'enters' : 'enter'} tapped` : 'no lands'}${rest.length ? `, ${rest.length} to the bottom` : ''}.`); // name the revealed cards (player report 2026-12-15: "ability didn't work" when none were lands)
         if (e.mastery && P.gy.filter(x => ['instant', 'sorcery'].includes(Rx(x).kind)).length >= 2) { lands.forEach(x => { x.tapped = false; }); log('The lands untap (spell mastery).'); }
     },
     async cornucopiaMana(P, e, t, src) {

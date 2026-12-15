@@ -71,6 +71,15 @@ async function preChoose(P, src, effects) {
                 out.pre.push(pick || null); any = true;
                 if (!pick) break;
             }
+        } else if (e.t === 'modal' && e.modes) {
+            // "Choose one —" on a trigger or spell: the mode, and a target in it, are chosen as it goes on the stack (rules 601.2b-c, 603.3c),
+            // not as it resolves (player report 2026-12-15, The Unicomplex). Cancelling leaves the choice to resolution.
+            const i = await pickModes(P, { modeN: { min: e.min ?? 1, max: e.n || 1 } }, e.modes, src);
+            if (i === null || i === undefined) continue;
+            const sub = await preChoose(P, src, [].concat(i).flatMap(k => e.modes[k] || []));
+            if (sub === false) continue;
+            (out.modal = out.modal || {})[effects.indexOf(e)] = i; any = true;
+            if (sub) { out.pre.push(...(sub.pre || [])); Object.assign(out.cmd, sub.cmd || {}); }
         } else if ((DRY_KINDS.has(e.t) || (e.t === 'cmd' && DRY_CMD.has(e.id) && !PRE_CMD[e.id])) && !e.target) {
             const picks = await slDryPicks(P, src, e);
             if (picks) { (out.tq = out.tq || {})[effects.indexOf(e)] = picks; any = true; }

@@ -624,13 +624,13 @@ function handHTML() {
     const P = viewP();
     // Cards you may play from exile this turn sit at the end of your hand, marked
     const top = P.library[P.library.length - 1];
-    const topCard = top && (topCastOk(P, top) || pitTop(P) === top) ? [top] : [];
+    const topCard = top && (topCastOk(P, top) || pitTop(P) === top || mayLookTop(P)) ? [top] : [];
     const extraLands = MAIN.includes(G.phase) && G.active === seatNow() ? extraLandZones(P).filter(o => !topCard.includes(o)) : [];
     const gyModes = P.gy.filter(o => castAsOk(P, o, 'blitz') || castAsOk(P, o, 'disturb') || castAsOk(P, o, 'retrace') || castAsOk(P, o, 'beam') || lockerOk(P, o));
     return [...P.hand, ...P.exile.filter(o => o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn)), ...topCard, ...extraLands, ...gyModes].map(o => {
         const r = Rx(o);
         const playable = r.kind === 'land' ? canPlayLand(P, o) : (canCastNow(P, o) && canPay(P, o)) || ['blitz', 'escape', 'disturb', 'retrace', 'beam', 'sneak'].some(md => { o.castAs = md; const ok = castAsOk(P, o, md) && canCastNow(P, o) && canPay(P, o); o.castAs = null; return ok; });
-        return `<button type="button" class="hc${playable ? ' playable' : ''}${!P.hand.includes(o) ? ' from-exile' : ''}" data-uid="${o.uid}" onclick="showGameCard(${o.uid})" title="${esc(o.card.name)}">${cardImg(o.card, true)}${r.support !== 'full' ? `<span class="sup badge sup-${r.support}">${r.support === 'none' ? '!' : '~'}</span>` : ''}</button>`;
+        return `<button type="button" class="hc${playable ? ' playable' : ''}${!P.hand.includes(o) ? ' from-exile' : ''}${o === top && !P.hand.includes(o) ? ' lib-top' : ''}" data-uid="${o.uid}" onclick="showGameCard(${o.uid})" title="${esc(o.card.name)}${o === top && !P.hand.includes(o) ? ' (top of your library)' : ''}">${cardImg(o.card, true)}${r.support !== 'full' ? `<span class="sup badge sup-${r.support}">${r.support === 'none' ? '!' : '~'}</span>` : ''}${o === top && !P.hand.includes(o) ? '<span class="lib-top-tag">Top of library</span>' : ''}</button>`;
     }).join('') || '<span class="note">No cards in hand.</span>';
 }
 

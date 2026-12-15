@@ -694,7 +694,7 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.ecDiscardLand && !P.hand.some(c => /\bLand\b/.test(c.card.type) && c !== o)) return null;
     if (a.cost.ekRemoveMinus && !(o.counters <= -a.cost.ekRemoveMinus)) return null;
     if (a.cost.ecAmong && P.bf.filter(x => x !== o && (/\b(Artifact|Creature|Planeswalker)\b/.test(x.card.type) || isCreature(x))).reduce((n, x) => n + ecTotalCtr(x), 0) < a.cost.ecAmong) return null;
-    if (a.cost.removeCounter && o.counters < a.cost.removeCounter) return null;
+    if (a.cost.removeCounter && !((o.counters || 0) >= a.cost.removeCounter)) return null; // a permanent with no counter field has none (player report 2026-12-15: Karlov used it with none)
     if (a.cost.energy && (P.energy || 0) < a.cost.energy) return null;
     if (a.cost.discard && !P.hand.length) return null;
     if (a.cost.sacCreature && !sacFodder(P, o, 'creature')) return null;
@@ -890,7 +890,7 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.discardSelf) { pull(P.hand, o); P.gy.push(o); o.discardTurn = G.turn; noteDiscard(P, 1); log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${o.card.name}.`); }
         if (a.cost.exileSelfHand) { pull(P.hand, o); P.exile.push(o); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${o.card.name} from ${you(P) ? 'your' : 'their'} hand.`); }
         if (a.cost.energy) { P.energy -= a.cost.energy; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${a.cost.energy} energy.`); }
-        if (a.cost.removeCounter) { o.counters -= a.cost.removeCounter; log(`${o.card.name}: a +1/+1 counter is removed.`); }
+        if (a.cost.removeCounter) { o.counters = (o.counters || 0) - a.cost.removeCounter; log(`${o.card.name}: ${a.cost.removeCounter === 1 ? 'a +1/+1 counter is' : `${a.cost.removeCounter} +1/+1 counters are`} removed.`); }
         if (a.cost.minusSelf) { o.counters -= a.cost.minusSelf; log(`${o.card.name} gets a -1/-1 counter.`); }
         if (a.cost.exileTop) { const ex = P.library.splice(-a.cost.exileTop).reverse(); P.exile.push(...ex); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} the top ${ex.length} cards of the library.`); }
         if (a.cost.removeP1) { o.counters -= a.cost.removeP1; log(`${a.cost.removeP1} +1/+1 counters are removed from ${o.card.name}.`); }
