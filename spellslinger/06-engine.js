@@ -274,12 +274,17 @@ async function startMatch(again) {
     try {
         await cardsByIds([...Object.keys(deck.cards), deck.commander, deck.commander2].filter(Boolean));
         let oppDeck;
+        // Commanders already at the table, so a rolled computer seat never repeats one (lowercase names)
+        const tableCommanders = new Set();
+        const addCmdr = d => { const c = d && d.commander && (typeof d.commander === 'string' ? CARDS.get(d.commander) : d.commander); if (c && c.name) tableCommanders.add(c.name.toLowerCase()); };
+        addCmdr(deck);
         if (chosenOpponent.type === 'theme') {
             const theme = MODERN_THEMES.find(t => t.key === chosenOpponent.key);
             oppDeck = await buildThemeDeck(theme);
             oppDeck.source = 'Scryfall theme deck';
         } else if (chosenOpponent.type === 'random') {
-            oppDeck = chosenOpponent.fmt === 'commander' ? await buildRandomCommanderDeck(null, undefined, randomThemeChoice || undefined) : await buildRandomModernDeck();
+            // A Commander "Surprise me" rolls 60% saved decks and Ready precons, 40% EDHREC (04c-random-decks.js); a theme picked by hand skips the roll
+            oppDeck = chosenOpponent.fmt === 'commander' ? (randomThemeChoice ? await buildRandomCommanderDeck(null, undefined, randomThemeChoice) : await buildAiCommanderDeck({ avoid: tableCommanders })) : await buildRandomModernDeck();
         } else if (chosenOpponent.type === 'precon') {
             const pc = (await loadPreconList()).find(x => x.file === chosenOpponent.key);
             oppDeck = await preconForAI(await loadPreconDeck(pc));
@@ -299,13 +304,14 @@ async function startMatch(again) {
             oppDeck = await buildCommanderDeck(chosenOpponent.key);
             oppDeck.source = `EDHREC average deck${oppDeck.swapped ? `, ${oppDeck.swapped} cards swapped for lands` : ''}`;
         }
-        // A pod (3 or 4 players, Commander only): the other seats are random playable Commander decks
+        // A pod (3 or 4 players, Commander only): the other seats roll 60% saved decks and Ready precons, 40% EDHREC (`buildAiCommanderDeck`)
         const more = [];
         // At most one quiet style (Control, Ramp, Spellslinger) at the table: two or more make a pod where nobody attacks (2026-11-24, from a pod record)
         const quietKeys = typeof QUIET_STYLES !== 'undefined' ? QUIET_STYLES : [];
         const loud = shuffled(PLAYSTYLE_KEYS.filter(k => k !== oppDeck.aiStyle && !quietKeys.includes(k)));
         const quiet = shuffled(PLAYSTYLE_KEYS.filter(k => k !== oppDeck.aiStyle && quietKeys.includes(k)));
         const seatStyles = (oppDeck.aiStyle && quietKeys.includes(oppDeck.aiStyle)) ? loud : shuffled([...loud.slice(0, 3), quiet[0]].filter(Boolean));
+        addCmdr(oppDeck);
         for (let k = 2; k < (deck.format === 'commander' ? podSize : 2); k++) {
             const pick = (typeof podSeatPick !== 'undefined' && podSeatPick[k - 2]) || 'random', [kind, a, b] = pick.split('|');
             let d = null;
@@ -313,7 +319,8 @@ async function startMatch(again) {
                 if (kind === 'v') { const v = VERIFIED_DECKS.find(x => x.key === a); if (v) { d = await listToOppDeck(v.text, 'commander'); d.source = `fully working deck (checked ${v.checked})`; if (v.style && PLAYSTYLES[v.style]) d.aiStyle = v.style; } }
                 else if (kind === 's') d = await savedToOppDeck(a, Number(b));
             } catch (e) { console.warn('Seat deck failed, using a random one', e); d = null; }
-            if (!d) d = await buildRandomCommanderDeck(null, seatStyles[k - 2]);
+            if (!d) d = await buildAiCommanderDeck({ style: seatStyles[k - 2], avoid: tableCommanders });
+            addCmdr(d);
             if (!PLAYSTYLES[d.aiStyle]) d.aiStyle = inferStyle(d.entries);
             more.push(d);
         }
