@@ -196,16 +196,39 @@
         g.classList.add(cls);
         setTimeout(() => g.classList.remove(cls), heavy ? 420 : 280);
     }
-    function flyCard(el, fromRect, toRect) {
-        if (!el || !fromRect || !toRect || reduced() || isAuto() || typeof el.animate !== 'function') return;
+    function flyCard(el, fromRect, toRect, obj) {
+        if (!el || !fromRect || !toRect || reduced() || isAuto()) return false;
         const dx = (fromRect.left + fromRect.width / 2) - (toRect.left + toRect.width / 2);
         const dy = (fromRect.top + fromRect.height / 2) - (toRect.top + toRect.height / 2);
-        if (Math.hypot(dx, dy) < 16) return;
-        el.animate([
-            { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(1.12)`, opacity: 0.85 },
-            { transform: 'translate(0, 0) scale(1.03)', opacity: 1, offset: 0.78 },
-            { transform: 'translate(0, 0) scale(1)', opacity: 1 }
-        ], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        if (Math.hypot(dx, dy) < 16) return false;
+        const srcImg = el.querySelector('img');
+        const imgUrl = (srcImg && srcImg.src) || (obj && obj.card && (obj.card.imgS || obj.card.img));
+        if (!imgUrl || typeof document.body.appendChild !== 'function') return false;
+        const ghost = document.createElement('img');
+        ghost.className = 'arena-fly-card';
+        ghost.src = imgUrl;
+        ghost.alt = '';
+        ghost.style.left = fromRect.left + 'px';
+        ghost.style.top = fromRect.top + 'px';
+        ghost.style.width = fromRect.width + 'px';
+        ghost.style.height = fromRect.height + 'px';
+        document.body.appendChild(ghost);
+        const prevVis = el.style.visibility;
+        el.style.visibility = 'hidden';
+        const sx = toRect.width / Math.max(1, fromRect.width);
+        const sy = toRect.height / Math.max(1, fromRect.height);
+        const tx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+        const ty = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+        const anim = ghost.animate([
+            { transform: 'translate(0px, 0px) scale(1.06) rotate(-3deg)', opacity: 0.96 },
+            { transform: `translate(${(tx * 0.55).toFixed(1)}px, ${(ty * 0.55 - 24).toFixed(1)}px) scale(1.12) rotate(2deg)`, opacity: 1, offset: 0.55 },
+            { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(0deg)`, opacity: 1 }
+        ], { duration: 310, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        const finish = () => { ghost.remove(); el.style.visibility = prevVis; };
+        anim.onfinish = finish;
+        anim.oncancel = finish;
+        setTimeout(finish, 360);
+        return true;
     }
 
     // 3. Battle table feedback hooked cleanly around renderGame()
@@ -356,11 +379,11 @@
             const pileGrew = FX.perms.has(uid) && pileN > (FX.piles[uid] || 1);
             if (FX.seeded && (isNew || pileGrew) && !reduced()) {
                 const fromHand = FX.handInfo[uid] && FX.handInfo[uid].rect;
-                if (fromHand && rect.width && rect.height) flyCard(el, fromHand, rect);
-                if (entryVfxCount < 6 && typeof window.playCardMaterialize === 'function') {
+                const flew = fromHand && rect.width && rect.height ? flyCard(el, fromHand, rect, obj) : false;
+                if (!flew && entryVfxCount < 6 && typeof window.playCardMaterialize === 'function') {
                     window.playCardMaterialize(el, obj);
                     entryVfxCount++;
-                } else {
+                } else if (!flew) {
                     el.classList.add('just-entered');
                     setTimeout(() => el.classList.remove('just-entered'), 450);
                 }

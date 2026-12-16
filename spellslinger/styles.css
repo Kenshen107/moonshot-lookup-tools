@@ -5126,31 +5126,44 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
 #game.arena-shake-heavy { animation: arena-shake-heavy-kf 0.4s ease-out; }
 
 /* 3D Holographic Specular Sheen & Lifted Drop Shadow on Tilted Cards */
-.arena-tilting {
-    transform: perspective(720px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) translateY(-4px) scale(1.03) !important;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 0 16px color-mix(in srgb, var(--gold) 28%, transparent) !important;
-    transition: transform 0.08s ease-out, box-shadow 0.14s ease-out;
+.arena-tilting:not(.hc) {
     position: relative;
     z-index: 6;
 }
-.arena-tilting::before {
+.arena-tilting:not(.hc) > img {
+    transform: perspective(720px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) scale(1.03) !important;
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 0 16px color-mix(in srgb, var(--gold) 28%, transparent);
+    transition: transform 0.08s ease-out, box-shadow 0.14s ease-out;
+}
+.arena-tilting:not(.hc)::after {
     content: "";
     position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 5;
     background:
-        radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.34), transparent 56%),
-        linear-gradient(125deg, transparent 22%, rgba(56, 189, 248, 0.16) 44%, rgba(250, 204, 21, 0.18) 52%, rgba(236, 72, 153, 0.15) 60%, transparent 78%);
+        radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.34), transparent 54%),
+        linear-gradient(125deg, transparent 24%, rgba(56, 189, 248, 0.18) 44%, rgba(250, 204, 21, 0.2) 52%, rgba(236, 72, 153, 0.16) 60%, transparent 78%);
     mix-blend-mode: screen;
+    opacity: 0.72;
+}
+.dock .hand .hc.arena-tilting > img {
+    transform: translateY(-20px) scale(1.14) perspective(720px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) !important;
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.6), 0 0 18px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.arena-fly-card {
+    position: fixed; z-index: 998; pointer-events: none;
+    border-radius: 6px; object-fit: cover;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65), 0 0 16px rgba(250, 204, 21, 0.35);
+    will-change: transform, opacity;
 }
 /* Enhanced tabletop card lift & animated playable aura */
 @keyframes playable-aura {
     0%, 100% { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gold) 72%, transparent), 0 4px 14px color-mix(in srgb, var(--gold) 32%, transparent); }
     50% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 95%, transparent), 0 6px 20px color-mix(in srgb, var(--gold) 52%, transparent); }
 }
-#hand .hc.playable { animation: playable-aura 2.2s ease-in-out infinite; }
+#hand .hc.playable > img { animation: playable-aura 2.2s ease-in-out infinite; }
 #game .perm { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease-out; }
 #game .perm:hover { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5); }
 @media (prefers-reduced-motion: reduce) {
-    #game.arena-shake, #game.arena-shake-heavy, #hand .hc.playable { animation: none !important; }
-    .arena-tilting { transform: none !important; }
-    .arena-tilting::before { display: none !important; }
+    #game.arena-shake, #game.arena-shake-heavy, #hand .hc.playable > img { animation: none !important; }
+    .arena-tilting > img { transform: none !important; }
+    .arena-tilting::after { display: none !important; }
 }
