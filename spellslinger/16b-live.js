@@ -230,7 +230,7 @@ async function liveBegin(opts = {}) {
     const np = newGame(entries[0], entries[1], { accounts: LIVE.players.map(p => p.name), live: true, decks: entries, bots });
     if (opts.drive) { np.catch(e => console.error('live: newGame failed', e)); await opts.drive(np); } else await np;
 }
-function liveLeave() { LIVE.leaving = true; LIVE.on = false; LIVE.mode = ''; LIVE.loading = false; LIVE.resume = null; LIVE.joined = false; LIVE.reconnecting = false; LIVE.outbox = []; LIVE.pendingActCid = null; LIVE.autoPassTurn = null; LIVE.paused = null; LIVE.waitSeat = -1; LIVE.waitSince = 0; if (LIVE.waitTimer) { clearInterval(LIVE.waitTimer); LIVE.waitTimer = null; } GAME_RNG = null; if (typeof liveLinkSet === 'function') liveLinkSet('off'); if (typeof liveChatReset === 'function') liveChatReset(); try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
+function liveLeave() { if (typeof voiceLeave === 'function') voiceLeave(''); LIVE.leaving = true; LIVE.on = false; LIVE.mode = ''; LIVE.status = ''; LIVE.loading = false; LIVE.resume = null; LIVE.joined = false; LIVE.reconnecting = false; LIVE.code = ''; LIVE.token = ''; LIVE.seat = 0; LIVE.players = []; LIVE.infos = []; LIVE.cfg = null; LIVE.taken = new Set(); LIVE.outbox = []; LIVE.pendingActCid = null; LIVE.autoPassTurn = null; LIVE.paused = null; LIVE.waitSeat = -1; LIVE.waitSince = 0; if (LIVE.waitTimer) { clearInterval(LIVE.waitTimer); LIVE.waitTimer = null; } if (typeof AUTH_CLIENT !== 'undefined') { AUTH_CLIENT.promptOpen = false; AUTH_CLIENT.overShown = false; } GAME_RNG = null; if (typeof liveLinkSet === 'function') liveLinkSet('off'); if (typeof liveChatReset === 'function') liveChatReset(); try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
 
 // ---- Wrapping the game's own functions (once)
 function liveWrap(name, make) {
@@ -736,7 +736,7 @@ async function liveStartClick() {
     const useAuth = qs.has('legacy') ? false : (qs.has('auth') ? true : LIVE.authMode !== false);
     const cfg = { format: seats > 2 || allCmd ? 'commander' : 'casual', pv: useAuth ? 6 : 5, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' };
     if (!useAuth) cfg.seed = Math.floor(Math.random() * 4294967296);
-    liveSend({ t: 'start', cfg });
+    if (!liveSend({ t: 'start', cfg })) { toast('Connection lost — try again in a moment.'); liveRenderLobby(); }
 }
 function liveRenderLobby() {
     if (!LIVE.code || LIVE.on || LIVE.loading || LIVE.resume) return;
@@ -769,7 +769,7 @@ function liveRenderLobby() {
                 <div class="lb-name"><strong>${esc(p.name)}</strong>${p.seat === 0 ? '<span class="lb-tag lb-host">👑 Host</span>' : ''}${p.seat === LIVE.seat ? '<span class="lb-tag">You</span>' : ''}</div>
                 <small class="${p.ready ? 'ok' : ''}">${p.ready ? (dInfo || '✓ Deck ready') : 'Choosing a deck…'}</small>
             </div>
-            ${host && p.seat > 0 ? `<button class="btn small lb-kick" onclick="liveKick(${p.seat})" title="Remove this seat">✕</button>` : ''}
+            ${host && p.seat > 0 ? `<button class="btn small lb-kick" onclick="if (confirm('Remove ${esc(p.name).replace(/'/g, '&#39;')} from the lobby?')) liveKick(${p.seat})" title="Remove this seat">✕</button>` : ''}
         </div>`;
     }).join('');
     const botCards = Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : `<div class="lb-seat lb-bot"><span class="lb-av" style="--sc:var(--text-muted)">🤖</span><div class="lb-info"><strong>Computer ${k + 1}</strong><small>AI Commander</small></div></div>`).join('');
@@ -794,12 +794,13 @@ function liveRenderLobby() {
             <label class="row note lb-priv-chk" style="gap:6px; align-items:center; margin:0;"><input type="checkbox" ${LIVE.authMode !== false ? 'checked' : ''} onchange="LIVE.authMode = this.checked;"> 🔒 Private server mode</label>
         </div>` : (nb ? `<p class="note" style="margin:4px 0;">🤖 The host added ${nb} AI player${nb > 1 ? 's' : ''}. ${seats > 2 ? '3–4 player tables play Commander.' : ''}</p>` : '')}
         <div class="lb-deck-bar">
-            <select id="liveDeck" onchange="liveSetDeck()" style="flex:1; min-width:180px;">${liveDeckOptions()}</select>
+            <select id="liveDeck" onchange="liveSetDeck()" style="flex:1; min-width:0;">${liveDeckOptions()}</select>
             <button class="btn" onclick="liveSetDeck()">✓ Use Deck</button>
         </div>
+        ${host && !ready ? `<p class="note" style="margin:2px 0 0; text-align:center;">${odd.length ? '⚠️ Resolve the version mismatch above first.' : LIVE.players.length < 2 ? '⏳ Waiting for at least one friend to join with the room code…' : `⏳ Waiting on ${esc(LIVE.players.filter(p => !p.ready).map(p => p.name).join(', '))} to pick a deck…`}</p>` : ''}
         <div class="lb-footer">
             ${host ? `<button class="btn primary lb-start" id="liveStartBtn" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>⚔️ Start Match</button>` : '<span class="note">⏳ Waiting for the host to start…</span>'}
-            <button class="btn" onclick="liveLeave(); closeModal();">Leave</button>
+            <button class="btn" onclick="if (LIVE.players.length <= 1 || confirm('Leave room ' + LIVE.code + '?')) { liveLeave(); closeModal(); }">Leave</button>
         </div>
         <p class="note lb-hub-note">Finished games are saved anonymously to the Spellslinger hub to improve AI play.</p>
     </div>`);

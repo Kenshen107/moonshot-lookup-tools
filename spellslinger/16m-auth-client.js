@@ -175,25 +175,45 @@ function authOnPrompt(m) {
     }
 
     if (m.kind === 'askYes') {
-        showModal(`<h2>${esc(spec.card ? spec.card.name : 'Choose')}</h2>
-            <p class="note">${esc(spec.msg || '')}</p>
-            <div class="row" style="gap:8px; justify-content:center; margin-top:12px;">
-                <button class="btn primary" onclick="__authAns(true)">${esc(spec.yes || 'Yes')}</button>
-                <button class="btn" onclick="__authAns(false)">${esc(spec.no || 'No')}</button>
-            </div>`);
+        const cardImg = spec.card && spec.card.img ? `<div class="ask-card"><img src="${esc(spec.card.img)}" alt="${esc(spec.card.name || '')}"></div>` : '';
+        showModal(`<div class="ask">
+            ${cardImg}
+            <div class="ask-body">
+                <h2>${esc(spec.card ? spec.card.name : 'Choose')}</h2>
+                <p class="note">${esc(spec.msg || '')}</p>
+                <div class="ask-actions">
+                    <button type="button" class="btn primary" onclick="__authAns(true)">${esc(spec.yes || 'Yes')}</button>
+                    <button type="button" class="btn" onclick="__authAns(false)">${esc(spec.no || 'No')}</button>
+                </div>
+            </div>
+        </div>`);
         return;
     }
 
     if (m.kind === 'askNumber') {
-        const min = Number(spec.min) || 0, max = Number(spec.max) || 0, def = Number(spec.def) || min;
-        showModal(`<h2>${esc(spec.msg || 'Choose a number')}</h2>
-            <div class="row" style="gap:8px; justify-content:center; margin:12px 0;">
-                <input id="authNumIn" type="number" min="${min}" max="${max}" value="${def}" style="width:90px; text-align:center;">
+        const min = Number(spec.min) || 0, max = Number(spec.max) || 0;
+        let cur = Math.max(min, Math.min(max, Number(spec.def) || min));
+        window.__authNumSet = (v) => {
+            cur = Math.max(min, Math.min(max, Number(v) || 0));
+            const out = document.getElementById('authNumOut'); if (out) out.textContent = String(cur);
+        };
+        window.__authNumGo = () => authAnswer(id, cur);
+        showModal(`<div class="ask">
+            <div class="ask-body">
+                <h2>${esc(spec.msg || 'Choose a number')}</h2>
+                <div class="ask-num" style="display:flex; align-items:center; justify-content:center; gap:8px; margin:14px 0;">
+                    <button type="button" class="btn small" onclick="__authNumSet(${min})">${min}</button>
+                    <button type="button" class="btn" onclick="__authNumSet(Number(document.getElementById('authNumOut').textContent) - 1)">−</button>
+                    <output id="authNumOut" style="min-width:44px; font-size:1.3rem; font-weight:800; text-align:center;">${cur}</output>
+                    <button type="button" class="btn" onclick="__authNumSet(Number(document.getElementById('authNumOut').textContent) + 1)">+</button>
+                    <button type="button" class="btn small" onclick="__authNumSet(${max})">${max}</button>
+                </div>
+                <div class="ask-actions">
+                    <button type="button" class="btn primary" onclick="__authNumGo()">${esc(spec.ok || 'Choose')}</button>
+                    ${spec.noCancel ? '' : '<button type="button" class="btn" onclick="__authAns(null)">Cancel</button>'}
+                </div>
             </div>
-            <div class="row" style="gap:8px; justify-content:center;">
-                <button class="btn primary" onclick="__authAns(Number(document.getElementById('authNumIn').value))">${esc(spec.ok || 'Choose')}</button>
-                ${spec.noCancel ? '' : '<button class="btn" onclick="__authAns(null)">Cancel</button>'}
-            </div>`);
+        </div>`);
         return;
     }
 
@@ -332,15 +352,25 @@ function authOnPrompt(m) {
 
     if (m.kind === 'pickDiscardMany') {
         const cards = spec.cards || [], need = Number(spec.n) || 1, picked = new Set();
+        const hasImgs = cards.some(c => c && (c.imgS || c.img));
         window.__authDiscToggle = (i) => {
             if (picked.has(i)) picked.delete(i); else if (picked.size < need) picked.add(i);
-            const b = document.getElementById('authDisc' + i); if (b) b.classList.toggle('primary', picked.has(i));
-            const okBtn = document.getElementById('authDiscOk'); if (okBtn) okBtn.disabled = picked.size !== need;
+            const b = document.getElementById('authDisc' + i);
+            if (b) { b.classList.toggle('primary', picked.has(i)); b.classList.toggle('chosen', picked.has(i)); }
+            const okBtn = document.getElementById('authDiscOk');
+            if (okBtn) { okBtn.disabled = picked.size !== need; okBtn.textContent = `Discard (${picked.size}/${need})`; }
         };
         window.__authDiscDone = () => authAnswer(id, [...picked]);
+        const body = hasImgs
+            ? `<div class="pick-grid auth-scroll" style="margin-top:10px;">${cards.map((c, i) => {
+                const img = c.imgS || c.img;
+                return `<button type="button" class="pick-card" id="authDisc${i}" title="${esc(c.name)}" onclick="__authDiscToggle(${i})">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}">` : `<span class="noimg">${esc(c.name)}</span>`}</button>`;
+            }).join('')}</div>`
+            : `<div class="menu-list auth-scroll" style="margin-top:10px;">${cards.map((c, i) => `<button type="button" class="btn" id="authDisc${i}" onclick="__authDiscToggle(${i})">${esc(c.name)}</button>`).join('')}</div>`;
         showModal(`<h2>${esc(spec.title || `Discard ${need} cards`)}</h2>
-            <div class="menu-list" style="margin-top:10px;">${cards.map((c, i) => `<button class="btn" id="authDisc${i}" onclick="__authDiscToggle(${i})">${esc(c.name)}</button>`).join('')}</div>
-            <div class="row" style="justify-content:center; margin-top:12px;"><button class="btn primary" id="authDiscOk" disabled onclick="__authDiscDone()">Discard ${need}</button></div>`);
+            <p class="note">Select ${need} card${need === 1 ? '' : 's'} to discard.</p>
+            ${body}
+            <div class="row auth-foot" style="justify-content:center; margin-top:12px;"><button type="button" class="btn primary" id="authDiscOk" disabled onclick="__authDiscDone()">Discard (0/${need})</button></div>`);
         return;
     }
 
