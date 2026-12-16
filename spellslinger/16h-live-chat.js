@@ -99,6 +99,7 @@ function liveLinkInfo() {
         ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); toggleFullControl()">🎛️ Full Control: ${LIVE.fullControl ? 'ON (always stop)' : 'OFF (smart auto-pass)'}</button>` : ''}
         ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); livePauseToggle()">${LIVE.paused ? '▶ Resume game' : '⏸️ Pause 5-min AI takeover'}</button>` : ''}
         ${LIVE.on && !LIVE.viewer ? undoBtn : ''}
+        ${LIVE.on && !LIVE.viewer && auth && LIVE.seat === 0 ? '<button class="btn" onclick="closeSheet(); authUnstick()">🔧 Unstick / Recover Turn</button>' : ''}
         <button class="btn" onclick="closeSheet(); ${LIVE.on ? 'liveReloadInto(LIVE.code)' : "liveDead('asked for')"}">🔌 Having trouble? Reconnect</button></div>
         <p class="note">${footNote}</p></div>`);
 }

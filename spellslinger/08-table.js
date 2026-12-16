@@ -621,9 +621,12 @@ function midControlsHTML() {
     const apActive = G.autoPassTurn === G.turn ? `<button type="button" class="btn small gold" onclick="toggleAutoPass()" title="Click to stop auto-passing">⏩ Auto-passing (Cancel)</button>` : '';
     const actP = G.players[G.active];
     const phaseLbl = ({ setup: 'Setup', untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', combat: 'Combat', attackers: 'Attackers', blockers: 'Blockers', afterBlocks: 'Combat', damage: 'Damage', main2: 'Main 2', end: 'End step' })[G.phase] || '';
-    const waitNote = actP && G.active !== seatNow()
-        ? (actP.isAI ? `${esc(turnName())} is thinking…` : `⏳ Waiting for ${esc(turnName())}${phaseLbl ? ` (${phaseLbl})` : ''}…`)
-        : '';
+    const w = G.waitingOn && G.waitingOn.seat !== seatNow() ? G.waitingOn : null;
+    const waitNote = w
+        ? `⏳ Waiting for ${esc(w.name)} (${esc(w.what)})…`
+        : (actP && G.active !== seatNow()
+            ? (actP.isAI ? `${esc(turnName())} is thinking…` : `⏳ Waiting for ${esc(turnName())}${phaseLbl ? ` (${phaseLbl})` : ''}…`)
+            : '');
     return `${apActive}<span class="note">${waitNote}</span>`;
 }
 

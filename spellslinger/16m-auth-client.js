@@ -105,6 +105,7 @@ function authOnSnap(snap) {
     LIVE.on = true;
     LIVE.loading = false;
     G = applySnapshot(G, snap);
+    G.waitingOn = snap.waitingOn || null;
     G.view = LIVE.viewer ? 0 : LIVE.seat;
     if (AUTH_CLIENT.firstSnap) {
         AUTH_CLIENT.firstSnap = false;
@@ -140,6 +141,12 @@ function authSendIntent(fn, args = [], extra = {}) {
 function authUndo() {
     if (!authIsOn() || LIVE.viewer) return;
     liveSend({ t: 'undo' });
+}
+function authUnstick() {
+    if (!authIsOn() || LIVE.viewer || LIVE.seat !== 0) return;
+    if (!confirm('Run server table recovery? This clears any stuck prompt or lock and resyncs everyone.')) return;
+    liveSend({ t: 'unstick' });
+    if (typeof toast === 'function') toast('🔧 Running server table recovery…');
 }
 
 function authAnswer(id, v) {
