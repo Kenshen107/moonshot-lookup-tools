@@ -3136,7 +3136,7 @@ async function applyEffect(P, e, t, src) {
             const champ = G.lastTargets && G.lastTargets[0] && G.lastTargets[0].o;
             if (!champ || !onBf(champ.uid) || !onBf(t.o.uid)) break;
             log(`${champ.card.name} fights ${t.o.card.name}.`);
-            damage(t.o, pow(champ), champ); damage(champ, pow(t.o), t.o);
+            damage(t.o, pow(champ), champ); damage(champ, pow(t.o), t.o); p1Fight(champ, t.o);
             break;
         }
         case 'counterPowDmg': if (G.lastCountered && G.lastCountered.kind === 'spell') { const n = Number(G.lastCountered.o.card.power) || 0, X = G.lastCountered.P; damage(X, n, src); log(`${name} deals ${n} to ${X.name}.`); } break;
@@ -3167,7 +3167,7 @@ async function applyEffect(P, e, t, src) {
         case 'selfToTop': if (src && onBf(src.uid)) { leaveBattlefield(src, 'library'); log(`${src.card.name} is put on top of ${you(P) ? 'your' : `${P.name}'s`} library.`); } break;
         case 'sacLands': { const ls = await chooseSacN(P, P.bf.filter(x => /\bLand\b/.test(x.card.type) && x !== src), e.n, name); const pick = ls.length < e.n && src && /\bLand\b/.test(src.card.type) ? [...ls, src] : ls; if (pick.length) log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${pick.map(x => x.card.name).join(', ')}.`); pick.forEach(x => { fire('sacrificed', { o: x }); dieOrLeave(x, 'gy'); }); break; }
         case 'roll': { const rolls = Array.from({ length: e.dice || 1 }, () => 1 + rand(e.sides)); G.lastRoll = rolls.reduce((a, b) => a + b, 0); log(`${P.name} ${you(P) ? 'roll' : 'rolls'} ${e.dice ? `${e.dice}d${e.sides}: ${rolls.join(' + ')} = ${G.lastRoll}` : `a d${e.sides}: ${G.lastRoll}`}.`); break; }
-        case 'fightSelf': { const x = t && t.o; if (!x || !src || !onBf(src.uid) || !onBf(x.uid)) break; const a = Math.max(0, pow(src)), b = Math.max(0, pow(x)); damage(x, a, src); damage(src, b, x); log(`${src.card.name} fights ${x.card.name}.`); break; }
+        case 'fightSelf': { const x = t && t.o; if (!x || !src || !onBf(src.uid) || !onBf(x.uid)) break; const a = Math.max(0, pow(src)), b = Math.max(0, pow(x)); damage(x, a, src); damage(src, b, x); log(`${src.card.name} fights ${x.card.name}.`); p1Fight(src, x); break; }
         case 'attachCtx': { const eq = G.ctxObj, x = t && t.o; if (!eq || !x || !onBf(eq.uid) || !Rx(eq).isEquipment) break; eq.attachedTo = x.uid; log(`${eq.card.name} is attached to ${x.card.name}.`); break; }
         case 'tributeTree': { const x = G.ctxObj; if (!x || !onBf(x.uid)) break; if (pow(x) >= 3) drawCards(P, 1); else { putCounters(x, 2, P); log(`${x.card.name} gets two +1/+1 counters.`); } break; }
         case 'heraldHorn': { const top = P.library[P.library.length - 1]; if (!top) break; const ty = chosenTypeOf(src); if (/Creature/.test(top.card.type) && hasType(top, ty) && (P.isAI || await askYes(P, `${name}: put ${top.card.name} (a ${ty}) from the top of your library into your hand?`, { card: top.card }))) { P.library.pop(); P.hand.push(top); log(`${P.name} ${you(P) ? 'reveal' : 'reveals'} ${top.card.name} and ${you(P) ? 'put' : 'puts'} it into ${you(P) ? 'your' : 'their'} hand.`); } else log(`${name}: ${P.isAI || !you(P) ? 'the top card stays.' : `the top card is ${top.card.name}.`}`); break; }
@@ -3422,7 +3422,7 @@ async function applyEffect(P, e, t, src) {
             if (!champ || !onBf(t.o.uid)) { log(`${name}: nothing to fight with.`); break; }
             log(`${champ.card.name} fights ${t.o.card.name}.`);
             damage(t.o, pow(champ), champ);
-            damage(champ, pow(t.o), t.o);
+            damage(champ, pow(t.o), t.o); p1Fight(champ, t.o);
             break;
         }
         case 'addMana': {
@@ -4851,7 +4851,7 @@ async function endTurn(P) {
         log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name} (hand size).`);
     }
     if ((G.trigQ || []).length || P.gy.some(c => c.discardTurn === G.turn && c.discardSeen !== G.turn)) { discardWatch(); await settle(); if (G.over) return; } // Megrim on hand-size discards
-    allPerms().forEach(o => { o.dmg = 0; o.dt = false; o.tp = 0; o.tq = 0; o.tkw = []; o.regen = 0; if (o.dcCardBack) { o.card = o.dcCardBack; delete o.dcCardBack; } });
+    allPerms().forEach(o => { o.dmg = 0; o.dt = false; o.tp = 0; o.tq = 0; o.tkw = []; o.regen = 0; if (o.dcCardBack) { o.card = o.dcCardBack; delete o.dcCardBack; } if (o.p1OrigCard && o.permAnimated && o.permAnimated.until === G.turn) { o.card = o.p1OrigCard; delete o.p1OrigCard; delete o.permAnimated; } }); // Sarkhan, the Dragonspeaker: a creature only until end of turn
     // Stolen creatures go back (threaten effects end, 514.2)
     allPerms().filter(o => o.realOwner !== undefined && o.stolenTurn !== undefined).forEach(o => {
         if (o.realOwner === undefined) return; // already sent home (listed twice)

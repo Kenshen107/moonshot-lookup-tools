@@ -258,7 +258,7 @@ Object.assign(CMD, {
         else {
             const foesC = foes(P).flatMap(F => F.bf.filter(isCreature)).filter(c => !has(c, 'hexproof') && !has(c, 'shroud'));
             const c = pre ? chosen : !foesC.length || !onBf(src.uid) ? null : (P.isAI || AUTOPLAY) ? foesC.filter(x => tou(x) <= pow(src)).sort((a, b) => creatureValue(b) - creatureValue(a))[0] : await pickCard(P, foesC, `${src.card.name} fights up to one creature an opponent controls`, { required: false });
-            if (c) { log(`${src.card.name} fights ${c.card.name}.`); damage(c, pow(src), src); damage(src, pow(c), c); }
+            if (c) { log(`${src.card.name} fights ${c.card.name}.`); damage(c, pow(src), src); damage(src, pow(c), c); p1Fight(src, c); }
         }
     },
     sl_harbinger(P, e, t, src) { if (P.slGain && P.slGain.turn === G.turn && P.slGain.n >= 4) applyEffect(P, { t: 'token', n: 1, p: 4, q: 4, name: 'white Angel', kw: ['flying', 'vigilance'] }, null, src); },

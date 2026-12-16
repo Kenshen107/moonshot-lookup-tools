@@ -260,6 +260,7 @@ Ajani's Pridemate
 Ajani's Response
 Ajani's Sunstriker
 Ajani's Welcome
+Ajani, Caller of the Pride
 Ajani, Inspiring Leader
 Ajani, Nacatl Pariah // Ajani, Nacatl Avenger
 Akal Pakal, First Among Equals
@@ -1242,6 +1243,7 @@ Battlefly Swarm
 Battlegrace Angel
 Battleground Geist
 Battlegrowth
+Battlemage's Bracers
 Battlesong Berserker
 Battlewise Aven
 Battlewise Hoplite
@@ -2180,6 +2182,7 @@ Callous Bloodmage
 Callous Dismissal
 Callous Inspector
 Calmwater Mentor
+Camaraderie
 Camera Launcher
 Campfire
 Campus Composer // Aqueous Aria
@@ -2653,6 +2656,7 @@ City of Brass
 City of Death
 City on Fire
 Citywatch Sphinx
+Citywide Bust
 Civic Stalwart
 Civic Wayfinder
 Clachan Festival
@@ -3294,6 +3298,7 @@ Curious Inquiry
 Curious Killbot
 Curious Pair // Treats to Share
 Currency Converter
+Curse of Bounty
 Curse of Chains
 Curse of Obsession
 Curse of Opulence
@@ -3543,6 +3548,7 @@ Deadly Insect
 Deadly Recluse
 Deadly Riposte
 Deadly Rollick
+Deadly Tempest
 Deadly Visit
 Deadshot
 Deadshot Minotaur
@@ -4088,6 +4094,7 @@ Dragonborn Looter
 Dragonfire Blade
 Dragonfly Suit
 Dragonhawk, Fate's Tempest
+Dragonkin Berserker
 Dragonlair Spider
 Dragonloft Idol
 Dragonlord Atarka
@@ -4148,6 +4155,7 @@ Dream Beavers
 Dream Eater
 Dream Fracture
 Dream Harvest
+Dream Pillager
 Dream Trawler
 Dream Twist
 Dream's Grip
@@ -4232,6 +4240,7 @@ Druid of the Anima
 Druid of the Cowl
 Druid of the Spade
 Druid's Deliverance
+Druidic Satchel
 Druids' Repository
 Drumbellower
 Drumhunter
@@ -4372,6 +4381,7 @@ Ebony Rhino
 Ebony Treefolk
 Eccentric Pestfinder // Turn Stones
 Echo Inspector
+Echo Storm
 Echo Tracer
 Echo of Eons
 Echo, Perceptive Prodigy
@@ -4953,6 +4963,7 @@ Ezrim, Agency Chief
 Ezuri's Archers
 Ezuri's Brigade
 Ezuri's Predation
+Ezzaroot Channeler
 Fable of Wolf and Owl
 Fabled Hero
 Fabled Passage
@@ -5509,6 +5520,7 @@ Flying Octobot
 Focus the Mind
 Fodder Cannon
 Fodder Tosser
+Foe-Razer Regent
 Fog
 Fog Bank
 Fog of Gnats
@@ -5746,6 +5758,7 @@ Furnace of Rath
 Furtive Analyst
 Furtive Homunculus
 Fury
+Fury Storm
 Furyblade Vampire
 Furyborn Hellkite
 Furycalm Snarl
@@ -5921,6 +5934,7 @@ Genesis Wave
 Genesis of the Daleks
 Geniuses
 Genji Glove
+Geode Golem
 Geological Appraiser
 Geomancer's Gambit
 Geordi La Forge, Innovator
@@ -5963,6 +5977,7 @@ Ghired, Conclave Exile
 Ghitu Amplifier
 Ghitu Chronicler
 Ghitu Encampment
+Ghitu Fire
 Ghitu Fire-Eater
 Ghitu Firebreathing
 Ghitu Journeymage
@@ -6179,6 +6194,7 @@ Gluntch, the Bestower
 Gluttonous Cyclops
 Gluttonous Slime
 Gluttonous Slug
+Gluttonous Troll
 Gluttonous Zombie
 Glyph Elemental
 Glóin the Mighty // Easy Pickings
@@ -6790,6 +6806,7 @@ Harabaz Druid
 Haradrim Spearmaster
 Harald, King of Skemfar
 Harbinger of the Hunt
+Harbinger of the Tides
 Harbor Bandit
 Harbor Guardian
 Harbor Serpent
@@ -6960,6 +6977,7 @@ Hell's Kitchen
 Hell's Thunder
 Hellkite Charger
 Hellkite Courser
+Hellkite Igniter
 Hellkite Overlord
 Hellkite Punisher
 Hellkite Tyrant
@@ -7114,6 +7132,7 @@ Hive Mind Coprocessor
 Hive Stirrings
 Hoar Shade
 Hoard Robber
+Hoard-Smelter Dragon
 Hoarder's Greed
 Hoarding Dragon
 Hobblefiend
@@ -7289,6 +7308,7 @@ Hunted Wumpus
 Hunter's Axe
 Hunter's Insight
 Hunter's Mark
+Hunter's Prowess
 Hunter's Talent
 Hunters' Feast
 Hunting
@@ -8771,6 +8791,7 @@ Loam Larva
 Loam Lion
 Loamcrafter Faun
 Loamdragger Giant
+Loaming Shaman
 Loan Shark
 Lobber Crew
 Loch Dragon
@@ -8843,6 +8864,7 @@ Lorthos, the Tidemaker
 Los Diablos Missile Base
 Lose Calm
 Lose Hope
+Losheel, Clockwork Scholar
 Lost Legion
 Lost Leonin
 Lost Monarch of Ifnir
@@ -9197,6 +9219,7 @@ Marsh Lurker
 Marsh Threader
 Marshal's Anthem
 Marshaling Cry
+Marshland Bloodcaster
 Martha Jones
 Martial Coup
 Martial Glory
@@ -9763,6 +9786,7 @@ Morbid Hunger
 Morbid Opportunist
 Morbid Plunder
 Morbius the Living Vampire
+Mordant Dragon
 Mordor
 Mordor Muster
 Mordor Trebuchet
@@ -9963,6 +9987,7 @@ Mystic Zealot
 Mystic of the Hidden Way
 Mystical Dispute
 Mystical Teachings
+Mystical Tether
 Mystical Tutor
 Mythic Proportions
 N'Yami-Class Mother Ship
@@ -10305,6 +10330,7 @@ Nuka-Cola Vending Machine
 Null Brooch
 Null Group Biological Assets
 Nulldrifter
+Nullmage Shepherd
 Nullpriest of Oblivion
 Numai Outcast
 Numot, the Devastator
@@ -10618,6 +10644,7 @@ Orzhov Signet
 Orzhov Syndicate
 Orzhova, the Church of Deals
 Oscorp Research Team
+Osgir, the Reconstructor
 Ostiary Thrull
 Ostracize
 Ostrich-Horse
@@ -10672,6 +10699,7 @@ Overtaker
 Overwhelm
 Overwhelmed Archivist // Archive Haunt
 Overwhelming Denial
+Overwhelming Instinct
 Overwhelming Remorse
 Overwhelming Stampede
 Overwhelming Surge
@@ -11348,6 +11376,7 @@ Protomatter Powder
 Prototype Portal
 Proud Mentor
 Proven Combatant
+Provoke the Trolls
 Prowcatcher Specialist
 Prowler's Helm
 Prowler, Clawed Thief
@@ -11833,6 +11862,7 @@ Reckless Racer
 Reckless Ransacking
 Reckless Reveler
 Reckless Scholar
+Reckless Spite
 Reckless Waif // Merciless Predator
 Reckless Wurm
 Reclaim the Wastes
@@ -11845,6 +11875,7 @@ Recollect
 Recon Craft Theta
 Reconnaissance Mission
 Reconnaissance Partition
+Reconstruct History
 Reconstructed Thopter
 Reconstruction
 Recover
@@ -12070,6 +12101,7 @@ Reverse Engineer
 Revitalize
 Revitalizing Repast // Old-Growth Grove
 Revival // Revenge
+Revival Experiment
 Revive
 Revive the Shire
 Reviving Dose
@@ -12348,6 +12380,7 @@ Roughshod Mentor
 Rouse
 Rousing Read
 Rousing Refrain
+Rout
 Rover Blades
 Roving Harper
 Rowan Treefolk
@@ -12507,6 +12540,7 @@ Sagu Mauler
 Sagu Wildling // Roost Seek
 Sahagin
 Saheeli's Artistry
+Saheeli's Directive
 Saheeli, Jewel of Avishkar
 Saheeli, Radiant Creator
 Saheeli, Sublime Artificer
@@ -12604,6 +12638,7 @@ Sapphire Dragon // Psionic Pulse
 Sapphire Leech
 Sapphire Medallion
 Saprazzan Heir
+Saproling Symbiosis
 Sapseep Forest
 Sarah Jane Smith
 Sarcatog
@@ -12620,6 +12655,7 @@ Sarkhan's Resolve
 Sarkhan's Triumph
 Sarkhan, Dragon Ascendant
 Sarkhan, Soul Aflame
+Sarkhan, the Dragonspeaker
 Sarpadian Simulacrum
 Saru, Unthreatened
 Sarulf's Packmate
@@ -12654,6 +12690,7 @@ Savage Smash
 Savage Stomp
 Savage Surge
 Savage Twister
+Savage Ventmaw
 Savageborn Hydra
 Savai Crystal
 Savai Sabertooth
@@ -12781,6 +12818,7 @@ Scrabbling Claws
 Scragnoth
 Scrap
 Scrap Compactor
+Scrap Trawler
 Scrapdiver Serpent
 Scrapper Champion
 Scrapshooter
@@ -13438,6 +13476,7 @@ Silverquill Campus
 Silverquill Charm
 Silverquill Command
 Silverquill Pledgemage
+Silversmote Ghoul
 Silverstorm Samurai
 Silverstrike
 Silvos, Rogue Elemental
@@ -14175,6 +14214,7 @@ Sprinting Warbrute
 Sprite Dragon
 Sprout
 Sprout Swarm
+Sproutback Trudge
 Sprouting Goblin
 Sprouting Phytohydra
 Sprouting Renewal
@@ -15008,6 +15048,7 @@ Taunting Challenge
 Taunting Elf
 Taurean Mauler
 Tawnos's Wand
+Tawnos, Urza's Apprentice
 Tawnos, the Toymaker
 Taxi Driver
 Tazeem Raptor
@@ -15574,6 +15615,7 @@ Thundering Rebuke
 Thundering Spineback
 Thundering Tanadon
 Thundermane Dragon
+Thundermaw Hellkite
 Thunderous Orator
 Thunderous Snapper
 Thunderous Wrath
@@ -16464,6 +16506,7 @@ Vanquisher's Banner
 Vantress Transmuter // Croaking Curse
 Vapor Snag
 Vaporkin
+Varchild, Betrayer of Kjeldor
 Variable Chaser // Arc of Fortune
 Varragoth, Bloodsky Sire
 Vash, Freelance Archaeologist
@@ -16496,6 +16539,7 @@ Vedalken Certarch
 Vedalken Dismisser
 Vedalken Entrancer
 Vedalken Heretic
+Vedalken Humiliator
 Vedalken Infiltrator
 Vedalken Infuser
 Vedalken Mastermind
@@ -16579,6 +16623,7 @@ Vernal Fen
 Vernal Sovereign
 Veronica, Dissident Scribe
 Vesper Ghoul
+Vessel of Endless Rest
 Vessel of Ephemera
 Vessel of Paramnesia
 Vessel of Volatility
@@ -16761,6 +16806,7 @@ Vogar, Necropolis Tyrant
 Voice of Duty
 Voice of Grace
 Voice of Law
+Voice of Many
 Voice of Reason
 Voice of Truth
 Voice of Victory
@@ -17199,6 +17245,7 @@ Whitewater Naiads
 Who // What // When // Where // Why
 Whoosh!
 Wicked // Cursed
+Wicked Pact
 Wicked Reward
 Wicker Witch
 Wickerbough Elder
