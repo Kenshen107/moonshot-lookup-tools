@@ -1120,6 +1120,7 @@ Banon, the Returners' Leader
 Banshee of the Dread Choir
 Banshee's Blade
 Bant Battlemage
+Bant Charm
 Bant Panorama
 Bar the Door
 Barad-dûr
@@ -1657,6 +1658,7 @@ Bloodstone Cameo
 Bloodsworn Steward
 Bloodtallow Candle
 Bloodthirsty Aerialist
+Bloodthirsty Blade
 Bloodthirsty Conqueror
 Bloodthorn Taunter
 Bloodthrone Vampire
@@ -1735,6 +1737,7 @@ Bold Biochemist
 Bold Impaler
 Boldwyr Aggressor
 Bolrac-Clan Basher
+Bolrac-Clan Crusher
 Bolt Bend
 Bolt Hound
 Bolt of Keranos
@@ -1991,6 +1994,7 @@ Broken Concentration
 Broken Dam
 Broken Fall
 Broken Wings
+Brokers Charm
 Brokers Confluence
 Brokers Hideout
 Bronze Guardian
@@ -2792,6 +2796,7 @@ Coin of Fate
 Coin of Mastery
 Cold Case Cracker
 Cold-Blooded Crew
+Cold-Eyed Selkie
 Cold-Water Snapper
 Coldsteel Heart
 Colfenor's Urn
@@ -2844,6 +2849,7 @@ Combine Chrysalis
 Combust
 Combustible Gearhulk
 Combustion Man
+Comet Storm
 Coming In Hot
 Command Beacon
 Command Bridge
@@ -2908,6 +2914,7 @@ Conclave Tribunal
 Conclave's Blessing
 Concordant Crossroads
 Concordia Pegasus
+Concussive Bolt
 Condemn
 Condescend
 Conduit Pylons
@@ -4557,6 +4564,7 @@ Emblem of the Warmind
 Embodiment of Spring
 Embraal Bruiser
 Embraal Gear-Smasher
+Embrace the Paradox
 Embrace the Unknown
 Emerald Dragon // Dissonant Wave
 Emerald Dragonfly
@@ -5152,6 +5160,7 @@ Fell Flagship
 Fell Gravship
 Fell Horseman // Deathly Ride
 Fell Specter
+Fell the Mighty
 Fell the Pheasant
 Fell the Profane // Fell Mire
 Fellwar Stone
@@ -5372,6 +5381,7 @@ Flame-Blessed Bolt
 Flame-Chain Mauler
 Flame-Kin Zealot
 Flameblade Adept
+Flameblast Dragon
 Flameborn Hellion
 Flameborn Viron
 Flamebraider
@@ -6490,6 +6500,7 @@ Great Gilded Boat
 Great Goblin, Foul-Hearted
 Great Hart
 Great Lakes Avengers
+Great Oak Guardian
 Great Sable Stag
 Great Teacher's Decree
 Great Whale
@@ -6932,6 +6943,7 @@ Heiko Yamazaki, the General
 Heir of Falkenrath // Heir to the Night
 Heir of the Ancient Fang
 Heir of the Wilds
+Heirloom Blade
 Heirs of Stromkirk
 Heliod's Intervention
 Heliod's Pilgrim
@@ -7022,6 +7034,7 @@ Heroic Return
 Heroic Sacrifice
 Heron of Hope
 Heronblade Elite
+Hex
 Hexbane Tortoise
 Hexgold Halberd
 Hexing Squelcher
@@ -7611,6 +7624,7 @@ Into the Roil
 Into the Story
 Into the Time Vortex
 Into the Void
+Into the Wilds
 Intrepid Hero
 Intrepid Rabbit
 Intrepid Tenderfoot
@@ -8583,6 +8597,7 @@ Leshrac's Rite
 Lesser Gargadon
 Lesser Masticore
 Lessons
+Lessons from Life
 Lethal
 Lethal Protection
 Lethal Scheme
@@ -8969,6 +8984,7 @@ Maelstrom Colossus
 Maelstrom Pulse
 Maelstrom Wanderer
 Maester Seymour
+Maestros Charm
 Maestros Confluence
 Maestros Initiate
 Maestros Theater
@@ -9179,6 +9195,7 @@ Marsh Goblins
 Marsh Hulk
 Marsh Lurker
 Marsh Threader
+Marshal's Anthem
 Marshaling Cry
 Martha Jones
 Martial Coup
@@ -9336,6 +9353,7 @@ Merchant of the Vale // Haggle
 Merciful Mandate
 Merciless Enforcers
 Merciless Eternal
+Merciless Eviction
 Merciless Executioner
 Merciless Harlequin
 Merciless Javelineer
@@ -9666,6 +9684,7 @@ Molten Nursery
 Molten Rain
 Molten Ravager
 Molten Rebuke
+Molten Slagheap
 Molten Tributary
 Moltensteel Dragon
 Molting Harpy
@@ -10010,6 +10029,7 @@ Nav Squad Commandos
 Navigation Orb
 Navigator's Ruin
 Naya Battlemage
+Naya Charm
 Naya Panorama
 Ne'er-Do-Wells
 Nearheath Chaplain
@@ -10351,6 +10371,7 @@ Oblivion Stone
 Oblivion Strike
 Oblivion's Hunger
 Oboro, Palace in the Clouds
+Obscura Charm
 Obscura Confluence
 Obscura Initiate
 Obscura Storefront
@@ -10461,6 +10482,7 @@ Omniscience
 On Wings of Gold
 On the Job
 On the Shoulders of Giants
+On the Trail
 Onakke Ogre
 Once and Future
 Ondu Champion
@@ -10557,6 +10579,7 @@ Ordruun Veteran
 Ore-Scale Guardian
 Oread of Mountain's Blaze
 Oreplate Pangolin
+Oreskos Explorer
 Oreskos Swiftclaw
 Organ Grinder
 Organic Avulsion Unit
@@ -10582,6 +10605,7 @@ Oroku Saki, Shredder Rising
 Orthion, Hero of Lavabrink
 Orthodoxy Enforcer
 Orvar, the All-Form
+Orzhov Advokist
 Orzhov Basilica
 Orzhov Cluestone
 Orzhov Enforcer
@@ -10651,6 +10675,7 @@ Overwhelming Denial
 Overwhelming Remorse
 Overwhelming Stampede
 Overwhelming Surge
+Ovika, Enigma Goliath
 Oviya, Automech Artisan
 Owen Grady, Raptor Trainer
 Owl Familiar
@@ -10947,6 +10972,7 @@ Phyrexian Monitor
 Phyrexian Obliterator
 Phyrexian Plaguelord
 Phyrexian Rager
+Phyrexian Rebirth
 Phyrexian Reclamation
 Phyrexian Tower
 Phyrexian Triniform
@@ -11004,6 +11030,7 @@ Pious Interdiction
 Pious Wayfarer
 Pip-Boy 3000
 Piper Wright, Publick Reporter
+Piper's Melody
 Pippin, Warden of Isengard
 Pir, Imaginative Rascal
 Piracy Charm
@@ -11722,6 +11749,7 @@ Raving Oni-Slave
 Raving Visionary
 Ravos, Soultender
 Ray Fillet, Wave Warrior
+Ray of Command
 Ray of Dissolution
 Ray of Distortion
 Ray of Erasure
@@ -11936,6 +11964,7 @@ Renegade Warlord
 Renegade Wheelsmith
 Renewal
 Renewed Solidarity
+Renewing Touch
 Renowned Weaver
 Repeal
 Repeating Barrage
@@ -12196,6 +12225,7 @@ Riverguard's Reflexes
 Riverpyre Verge
 Riverwheel Aerialists
 Riverwise Augur
+Riveteers Charm
 Riveteers Confluence
 Riveteers Decoy
 Riveteers Initiate
@@ -12661,6 +12691,7 @@ Scar
 Scarblade Scout
 Scare Tactics
 Scarecrow Guide
+Scaretiller
 Scarland Thrinax
 Scarlet
 Scarlet Spider, Kaine
@@ -13525,6 +13556,7 @@ Skull of Ramos
 Skullclamp
 Skullmead Cauldron
 Skulltap
+Skullwinder
 Sky Crier
 Sky Diamond
 Sky Ruin Drake
@@ -13834,6 +13866,7 @@ Soul Read
 Soul Salvage
 Soul Shatter
 Soul Shred
+Soul Snare
 Soul Snuffers
 Soul Swallower
 Soul Warden
@@ -14556,6 +14589,7 @@ Sulfurous Mire
 Sulfurous Springs
 Sultai Ascendancy
 Sultai Banner
+Sultai Charm
 Sultai Devotee
 Sultai Monument
 Sultai Scavenger
@@ -14805,6 +14839,7 @@ Sylvok Battle-Chair
 Sylvok Explorer
 Sylvok Lifestaff
 Sylvok Replica
+Symbiosis
 Symbiote Spawn
 Symbiotic Beast
 Symbiotic Deployment
@@ -15085,6 +15120,7 @@ Tempting Witch
 Temur Ascendancy
 Temur Banner
 Temur Battle Rage
+Temur Charm
 Temur Devotee
 Temur Monument
 Temur Sabertooth
@@ -15112,6 +15148,7 @@ Tenured Inkcaster
 Tenured Tethermage
 Terashi's Cry
 Terashi's Verdict
+Terastodon
 Tergrid's Shadow
 Tergrid, God of Fright // Tergrid's Lantern
 Terisian Mindbreaker
@@ -15304,6 +15341,7 @@ The Promise of Kahless
 The Protector
 The Prydwen, Steel Flagship
 The Queen of Dale
+The Rack
 The Raven Man
 The Reaper, King No More
 The Reaver Cleaver
@@ -15321,6 +15359,7 @@ The Skullspore Nexus
 The Soul Stone
 The Spear of Bashenga
 The Spirit Oasis
+The Spot's Portal
 The Squadron Sinister
 The Surgical Bay
 The Swarmweaver
@@ -15884,6 +15923,7 @@ Triangle of War
 Tribal Flames
 Tribble Cluster
 Tribute to Horobi // Echo of Death's Wail
+Tribute to the Wild
 Tribute to the World Tree
 Triceraton Regenta
 Tricks of the Trade
@@ -16106,6 +16146,7 @@ Ultimate Green Goblin
 Ultimate Magic: Holy
 Ultimate Magic: Meteor
 Ultimate Nullification
+Ultimate Price
 Ultimecia, Temporal Threat
 Ultimo, Civilization's End
 Ultramarines Honour Guard
@@ -16790,6 +16831,12 @@ Vorstclaw
 Vortex Runner
 Votary of the Conclave
 Vote Out
+Vow of Duty
+Vow of Flight
+Vow of Lightning
+Vow of Malice
+Vow of Torment
+Vow of Wildness
 Vow to Erebor
 Voyage Home
 Voyage's End

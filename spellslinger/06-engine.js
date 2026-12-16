@@ -4010,7 +4010,7 @@ async function applyEffect(P, e, t, src) {
             break;
         }
         case 'toTop': { const x = t && t.o; if (!x) break; const owner = G.players[x.realOwner ?? x.owner]; leaveBattlefield(x, 'library'); if (!x.token && !x.isCommander && !owner.library.includes(x)) owner.library.push(x); log(`${x.card.name} goes on top of its owner's library.`); break; }
-        case 'toBottomOwn': { const x = t && t.o; if (!x) break; const owner = G.players[x.realOwner ?? x.owner]; leaveBattlefield(x, 'library'); if (!x.token && !x.isCommander && !owner.library.includes(x)) owner.library.unshift(x); log(`${x.card.name} goes to the bottom of its owner's library.`); break; }
+        case 'toBottomOwn': { const x = t && t.o; if (!x) break; const owner = G.players[x.realOwner ?? x.owner]; leaveBattlefield(x, 'library'); if (!x.token && !x.isCommander) { if (owner.library.includes(x)) pull(owner.library, x); owner.library.unshift(x); } log(`${x.card.name} goes to the bottom of its owner's library.`); break; } // leaveBattlefield puts a card on TOP of the library: move it to the bottom (found 2026-12-16 with Bant Charm)
         case 'regenTarget': if (t && t.o) { t.o.regen = (t.o.regen || 0) + 1; log(`${t.o.card.name} gets a regeneration shield.`); } break;
         case 'regenAll': P.bf.filter(isCreature).forEach(x => { x.regen = (x.regen || 0) + 1; }); log(`Each creature ${P.name} ${you(P) ? 'control' : 'controls'} gets a regeneration shield.`); break;
         case 'exileLibrary': { const n = P.library.length; P.exile.push(...P.library.splice(0)); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${n} cards from the library.`); break; }
