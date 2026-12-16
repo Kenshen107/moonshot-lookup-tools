@@ -77,13 +77,15 @@ const SNAP_PERM_FIELDS = [
     'chosenType', 'chosenCardType', 'chosenNumber', 'namedCard', 'ringBearer',
     'suspected', 'saddled', 'monstrous', 'renowned', 'enteredTurn', 'attackedTurn',
     'evoked', 'kicked', 'kickN', 'xVal', 'suspended', 'disturbed', 'transformed',
-    'plotTurn', 'foretoldTurn', 'miracleTurn', 'madnessTurn', 'gyCastTurn', 'freeCast', 'playUntil'
+    'plotTurn', 'foretoldTurn', 'miracleTurn', 'madnessTurn', 'gyCastTurn', 'freeCast', 'playUntil',
+    'advReady', 'warpedTurn', 'castAs', 'animated', 'permAnimated', 'impending',
+    'enchOnly', 'artOnly', 'dt', 'addedTypes', 'tempSub', 'noAbilBy', 'jailedBy'
 ];
 const SNAP_PLAYER_FIELDS = [
     'i', 'name', 'life', 'startLife', 'poison', 'energy', 'exp', 'rad', 'speed',
-    'tax', 'out', 'isAI', 'aiStyle', 'aiLevel', 'landsPlayed', 'extraLandTurn',
+    'tax', 'out', 'isAI', 'aiStyle', 'aiLevel', 'landsPlayed', 'extraLandTurn', 'extraLandN',
     'mulligans', 'monarch', 'initiative', 'ringLevel', 'cityBlessing', 'keepPoolTurn',
-    'dayNight', 'commanderUid', 'commanderUid2'
+    'dayNight', 'commanderUid', 'commanderUid2', 'noMoreSpellsTurn', 'silenced', 'flashTurn', 'flashNext'
 ];
 
 function snapCard(card) {
@@ -179,6 +181,8 @@ function snapModeFor(mode, seat) {
     if (mode.sel) out.sel = [...mode.sel];
     if (mode.cost) out.cost = { ...mode.cost };
     if (mode.extra !== undefined) out.extra = mode.extra;
+    if (mode.opts && typeof mode.opts === 'object') out.opts = { ...mode.opts };
+    if (mode.exclude && mode.exclude.uid !== undefined) out.exclude = { uid: mode.exclude.uid };
     if (mode.item && typeof mode.item === 'object') {
         out.item = { name: String(mode.item.name || ''), window: !!mode.item.window, kind: mode.item.kind || '' };
     }
@@ -254,6 +258,9 @@ function snapshotFor(game, seat) {
         deals: Array.isArray(game.deals) ? game.deals.map(d => ({ ...d })) : [],
         arch: game.arch !== undefined ? game.arch : null,
         monarch: game.monarch !== undefined ? game.monarch : null,
+        castBy: game.castBy && typeof game.castBy === 'object' ? { ...game.castBy } : {},
+        combatFired: !!game.combatFired,
+        extraCombat: Number(game.extraCombat) || 0,
         mode: snapModeFor(game.mode, seat),
         stack: (game.stack || []).map(it => snapStackItem(it, seat, game)).filter(Boolean),
         log: (game.log || []).slice(-120).map(e => redactLogEntry(e, seat)),
@@ -321,6 +328,9 @@ function applySnapshot(targetG, snap, opts = {}) {
     g.deals = Array.isArray(snap.deals) ? snap.deals.map(d => ({ ...d })) : [];
     g.arch = snap.arch !== undefined ? snap.arch : null;
     g.monarch = snap.monarch !== undefined ? snap.monarch : null;
+    g.castBy = snap.castBy && typeof snap.castBy === 'object' ? { ...snap.castBy } : {};
+    g.combatFired = !!snap.combatFired;
+    g.extraCombat = Number(snap.extraCombat) || 0;
     g.mode = snap.mode ? { ...snap.mode, ...(snap.mode.sel ? { sel: new Set(snap.mode.sel) } : {}) } : null;
     g.log = (snap.log || []).slice();
     g.revealed = snap.revealed ? hydrateObj(snap.revealed) : null;

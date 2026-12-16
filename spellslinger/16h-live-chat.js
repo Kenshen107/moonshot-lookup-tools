@@ -70,7 +70,7 @@ function liveDockEl() {
     return el;
 }
 function liveDockUpdate() {
-    const show = liveChatHere() && !(G && G.over);
+    const show = liveChatHere();
     const el = liveDockEl(); el.classList.toggle('hidden', !show);
     const lb = document.getElementById('liveLinkBtn'); if (lb) lb.classList.toggle('hidden', !liveInRoom());
     if (!show) { if (LIVE.chatOpen && !liveChatHere()) liveChatToggle(false); return; }
@@ -134,7 +134,15 @@ function liveInviteCheck() {
     try { history.replaceState(null, '', location.href.replace(/([?&])join=[^&#]*&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* the address stays as it is */ }
     livePanel();
     const c = document.getElementById('liveCode'); if (c) c.value = code;
-    const note = document.getElementById('liveNote'); if (note) note.textContent = `Joining room ${code}...`;
+    const nm = document.getElementById('liveName');
+    const note = document.getElementById('liveNote');
+    // If this is a first-time friend with the default "Player" name, let them type their name before joining!
+    if (nm && (!nm.value.trim() || nm.value.trim() === 'Player')) {
+        if (note) note.textContent = `Room ${code} is ready — enter your display name above, then tap Join!`;
+        nm.focus(); nm.select();
+        return;
+    }
+    if (note) note.textContent = `Joining room ${code}...`;
     liveGo(code);
 }
 

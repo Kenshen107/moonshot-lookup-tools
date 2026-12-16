@@ -50,10 +50,12 @@ const BODY = async function () {
     reply = () => ({ ok: false, code: 'month', error: 'Voice chat is resting until next month. Text chat still works.' });
     await voiceJoin(); voicePanel();
     ok('a refused pass (monthly ceiling) shows "resting" and no Join button', VOICE.st === 'resting' && /resting until next month/.test(document.getElementById('sheetHost').textContent) && !/Join voice/.test(document.getElementById('sheetHost').textContent));
-    // the game ends: voice ends with it
+    // the game ends: voice stays alive for GG until the player leaves the room
     VOICE.st = 'off'; reply = () => ({ ok: true, authToken: 'jwt', until: Date.now() + 1800000, gameEndsAt: Date.now() + 7200000, sliceMin: 30 }); await voiceJoin(); fakeMeeting.left = false;
-    LIVE.status = 'over'; liveDockUpdate(); await sleep(30);
-    ok('when the game is over voice ends and the button goes', VOICE.st === 'off' && fakeMeeting.left && btn().classList.contains('hidden'));
+    LIVE.status = 'over'; liveDockUpdate(); await sleep(20);
+    const ggAlive = VOICE.st === 'on' && !fakeMeeting.left && !btn().classList.contains('hidden');
+    LIVE.status = ''; liveDockUpdate(); await sleep(30);
+    ok('voice stays open on game over for GG and ends when leaving the room', ggAlive && VOICE.st === 'off' && fakeMeeting.left && btn().classList.contains('hidden'));
     // the library failing to load does not keep a pass
     LIVE.status = 'playing'; delete window.RealtimeKitClient; VOICE.st = 'off'; const nl = calls.length; const sdkTry = voiceLoadSdk().catch(e => e); // jsDelivr is not reachable from the tests
     ok('the library is requested from jsDelivr with an integrity hash', [...document.scripts].some(s => /cdn\.jsdelivr\.net\/npm\/@cloudflare\/realtimekit@2\.2\.0\/dist\/browser\.js/.test(s.src) && /^sha384-/.test(s.integrity)));

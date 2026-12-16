@@ -5073,3 +5073,34 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
 .auth-tgt-txt small { font-size: 0.76rem; color: var(--text-soft); font-weight: 500; }
 .pick-card.chosen { outline: 2.5px solid var(--gold); box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 65%, transparent); transform: translateY(-2px); }
 .btn.scry-away { border-color: color-mix(in srgb, var(--color-warning, #f59e0b) 65%, var(--border)); color: #fcd34d; }
+
+/* Wave 2: Pulsing Live-Mic Indicator, On-Table PTT & Remote Speaker Pill */
+.live-dock .live-voice-btn.on { opacity: 1; border-color: var(--color-success); }
+.live-dock .live-voice-btn.speak, .live-dock .live-ptt-btn.speak {
+    opacity: 1 !important;
+    background: color-mix(in srgb, #ef4444 85%, var(--bg-panel)) !important;
+    border-color: #fca5a5 !important;
+    color: #fff !important;
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+    animation: voice-live-pulse 1.2s ease-out infinite;
+}
+@keyframes voice-live-pulse { 70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+.live-ptt-btn { font-weight: 700; font-size: 0.74rem; user-select: none; -webkit-user-select: none; }
+.live-talk-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+    background: color-mix(in srgb, var(--color-success) 24%, var(--bg-panel-raised));
+    border: 1px solid color-mix(in srgb, var(--color-success) 65%, transparent);
+    color: var(--text-heading); white-space: nowrap;
+}
+.live-talk-pill.hidden, .live-ptt-btn.hidden { display: none !important; }
+/* Wave 2: Lobby & 360px 4P Pod Polish */
+.lb-seat.lb-open .lb-av { background: var(--bg-inset) !important; border: 1px dashed var(--border); color: var(--text-soft) !important; box-shadow: none !important; }
+.lb-name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+    .lb-tools .btn { min-height: 36px !important; padding: 4px 9px; font-size: 0.78rem; }
+}
+@media (max-width: 400px) {
+    #game.pod-mode .pod-chip.seat .seat-av { display: none; }
+    #game.pod-mode .pod-chip.seat { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main life" "stats stats"; }
+}
