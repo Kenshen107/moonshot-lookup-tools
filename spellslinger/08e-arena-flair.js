@@ -365,8 +365,14 @@
                     setTimeout(() => el.classList.remove('just-entered'), 450);
                 }
                 const isBig = obj && (obj.isCmd || (typeof isCreature === 'function' && isCreature(obj) && typeof pow === 'function' && pow(obj) >= 4));
-                if (isBig && (rect.width || rect.height)) {
-                    vfxBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, vfxPaletteFor(obj.card), obj.isCmd ? 24 : 16, { speed: 165, r1: obj.isCmd ? 74 : 56, rw: 3.5 });
+                if (rect.width || rect.height) {
+                    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+                    const pal = vfxPaletteFor(obj && obj.card);
+                    if (isBig) {
+                        vfxBurst(cx, cy, pal, obj.isCmd ? 28 : 20, { speed: 185, r1: obj.isCmd ? 82 : 64, rw: 4 });
+                    } else if (entryVfxCount <= 6) {
+                        vfxBurst(cx, cy, pal, 12, { speed: 120, life: 0.42, r1: 42, rw: 2.5 });
+                    }
                 }
             }
         });
@@ -428,7 +434,16 @@
             if (leftHand.length >= 1 && leftHand.length <= 2) {
                 leftHand.forEach(uid => {
                     const prev = FX.handInfo[uid];
-                    if (prev && prev.rect) window.playCardDerez(prev.rect, prev.obj);
+                    if (prev && prev.rect) {
+                        window.playCardDerez(prev.rect, prev.obj);
+                        // Also fire a crisp mana trail when casting a non-land spell out of hand
+                        const isLand = prev.obj && prev.obj.card && /\bLand\b/i.test(prev.obj.card.type || '');
+                        if (!isLand && !curPerms.has(uid)) {
+                            const from = { x: prev.rect.left + prev.rect.width / 2, y: prev.rect.top + prev.rect.height / 2 };
+                            const to = centerOf($('midBar')) || { x: innerWidth / 2, y: innerHeight * 0.45 };
+                            vfxTrail(from, to, vfxPaletteFor(prev.obj && prev.obj.card));
+                        }
+                    }
                 });
             }
         }

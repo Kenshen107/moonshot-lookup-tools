@@ -5107,7 +5107,7 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
 
 /* ===== Graphics Upgrade: 60fps Canvas VFX Overlay, Impact Shake, 3D Foil Sheen & Tabletop Depth ===== */
 .arena-vfx {
-    position: fixed; inset: 0; pointer-events: none; z-index: 38;
+    position: fixed; inset: 0; pointer-events: none; z-index: 999;
 }
 @keyframes arena-shake-kf {
     0%, 100% { transform: translate3d(0, 0, 0); }

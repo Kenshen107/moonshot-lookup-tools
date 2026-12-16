@@ -6,12 +6,8 @@
   Cache-Control: public, max-age=0, must-revalidate
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
-/spellslinger/*.js
+/spellslinger/*
   Cache-Control: public, max-age=0, must-revalidate
-/spellslinger/*.css
-  Cache-Control: public, max-age=0, must-revalidate
-/spellslinger/manifest.json
-  Cache-Control: public, max-age=3600, must-revalidate
 /spellslinger/data/*
   Cache-Control: public, max-age=300, must-revalidate
 /art/*
