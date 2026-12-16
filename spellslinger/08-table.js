@@ -262,19 +262,22 @@ function podStripHTML() {
         if (atkMe) tags.push('<span class="seat-tag atk-danger">⚔️ Attacks you</span>');
         else if (atkOther) tags.push(`<span class="seat-tag atk">⚔️ → ${esc(atkOther)}</span>`);
         else if (G.defender === X.i && G.active === v.i) tags.push('<span class="seat-tag atk">🎯 Target</span>');
+        const mono = !X.isAI ? (String(X.name || 'P').trim().split(/\s+/).filter(Boolean).length >= 2 ? (X.name.trim().split(/\s+/)[0][0] + X.name.trim().split(/\s+/)[1][0]).toUpperCase() : String(X.name || 'P').slice(0, 2).toUpperCase()) : '';
         const avHTML = cmdr && cmdr.art
-            ? `<span class="seat-av has-art" aria-hidden="true"><span class="seat-av-clip"><img src="${cmdr.art}" alt=""></span><span class="seat-mood">${X.out ? '💀' : moodIco(mood.mood, 16)}</span></span>`
-            : `<span class="seat-av" aria-hidden="true">${X.out ? '💀' : moodIco(mood.mood, 22)}</span>`;
+            ? `<span class="seat-av has-art" aria-hidden="true"><span class="seat-av-clip"><img src="${cmdr.art}" alt=""></span>${X.out ? '<span class="seat-mood">💀</span>' : (X.isAI ? `<span class="seat-mood">${moodIco(mood.mood, 16)}</span>` : '')}</span>`
+            : `<span class="seat-av" aria-hidden="true">${X.out ? '💀' : (X.isAI ? moodIco(mood.mood, 22) : esc(mono))}</span>`;
         return `<button type="button" data-seat="${X.i}" style="--sc:${col}" class="pod-chip seat${on ? ' on' : ''}${turn ? ' turn' : ''}${X.out ? ' out' : ''}${tgt ? ' targetable' : ''}${X.life <= 10 && !X.out ? ' low' : pct <= 50 && !X.out ? ' mid' : ''}" onclick="${tgt ? `pickTarget({ p: G.players[${X.i}] })` : `podFocus(${X.i})`}" ${X.out ? 'disabled' : ''}
-            title="${esc(X.name)}${X.out ? ' (out of the game)' : ''}: ${X.life} life, ${avail} open mana, ${X.hand.length} in hand, ${X.library.length} in library, ${crs.length} creatures (power ${power}), ${X.gy.length} in graveyard${styleLbl ? `, ${esc(styleLbl)}` : ''}. Feeling ${esc(MOODS[mood.mood].name)}: ${esc(mood.why)}${dmg ? `. Commander damage to you: ${dmg}/21` : ''}. Press ${idx + 1} to view board.">
+            title="${esc(X.name)}${X.out ? ' (out of the game)' : ''}: ${X.life} life, ${avail} open mana, ${X.hand.length} in hand, ${X.library.length} in library, ${crs.length} creatures (power ${power}), ${X.gy.length} in graveyard${styleLbl ? `, ${esc(styleLbl)}` : ''}${X.isAI ? `. Feeling ${esc(MOODS[mood.mood].name)}: ${esc(mood.why)}` : ''}${dmg ? `. Commander damage to you: ${dmg}/21` : ''}. Press ${idx + 1} to view board.">
             ${avHTML}
             <span class="seat-main"><b>${esc(who(X))}${typeof reliTag === 'function' ? reliTag(X) : ''}<span class="seat-cmdr">${turn ? '<span class="seat-think" aria-label="taking their turn"><i></i><i></i><i></i></span>' : ''}${esc(sub)}</span><kbd class="seat-key desk-only">${idx + 1}</kbd></b>${tags.length ? `<span class="seat-tags">${tags.join('')}</span>` : ''}</span>
             <span class="seat-life-wrap"><span class="seat-life">${X.out ? 'OUT' : X.life}</span></span>
-            <span class="seat-stats"><span title="Cards in hand">✋${X.hand.length}</span><span title="Untapped open mana">💧${avail}</span><span title="Creatures and total power">⚔️${crs.length}${power ? `·${power}` : ''}</span><span title="Graveyard">${uiIco('zone-graveyard', '🪦', 14)}${X.gy.length}</span><span class="seat-lib" title="Library">${uiIco('zone-library', '📚', 14)}${X.library.length}</span>${cmdr && !X.out ? `<span class="seat-cz${cmdr.onBf ? ' live' : ''}" title="${cmdr.onBf ? 'Commander is on the battlefield' : cmdr.inCmd ? 'Commander is in the command zone' : 'Commander is in another zone'}">${uiIco('zone-command', '👑', 14)}${cmdr.onBf ? '●' : ''}</span>` : ''}${dmg ? `<span class="seat-cdmg" title="Commander damage you have taken from them">🩸${dmg}</span>` : ''}${(X.salt || 0) >= 3 ? `<span title="Salt level: how annoyed they are with the table">🧂${Math.round(X.salt)}</span>` : ''}</span>
+            <span class="seat-stats"><span title="Cards in hand">✋${X.hand.length}</span><span title="Untapped open mana">💧${avail}</span><span title="Creatures and total power">⚔️${crs.length}${power ? `·${power}` : ''}</span><span title="Graveyard">${uiIco('zone-graveyard', '🪦', 14)}${X.gy.length}</span><span class="seat-lib" title="Library">${uiIco('zone-library', '📚', 14)}${X.library.length}</span>${cmdr && !X.out ? `<span class="seat-cz${cmdr.onBf ? ' live' : ''}" title="${cmdr.onBf ? 'Commander is on the battlefield' : cmdr.inCmd ? 'Commander is in the command zone' : 'Commander is in another zone'}">${uiIco('zone-command', '👑', 14)}${cmdr.onBf ? '●' : ''}</span>` : ''}${dmg ? `<span class="seat-cdmg" title="Commander damage you have taken from them">🩸${dmg}</span>` : ''}${X.isAI && (X.salt || 0) >= 3 ? `<span title="Salt level: how annoyed they are with the table">🧂${Math.round(X.salt)}</span>` : ''}</span>
             <span class="seat-bar" aria-hidden="true"><i style="width:${X.out ? 0 : pct}%"></i></span></button>`;
     }).join('');
     const mine = dealsOf(v.i).length;
-    return `<div class="pod-strip" role="group" aria-label="Opponents">${chips}<div class="pod-utils"><div class="pod-util-row">${typeof bcTalkButtonHTML === 'function' ? bcTalkButtonHTML(mine) : `<button type="button" class="pod-chip pod-act" onclick="dealDialog()" title="Make a deal with a bot: peace, hands off, or gang up"><b>${uiIco('act-deal', '🤝', 16)}<span class="lbl"> Deals</span></b>${mine ? `<span class="pod-badge">${mine}</span>` : ''}</button>${typeof askButtonHTML === 'function' ? askButtonHTML() : ''}`}</div><span class="pod-chip meters" title="Table salt: how annoyed the bots are. Cool: impressive plays so far (they earn you style points)."><span>🧂 ${tableSalt()}</span><span>✨ ${(G.cool || []).reduce((a, b) => a + b, 0)}</span></span></div></div>`;
+    const hasAI = G.players.some(P => P.isAI);
+    const utilsHTML = hasAI ? `<div class="pod-utils"><div class="pod-util-row">${typeof bcTalkButtonHTML === 'function' ? bcTalkButtonHTML(mine) : `<button type="button" class="pod-chip pod-act" onclick="dealDialog()" title="Make a deal with a bot: peace, hands off, or gang up"><b>${uiIco('act-deal', '🤝', 16)}<span class="lbl"> Deals</span></b>${mine ? `<span class="pod-badge">${mine}</span>` : ''}</button>${typeof askButtonHTML === 'function' ? askButtonHTML() : ''}`}</div><span class="pod-chip meters" title="Table salt: how annoyed the bots are. Cool: impressive plays so far (they earn you style points)."><span>🧂 ${tableSalt()}</span><span>✨ ${(G.cool || []).reduce((a, b) => a + b, 0)}</span></span></div>` : '';
+    return `<div class="pod-strip" role="group" aria-label="Opponents">${chips}${utilsHTML}</div>`;
 }
 function podFocus(i) { G.focusPick = i; renderGame(); }
 
@@ -547,7 +550,7 @@ function turnButtonHTML() {
     if (G.over) return '';
     const m = G.mode;
     let label = 'End turn', sub = '', dis = false, title = 'End your turn';
-    if (G.active !== seatNow()) { label = 'Their turn'; sub = m && m.type === 'block' ? 'Block, then Done' : m && m.type === 'respond' ? 'Respond or let it resolve' : 'Opponent is playing'; dis = true; title = `${turnName()} is taking their turn`; }
+    if (G.active !== seatNow()) { const tn = turnName().split(/[ ,(]/)[0] || 'Opponent'; label = `${esc(tn)}'s turn`; sub = m && m.type === 'block' ? 'Block, then Done' : m && m.type === 'respond' ? 'Respond or let it resolve' : 'Waiting…'; dis = true; title = `${turnName()} is taking their turn`; }
     else if (m && ['target', 'pay', 'block', 'respond'].includes(m.type)) { dis = true; sub = m.type === 'pay' ? 'Finish paying first' : 'Finish choosing first'; title = 'Finish or cancel what you are choosing first'; }
     else if (G.busy) { dis = true; sub = 'Resolving…'; }
     else if (m && m.type === 'attack') sub = 'Skips combat';
@@ -616,7 +619,12 @@ function midControlsHTML() {
         if (G.phase === 'main2') return hintHTML || '<span class="hint">Second main phase: cast anything else, then end your turn.</span>';
     }
     const apActive = G.autoPassTurn === G.turn ? `<button type="button" class="btn small gold" onclick="toggleAutoPass()" title="Click to stop auto-passing">⏩ Auto-passing (Cancel)</button>` : '';
-    return `${apActive}<span class="note">${G.players[G.active] && G.players[G.active].isAI && G.active !== seatNow() ? `${esc(turnName())} is thinking…` : ''}</span>`;
+    const actP = G.players[G.active];
+    const phaseLbl = ({ setup: 'Setup', untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', combat: 'Combat', attackers: 'Attackers', blockers: 'Blockers', afterBlocks: 'Combat', damage: 'Damage', main2: 'Main 2', end: 'End step' })[G.phase] || '';
+    const waitNote = actP && G.active !== seatNow()
+        ? (actP.isAI ? `${esc(turnName())} is thinking…` : `⏳ Waiting for ${esc(turnName())}${phaseLbl ? ` (${phaseLbl})` : ''}…`)
+        : '';
+    return `${apActive}<span class="note">${waitNote}</span>`;
 }
 
 // In an online game the hand shown is always this browser's own seat, whatever the engine is doing for another seat (owner's rule 2026-12-12: never see an opponent's hand)

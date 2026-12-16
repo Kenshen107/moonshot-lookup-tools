@@ -1848,7 +1848,7 @@ async function runStack() {
             await resolveTop();
             await flushTriggers();
             await pause(300);
-            holder = G.players[G.active]; passes = 0; // 117.3b
+            holder = G.players[G.active]; if (!holder || holder.out) holder = seatAfter(G.active); passes = 0; // 117.3b
         }
     } finally {
         G.stackRunning = false;
@@ -1945,6 +1945,7 @@ function ownSpellAbilityOptions(P, top) {
     finally { G.priority = was; }
 }
 async function offerPriority(P, top) {
+    if (!P || P.out) return false;
     if (top.P === P && !ownSpellAbilityOptions(P, top)) return false; // auto-pass on your own spell or ability
     if (G.stack.some(it => it.kind === 'spell' && Rx(it.o).splitSecond)) return false; // split second (702.61)
     // A person is asked when they have any spell or ability to use; the computer only answers with spells (what aiRespond knows how to do)

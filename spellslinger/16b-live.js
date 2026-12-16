@@ -152,6 +152,20 @@ function liveMsg(m) {
         if (typeof authIsOn === 'function' && authIsOn() && typeof authOnOver === 'function') { authOnOver(m.result); return; }
         return;
     }
+    else if (m.t === 'rematch') {
+        LIVE.on = false; LIVE.status = 'lobby'; LIVE.loading = false; LIVE.mode = ''; LIVE.taken = new Set(); LIVE.paused = null;
+        if (Array.isArray(m.players)) LIVE.players = m.players;
+        if (Array.isArray(m.infos)) LIVE.infos = m.infos;
+        if (typeof AUTH_CLIENT !== 'undefined') { AUTH_CLIENT.overShown = false; AUTH_CLIENT.promptOpen = false; AUTH_CLIENT.firstSnap = true; AUTH_CLIENT.lastPassKey = ''; }
+        const gEl = typeof $ === 'function' ? $('game') : document.getElementById('game');
+        if (gEl) gEl.classList.add('hidden');
+        document.body.style.overflow = '';
+        if (typeof closeModal === 'function') closeModal();
+        if (typeof liveDockUpdate === 'function') liveDockUpdate();
+        if (typeof liveRenderLobby === 'function') liveRenderLobby();
+        if (typeof toast === 'function') toast('🔄 Back in the lobby — ready for a rematch!');
+        return;
+    }
     else if (m.t === 'dec') { liveOnDec(m); return; }
     else if (m.t === 'error') { if (LIVE.loading && typeof closeModal === 'function') { LIVE.loading = false; LIVE.status = 'lobby'; if (LIVE.mode === 'auth') { LIVE.on = false; LIVE.mode = null; } closeModal(); if (typeof liveRenderLobby === 'function') liveRenderLobby(); } LIVE.pendingActCid = null; if (LIVE.outbox.length && /computer|started|too long/.test(String(m.error || ''))) LIVE.outbox.shift(); toast(m.error); }
     if (!LIVE.on && !LIVE.loading) liveRenderLobby();
