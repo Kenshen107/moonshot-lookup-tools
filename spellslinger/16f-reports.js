@@ -19,7 +19,7 @@ const REPORT_KINDS = [
 ];
 const REPORT_MAX = 2000;
 const RPT = { kind: 'trigger', card: '', uid: null };
-const reportBase = () => (typeof CLOUD_BASE === 'string' ? CLOUD_BASE : 'https://spellslinger-cloud.herroovi.workers.dev');
+const reportBase = () => (typeof CLOUD_BASE === 'string' ? CLOUD_BASE : 'https://cloud.spellslingerduels.app');
 const reportInGame = () => typeof G !== 'undefined' && G && G.players && G.players.length;
 
 // Every card in the current game, the one asked about first, then cards named in the last 40 log lines, then the rest A to Z

@@ -5,7 +5,7 @@
 // hidden cards. The server sends redacted per-seat snapshots ({t:'snap'}) and seat-only prompts
 // ({t:'prompt'}); clicks send intents ({t:'intent'}) and prompt answers ({t:'answer'}).
 
-const AUTH_CLIENT = { promptId: 0, promptOpen: false, firstSnap: true };
+const AUTH_CLIENT = { promptId: 0, promptOpen: false, firstSnap: true, lastPassKey: '' };
 
 function authIsOn() { return !!(LIVE && LIVE.on && LIVE.mode === 'auth'); }
 
@@ -80,6 +80,7 @@ function authOnOver(res) {
     } catch (e) { /* non-fatal */ }
 
     if (typeof showModal === 'function') {
+        const isHost = LIVE.seat === 0 && !LIVE.viewer;
         showModal(`<div class="auth-over">
             <h2>${title}</h2>
             ${reason ? `<p class="note" style="margin:6px 0 12px;">${esc(reason)}</p>` : ''}
@@ -87,9 +88,10 @@ function authOnOver(res) {
                 <div class="es-card"><strong>${turns}</strong><span>Turns</span></div>
                 <div class="es-card"><strong>${G && G.players ? G.players.length : 2}</strong><span>Players</span></div>
             </div>
-            <p class="note" style="margin-bottom:12px;">Table chat and voice stay open so you can say GG before leaving.</p>
-            <div class="row" style="gap:8px; justify-content:center;">
-                <button type="button" class="btn primary" onclick="closeModal(); liveLeave(); if (typeof leaveGame === 'function') leaveGame();">🚪 Leave Table</button>
+            <p class="note" style="margin-bottom:12px;">Table chat and voice stay open so you can say GG.${isHost ? '' : ' Waiting for the host to start a rematch, or leave the table.'}</p>
+            <div class="row" style="gap:8px; justify-content:center; flex-wrap:wrap;">
+                ${isHost ? '<button type="button" class="btn primary" onclick="liveSend({ t: \'rematch\' })">🔄 Play Again (Back to Lobby)</button>' : ''}
+                <button type="button" class="btn${isHost ? '' : ' primary'}" onclick="closeModal(); liveLeave(); if (typeof leaveGame === 'function') leaveGame();">🚪 Leave Table</button>
                 <button type="button" class="btn" onclick="closeModal()">👀 Inspect Board</button>
             </div>
         </div>`);
@@ -98,11 +100,12 @@ function authOnOver(res) {
 
 function authOnSnap(snap) {
     if (!snap) return;
+    AUTH_CLIENT.lastPassKey = '';
     LIVE.mode = 'auth';
     LIVE.on = true;
     LIVE.loading = false;
     G = applySnapshot(G, snap);
-    G.view = LIVE.seat;
+    G.view = LIVE.viewer ? 0 : LIVE.seat;
     if (AUTH_CLIENT.firstSnap) {
         AUTH_CLIENT.firstSnap = false;
         if (typeof liveNoAutoClear === 'function' && LIVE.code) liveNoAutoClear(LIVE.code);
@@ -110,6 +113,13 @@ function authOnSnap(snap) {
         const gEl = typeof $ === 'function' ? $('game') : document.getElementById('game');
         if (gEl) gEl.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
+        if (LIVE.viewer && !document.getElementById('liveWatchBar')) {
+            const wb = document.createElement('div');
+            wb.id = 'liveWatchBar';
+            wb.style.cssText = 'position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:45; background:rgba(15,20,28,0.92); border:1px solid var(--border); border-radius:999px; padding:5px 12px; display:flex; align-items:center; gap:10px; font-size:0.82rem; box-shadow:0 4px 16px rgba(0,0,0,0.45);';
+            wb.innerHTML = `<span>👀 Spectating <strong>${esc(LIVE.code)}</strong> · Hands hidden</span><button type="button" class="btn small" onclick="liveLeave(); if (typeof leaveGame === 'function') leaveGame();">Leave</button>`;
+            document.body.appendChild(wb);
+        }
     }
     if (typeof renderGame === 'function') renderGame();
     if (typeof liveSeatBanner === 'function') liveSeatBanner();
@@ -118,6 +128,12 @@ function authOnSnap(snap) {
 
 function authSendIntent(fn, args = [], extra = {}) {
     if (!authIsOn() || LIVE.viewer) return;
+    if (fn === 'passPriority' && G) {
+        const top = G.stack && G.stack.length ? G.stack[G.stack.length - 1] : null;
+        const key = `${G.turn}|${G.phase}|${top ? (top.uid || top.name || '') : ''}|${G.priority ?? ''}`;
+        if (AUTH_CLIENT.lastPassKey === key) return;
+        AUTH_CLIENT.lastPassKey = key;
+    }
     liveSend({ t: 'intent', fn, a: args, ...extra });
 }
 

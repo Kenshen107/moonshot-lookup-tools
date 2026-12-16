@@ -70,6 +70,8 @@ function liveDockEl() {
     return el;
 }
 function liveDockUpdate() {
+    const lp = document.getElementById('liveLobbyPing');
+    if (lp && typeof livePingLabel === 'function') lp.textContent = livePingLabel();
     const show = liveChatHere();
     const el = liveDockEl(); el.classList.toggle('hidden', !show);
     const lb = document.getElementById('liveLinkBtn'); if (lb) lb.classList.toggle('hidden', !liveInRoom());
@@ -103,8 +105,10 @@ function liveLinkInfo() {
 
 // ---- Invite links and joining a room from one
 function liveInviteUrl(code) {
+    const c = encodeURIComponent(code || LIVE.code);
+    if (/^(www\.)?spellslingerduels\.app$/i.test(location.hostname)) return `https://spellslingerduels.app/?join=${c}`;
     const base = location.href.split('#')[0].split('?')[0], v = typeof SPV === 'string' && SPV ? SPV.slice(3) : Date.now().toString(36); // the fresh-copy stamp makes a friend's browser load the same game files as this one
-    return `${base}?v=${encodeURIComponent(v)}&join=${encodeURIComponent(code || LIVE.code)}`;
+    return `${base}?v=${encodeURIComponent(v)}&join=${c}`;
 }
 async function liveInviteShare() {
     if (!LIVE.code) return;
@@ -127,6 +131,14 @@ async function liveReloadInto(code) {
 }
 function liveInviteCheck() {
     if (window.__TEST || AUTOPLAY) return;
+    const wm = location.search.match(/[?&]watch=([A-Za-z0-9]{3,8})(?:&|$)/);
+    if (wm) {
+        const code = wm[1].toUpperCase();
+        LIVE.inviteJoining = true;
+        try { history.replaceState(null, '', location.href.replace(/([?&])watch=[^&#]*&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* ignore */ }
+        if (typeof liveWatch === 'function') liveWatch(code);
+        return;
+    }
     const m = location.search.match(/[?&]join=([A-Za-z0-9]{3,8})(?:&|$)/);
     if (!m) return;
     const code = m[1].toUpperCase();
@@ -266,6 +278,7 @@ function liveChatSetTab(tab) {
     if (el) { el.remove(); LIVE.chatOpen = false; liveChatToggle(true); }
 }
 function liveChatIsBotMsg(e) {
+    if (e && typeof e.isBot === 'boolean') return e.isBot;
     if (!G || !G.players) return false;
     if (e.from >= 0 && G.players[e.from] && G.players[e.from].isAI) return true;
     if (e.to !== undefined && e.to !== null && G.players[e.to] && G.players[e.to].isAI) return true;
@@ -276,7 +289,8 @@ function liveChatAdd(e, quiet) {
     const key = e.n === undefined ? `x${LIVE.chat.length}:${e.from}:${e.text}` : e.n;
     if (LIVE.chatSeen.has(key)) return;
     LIVE.chatSeen.add(key);
-    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now(), ...(e.offer ? { offer: e.offer } : {}), ...(e.counter ? { counter: e.counter, forSeat: e.forSeat } : {}) });
+    const isBot = typeof e.isBot === 'boolean' ? e.isBot : liveChatIsBotMsg(e);
+    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now(), isBot, ...(e.offer ? { offer: e.offer } : {}), ...(e.counter ? { counter: e.counter, forSeat: e.forSeat } : {}) });
     if (LIVE.chat.length > 500) LIVE.chat.shift();
     if (e.offer && liveHasMixedChat()) LIVE.chatTab = 'bots';
     const mine = e.from === LIVE.seat;
@@ -331,7 +345,7 @@ function liveChatToggle(force) {
             <div class="lc-list" id="liveChatList" aria-live="polite"></div>
             <div class="lc-quick">${typeof bcQuickHTML === 'function' && showBotControls ? bcQuickHTML() : ['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
             <div class="lc-form"><select id="liveChatTo" aria-label="Send to"></select><input type="text" id="liveChatIn" maxlength="300" autocomplete="off" placeholder="${tab === 'players' ? 'Chat with players...' : 'Say something...'}" aria-label="Message"><button type="button" class="btn primary small" onclick="liveChatSend()">Send</button></div>
-            <p class="lc-note">${tab === 'players' ? 'Players-only channel: bots ignore messages here.' : liveInRoom() ? 'The chat is saved with the game, private messages too, with names replaced by seat numbers, to help teach the computer players how people bargain.' : 'Type in your own words (try "help"). What you say to the computer players is saved with the game record, to help teach them.'}</p>`;
+            <p class="lc-note">${tab === 'players' ? 'Players-only channel: bots ignore messages here.' : liveInRoom() ? 'Public table chat is saved with the game (names replaced by seat numbers) to help teach the bots. Private whispers between players are not saved.' : 'Type in your own words (try "help"). What you say to the computer players is saved with the game record, to help teach them.'}</p>`;
         document.body.appendChild(el);
         const inp = el.querySelector('#liveChatIn');
         inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); liveChatSend(); } else if (ev.key === 'Escape') liveChatToggle(false); });

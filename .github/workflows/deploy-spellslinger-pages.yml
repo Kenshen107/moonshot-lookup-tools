@@ -1,0 +1,57 @@
+# Auto-deploys Spellslinger Duels (and ONLY Spellslinger Duels — no store lookup tools)
+# to Cloudflare Pages (https://spellslingerduels.app) on every push to main.
+#
+# Uses the same GitHub Actions secrets as spellslinger-build.yml:
+#   CLOUDFLARE_API_TOKEN   (needs "Account > Cloudflare Pages > Edit" permission)
+#   CLOUDFLARE_ACCOUNT_ID  (Cloudflare Account ID)
+name: Deploy Spellslinger Duels to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Spellslinger_Duels.html'
+      - '_headers'
+      - 'sw.js'
+      - 'spellslinger/**'
+      - 'art/**'
+      - '.github/workflows/deploy-spellslinger-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-spellslingerduels
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage Spellslinger-only bundle
+        run: |
+          mkdir -p pages-dist
+          cp Spellslinger_Duels.html pages-dist/index.html
+          cp Spellslinger_Duels.html pages-dist/Spellslinger_Duels.html
+          cp _headers pages-dist/_headers
+          cp sw.js pages-dist/sw.js
+          cp -r spellslinger pages-dist/spellslinger
+          cp -r art pages-dist/art
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set, skipping Cloudflare Pages deploy."
+            exit 0
+          fi
+          npx --yes wrangler@4 pages deploy pages-dist \
+            --project-name=spellslingerduels \
+            --branch=main \
+            --commit-hash="${{ github.sha }}"

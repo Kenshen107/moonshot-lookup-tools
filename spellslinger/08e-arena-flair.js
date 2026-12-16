@@ -20,7 +20,7 @@
     }
 
     // 2. Delegated 3D holographic tilt & specular glare (desktop fine pointer only)
-    const TILT_SEL = '.ctile, .mx-preview, .asc-tile, .vault-slot:not(.empty)';
+    const TILT_SEL = '.ctile, .mx-preview, .asc-tile, .vault-slot:not(.empty), .hc, .pk-card, .pack-card';
     let activeTilt = null;
     function clearTilt() {
         if (!activeTilt) return;
@@ -54,6 +54,160 @@
         window.addEventListener('scroll', clearTilt, { passive: true });
     }
 
+    // 2b. 60fps Canvas Spell & Combat Particle VFX Layer (#arenaVfx) — sleeps when idle
+    const VFX_PALETTE = {
+        W: ['#fef08a', '#fde68a', '#ffffff'],
+        U: ['#38bdf8', '#7dd3fc', '#e0f2fe'],
+        B: ['#c084fc', '#a855f7', '#e9d5ff'],
+        R: ['#fb7185', '#f97316', '#fde047'],
+        G: ['#4ade80', '#22c55e', '#bbf7d0'],
+        M: ['#f59e0b', '#ec4899', '#38bdf8'],
+        C: ['#cbd5e1', '#94a3b8', '#f8fafc'],
+        hit: ['#ef4444', '#f97316', '#fca5a5'],
+        heal: ['#4ade80', '#fde68a', '#bbf7d0']
+    };
+    const vfx = { cv: null, ctx: null, parts: [], rings: [], raf: 0, last: 0 };
+    function vfxPaletteFor(card) {
+        const cols = (card && (card.colors || card.color_identity)) || [];
+        if (cols.length > 1) return VFX_PALETTE.M;
+        if (cols.length === 1 && VFX_PALETTE[cols[0]]) return VFX_PALETTE[cols[0]];
+        const cost = String((card && card.cost) || '');
+        const found = ['W', 'U', 'B', 'R', 'G'].filter(c => cost.includes('{' + c + '}'));
+        if (found.length > 1) return VFX_PALETTE.M;
+        if (found.length === 1) return VFX_PALETTE[found[0]];
+        return VFX_PALETTE.C;
+    }
+    function vfxEnsure() {
+        const g = $('game');
+        if (!g || isAuto() || reduced()) return null;
+        if (!vfx.cv || !vfx.cv.isConnected) {
+            let cv = $('arenaVfx');
+            if (!cv) {
+                cv = document.createElement('canvas');
+                cv.id = 'arenaVfx';
+                cv.className = 'arena-vfx';
+                cv.setAttribute('aria-hidden', 'true');
+                g.appendChild(cv);
+            }
+            vfx.cv = cv;
+            vfx.ctx = cv.getContext('2d');
+        }
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+        if (vfx.cv.width !== Math.round(w * dpr) || vfx.cv.height !== Math.round(h * dpr)) {
+            vfx.cv.width = Math.round(w * dpr);
+            vfx.cv.height = Math.round(h * dpr);
+            vfx.cv.style.width = w + 'px';
+            vfx.cv.style.height = h + 'px';
+        }
+        return vfx.ctx;
+    }
+    function vfxWake() {
+        if (vfx.raf || isAuto() || reduced()) return;
+        vfx.last = performance.now();
+        vfx.raf = requestAnimationFrame(vfxTick);
+    }
+    function vfxTick(now) {
+        vfx.raf = 0;
+        const ctx = vfxEnsure();
+        if (!ctx) { vfx.parts.length = 0; vfx.rings.length = 0; return; }
+        const dt = Math.min(0.05, Math.max(0.004, (now - vfx.last) / 1000));
+        vfx.last = now;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = vfx.rings.length - 1; i >= 0; i--) {
+            const rg = vfx.rings[i];
+            rg.t += dt;
+            if (rg.t >= rg.life) { vfx.rings.splice(i, 1); continue; }
+            const p = rg.t / rg.life, ease = 1 - Math.pow(1 - p, 3);
+            const rad = rg.r0 + (rg.r1 - rg.r0) * ease;
+            ctx.beginPath();
+            ctx.arc(rg.x, rg.y, rad, 0, Math.PI * 2);
+            ctx.strokeStyle = rg.col;
+            ctx.globalAlpha = (1 - p) * 0.72;
+            ctx.lineWidth = Math.max(1, (1 - p) * rg.w);
+            ctx.stroke();
+        }
+        for (let i = vfx.parts.length - 1; i >= 0; i--) {
+            const pt = vfx.parts[i];
+            pt.t += dt;
+            if (pt.t >= pt.life) { vfx.parts.splice(i, 1); continue; }
+            const p = pt.t / pt.life;
+            pt.vx *= Math.pow(pt.drag, dt * 60);
+            pt.vy = pt.vy * Math.pow(pt.drag, dt * 60) + pt.g * dt;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Math.max(0.6, pt.r * (1 - p * 0.65)), 0, Math.PI * 2);
+            ctx.fillStyle = pt.col;
+            ctx.globalAlpha = (1 - p) * pt.a;
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        if (vfx.parts.length || vfx.rings.length) vfx.raf = requestAnimationFrame(vfxTick);
+    }
+    function vfxBurst(x, y, pal, count = 18, opts = {}) {
+        if (isAuto() || reduced() || !vfxEnsure()) return;
+        const speed = opts.speed || 180, life = opts.life || 0.55, g = opts.g ?? 120;
+        if (opts.ring !== false) {
+            vfx.rings.push({ x, y, r0: opts.r0 || 8, r1: opts.r1 || 64, w: opts.rw || 3.5, col: pal[0], t: 0, life: life * 0.85 });
+        }
+        const n = Math.min(count, Math.max(0, 140 - vfx.parts.length));
+        for (let i = 0; i < n; i++) {
+            const ang = (opts.up ? (-Math.PI / 2 + (Math.random() - 0.5) * 1.4) : Math.random() * Math.PI * 2);
+            const sp = speed * (0.35 + Math.random() * 0.85);
+            vfx.parts.push({
+                x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8,
+                vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+                r: (opts.size || 3.2) * (0.55 + Math.random() * 0.75),
+                col: pal[i % pal.length], a: 0.9, drag: 0.94, g,
+                t: 0, life: life * (0.65 + Math.random() * 0.55)
+            });
+        }
+        vfxWake();
+    }
+    function vfxTrail(a, b, pal) {
+        if (!a || !b || isAuto() || reduced() || !vfxEnsure()) return;
+        const steps = 14, dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 1, nx = -dy / dist, ny = dx / dist;
+        const curve = Math.min(60, dist * 0.2) * (a.x > b.x ? -1 : 1);
+        for (let i = 0; i <= steps; i++) {
+            const u = i / steps, inv = 1 - u;
+            const mx = (a.x + b.x) / 2 + nx * curve, my = (a.y + b.y) / 2 + ny * curve;
+            const x = inv * inv * a.x + 2 * inv * u * mx + u * u * b.x;
+            const y = inv * inv * a.y + 2 * inv * u * my + u * u * b.y;
+            vfx.parts.push({
+                x, y, vx: (Math.random() - 0.5) * 28, vy: (Math.random() - 0.5) * 28 - 10,
+                r: 2.2 + u * 2.4, col: pal[i % pal.length], a: 0.85, drag: 0.92, g: -15,
+                t: 0, life: 0.28 + u * 0.32
+            });
+        }
+        vfxBurst(b.x, b.y, pal, 16, { speed: 150, life: 0.48, r1: 52 });
+    }
+    function vfxShake(heavy) {
+        const g = $('game');
+        if (!g || reduced() || isAuto()) return;
+        const cls = heavy ? 'arena-shake-heavy' : 'arena-shake';
+        g.classList.remove('arena-shake', 'arena-shake-heavy');
+        void g.offsetWidth;
+        g.classList.add(cls);
+        setTimeout(() => g.classList.remove(cls), heavy ? 420 : 280);
+    }
+    function flyCard(el, fromRect, toRect) {
+        if (!el || !fromRect || !toRect || reduced() || isAuto() || typeof el.animate !== 'function') return;
+        const dx = (fromRect.left + fromRect.width / 2) - (toRect.left + toRect.width / 2);
+        const dy = (fromRect.top + fromRect.height / 2) - (toRect.top + toRect.height / 2);
+        if (Math.hypot(dx, dy) < 16) return;
+        el.animate([
+            { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(1.12)`, opacity: 0.85 },
+            { transform: 'translate(0, 0) scale(1.03)', opacity: 1, offset: 0.78 },
+            { transform: 'translate(0, 0) scale(1)', opacity: 1 }
+        ], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    }
+
     // 3. Battle table feedback hooked cleanly around renderGame()
     const FX = { game: null, life: {}, perms: new Set(), permInfo: {}, piles: {}, hand: new Set(), handInfo: {}, stack: new Set(), turnKey: '', seeded: false };
 
@@ -81,6 +235,17 @@
         void el.offsetWidth;
         el.classList.add(cls);
         spawnDelta(el, diff);
+        const r = el.getBoundingClientRect();
+        if (r.width || r.height) {
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            if (diff < 0) {
+                const amt = Math.abs(diff);
+                vfxBurst(cx, cy, VFX_PALETTE.hit, Math.min(34, 12 + amt * 2), { speed: 160 + amt * 12, r1: 48 + Math.min(60, amt * 5), rw: amt >= 5 ? 4.5 : 3 });
+                if (amt >= 4 || low) vfxShake(amt >= 8);
+            } else {
+                vfxBurst(cx, cy, VFX_PALETTE.heal, 14, { speed: 120, up: true, g: -60, r1: 44 });
+            }
+        }
         setTimeout(() => el.classList.remove(cls), 600);
         if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse(diff < 0 ? 'hit' : 'heal');
     }
@@ -190,12 +355,18 @@
             const isNew = !FX.perms.has(uid);
             const pileGrew = FX.perms.has(uid) && pileN > (FX.piles[uid] || 1);
             if (FX.seeded && (isNew || pileGrew) && !reduced()) {
+                const fromHand = FX.handInfo[uid] && FX.handInfo[uid].rect;
+                if (fromHand && rect.width && rect.height) flyCard(el, fromHand, rect);
                 if (entryVfxCount < 6 && typeof window.playCardMaterialize === 'function') {
                     window.playCardMaterialize(el, obj);
                     entryVfxCount++;
                 } else {
                     el.classList.add('just-entered');
                     setTimeout(() => el.classList.remove('just-entered'), 450);
+                }
+                const isBig = obj && (obj.isCmd || (typeof isCreature === 'function' && isCreature(obj) && typeof pow === 'function' && pow(obj) >= 4));
+                if (isBig && (rect.width || rect.height)) {
+                    vfxBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, vfxPaletteFor(obj.card), obj.isCmd ? 24 : 16, { speed: 165, r1: obj.isCmd ? 74 : 56, rw: 3.5 });
                 }
             }
         });
@@ -222,13 +393,17 @@
         FX.permInfo = curPermInfo;
         FX.piles = curPiles;
 
-        // Newly cast spells / abilities hitting the stack (subtle board pulse only — no detached stack blocks on the right)
+        // Newly cast spells / abilities hitting the stack: color-matched mana trail + board pulse
         const curStack = new Set();
         document.querySelectorAll('#game [data-stack-id]').forEach(el => {
             const sid = el.dataset.stackId;
             curStack.add(sid);
             if (FX.seeded && !FX.stack.has(sid) && !reduced()) {
                 if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse('cast');
+                const it = (G.stack || []).find(x => String(x.id) === String(sid));
+                const to = centerOf(el);
+                const from = (it && it.P && playerAnchor(it.P)) || centerOf($('meBar'));
+                if (from && to) vfxTrail(from, to, vfxPaletteFor(it && it.o ? it.o.card : null));
             }
         });
         FX.stack = curStack;

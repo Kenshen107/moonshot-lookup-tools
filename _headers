@@ -1,0 +1,20 @@
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+/Spellslinger_Duels.html
+  Cache-Control: public, max-age=0, must-revalidate
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+/spellslinger/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+/spellslinger/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+/spellslinger/manifest.json
+  Cache-Control: public, max-age=3600, must-revalidate
+/spellslinger/data/*
+  Cache-Control: public, max-age=300, must-revalidate
+/art/*
+  Cache-Control: public, max-age=31536000, immutable
+/spellslinger/art/*
+  Cache-Control: public, max-age=31536000, immutable
