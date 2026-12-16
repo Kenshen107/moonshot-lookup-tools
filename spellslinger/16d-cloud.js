@@ -28,7 +28,7 @@ function cloudCacheOn() {
         if (q.has('nocache') || store.get('cloudCache', true) === false) return false;
         if (q.get('cloudcache') === '1') return true;
         if (window.__TEST || window.__LAB || (typeof AUTOPLAY !== 'undefined' && AUTOPLAY)) return false;
-        return location.origin === 'https://kenshen107.github.io';
+        return location.origin === 'https://spellslingerduels.app' || location.origin === 'https://www.spellslingerduels.app' || location.origin === 'https://kenshen107.github.io';
     } catch (e) { return false; }
 }
 (function wrapFetch() {

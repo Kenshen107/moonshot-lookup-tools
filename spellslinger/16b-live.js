@@ -15,7 +15,7 @@
 const LIVE = { actor: null, mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), answerFns: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0,
     // 2026-12-10 (16h-live-chat.js): the link's health, the next decision this browser expects, table chat
     // 2026-12-11 (Phase 1+2 netcode): outbox + cid idempotency, server-ordered local execution, local-only/smart auto-pass, full control, pause, priority clock
-    joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0, outbox: [], cidSeq: 0, pendingActCid: null, autoPassTurn: null, fullControl: false, paused: null, waitSeat: -1, waitSince: 0, waitTimer: null, authMode: true };
+    joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0, outbox: [], cidSeq: 0, pendingActCid: null, autoPassTurn: null, fullControl: false, paused: null, waitSeat: -1, waitSince: 0, waitTimer: null, authMode: true, isPublic: false };
 const LIVE_SERVER_DEFAULT = 'wss://rooms.spellslingerduels.app'; // the deployed room server (Cloudflare Worker); players can type another address in
 // Paying mana: each seat's own choice (Tap lands myself / Auto-pay), the same on both browsers. A change is an ordered decision ({k:'m'}), so it takes effect
 // between the same two actions everywhere. The engine asks liveManaMode(P) (06-engine.js: manual()).
@@ -67,14 +67,15 @@ function liveJoin(code, name, extraQuery = '') {
     code = String(code || '').trim().toUpperCase();
     return new Promise((resolve, reject) => {
         if (!liveServer()) { reject(new Error('Type the room server address first.')); return; }
-        const tok = liveTokenGet(code);
+        const isWatch = /[?&]watch=1(?:&|$)/.test(extraQuery);
+        const tok = isWatch ? '' : liveTokenGet(code);
         if (LIVE.code && LIVE.code !== code) liveLeave(); // joining another room: leave the old one first (its socket, its game and its decision numbers)
         else if (LIVE.ws) { const old = LIVE.ws; LIVE.ws = null; old.onclose = null; old.onmessage = null; try { old.close(); } catch (e) { /* already closed */ } } // never keep two sockets to the same room open at once
-        LIVE.name = name; LIVE.code = code; LIVE.leaving = false;
-        const since = LIVE.on && LIVE.nextSeq > 0 ? '&since=' + LIVE.nextSeq : ''; // a browser that only lost its connection asks for what it missed (joining another room left the old one above, so this is only ever the same room)
+        LIVE.name = name; LIVE.code = code; LIVE.leaving = false; LIVE.viewer = isWatch;
+        const since = !isWatch && LIVE.on && LIVE.nextSeq > 0 ? '&since=' + LIVE.nextSeq : ''; // a browser that only lost its connection asks for what it missed (joining another room left the old one above, so this is only ever the same room)
         const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}${since}${extraQuery}`);
         let opened = false;
-        ws.onopen = () => { opened = true; LIVE.lastPong = Date.now(); LIVE.pingAt = 0; };
+        ws.onopen = () => { opened = true; LIVE.lastPong = Date.now(); LIVE.pingAt = Date.now(); try { ws.send('{"t":"ping"}'); } catch (e) { /* ignore */ } };
         ws.onerror = () => { if (!opened) reject(new Error('Could not reach the room server.')); };
         ws.onclose = ev => { if (!opened) reject(new Error(ev.reason || 'Could not join that room.')); else if (ws === LIVE.ws) liveClosed(ev); };
         ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } LIVE.lastPong = Date.now(); if (m.t === 'hello') resolve(m); liveMsg(m); };
@@ -99,9 +100,10 @@ function liveMsg(m) {
     if (m.t === 'prompt') { if (typeof authOnPrompt === 'function') authOnPrompt(m); return; }
     if (m.t === 'kicked') { const code = LIVE.code; liveForget(code); liveLeave(); if (typeof closeModal === 'function') closeModal(); toast(m.reason || 'The host removed you from the lobby.'); return; }
     if (m.t === 'hello') {
-        LIVE.seat = m.you; LIVE.token = m.token; LIVE.players = m.players; LIVE.infos = m.infos || []; LIVE.cfg = m.cfg; LIVE.status = m.status; LIVE.paused = m.paused || null;
+        LIVE.seat = m.you; LIVE.token = m.token || ''; LIVE.players = m.players; LIVE.infos = m.infos || []; LIVE.cfg = m.cfg; LIVE.status = m.status; LIVE.paused = m.paused || null; LIVE.isPublic = !!m.isPublic;
         LIVE.joined = true; LIVE.lastPong = Date.now();
-        liveTokenSet(m.code, m.token, LIVE.name);
+        if (m.watch) { LIVE.viewer = true; }
+        else if (m.token) liveTokenSet(m.code, m.token, LIVE.name);
         if (typeof liveChatHello === 'function') liveChatHello(m.chat || []);
         if (typeof liveLinkSet === 'function') liveLinkSet('ok');
         if (m.auth && m.status === 'playing' && m.lost) { // the room's server game was lost from memory (server restart or update): say so, never draw an empty table
@@ -143,6 +145,7 @@ function liveMsg(m) {
     }
     else if (m.t === 'info') { LIVE.players = m.players; LIVE.infos = LIVE.infos.filter(x => x.seat !== m.seat).concat([{ seat: m.seat, info: m.info }]); }
     else if (m.t === 'cfg') LIVE.cfg = m.cfg;
+    else if (m.t === 'public') LIVE.isPublic = !!m.on;
     else if (m.t === 'start') {
         if (m.auth && typeof authOnStart === 'function') { authOnStart(m); return; }
         LIVE.mode = 'lockstep'; LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.stops = {}; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; if (typeof liveDockUpdate === 'function') liveDockUpdate(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return;
@@ -244,7 +247,7 @@ async function liveBegin(opts = {}) {
     const np = newGame(entries[0], entries[1], { accounts: LIVE.players.map(p => p.name), live: true, decks: entries, bots });
     if (opts.drive) { np.catch(e => console.error('live: newGame failed', e)); await opts.drive(np); } else await np;
 }
-function liveLeave() { if (typeof voiceLeave === 'function') voiceLeave(''); LIVE.leaving = true; LIVE.on = false; LIVE.mode = ''; LIVE.status = ''; LIVE.loading = false; LIVE.resume = null; LIVE.joined = false; LIVE.reconnecting = false; LIVE.code = ''; LIVE.token = ''; LIVE.seat = 0; LIVE.players = []; LIVE.infos = []; LIVE.cfg = null; LIVE.taken = new Set(); LIVE.outbox = []; LIVE.pendingActCid = null; LIVE.autoPassTurn = null; LIVE.paused = null; LIVE.waitSeat = -1; LIVE.waitSince = 0; if (LIVE.waitTimer) { clearInterval(LIVE.waitTimer); LIVE.waitTimer = null; } if (typeof AUTH_CLIENT !== 'undefined') { AUTH_CLIENT.promptOpen = false; AUTH_CLIENT.overShown = false; } GAME_RNG = null; if (typeof liveLinkSet === 'function') liveLinkSet('off'); if (typeof liveChatReset === 'function') liveChatReset(); try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
+function liveLeave() { if (typeof voiceLeave === 'function') voiceLeave(''); LIVE.leaving = true; LIVE.on = false; LIVE.viewer = false; LIVE.isPublic = false; LIVE.mode = ''; LIVE.status = ''; LIVE.loading = false; LIVE.resume = null; LIVE.joined = false; LIVE.reconnecting = false; LIVE.code = ''; LIVE.token = ''; LIVE.seat = 0; LIVE.players = []; LIVE.infos = []; LIVE.cfg = null; LIVE.taken = new Set(); LIVE.outbox = []; LIVE.pendingActCid = null; LIVE.autoPassTurn = null; LIVE.paused = null; LIVE.waitSeat = -1; LIVE.waitSince = 0; if (LIVE.waitTimer) { clearInterval(LIVE.waitTimer); LIVE.waitTimer = null; } const sb = document.getElementById('liveWatchBar'); if (sb) sb.remove(); if (typeof AUTH_CLIENT !== 'undefined') { AUTH_CLIENT.promptOpen = false; AUTH_CLIENT.overShown = false; } GAME_RNG = null; if (typeof liveLinkSet === 'function') liveLinkSet('off'); if (typeof liveChatReset === 'function') liveChatReset(); try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
 
 // ---- Wrapping the game's own functions (once)
 function liveWrap(name, make) {
@@ -655,10 +658,11 @@ function livePanel() {
                 <div class="lh-card-ico">🔑</div>
                 <strong>Join with Code</strong>
                 <p class="note">Enter your friend's 5-letter room code to sit down.</p>
-                <div class="row" style="gap:6px;"><input id="liveCode" type="text" maxlength="8" placeholder="ABCDE" style="flex:1; min-width:0; text-transform:uppercase; text-align:center; letter-spacing:.18em; font-weight:700;" onkeydown="if(event.key==='Enter') liveJoinClick()"><button class="btn primary" onclick="liveJoinClick()">Join</button></div>
+                <div class="row" style="gap:6px;"><input id="liveCode" type="text" maxlength="8" placeholder="ABCDE" style="flex:1; min-width:0; text-transform:uppercase; text-align:center; letter-spacing:.18em; font-weight:700;" onkeydown="if(event.key==='Enter') liveJoinClick()"><button class="btn primary" onclick="liveJoinClick()">Join</button><button class="btn small" onclick="liveWatchClick()" title="Watch an ongoing match live (hands hidden)">👀</button></div>
             </div>
         </div>
         <p class="note" id="liveNote" style="margin:6px 0 0; min-height:1.1em;"></p>
+        <div id="liveOpenTables" style="margin-top:8px;"></div>
         <div id="liveResume"></div>
         <div class="lh-foot">
             <button class="btn small" onclick="replayPanel()">🎞️ Watch a Replay</button>
@@ -668,10 +672,56 @@ function livePanel() {
             <button class="btn small" onclick="closeModal()">Close</button>
         </div>
     </div>`);
+    liveFillOpenTables();
     liveFillResume();
+}
+async function liveFillOpenTables() {
+    const box = document.getElementById('liveOpenTables'); if (!box) return;
+    try {
+        const r = await fetch(liveHttp() + '/api/rooms');
+        if (!r.ok) return;
+        const { rooms = [] } = await r.json();
+        if (!rooms.length) {
+            box.innerHTML = `<div class="row" style="justify-content:space-between; align-items:center;"><span class="note">🌐 Open Tables: none listed right now.</span><button type="button" class="btn small" onclick="liveFillOpenTables()">↻</button></div>`;
+            return;
+        }
+        const rows = rooms.map(rm => {
+            const playing = rm.status === 'playing';
+            const fmt = FORMATS[rm.format] ? FORMATS[rm.format].name : (rm.format || 'Commander');
+            const seats = `${rm.players}${rm.bots ? `+${rm.bots}🤖` : ''}/${rm.maxSeats || 4}`;
+            const act = playing
+                ? `<button type="button" class="btn small" onclick="liveWatch('${esc(rm.code)}')">👀 Watch</button>`
+                : `<button type="button" class="btn small primary" onclick="liveGo('${esc(rm.code)}')">Join</button>`;
+            return `<div class="row" style="justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; margin-top:5px;">
+                <div style="min-width:0; flex:1;"><strong>${esc(rm.host)}'s Table</strong> <span class="note">· ${esc(fmt)} · ${seats}${playing ? ' · Live' : ' · Open'}</span></div>
+                ${act}
+            </div>`;
+        }).join('');
+        box.innerHTML = `<div class="row" style="justify-content:space-between; align-items:center;"><strong style="font-size:0.85rem;">🌐 Open Tables (${rooms.length})</strong><button type="button" class="btn small" onclick="liveFillOpenTables()" title="Refresh open tables">↻ Refresh</button></div>${rows}`;
+    } catch (e) { /* offline or older server */ }
 }
 async function liveHostClick() { await liveGo(null); }
 async function liveJoinClick() { await liveGo($('liveCode').value); }
+async function liveWatchClick() { await liveWatch($('liveCode').value); }
+async function liveWatch(code) {
+    code = String(code || '').trim().toUpperCase();
+    const note = $('liveNote'), say = t => { if (note) note.textContent = t; else if (typeof toast === 'function') toast(t); };
+    if (!code) { say('Enter a 5-letter room code to watch.'); return; }
+    try {
+        if ($('liveSrv')) store.set('liveServer', $('liveSrv').value.trim());
+        const name = ($('liveName') && $('liveName').value.trim()) || (accounts && accounts.current) || 'Spectator';
+        say(`Connecting to watch ${code}...`);
+        await liveJoin(code, name, '&watch=1');
+    } catch (e) { say(e.message || String(e)); }
+}
+function liveSetPublic(on) { if (LIVE.seat !== 0 || LIVE.status !== 'lobby') return; LIVE.isPublic = !!on; liveSend({ t: 'public', on: LIVE.isPublic }); liveRenderLobby(); }
+function livePingLabel() {
+    if (LIVE.link === 'wait') return '🟡 Reconnecting…';
+    if (LIVE.link === 'down') return '🔴 Offline';
+    if (!LIVE.rtt) return '🟢 Connected';
+    const dot = LIVE.rtt < 100 ? '🟢' : LIVE.rtt < 220 ? '🟡' : '🔴';
+    return `${dot} ${LIVE.rtt} ms`;
+}
 async function liveGo(code) {
     const note = $('liveNote'), say = t => { if (note) note.textContent = t; };
     try {
@@ -791,8 +841,9 @@ function liveRenderLobby() {
     showModal(`<div class="live-lobby">
         <div class="lb-banner">
             <div class="lb-code-wrap">
-                <span class="lb-code-lbl">ROOM CODE</span>
+                <span class="lb-code-lbl">ROOM CODE${LIVE.isPublic ? ' · 🌐 PUBLIC' : ''}</span>
                 <span class="lb-code">${esc(LIVE.code)}</span>
+                <span id="liveLobbyPing" class="note" style="font-size:0.75rem; margin-left:4px;">${livePingLabel()}</span>
             </div>
             <div class="lb-tools">
                 <button class="btn small" onclick="liveCopyCode()">📋 Copy code</button>
@@ -805,6 +856,7 @@ function liveRenderLobby() {
         <div class="lb-seats">${seatCards}${botCards}${openSlots}</div>
         ${host ? `<div class="lb-host-opts">
             <label class="row note" style="gap:6px; align-items:center; margin:0;">🤖 AI Bots: <select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 Bot' : '2 Bots'}</option>`).join('')}</select></label>
+            <label class="row note" style="gap:6px; align-items:center; margin:0;"><input type="checkbox" ${LIVE.isPublic ? 'checked' : ''} onchange="liveSetPublic(this.checked)"> 🌐 List in Open Tables</label>
             <label class="row note lb-priv-chk" style="gap:6px; align-items:center; margin:0;"><input type="checkbox" ${LIVE.authMode !== false ? 'checked' : ''} onchange="LIVE.authMode = this.checked;"> 🔒 Private server mode</label>
         </div>` : (nb ? `<p class="note" style="margin:4px 0;">🤖 The host added ${nb} AI player${nb > 1 ? 's' : ''}. ${seats > 2 ? '3–4 player tables play Commander.' : ''}</p>` : '')}
         <div class="lb-deck-bar">

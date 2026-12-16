@@ -105,7 +105,7 @@ function authOnSnap(snap) {
     LIVE.on = true;
     LIVE.loading = false;
     G = applySnapshot(G, snap);
-    G.view = LIVE.seat;
+    G.view = LIVE.viewer ? 0 : LIVE.seat;
     if (AUTH_CLIENT.firstSnap) {
         AUTH_CLIENT.firstSnap = false;
         if (typeof liveNoAutoClear === 'function' && LIVE.code) liveNoAutoClear(LIVE.code);
@@ -113,6 +113,13 @@ function authOnSnap(snap) {
         const gEl = typeof $ === 'function' ? $('game') : document.getElementById('game');
         if (gEl) gEl.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
+        if (LIVE.viewer && !document.getElementById('liveWatchBar')) {
+            const wb = document.createElement('div');
+            wb.id = 'liveWatchBar';
+            wb.style.cssText = 'position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:45; background:rgba(15,20,28,0.92); border:1px solid var(--border); border-radius:999px; padding:5px 12px; display:flex; align-items:center; gap:10px; font-size:0.82rem; box-shadow:0 4px 16px rgba(0,0,0,0.45);';
+            wb.innerHTML = `<span>👀 Spectating <strong>${esc(LIVE.code)}</strong> · Hands hidden</span><button type="button" class="btn small" onclick="liveLeave(); if (typeof leaveGame === 'function') leaveGame();">Leave</button>`;
+            document.body.appendChild(wb);
+        }
     }
     if (typeof renderGame === 'function') renderGame();
     if (typeof liveSeatBanner === 'function') liveSeatBanner();

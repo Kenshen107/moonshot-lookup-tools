@@ -70,6 +70,8 @@ function liveDockEl() {
     return el;
 }
 function liveDockUpdate() {
+    const lp = document.getElementById('liveLobbyPing');
+    if (lp && typeof livePingLabel === 'function') lp.textContent = livePingLabel();
     const show = liveChatHere();
     const el = liveDockEl(); el.classList.toggle('hidden', !show);
     const lb = document.getElementById('liveLinkBtn'); if (lb) lb.classList.toggle('hidden', !liveInRoom());
@@ -129,6 +131,14 @@ async function liveReloadInto(code) {
 }
 function liveInviteCheck() {
     if (window.__TEST || AUTOPLAY) return;
+    const wm = location.search.match(/[?&]watch=([A-Za-z0-9]{3,8})(?:&|$)/);
+    if (wm) {
+        const code = wm[1].toUpperCase();
+        LIVE.inviteJoining = true;
+        try { history.replaceState(null, '', location.href.replace(/([?&])watch=[^&#]*&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* ignore */ }
+        if (typeof liveWatch === 'function') liveWatch(code);
+        return;
+    }
     const m = location.search.match(/[?&]join=([A-Za-z0-9]{3,8})(?:&|$)/);
     if (!m) return;
     const code = m[1].toUpperCase();
