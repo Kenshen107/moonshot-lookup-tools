@@ -74,6 +74,7 @@ function attachmentsOf(uid) {
     }
     return amCache.get(uid) || NO_ATT;
 }
+function bumpCaches() { permVer++; attVer++; }
 // A filtered copy of allPerms() kept until the battlefield changes (permsBy('lord', a => Rx(a).lordAddSub)): for rare card properties asked about on every check
 const permsByCache = {};
 function permsBy(key, pred) {
@@ -5325,6 +5326,8 @@ function showGameCard(uid) {
 function endGame(winner, reason) {
     if (G.over) return;
     G.over = true;
+    G.winner = winner === undefined ? null : winner;
+    G.reason = String(reason || '');
     G.busy = true;
     actReset();
     G.mode = null;

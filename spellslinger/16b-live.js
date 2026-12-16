@@ -133,12 +133,24 @@ function liveMsg(m) {
     } else if (m.t === 'logmore') {
         if (LIVE.resume) { LIVE.resume.log.push(...m.entries); if (m.last) liveResumeGo(); } else if (LIVE.on) m.entries.forEach(liveOnDec);
         return;
-    } else if (m.t === 'players') { LIVE.players = m.players; if (m.you !== undefined) LIVE.seat = m.you; if (Array.isArray(m.infos)) LIVE.infos = m.infos; if (LIVE.on) liveSeatBanner(); if (typeof liveChatOptions === 'function') liveChatOptions(); }
+    } else if (m.t === 'players') {
+        LIVE.players = m.players;
+        if (m.you !== undefined) LIVE.seat = m.you;
+        if (Array.isArray(m.infos)) LIVE.infos = m.infos;
+        LIVE.taken = new Set((m.players || []).filter(p => p.taken).map(p => p.seat));
+        if (LIVE.on) liveSeatBanner();
+        if (typeof liveChatOptions === 'function') liveChatOptions();
+    }
     else if (m.t === 'info') { LIVE.players = m.players; LIVE.infos = LIVE.infos.filter(x => x.seat !== m.seat).concat([{ seat: m.seat, info: m.info }]); }
     else if (m.t === 'cfg') LIVE.cfg = m.cfg;
     else if (m.t === 'start') {
         if (m.auth && typeof authOnStart === 'function') { authOnStart(m); return; }
         LIVE.mode = 'lockstep'; LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.stops = {}; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; if (typeof liveDockUpdate === 'function') liveDockUpdate(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return;
+    }
+    else if (m.t === 'over') {
+        LIVE.status = 'over';
+        if (typeof authIsOn === 'function' && authIsOn() && typeof authOnOver === 'function') { authOnOver(m.result); return; }
+        return;
     }
     else if (m.t === 'dec') { liveOnDec(m); return; }
     else if (m.t === 'error') { if (LIVE.loading && typeof closeModal === 'function') { LIVE.loading = false; LIVE.status = 'lobby'; if (LIVE.mode === 'auth') { LIVE.on = false; LIVE.mode = null; } closeModal(); if (typeof liveRenderLobby === 'function') liveRenderLobby(); } LIVE.pendingActCid = null; if (LIVE.outbox.length && /computer|started|too long/.test(String(m.error || ''))) LIVE.outbox.shift(); toast(m.error); }
@@ -278,13 +290,14 @@ function liveWrapPrompt(name, spec) {
 }
 // Actions (toggleAutoPass is local-only so players can toggle it at any time, even on other players' turns)
 const LIVE_ACTS = ['humanPlayLand', 'humanCast', 'humanCastBack', 'humanCastAlt', 'humanCastAs', 'humanCastEvoke', 'humanCastOverload', 'humanActivate', 'humanEquip', 'humanSuspend', 'humanPlot', 'humanNinjutsu', 'humanForetell', 'humanTurnUp',
+    'humanCycle', 'humanLandcycle', 'humanWebSling', 'tapAllLands',
     'goToCombat', 'cancelAttack', 'throughCombat', 'dealDamage', 'endMyTurn', 'passPriority', 'confirmAttack', 'confirmBlocks',
     'tapForMana', 'autoPayRest', 'cancelPay']; // the last three are the payment step: each tap is a decision the other browser repeats
 const LIVE_PAYLOAD = {
     confirmAttack: () => ({ sel: G.mode && G.mode.sel ? [...G.mode.sel] : [] }),
     confirmBlocks: () => ({ blocks: JSON.parse(JSON.stringify(G.blocks || {})) })
 };
-const LIVE_PAY_ACTS = new Set(['tapForMana', 'autoPayRest', 'cancelPay']);
+const LIVE_PAY_ACTS = new Set(['autoPayRest', 'cancelPay']);
 const LIVE_TURN_ACTS = new Set(['endMyTurn', 'goToCombat', 'throughCombat', 'dealDamage']);
 // Run fn as the player at `seat` until its promise settles (an action goes on awaiting after the call returns): seatNow() answers with that seat meanwhile
 function liveAs(seat, fn) {
@@ -308,6 +321,12 @@ function liveWrapAct(name) {
         if ((name === 'confirmAttack' || name === 'cancelAttack') && !(G.mode && G.mode.type === 'attack')) return;
         if (LIVE_TURN_ACTS.has(name) && G.mode && G.mode.type !== 'attack') { toast('Finish what you\'re choosing first.'); return; }
         const cleanArgs = a.filter(x => x === null || ['number', 'string', 'boolean'].includes(typeof x));
+        // In pv:6 manual mana mode, tapping a multi-color source without an explicit color must open pickManaColor locally so the chosen color is sent to the server
+        if (name === 'tapForMana' && cleanArgs.length < 2 && typeof authIsOn === 'function' && authIsOn() && typeof findObj === 'function' && typeof pickManaColor === 'function') {
+            const o = findObj(cleanArgs[0]);
+            const cols = o && typeof manaColorsOf === 'function' ? manaColorsOf(o) : [];
+            if (o && cols && cols.length > 1) { pickManaColor(o, cols); return; }
+        }
         const extra = LIVE_PAYLOAD[name] ? LIVE_PAYLOAD[name]() : {};
         if (typeof authIsOn === 'function' && authIsOn()) { authSendIntent(name, cleanArgs, extra); return; }
         const payload = { k: 'a', fn: name, a: cleanArgs, s: LIVE.seat, ...extra };
@@ -591,7 +610,13 @@ function liveCopyCode() {
 }
 function liveDeckOptions() {
     const ds = (profile && profile.decks) || [];
-    return ds.length ? ds.map((d, i) => `<option value="${i}" ${String(LIVE.deckIdx) === String(i) ? 'selected' : ''}>${esc(d.name)} · ${esc(FORMATS[d.format].name)}</option>`).join('') : '<option value="">No decks yet</option>';
+    const mine = ds.length
+        ? `<optgroup label="Your Decks">${ds.map((d, i) => `<option value="${i}" ${String(LIVE.deckIdx) === String(i) ? 'selected' : ''}>${esc(d.name)} · ${esc(FORMATS[d.format].name)}</option>`).join('')}</optgroup>`
+        : '';
+    const verified = (typeof VERIFIED_DECKS !== 'undefined' && Array.isArray(VERIFIED_DECKS))
+        ? `<optgroup label="🎲 Borrow a Starter Commander Deck">${VERIFIED_DECKS.slice(0, 12).map(v => `<option value="v:${esc(v.key)}" ${String(LIVE.deckIdx) === `v:${v.key}` ? 'selected' : ''}>${esc(v.name || v.key)} · Commander</option>`).join('')}</optgroup>`
+        : '';
+    return (mine + verified) || '<option value="">No decks yet</option>';
 }
 function livePanel() {
     const saved = liveServer();
@@ -645,12 +670,26 @@ async function liveGo(code) {
     } catch (e) { say(e.message || String(e)); }
 }
 async function liveSetDeck() {
-    const i = $('liveDeck') && $('liveDeck').value, d = profile.decks[i];
-    if (!d) return;
+    const i = $('liveDeck') && $('liveDeck').value;
+    if (!i && i !== '0') { toast('Pick a deck first.'); return; }
     LIVE.deckIdx = String(i); // the lobby redraws when the server answers; keep the pick
+    let deckPayload = null;
+    if (String(i).startsWith('v:') && typeof buildVerifiedDeck === 'function') {
+        const key = String(i).slice(2);
+        toast('Loading starter deck…');
+        try {
+            const built = await buildVerifiedDeck(key);
+            if (built) deckPayload = liveSerializeDeck(built);
+        } catch (e) { toast('Could not load starter deck: ' + (e.message || e)); return; }
+    } else {
+        const d = profile.decks[i];
+        if (!d) { toast('Pick a deck first.'); return; }
+        deckPayload = { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null };
+    }
+    if (!deckPayload) return;
     // The deck goes with a fingerprint of this browser's game files (`code`): the room does not start a game between players whose files differ (16h-live-chat.js)
     const code = typeof liveCodeHash === 'function' ? await Promise.race([liveCodeHash(), new Promise(r => setTimeout(() => r(''), 8000))]) : '';
-    liveSend({ t: 'info', info: { deck: { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null }, ...(code ? { code } : {}) } });
+    liveSend({ t: 'info', info: { deck: deckPayload, ...(code ? { code } : {}) } });
 }
 // Computer seats: the host builds their decks once (random themed Commander decks, a different playstyle each, at most one quiet style) and sends them with the setup,
 // so every browser plays the same decks. The computer then decides the same way everywhere (seeded randomness), so nothing about it travels during the game.

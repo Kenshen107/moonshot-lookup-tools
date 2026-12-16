@@ -157,8 +157,14 @@ function snapStackItem(it, seat, game) {
     }
     if (it.target) {
         if (it.target.p) out.target = { seat: it.target.p.i };
-        else if (it.target.o) out.target = { uid: it.target.o.uid, name: it.target.o.card ? it.target.o.card.name : '' };
-        else if (it.target.item) out.target = { stackId: it.target.item.id, name: it.target.item.name || (it.target.item.o && it.target.item.o.card ? it.target.item.o.card.name : 'spell') };
+        else if (it.target.o) {
+            const to = it.target.o, tFd = !!(to.fdCard || to.faceDown) && !isRevealedTo(to, seat, game);
+            out.target = { uid: to.uid, name: tFd ? 'Face-down creature' : (to.card ? to.card.name : '') };
+        }
+        else if (it.target.item) {
+            const ti = it.target.item, tiFd = !!(ti.o && (ti.o.fdCard || ti.o.faceDown) && !isRevealedTo(ti.o, seat, game));
+            out.target = { stackId: ti.id, name: tiFd ? 'Face-down spell' : (ti.name || (ti.o && ti.o.card ? ti.o.card.name : 'spell')) };
+        }
     }
     return out;
 }
@@ -247,6 +253,7 @@ function snapshotFor(game, seat) {
         blocks: game.blocks && typeof game.blocks === 'object' ? JSON.parse(JSON.stringify(game.blocks)) : {},
         deals: Array.isArray(game.deals) ? game.deals.map(d => ({ ...d })) : [],
         arch: game.arch !== undefined ? game.arch : null,
+        monarch: game.monarch !== undefined ? game.monarch : null,
         mode: snapModeFor(game.mode, seat),
         stack: (game.stack || []).map(it => snapStackItem(it, seat, game)).filter(Boolean),
         log: (game.log || []).slice(-120).map(e => redactLogEntry(e, seat)),
@@ -313,6 +320,7 @@ function applySnapshot(targetG, snap, opts = {}) {
     g.blocks = snap.blocks ? JSON.parse(JSON.stringify(snap.blocks)) : {};
     g.deals = Array.isArray(snap.deals) ? snap.deals.map(d => ({ ...d })) : [];
     g.arch = snap.arch !== undefined ? snap.arch : null;
+    g.monarch = snap.monarch !== undefined ? snap.monarch : null;
     g.mode = snap.mode ? { ...snap.mode, ...(snap.mode.sel ? { sel: new Set(snap.mode.sel) } : {}) } : null;
     g.log = (snap.log || []).slice();
     g.revealed = snap.revealed ? hydrateObj(snap.revealed) : null;
@@ -351,5 +359,6 @@ function applySnapshot(targetG, snap, opts = {}) {
         return item;
     });
 
+    if (typeof bumpCaches === 'function') bumpCaches();
     return opts.freeze ? _deepFreeze(g) : g;
 }
