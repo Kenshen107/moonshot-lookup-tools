@@ -333,12 +333,13 @@ function barMenu(i) {
 }
 // Phones: the game menu (log, trackers, paying mana, concede) and the full log
 function gameMenu() {
+    const myI = me() ? me().i : 0, foeI = foe() ? foe().i : 1;
     menuSheet('Game', `<div class="menu-list">
         <button class="btn" onclick="logSheet()">📜 Game log</button>
-        <button class="btn" onclick="closeSheet(); boardOverview(0)">👁 Board: every creature</button>
-        <button class="btn" onclick="closeSheet(); playerSheet(0)">🧮 Your life & counters</button>
+        <button class="btn" onclick="closeSheet(); boardOverview(${myI})">👁 Board: every creature</button>
+        <button class="btn" onclick="closeSheet(); playerSheet(${myI})">🧮 Your life & counters</button>
         <button class="btn" onclick="closeSheet(); tapAllLands()">💧 Tap all my lands (float the mana)</button>
-        <button class="btn" onclick="closeSheet(); playerSheet(1)">🧮 ${esc(foe().name)}'s life & counters</button>
+        <button class="btn" onclick="closeSheet(); playerSheet(${foeI})">🧮 ${esc(foe().name)}'s life & counters</button>
         <div class="seg" role="group" aria-label="Paying mana" style="width:100%;"><button type="button" style="flex:1; padding:10px;" data-mm="manual" aria-pressed="${manaMode === 'manual'}" onclick="setManaMode('manual'); gameMenu()">🖐 Tap lands myself</button><button type="button" style="flex:1; padding:10px;" data-mm="auto" aria-pressed="${manaMode === 'auto'}" onclick="setManaMode('auto'); gameMenu()">⚡ Auto-pay</button></div>
         <div class="seg" role="group" aria-label="Stops at the end of their turn" style="width:100%;"><button type="button" style="flex:1; padding:10px;" aria-pressed="${endStops === 'on'}" onclick="setEndStops('on'); gameMenu()" title="Ask me at the end of an opponent's turn when I can still cast an instant or use an ability">⏸ Ask at their end step</button><button type="button" style="flex:1; padding:10px;" aria-pressed="${endStops === 'off'}" onclick="setEndStops('off'); gameMenu()">⏩ Don't ask</button></div>
         ${speedToggleHTML('gameMenu()')}
@@ -366,7 +367,7 @@ function logSheet() {
 const ACT_MAJOR = /'s turn —|\b(?:casts?|plays?|activates?|attacks? with|equips?|crews?|cycles?|saddles?|foretells?|counters?)\b|^Blocks:|^No blocks/;
 const ACT_MS = 1700, ACT_QUICK_MS = 1200, ACT_SUB_MS = 900, ACT_MAX_SUBS = 5;
 let actQ = [], actCur = null, actTimer = null, actWaiters = [];
-function actOn() { return !AUTOPLAY && !!G && !G.hotseat && !G.over && !$('game').classList.contains('hidden'); }
+function actOn() { return !AUTOPLAY && !!G && (!G.hotseat || (G.hotseat.live && !(typeof LIVE !== 'undefined' && LIVE.fast))) && !G.over && !$('game').classList.contains('hidden'); }
 const actBusy = () => actOn() && (!!actCur || actQ.length > 0);
 // The cards a line names, from every zone the players can see (longest names first)
 function actCards(msg) {
@@ -386,7 +387,7 @@ function actCards(msg) {
 function showActBanner(msg) {
     if (!actOn()) return;
     if (/^You (?:draw|tap|add)\b/.test(msg) || /^You /.test(msg) && !/\b(?:take|lose|are|discard|sacrifice)\b/.test(msg)) return;
-    const theirs = G.players[G.active] && G.players[G.active].isAI;
+    const theirs = G.players[G.active] && G.players[G.active] !== me();
     const cards = actCards(msg);
     // On your own turn, only what the opponent does and what happens to you
     const others = G.players.filter(p => p !== me());

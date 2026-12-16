@@ -5036,3 +5036,40 @@ html[data-theme-art] .home-hero { background: linear-gradient(color-mix(in srgb,
 @media (max-width: 720px) {
     .dl-roles-grid, .dl-tune-grid { grid-template-columns: 1fr; }
 }
+
+/* =====================================================================
+   Online Wave 1 P0 Visual, Z-Index & Auth Prompt Fixes (2026-12-15)
+   ===================================================================== */
+/* 1. Table menu sheet opens ABOVE active modals, while chat stays BELOW incoming server prompts */
+.sheet-bg:has([data-live-menu]) { z-index: calc(var(--z-toast, 100) + 1); }
+.live-chat { z-index: calc(var(--z-modal, 90) - 2) !important; }
+/* 2. Waiting & seat banners sit below modals/toasts and never collide with each other */
+#liveSeatBanner { z-index: var(--z-banner, 60) !important; top: 64px !important; }
+#liveWait { z-index: var(--z-banner, 60) !important; top: 64px !important; }
+body:has(#liveSeatBanner) #liveWait { top: 106px !important; }
+body:has(.modal) #liveWait, body:has(.modal) #liveSeatBanner { opacity: 0; pointer-events: none; }
+/* 3. Reserve top-right clearance for #liveDock across desktop, tablet & phone */
+body:has(#liveDock:not(.hidden)) #game.pod-mode .pod-strip { padding-right: 220px; }
+body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 220px; }
+@media (max-width: 600px) {
+    body:has(#liveDock:not(.hidden)) #game.pod-mode .pod-strip { padding-right: 0; }
+    body:has(#liveDock:not(.hidden)) #game.pod-mode .pod-utils { padding-right: 168px !important; }
+    body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 168px; }
+    #liveSeatBanner { top: 96px !important; }
+    #liveWait { top: 96px !important; }
+    body:has(#liveSeatBanner) #liveWait { top: 136px !important; }
+    .live-chat { bottom: calc(6px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 500px) and (min-width: 601px) {
+    body:has(#liveDock:not(.hidden)) #game.pod-mode .pod-strip { padding-right: 175px; }
+    .live-chat { top: 40px; bottom: 52px; max-height: none; width: min(300px, 42vw); }
+}
+/* 4. Rich Auth Target / Scry / Scrollable Prompt Styles */
+.auth-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; max-height: 54dvh; }
+.auth-foot { position: sticky; bottom: 0; flex-shrink: 0; background: var(--bg-panel); padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+.auth-tgt-btn { display: flex; align-items: center; gap: 10px; text-align: left; justify-content: flex-start !important; padding: 8px 10px !important; }
+.auth-tgt-img { width: 34px; height: 48px; object-fit: cover; border-radius: 4px; flex: none; border: 1px solid var(--border); }
+.auth-tgt-txt { display: grid; gap: 2px; min-width: 0; }
+.auth-tgt-txt small { font-size: 0.76rem; color: var(--text-soft); font-weight: 500; }
+.pick-card.chosen { outline: 2.5px solid var(--gold); box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 65%, transparent); transform: translateY(-2px); }
+.btn.scry-away { border-color: color-mix(in srgb, var(--color-warning, #f59e0b) 65%, var(--border)); color: #fcd34d; }

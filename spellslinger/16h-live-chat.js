@@ -83,14 +83,14 @@ function liveDockUpdate() {
 function liveLinkInfo() {
     const auth = typeof authIsOn === 'function' && authIsOn();
     const state = LIVE.link === 'ok' ? `Connected to room <strong>${esc(LIVE.code)}</strong>${LIVE.rtt ? ` · ${LIVE.rtt} ms to the room server` : ''}.` : LIVE.link === 'wait' ? 'The connection dropped. Trying to get back...' : 'Not connected to the room.';
-    const privNote = auth ? '<p class="note" style="color:#6ee7b7; margin-top:4px;">🔒 Private server mode: your opponent\'s hidden cards are never sent to your browser.</p>' : '';
+    const privNote = auth ? '<p class="note" style="color:var(--color-success); margin-top:4px;">🔒 Private server mode: your opponent\'s hidden cards are never sent to your browser.</p>' : '';
     const undoBtn = auth
-        ? '<button class="btn" onclick="closeSheet(); authUndo()">↶ Undo last move</button>'
+        ? '<button class="btn" onclick="closeSheet(); authUndo()">↶ Undo my last move</button>'
         : '<button class="btn" onclick="closeSheet(); liveAskTakeBack()">↶ Ask to take back my last move</button>';
     const footNote = auth
         ? 'The room server runs the rules and sends each player only what they are allowed to see. Reloading pulls the latest snapshot directly from the server.'
         : 'If the game ever looks different on the two screens, the reload rebuilds it from the room\'s saved moves. The game also does this by itself once if it notices a difference.';
-    menuSheet('☰ Table', `<p class="note">${state}</p>${privNote}<div class="menu-list">
+    menuSheet('☰ Table', `<div data-live-menu="1"><p class="note">${state}</p>${privNote}<div class="menu-list">
         <button class="btn" onclick="closeSheet(); liveInviteShare()">🔗 Share invite link</button>
         ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me</button>' : ''}
         ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveDealsPanel()">🤝 Make a deal with another player</button>' : ''}
@@ -98,7 +98,7 @@ function liveLinkInfo() {
         ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); livePauseToggle()">${LIVE.paused ? '▶ Resume game' : '⏸️ Pause 5-min AI takeover'}</button>` : ''}
         ${LIVE.on && !LIVE.viewer ? undoBtn : ''}
         <button class="btn" onclick="closeSheet(); ${LIVE.on ? 'liveReloadInto(LIVE.code)' : "liveDead('asked for')"}">🔌 Having trouble? Reconnect</button></div>
-        <p class="note">${footNote}</p>`);
+        <p class="note">${footNote}</p></div>`);
 }
 
 // ---- Invite links and joining a room from one
