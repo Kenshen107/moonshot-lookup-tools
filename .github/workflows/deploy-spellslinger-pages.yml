@@ -11,6 +11,9 @@ on:
     branches: [main]
     paths:
       - 'Spellslinger_Duels.html'
+      - '_headers'
+      - '_redirects'
+      - 'sw.js'
       - 'spellslinger/**'
       - 'art/**'
       - '.github/workflows/deploy-spellslinger-pages.yml'
@@ -36,6 +39,9 @@ jobs:
           mkdir -p pages-dist
           cp Spellslinger_Duels.html pages-dist/index.html
           cp Spellslinger_Duels.html pages-dist/Spellslinger_Duels.html
+          cp _headers pages-dist/_headers
+          cp _redirects pages-dist/_redirects
+          cp sw.js pages-dist/sw.js
           cp -r spellslinger pages-dist/spellslinger
           cp -r art pages-dist/art
       - name: Deploy to Cloudflare Pages

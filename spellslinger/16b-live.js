@@ -16,7 +16,7 @@ const LIVE = { actor: null, mana: ['auto', 'auto'], on: false, ws: null, seat: -
     // 2026-12-10 (16h-live-chat.js): the link's health, the next decision this browser expects, table chat
     // 2026-12-11 (Phase 1+2 netcode): outbox + cid idempotency, server-ordered local execution, local-only/smart auto-pass, full control, pause, priority clock
     joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0, outbox: [], cidSeq: 0, pendingActCid: null, autoPassTurn: null, fullControl: false, paused: null, waitSeat: -1, waitSince: 0, waitTimer: null, authMode: true };
-const LIVE_SERVER_DEFAULT = 'wss://spellslinger-rooms.herroovi.workers.dev'; // the deployed room server (Cloudflare Worker, deployed 2026-12-09); players can type another address in
+const LIVE_SERVER_DEFAULT = 'wss://rooms.spellslingerduels.app'; // the deployed room server (Cloudflare Worker); players can type another address in
 // Paying mana: each seat's own choice (Tap lands myself / Auto-pay), the same on both browsers. A change is an ordered decision ({k:'m'}), so it takes effect
 // between the same two actions everywhere. The engine asks liveManaMode(P) (06-engine.js: manual()).
 function liveManaMode(P) { return LIVE.on && G && G.hotseat && G.hotseat.live ? (LIVE.mana[P.i] || 'auto') : manaMode; }

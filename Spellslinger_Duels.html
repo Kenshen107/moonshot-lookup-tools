@@ -9,8 +9,20 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Spellslinger">
     <link rel="manifest" href="spellslinger/manifest.json">
+    <link rel="icon" type="image/png" href="spellslinger/art/ui/nav-play.png">
     <link rel="apple-touch-icon" href="spellslinger/art/ui/nav-play.png">
+    <meta name="description" content="Play Modern and Commander online with friends or AI bots, crack packs with real odds, and stress-test your decks in the Deck Lab.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://spellslingerduels.app/">
+    <meta property="og:title" content="Spellslinger Duels">
+    <meta property="og:description" content="Play Modern and Commander online with friends or AI bots, crack packs with real odds, and stress-test your decks in the Deck Lab.">
+    <meta property="og:image" content="https://spellslingerduels.app/spellslinger/art/avatars/wizard.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Spellslinger Duels">
+    <meta name="twitter:description" content="Play Modern and Commander online with friends or AI bots, crack packs with real odds, and test decks in the Deck Lab.">
+    <meta name="twitter:image" content="https://spellslingerduels.app/spellslinger/art/avatars/wizard.png">
     <title>Spellslinger Duels</title>
+    <script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.__TEST) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
     <script>try { var l = JSON.parse(localStorage.getItem('spLook') || '{}'); if (l.name && l.name !== 'classic') document.documentElement.setAttribute('data-theme', l.name); document.documentElement.setAttribute('data-frames', 'off'); } catch (e) { document.documentElement.setAttribute('data-frames', 'off'); }</script>
     <!-- Hide the page until start-up has filled it in (player name, mode bar, coins, icons), so it doesn't show a half-built screen and then jump. spReveal() runs at the end of init(), or after 8 seconds / on a load error at the latest. Tests and the lab skip the veil. -->
     <style>html.sp-loading body { visibility: hidden; } html.sp-loading { background: var(--bg-canvas, #0f141c); } html.sp-loading::after { content: "Loading Spellslinger Duels…"; visibility: visible; position: fixed; inset: 0; display: grid; place-items: center; color: var(--text-soft, #9fb0c8); font: 600 0.95em system-ui, sans-serif; }</style>

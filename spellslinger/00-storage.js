@@ -128,7 +128,7 @@ window.__BUILD = BUILD_ID ? { id: BUILD_ID, files: null } : null;
 function buildBase() {
     if (window.__BUILD_BASE) return String(window.__BUILD_BASE).replace(/\/+$/, ''); // tests
     let s = ''; try { const v = STORAGE.mem.get('liveServer'); s = v ? String(JSON.parse(v) || '') : ''; } catch (e) { /* the default */ }
-    return (s || 'https://spellslinger-rooms.herroovi.workers.dev').trim().replace(/^ws/, 'http').replace(/\/+$/, '');
+    return (s || 'https://rooms.spellslingerduels.app').trim().replace(/^ws/, 'http').replace(/\/+$/, '');
 }
 async function loadBuild(id) {
     const r = await fetch(`${buildBase()}/b/${id}/bundle.json`);

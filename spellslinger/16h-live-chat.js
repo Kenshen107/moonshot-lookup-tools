@@ -103,8 +103,10 @@ function liveLinkInfo() {
 
 // ---- Invite links and joining a room from one
 function liveInviteUrl(code) {
+    const c = encodeURIComponent(code || LIVE.code);
+    if (/^(www\.)?spellslingerduels\.app$/i.test(location.hostname)) return `https://spellslingerduels.app/join/${c}`;
     const base = location.href.split('#')[0].split('?')[0], v = typeof SPV === 'string' && SPV ? SPV.slice(3) : Date.now().toString(36); // the fresh-copy stamp makes a friend's browser load the same game files as this one
-    return `${base}?v=${encodeURIComponent(v)}&join=${encodeURIComponent(code || LIVE.code)}`;
+    return `${base}?v=${encodeURIComponent(v)}&join=${c}`;
 }
 async function liveInviteShare() {
     if (!LIVE.code) return;
