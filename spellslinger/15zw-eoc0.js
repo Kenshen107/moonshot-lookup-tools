@@ -38,12 +38,12 @@ async function ecProliferate(P, src) {
     const all = [];
     for (let k = 0; k < times; k++) {
         const perms = allPerms().filter(o => ecHasCtr(o));
-        const players = G.players.filter(X => !X.out && ((X.poison || 0) > 0 || (X.energy || 0) > 0 || (X.experience || 0) > 0));
+        const players = G.players.filter(X => !X.out && ((X.poison || 0) > 0 || (X.energy || 0) > 0 || (X.exp || 0) > 0));
         const gain = [], who = [];
         if (P.isAI || AUTOPLAY) {
             // the computer proliferates what helps it: its own +1/+1 and other counters, its opponents' -1/-1 counters and poison
             perms.forEach(o => { const mine = o.owner === P.i, kinds = ecKindsOf(o); const good = kinds.some(kd => kd === '-1/-1' ? !mine : (kd === 'stun' || kd === 'time' ? !mine : mine)); if (good) gain.push(o); });
-            players.forEach(X => { if (X === P ? (X.energy || X.experience) : X.poison > 0) who.push(X); });
+            players.forEach(X => { if (X === P ? (X.energy || X.exp) : X.poison > 0) who.push(X); });
         } else {
             const pool = perms.slice();
             for (let n = 0; n < 40; n++) {
@@ -51,10 +51,10 @@ async function ecProliferate(P, src) {
                 const pick = await pickCard(P, left, `${src ? src.card.name : 'Proliferate'}: choose a permanent to give another counter of each kind (${n + 1}; skip to stop)`, {});
                 if (!pick) break; gain.push(pick);
             }
-            for (const X of players) { const has = [(X.poison || 0) > 0 ? 'poison' : '', (X.energy || 0) > 0 ? 'energy' : '', (X.experience || 0) > 0 ? 'experience' : ''].filter(Boolean).join(' and '); if (await askYes(P, `Proliferate: give ${X.name} another ${has} counter?`, { card: src ? src.card : null })) who.push(X); }
+            for (const X of players) { const has = [(X.poison || 0) > 0 ? 'poison' : '', (X.energy || 0) > 0 ? 'energy' : '', (X.exp || 0) > 0 ? 'experience' : ''].filter(Boolean).join(' and '); if (await askYes(P, `Proliferate: give ${X.name} another ${has} counter?`, { card: src ? src.card : null })) who.push(X); }
         }
         gain.forEach(o => { if (!onBf(o.uid)) return; ecKindsOf(o).forEach(kd => ecAddKind(o, kd, 1, P)); if (!all.includes(o)) all.push(o); });
-        who.forEach(X => { if ((X.poison || 0) > 0) X.poison++; if ((X.energy || 0) > 0) X.energy++; if ((X.experience || 0) > 0) X.experience++; });
+        who.forEach(X => { if ((X.poison || 0) > 0) X.poison++; if ((X.energy || 0) > 0) X.energy++; if ((X.exp || 0) > 0) X.exp++; });
         log(`${P.name} ${you(P) ? 'proliferate' : 'proliferates'}${gain.length || who.length ? ` (${[...gain.map(o => o.card.name), ...who.map(X => X.name)].join(', ')})` : ''}.`);
         sba();
     }

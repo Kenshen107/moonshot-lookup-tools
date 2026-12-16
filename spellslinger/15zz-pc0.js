@@ -15,6 +15,7 @@ const p0Mono = o => (o.card.colors || []).length === 1;
         if (typeof f === 'string' && f.startsWith('p0:')) {
             const k = f.slice(3);
             if (k === 'monoCreature') return isCreature(o) && p0Mono(o);
+            if (k === 'artCreature') return isCreature(o) && /\bArtifact\b/.test(o.card.type);
             if (k === 'attackingMe') { if (!(G.attackers || []).includes(o.uid) || o.owner === P.i) return false; const to = o.atkTo != null ? o.atkTo : G.defender; return G.players.length === 2 || to === P.i; }
             return false;
         }

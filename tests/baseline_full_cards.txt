@@ -922,6 +922,7 @@ Aura Fracture
 Aura Gnarlid
 Aura Mutation
 Aura Shards
+Aura of Silence
 Auramancer
 Aurelia, Exemplar of Justice
 Aurelia, the Law Above
@@ -2608,6 +2609,7 @@ Chromatic Orrery
 Chromatic Sphere
 Chromatic Star
 Chrome Cat
+Chrome Courier
 Chrome Host Seedshark
 Chrome Mox
 Chrome Prowler
@@ -2711,6 +2713,7 @@ Cliffhaven Sell-Sword
 Cliffhaven Vampire
 Cliffrunner Behemoth
 Cliffside Lookout
+Cliffside Rescuer
 Clifftop Lookout
 Clifftop Retreat
 Clinging Anemones
@@ -3244,6 +3247,7 @@ Cryptolith Rite
 Crystacean
 Crystal Ball
 Crystal Barricade
+Crystal Chimes
 Crystal Dragon // Rob the Hoard
 Crystal Fragments // Summon: Alexander
 Crystal Golem
@@ -3511,6 +3515,7 @@ Dawnstrike Paladin
 Dawntreader Elk
 Dawnwing Marshal
 Daxos of Meletis
+Daxos the Returned
 Daxos's Torment
 Day of Black Sun
 Day of Destiny
@@ -4018,6 +4023,7 @@ Doom Blade
 Doom Whisperer
 Doom's Time Platform
 Doombot Harbinger
+Doomed Artisan
 Doomed Dissenter
 Doomed Necromancer
 Doomed Traveler
@@ -5404,6 +5410,7 @@ Flamekin Gildweaver
 Flamekin Harbinger
 Flamekin Spitfire
 Flamekin Village
+Flamerush Rider
 Flames of the Firebrand
 Flameshadow Conjuring
 Flamespeaker Adept
@@ -5675,6 +5682,7 @@ Frenzied Goblin
 Frenzied Rage
 Frenzied Raptor
 Frenzied Tilling
+Fresh Meat
 Fresh Volunteers
 Fresh-Faced Recruit
 Fretwork Colony
@@ -5728,6 +5736,7 @@ Fuel the Flames
 Fugitive Listener
 Fugitive Wizard
 Fugue
+Full Flowering
 Full Throttle
 Fulminator Mage
 Fulminous Forte
@@ -5973,6 +5982,7 @@ Ghirapur Aether Grid
 Ghirapur Gearcrafter
 Ghirapur Orrery
 Ghirapur Osprey
+Ghired's Belligerence
 Ghired, Conclave Exile
 Ghitu Amplifier
 Ghitu Chronicler
@@ -6476,6 +6486,7 @@ Gravblade Heavy
 Grave Betrayal
 Grave Exchange
 Grave Pact
+Grave Peril
 Grave Researcher // Reanimate
 Grave Robbers
 Grave Titan
@@ -6848,6 +6859,7 @@ Harvestguard Alseids
 Hashaton, Scarab's Fist
 Hashep Oasis
 Hatching Plans
+Hate Mirage
 Hate Weaver
 Hateful Eidolon
 Hatut Zeraze Strike Force
@@ -7053,6 +7065,7 @@ Heroic Sacrifice
 Heron of Hope
 Heronblade Elite
 Hex
+Hexavus
 Hexbane Tortoise
 Hexgold Halberd
 Hexing Squelcher
@@ -7504,6 +7517,7 @@ Indestructibility
 Indestructible Aura
 Index
 Indomitable Ancients
+Indomitable Archangel
 Indomitable Will
 Indrik Stomphowler
 Indulging Patrician
@@ -8048,6 +8062,7 @@ Kari Zev, Skyship Raider
 Karlach, Fury of Avernus
 Karlov of the Ghost Council
 Karmic Guide
+Karmic Justice
 Karn's Bastion
 Karn's Temporal Sundering
 Karok Wrangler
@@ -8075,6 +8090,7 @@ Kavu Primarch
 Kaya's Ghostform
 Kaya's Onslaught
 Kaya, Geist Hunter
+Kayla's Music Box
 Kaysa
 Kazandu Blademaster
 Kazandu Mammoth // Kazandu Valley
@@ -9160,6 +9176,7 @@ Marauding Raptor
 Marble Chalice
 Marble Diamond
 Marble Gargoyle
+March of Progress
 March of Swirling Mist
 March of the Canonized
 March of the Machines
@@ -9185,6 +9202,7 @@ Mardu Strike Leader
 Mardu Warshrieker
 Marhault Elsdragon
 Marionette Apprentice
+Marionette Master
 Marisi's Twinclaws
 Marisi, Breaker of the Coil
 Maritime Guard
@@ -10073,6 +10091,7 @@ Necrogen Scudder
 Necrogen Spellbomb
 Necrogoyf
 Necromancer's Assistant
+Necromancer's Covenant
 Necromantic Selection
 Necromantic Thirst
 Necromaster Dragon
@@ -10194,6 +10213,7 @@ Nightfire Giant
 Nightguard Patrol
 Nighthaze
 Nighthowl Pursuer
+Nighthowler
 Nightmare
 Nightmare Lash
 Nightmare Shepherd
@@ -12251,6 +12271,7 @@ River Kaijin
 River Kelpie
 River Merfolk
 River Sneak
+River of Tears
 River's Rebuke
 Riverglide Pathway // Lavaglide Pathway
 Riverguard's Reflexes
@@ -12632,6 +12653,7 @@ Sanguine Syphoner
 Sanitarium Skeleton
 Sanitation Automaton
 Sanity Gnawers
+Sanwell, Avenger Ace
 Sapling Nursery
 Sapling of Colfenor
 Sapphire Dragon // Psionic Pulse
@@ -13000,6 +13022,7 @@ Selenia, Dark Angel
 Selesnya Charm
 Selesnya Cluestone
 Selesnya Conclave
+Selesnya Eulogist
 Selesnya Evangel
 Selesnya Guildgate
 Selesnya Guildmage
@@ -14924,6 +14947,7 @@ Tactical Officer
 Taeko, the Patient Avalanche
 Tah-Crop Elite
 Tah-Crop Skirmisher
+Tahngarth, First Mate
 Tahngarth, Talruum Hero
 Taiga
 Taiga Stadium
@@ -15048,6 +15072,7 @@ Taunting Challenge
 Taunting Elf
 Taurean Mauler
 Tawnos's Wand
+Tawnos, Solemn Survivor
 Tawnos, Urza's Apprentice
 Tawnos, the Toymaker
 Taxi Driver
@@ -15068,6 +15093,7 @@ Tears of Valakut
 Tectonic Fiend
 Tectonic Giant
 Tectonic Hazard
+Tectonic Hellion
 Tectonic Rift
 Teeming Dragonstorm
 Teetering Peaks
@@ -15455,6 +15481,7 @@ They Came from the Pipes
 They Went This Way
 Thickest in the Thicket
 Thicket Crasher
+Thief of Blood
 Thief of Sanity
 Thief's Knife
 Thieving Magpie
@@ -15481,6 +15508,7 @@ Thopter Assembly
 Thopter Engineer
 Thopter Fabricator
 Thopter Mechanic
+Thopter Shop
 Thopter Spy Network
 Thor
 Thor Odinson
@@ -15926,6 +15954,7 @@ Treasure Trove
 Treasure Vault
 Treasured Find
 Treasures
+Treasury Thrull
 Tree Monkey
 Tree of Perdition
 Tree of Redemption
@@ -17378,6 +17407,7 @@ Winter, Tormented Loner
 Winterflame
 Wipe Away
 Wipe Clean
+Wire Surgeons
 Wirewood Channeler
 Wirewood Elf
 Wirewood Guardian
