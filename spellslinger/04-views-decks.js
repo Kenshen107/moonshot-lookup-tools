@@ -96,7 +96,18 @@ function homeJumpIn(idx) {
 function renderHomeShowcase() {
     const el = $('homeDeckShowcase'); if (!el) return;
     const m = modeKey();
-    if (m !== 'sandbox' || !profile.decks.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    if (m !== 'sandbox') { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    if (!profile.decks.length) {
+        el.classList.remove('hidden');
+        el.innerHTML = `<div class="hs-art hs-art-ph">✨</div>
+            <div class="hs-meta">
+                <span class="hs-lbl">Begin Your Journey</span>
+                <strong>Ready for your first duel?</strong>
+                <span class="hs-sub">Claim a free 60-card or Commander precon — or rip free booster packs</span>
+            </div>
+            <button type="button" class="btn gold hs-go" onclick="preconPicker()">Choose Deck</button>`;
+        return;
+    }
     const lastIdx = Math.max(0, Math.min(profile.decks.length - 1, Number(store.get('lastDeckIdx', 0)) || 0));
     const d = profile.decks[lastIdx] || profile.decks[0];
     const art = typeof playDeckArt === 'function' ? playDeckArt(d) : '';
@@ -105,11 +116,11 @@ function renderHomeShowcase() {
     el.classList.remove('hidden');
     el.innerHTML = `${art ? `<img class="hs-art" src="${art}" alt="">` : '<div class="hs-art hs-art-ph">🃏</div>'}
         <div class="hs-meta">
-            <span class="hs-lbl">Featured Deck</span>
+            <span class="hs-lbl">Active Deck</span>
             <strong>${esc(d.name)}</strong>
             <span class="hs-sub">${pips} ${esc(FORMATS[d.format].name)} · ${deckCount(d)} cards</span>
         </div>
-        <button type="button" class="btn primary hs-go" onclick="homeJumpIn(${lastIdx})">⚡ Jump In</button>`;
+        <button type="button" class="btn gold hs-go" onclick="homeJumpIn(${lastIdx})">⚡ Quick Duel</button>`;
 }
 function renderHomeQuests() {
     const el = $('homeQuests'); if (!el) return;
@@ -151,14 +162,21 @@ function renderHome() {
     if (qp) {
         const m = modeKey();
         if (m === 'campaign') {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta" onclick="showView('campaign')">🗺️ Continue Ascent</button><button type="button" class="btn gold" onclick="lookPanel()">🎨 Locker</button>`;
+            qp.innerHTML = `<button type="button" class="btn primary home-cta sanctum-cta" onclick="showView('campaign')">🗺️ Continue Ascent</button>`;
         } else if (m === 'shop') {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta" onclick="showView('shop')">🏪 Open Your Shop</button><button type="button" class="btn" onclick="showView('dist')">📦 Distributor</button>`;
+            qp.innerHTML = `<button type="button" class="btn primary home-cta sanctum-cta" onclick="showView('shop')">🏪 Open Your Shop</button><button type="button" class="btn sanctum-ghost" onclick="showView('dist')">📦 Distributor</button>`;
         } else if (!profile.decks.length && !profile.starterDeck) {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta" onclick="preconPicker()">✨ Pick Your Free Starter Deck</button><button type="button" class="btn gold" onclick="showView('packs')">🎴 Open Free Packs${profile.freePacks ? ` (${profile.freePacks})` : ''}</button>`;
+            qp.innerHTML = `<button type="button" class="btn primary home-cta sanctum-cta" onclick="preconPicker()">✨ Claim Free Starter Deck</button><button type="button" class="btn sanctum-ghost" onclick="showView('packs')">🎴 Crack ${profile.freePacks || 3} Free Packs</button>`;
         } else {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta" onclick="showView('play')">⚔️ Quick Play</button><button type="button" class="btn" onclick="livePanel()">🌐 Play Online</button><button type="button" class="btn gold" onclick="showView('packs')">🎴 Packs${profile.freePacks ? ` (${profile.freePacks} free)` : ''}</button>`;
+            qp.innerHTML = `<button type="button" class="btn primary home-cta sanctum-cta" onclick="showView('play')">⚔️ Enter the Arena</button>`;
         }
+    }
+    const db = $('homeDeckBadge');
+    if (db) db.textContent = profile.decks.length ? `${profile.decks.length} ${plural(profile.decks.length, 'Deck')}` : 'Build First';
+    const pb = $('homePackBadge');
+    if (pb) {
+        if (profile.freePacks > 0) { pb.textContent = `${profile.freePacks} Free`; pb.classList.remove('hidden'); }
+        else { pb.textContent = ''; pb.classList.add('hidden'); }
     }
     const fourth = profile.freePacks
         ? kpi('🎁', profile.freePacks, `Free ${plural(profile.freePacks, 'pack')}`, 'hstat-gold')

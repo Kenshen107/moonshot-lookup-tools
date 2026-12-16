@@ -5167,3 +5167,193 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
     .arena-tilting > img { transform: none !important; }
     .arena-tilting::after { display: none !important; }
 }
+
+/* ===== Arcane Sanctum Home Redesign (2026-12-16) ===== */
+#view-home.sanctum-home {
+    display: flex; flex-direction: column; gap: 16px;
+    max-width: 100%; overflow-x: clip;
+}
+#view-home.sanctum-home .sanctum-hero {
+    position: relative; overflow: hidden; text-align: left;
+    min-height: 290px; padding: 28px 30px; border-radius: 18px;
+    background:
+        linear-gradient(96deg, color-mix(in srgb, #08090f 90%, var(--bg-canvas)) 0%, color-mix(in srgb, #08090f 74%, var(--bg-canvas)) 44%, rgba(8, 9, 15, 0.34) 78%, rgba(8, 9, 15, 0.72) 100%),
+        radial-gradient(ellipse at 72% 45%, rgba(212, 175, 110, 0.16), transparent 62%),
+        url('../art/site/sanctum-hero.jpg') center 38% / cover no-repeat,
+        var(--bg-panel);
+    border: 1px solid color-mix(in srgb, var(--gold) 32%, rgba(212, 175, 110, 0.25));
+    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.14), 0 22px 48px -20px rgba(0, 0, 0, 0.85);
+}
+.sanctum-hero-grid {
+    display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr);
+    gap: 24px; align-items: center; position: relative; z-index: 2;
+}
+.sanctum-hero-left { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sanctum-hero-left .home-pips { justify-content: flex-start; margin: 0 0 2px; gap: 7px; }
+.sanctum-hero-left .home-pips i { width: 9px; height: 9px; box-shadow: 0 0 10px currentColor; opacity: 0.9; }
+.sanctum-hero-left .home-kicker {
+    font-family: var(--font-display), 'Chakra Petch', sans-serif;
+    font-size: 0.74rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--gold) 82%, var(--text-soft)); margin: 0;
+}
+.sanctum-hero-left .home-title {
+    font-family: 'Cinzel', var(--font-display), Georgia, serif;
+    font-size: clamp(2rem, 4.4vw, 3.05rem); font-weight: 700; line-height: 1.06;
+    letter-spacing: 0.04em; margin: 2px 0 4px;
+    background: linear-gradient(180deg, #fffdf7 0%, color-mix(in srgb, var(--gold) 55%, #fff6df) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 6px 26px rgba(0, 0, 0, 0.65);
+}
+.sanctum-hero-left .home-tag {
+    margin: 0 0 8px; max-width: 48ch; font-size: 0.96rem; line-height: 1.48;
+    color: rgba(236, 240, 248, 0.86);
+}
+.sanctum-hero-left .home-quick {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    justify-content: flex-start; margin: 4px 0 0; width: 100%;
+}
+.sanctum-cta {
+    min-height: 50px; padding: 0 28px !important; font-size: 1.02rem !important;
+    font-family: 'Cinzel', var(--font-display), serif; font-weight: 700 !important;
+    letter-spacing: 0.06em; text-transform: uppercase; border-radius: 12px !important;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 88%, #f59e0b), color-mix(in srgb, var(--brand) 75%, #b45309)) !important;
+    color: #0b0d14 !important; border: 1px solid rgba(255, 244, 214, 0.55) !important;
+    box-shadow: 0 0 24px color-mix(in srgb, var(--gold) 42%, transparent), 0 10px 24px -8px rgba(0, 0, 0, 0.8) !important;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+.sanctum-cta:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 0 32px color-mix(in srgb, var(--gold) 58%, transparent), 0 14px 28px -8px rgba(0, 0, 0, 0.85) !important; }
+.sanctum-cta:active { transform: scale(0.98); }
+.sanctum-ghost {
+    min-height: 44px; padding: 0 16px; border-radius: 10px;
+    background: rgba(12, 14, 22, 0.62); border: 1px solid rgba(212, 175, 110, 0.34);
+    color: #f3e8d0; backdrop-filter: blur(10px);
+}
+.sanctum-hero-right { display: flex; flex-direction: column; gap: 10px; }
+#view-home.sanctum-home #homeDeckShowcase {
+    display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg-panel) 54%, rgba(10, 11, 18, 0.78));
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(212, 175, 110, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.1), 0 12px 28px -12px rgba(0, 0, 0, 0.8);
+}
+#view-home.sanctum-home #homeDeckShowcase .hs-art {
+    width: 54px; height: 74px; border-radius: 8px; object-fit: cover; flex: none;
+    border: 1px solid rgba(212, 175, 110, 0.45);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+}
+#view-home.sanctum-home #homeDeckShowcase .hs-art-ph {
+    display: grid; place-items: center; font-size: 1.5rem;
+    background: linear-gradient(145deg, rgba(212, 175, 110, 0.16), rgba(15, 20, 32, 0.8));
+}
+#view-home.sanctum-home #homeDeckShowcase .hs-meta { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; }
+#view-home.sanctum-home #homeDeckShowcase .hs-lbl { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+#view-home.sanctum-home #homeDeckShowcase strong { font-size: 0.98rem; color: var(--text-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-home.sanctum-home #homeDeckShowcase .hs-sub { font-size: 0.78rem; color: var(--text-soft); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+#view-home.sanctum-home #homeDeckShowcase .hs-go { flex: none; min-height: 38px; padding: 6px 14px; font-weight: 700; border-radius: 10px; }
+
+#view-home.sanctum-home #homeStats {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+    margin: 0; padding: 10px 12px; border-radius: 12px;
+    background: rgba(10, 11, 18, 0.66); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+#view-home.sanctum-home #homeStats .hstat {
+    display: flex; align-items: center; gap: 7px; padding: 2px 4px;
+    background: transparent; border: 0; box-shadow: none;
+}
+#view-home.sanctum-home #homeStats .hs-ico { font-size: 1.05rem; }
+#view-home.sanctum-home #homeStats .hs-body { display: grid; line-height: 1.15; min-width: 0; }
+#view-home.sanctum-home #homeStats .hs-body strong { font-family: var(--font-display), sans-serif; font-variant-numeric: tabular-nums; font-size: 0.95rem; color: var(--text-heading); }
+#view-home.sanctum-home #homeStats .hs-body span { font-size: 0.68rem; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+#view-home.sanctum-home #homeStats .hstat-gold strong { color: var(--gold); }
+
+/* Arcane Diamond Divider */
+.sanctum-divider {
+    display: flex; align-items: center; gap: 12px; margin: -2px 0;
+}
+.sanctum-divider::before, .sanctum-divider::after {
+    content: ""; flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212, 175, 110, 0.42), transparent);
+}
+.sanctum-divider span {
+    width: 7px; height: 7px; transform: rotate(45deg);
+    background: color-mix(in srgb, var(--gold) 85%, #fff);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+
+/* 3 Subordinate Obsidian-Glass Portals */
+#view-home.sanctum-home .sanctum-portals {
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 12px !important; margin: 0 !important;
+}
+#view-home.sanctum-home .sanctum-portals .home-tile {
+    grid-column: auto !important;
+    display: flex !important; flex-direction: row !important; align-items: center !important;
+    text-align: left !important; gap: 13px; padding: 15px 16px !important;
+    min-height: 82px; border-radius: 14px !important;
+    background: color-mix(in srgb, var(--bg-panel) 62%, rgba(10, 12, 20, 0.82)) !important;
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 24px -14px rgba(0, 0, 0, 0.75) !important;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+#view-home.sanctum-home .sanctum-portals .home-tile:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--gold) 45%, rgba(212, 175, 110, 0.35)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.12), 0 14px 28px -12px rgba(0, 0, 0, 0.85), 0 0 18px color-mix(in srgb, var(--gold) 14%, transparent) !important;
+}
+#view-home.sanctum-home .sanctum-portals .ht-ico {
+    width: 42px; height: 42px; border-radius: 11px; flex: none;
+    display: grid; place-items: center; font-size: 1.35rem;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+}
+#view-home.sanctum-home .sanctum-portals .ht-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
+#view-home.sanctum-home .sanctum-portals .ht-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-family: var(--font-display), sans-serif; font-size: 0.98rem; font-weight: 700; color: var(--text-heading); }
+#view-home.sanctum-home .sanctum-portals .ht-sub { font-size: 0.78rem; color: var(--text-soft); line-height: 1.35; }
+#view-home.sanctum-home .sanctum-portals .ht-chev { font-size: 1.3rem; color: rgba(212, 175, 110, 0.55); flex: none; }
+#view-home.sanctum-home .sanctum-portals .ht-badge-gold { background: color-mix(in srgb, var(--gold) 24%, rgba(20, 16, 8, 0.9)); color: var(--gold); border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+
+/* Lower Utility Ribbon */
+.home-ribbon {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+}
+.ribbon-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 36px; padding: 6px 14px; border-radius: 999px;
+    font-size: 0.82rem; font-weight: 600; color: var(--text-primary); cursor: pointer;
+    background: color-mix(in srgb, var(--bg-panel) 58%, rgba(10, 12, 20, 0.78));
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+.ribbon-pill:hover { border-color: rgba(212, 175, 110, 0.45); transform: translateY(-1px); color: var(--text-heading); }
+.ribbon-pill.t-chal { border-color: color-mix(in srgb, var(--gold) 42%, transparent); color: color-mix(in srgb, var(--gold) 85%, var(--text-heading)); }
+
+/* Quiet Folded Reference Grid & Community Bar */
+.home-meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.home-meta-grid > .home-fold { margin: 0 !important; }
+.home-community { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+
+@media (max-width: 960px) {
+    .sanctum-hero-grid { grid-template-columns: 1fr; gap: 16px; }
+    #view-home.sanctum-home .sanctum-portals { grid-template-columns: 1fr !important; }
+    .home-meta-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    #view-home.sanctum-home .sanctum-hero {
+        padding: 18px 14px 16px; min-height: 0; border-radius: 14px;
+        background:
+            linear-gradient(180deg, rgba(8, 9, 15, 0.62) 0%, rgba(8, 9, 15, 0.88) 55%, rgba(8, 9, 15, 0.96) 100%),
+            url('../art/site/sanctum-hero.jpg') 68% 30% / cover no-repeat,
+            var(--bg-panel);
+    }
+    .sanctum-hero-left .home-title { font-size: 1.85rem; }
+    .sanctum-hero-left .home-tag { font-size: 0.86rem; }
+    .sanctum-cta { width: 100%; justify-content: center; min-height: 50px; }
+    .sanctum-ghost { width: 100%; justify-content: center; }
+    #view-home.sanctum-home #homeStats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px; }
+    #view-home.sanctum-home #homeStats .hstat { flex-direction: column; gap: 2px; text-align: center; }
+    #view-home.sanctum-home #homeStats .hs-body strong { font-size: 0.84rem; }
+    #view-home.sanctum-home #homeStats .hs-body span { font-size: 0.6rem; }
+    .home-ribbon { justify-content: flex-start; gap: 6px; }
+}
