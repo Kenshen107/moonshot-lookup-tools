@@ -1928,12 +1928,18 @@ function renderImport() {
     const count = rows.filter(r => r.card).reduce((a, r) => a + r.n, 0);
     const toBuy = plan.reduce((a, p) => a + p.buy, 0);
     const notYet = plan.filter(p => !p.free && rulesFor(p.r.card).support === 'none');
+    const partly = plan.filter(p => !p.free && rulesFor(p.r.card).support === 'partial');
+    const notYetCopies = notYet.reduce((a, p) => a + p.r.n, 0);
+    const partlyCopies = partly.reduce((a, p) => a + p.r.n, 0);
+    const fullCopies = Math.max(0, count - notYetCopies - partlyCopies);
+    const autoPct = count ? Math.round((fullCopies / count) * 100) : 100;
     const legends = rows.filter(r => r.card && canBeCommander(r.card));
     const short = Math.max(0, cost - cash);
     $('impOut').innerHTML = `
         <div class="imp-sum">
             <div><span class="pos-k">Cards</span><strong>${count}</strong></div>
             <div><span class="pos-k">Format</span><strong>${FORMATS[fmt].name}</strong></div>
+            <div><span class="pos-k">Automated</span><strong class="${autoPct >= 95 ? 'ok' : autoPct >= 80 ? '' : 'warn'}">${autoPct}%</strong></div>
             <div><span class="pos-k">You own</span><strong>${count - toBuy - plan.filter(p => p.free).reduce((a, p) => a + p.r.n, 0)}</strong></div>
             <div><span class="pos-k">To buy</span><strong>${toBuy}</strong></div>
             ${cashOn() ? `<div><span class="pos-k">Cost</span><strong class="money">${usd(cost)}</strong></div>
@@ -1941,7 +1947,9 @@ function renderImport() {
         </div>
         ${fmt === 'commander' ? `<div class="row" style="margin:8px 0;"><label class="note" for="impCmd">👑 Commander</label><select id="impCmd" onchange="impPickCmd(this.value)">${legends.length ? legends.map(r => `<option value="${rows.indexOf(r)}"${r === cmdRow ? ' selected' : ''}>${esc(r.card.fullName)}</option>`).join('') : '<option>No legendary creature in the list</option>'}</select>${cmdRow ? (() => { const opts = rows.filter(r => r.card && r !== cmdRow && pairKind(cmdRow.card, r.card)); return opts.length || cmd2Row ? `<label class="note" for="impCmd2">👑 Second commander</label><select id="impCmd2" onchange="impPickCmd2(this.value)"><option value="">None</option>${opts.map(r => `<option value="${rows.indexOf(r)}"${r === cmd2Row ? ' selected' : ''}>${esc(r.card.fullName)} (${esc(pairKind(cmdRow.card, r.card))})</option>`).join('')}</select>` : ''; })() : ''}</div>` : ''}
         ${missing.length ? `<p class="warn">Not found on Scryfall (left out): ${missing.map(r => esc(r.name)).join(', ')}</p>` : ''}
-        ${notYet.length ? `<p class="note">⚠ ${notYet.length} card${notYet.length === 1 ? '' : 's'} can't be cast in the game yet (marked "Not yet"): ${notYet.slice(0, 8).map(p => esc(p.r.card.name)).join(', ')}${notYet.length > 8 ? '…' : ''}.</p>` : ''}
+        ${!notYet.length && !partly.length ? `<p class="note" style="color:var(--color-success);">✓ <strong>100% Automated</strong> — every card in this list runs natively in the rules engine.</p>` : ''}
+        ${partly.length ? `<p class="note">⚡ ${partly.length} card${partly.length === 1 ? '' : 's'} partly automated: ${partly.slice(0, 6).map(p => esc(p.r.card.name)).join(', ')}${partly.length > 6 ? '…' : ''}.</p>` : ''}
+        ${notYet.length ? `<p class="note">⚠ ${notYet.length} card${notYet.length === 1 ? '' : 's'} can't be cast in the game yet (marked "Not yet"): ${notYet.slice(0, 8).map(p => esc(p.r.card.name)).join(', ')}${notYet.length > 8 ? '…' : ''}. You can request automation in 1 click after saving.</p>` : ''}
         <details class="note" ${toBuy && toBuy <= 30 ? 'open' : ''}><summary>What you'd buy (${toBuy} card${toBuy === 1 ? '' : 's'}, most expensive first)</summary>
             <table class="pos-table imp-table"><tr><th>Card</th><th>Own</th><th>Buy</th><th>Each</th><th>Total</th></tr>
             ${plan.filter(p => p.buy).sort((a, b) => b.buy * b.price - a.buy * a.price).map(p => `<tr><td>${esc(p.r.card.fullName)}${p.isCmd ? ' 👑' : ''} ${supportBadge(p.r.card)}</td><td>${p.from.reduce((a, [, k]) => a + k, 0)}</td><td>${p.buy}</td><td>${p.r.card.usd || p.r.card.usdFoil ? usd(p.price) : `<span title="No price on Scryfall">~${usd(p.price)}</span>`}</td><td>${usd(p.buy * p.price)}</td></tr>`).join('')}</table></details>
@@ -1950,6 +1958,25 @@ function renderImport() {
             <button class="btn${toBuy ? '' : ' primary'}" onclick="finishImport(false)">${toBuy ? (cashOn() ? 'Save without buying' : 'Save without adding them') : '💾 Save the deck'}</button>
         </div>
         <p class="note">${short ? `You need <strong>${usd(short)}</strong> more. Earn it in the 🏪 Shop, then buy the missing cards from the deck builder (🛒 Buy missing). ` : ''}${cashOn() ? `Prices are Scryfall's TCGplayer market price for that printing (cards with no price cost ${usd(IMPORT_NO_PRICE)}). Bought cards arrive Mint.` : 'Cards you add arrive Mint, at no cost.'}</p>`;
+}
+function impJumpPlay(idx) {
+    const d = profile.decks[idx];
+    closeModal();
+    showView('play');
+    if (d && typeof PLAYSEL === 'object') { PLAYSEL.type = d.format; PLAYSEL.lane = 'all'; PLAYSEL.q = ''; }
+    if (typeof playPickDeck === 'function') playPickDeck(idx);
+}
+function impJumpLab(idx) {
+    closeModal();
+    showView('decks');
+    if (typeof editDeck === 'function') editDeck(idx);
+    if (typeof bxMobTab === 'function') bxMobTab('stats');
+    setTimeout(() => { const el = $('mxDeckLab') || $('mxStats'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 160);
+}
+function impJumpOnline(idx) {
+    closeModal();
+    if (typeof LIVE === 'object') LIVE.deckIdx = String(idx);
+    if (typeof livePanel === 'function') livePanel();
 }
 function finishImport(buy) {
     const { rows, fmt, cmdRow, cmd2Row } = IMP;
@@ -1974,12 +2001,28 @@ function finishImport(buy) {
     }
     const deck = { id: `d${Date.now()}`, name: IMP.name || (commander ? CARDS.get(commander).name + (commander2 ? ' & ' + CARDS.get(commander2).name.split(',')[0] : '') : 'Imported deck'), format: fmt, cards, commander, commander2, starter: false, imported: true };
     profile.decks.push(deck);
+    const newIdx = profile.decks.length - 1;
     saveProfile();
     renderCoins();
     closeSheet();
     IMP = null;
     toast(buy ? (cashOn() ? `Bought the cards for ${usd(cost)} and saved "${deck.name}".` : `Added the cards and saved "${deck.name}".`) : `Saved "${deck.name}".`);
     renderDeckPicker();
+    const sup = typeof deckSupportSummary === 'function' ? deckSupportSummary(deck) : null;
+    const missingN = sup ? (sup.none.length + sup.partial.length) : 0;
+    const pctColor = !sup || sup.pct >= 95 ? 'var(--color-success)' : sup.pct >= 80 ? 'var(--gold)' : 'var(--danger)';
+    showModal(`<div class="imp-done">
+        <h2>✅ Deck Imported!</h2>
+        <p style="margin:4px 0 8px;"><strong>${esc(deck.name)}</strong> <span class="note">· ${esc(FORMATS[deck.format].name)}</span></p>
+        ${sup ? `<p class="note" style="margin:0 0 12px;"><strong style="color:${pctColor};">${sup.pct}% Automated</strong> (${sup.full}/${sup.total} cards run natively)${missingN ? ` · ${sup.partial.length} partly, ${sup.none.length} not yet` : ' — ready for battle!'}</p>` : ''}
+        <div class="row" style="flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button type="button" class="btn primary" onclick="impJumpPlay(${newIdx})">⚔️ Play Now</button>
+            <button type="button" class="btn" onclick="impJumpLab(${newIdx})">🧪 Open in Deck Lab</button>
+            <button type="button" class="btn" onclick="impJumpOnline(${newIdx})">🌐 Play Online</button>
+            ${missingN && typeof reportDeckSupportPanel === 'function' ? `<button type="button" class="btn" onclick="reportDeckSupportPanel(profile.decks[${newIdx}])">🛠️ Request Automation (${missingN})</button>` : ''}
+            <button type="button" class="btn" onclick="closeModal()">Done</button>
+        </div>
+    </div>`);
 }
 // Cards a deck uses that you don't own, and what they'd cost
 function deckMissing(deck) {

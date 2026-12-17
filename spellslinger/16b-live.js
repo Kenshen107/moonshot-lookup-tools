@@ -802,7 +802,7 @@ async function liveStartClick() {
     let bots = [];
     try { bots = nb ? await liveBuildBots(nb) : []; } catch (e) { console.error(e); toast('Could not build the computer decks: ' + e.message); liveRenderLobby(); return; }
     const qs = new URLSearchParams(location.search);
-    const useAuth = qs.has('legacy') ? false : (qs.has('auth') ? true : LIVE.authMode !== false);
+    const useAuth = !qs.has('legacy');
     const cfg = { format: seats > 2 || allCmd ? 'commander' : 'casual', tableType: LIVE.tableType || (LIVE.cfg && LIVE.cfg.tableType) || 'any', pv: useAuth ? 6 : 5, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' };
     if (!useAuth) cfg.seed = Math.floor(Math.random() * 4294967296);
     if (!liveSend({ t: 'start', cfg })) { toast('Connection lost — try again in a moment.'); liveRenderLobby(); }
@@ -865,7 +865,7 @@ function liveRenderLobby() {
             <label class="row note" style="gap:6px; align-items:center; margin:0;">🤖 AI Bots: <select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 Bot' : '2 Bots'}</option>`).join('')}</select></label>
             <label class="row note" style="gap:6px; align-items:center; margin:0;">🎯 Table: <select id="liveTableType" onchange="liveSetTableType(this.value)"><option value="any" ${tableType === 'any' ? 'selected' : ''}>🌐 Any Deck</option><option value="precons" ${tableType === 'precons' ? 'selected' : ''}>📚 Precons Only</option><option value="custom" ${tableType === 'custom' ? 'selected' : ''}>🛠️ Custom Decks</option></select></label>
             <label class="row note" style="gap:6px; align-items:center; margin:0;"><input type="checkbox" ${LIVE.isPublic ? 'checked' : ''} onchange="liveSetPublic(this.checked)"> 🌐 List in Open Tables</label>
-            <label class="row note lb-priv-chk" style="gap:6px; align-items:center; margin:0;"><input type="checkbox" ${LIVE.authMode !== false ? 'checked' : ''} onchange="LIVE.authMode = this.checked;"> 🔒 Private server mode</label>
+            <span class="note lb-priv-chk" style="margin:0;">🔒 Private Server (hidden hands)</span>
         </div>` : (nb || tableType !== 'any' ? `<p class="note" style="margin:4px 0;">${tableType === 'precons' ? '📚 Precons Only table · ' : tableType === 'custom' ? '🛠️ Custom Decks table · ' : ''}${nb ? `🤖 The host added ${nb} AI player${nb > 1 ? 's' : ''}. ${seats > 2 ? '3–4 player tables play Commander.' : ''}` : ''}</p>` : '')}
         <div class="lb-deck-bar">
             <select id="liveDeck" onchange="liveSetDeck()" style="flex:1; min-width:0;">${liveDeckOptions()}</select>
