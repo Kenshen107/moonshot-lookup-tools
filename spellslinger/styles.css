@@ -5168,13 +5168,114 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
     .arena-tilting::after { display: none !important; }
 }
 
+/* ===== Unified Single-Row Top Command Bar (2026-12-17) ===== */
+.app-chrome {
+    margin: 10px 0 14px;
+}
+.app-chrome > .topbar {
+    display: flex !important; flex-wrap: nowrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 8px 14px !important; margin: 0 !important; min-height: 56px;
+    border-radius: 16px;
+    background: rgba(11, 13, 21, 0.84) !important;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(230, 190, 108, 0.22) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.1), 0 12px 30px -14px rgba(0, 0, 0, 0.78) !important;
+}
+.app-chrome > .topbar::after { display: none !important; }
+.app-chrome .brand {
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0; margin: 0;
+}
+.app-chrome .brand-gem {
+    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+    background: radial-gradient(circle at 35% 30%, #f9e09b, #b6812d 65%, #5e3b0f);
+    display: grid; place-items: center;
+    font-family: 'Cinzel', Georgia, serif; font-weight: 800; color: #161006; font-size: 15px;
+    box-shadow: 0 0 14px rgba(230, 190, 108, 0.34);
+}
+.app-chrome .brand h1 {
+    font-family: 'Cinzel', var(--font-display), Georgia, serif !important;
+    font-size: 0.96rem !important; font-weight: 700 !important; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #f6e7c4 !important; margin: 0; white-space: nowrap;
+}
+.app-chrome .tabs {
+    display: flex !important; align-items: center; gap: 3px !important;
+    margin: 0 !important; padding: 0 !important; background: transparent !important;
+    border: 0 !important; box-shadow: none !important; flex: 0 1 auto; overflow-x: auto;
+}
+.app-chrome .tabs .tab {
+    padding: 7px 12px !important; border-radius: 10px !important; font-size: 0.82rem !important;
+    font-weight: 600 !important; color: rgba(200, 207, 228, 0.82) !important;
+    background: transparent !important; border: 1px solid transparent !important;
+    box-shadow: none !important; white-space: nowrap;
+    transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+.app-chrome .tabs .tab:hover {
+    color: #fff !important; background: rgba(255, 255, 255, 0.06) !important;
+}
+.app-chrome .tabs .tab[aria-selected="true"] {
+    color: #fae5b0 !important;
+    background: rgba(230, 190, 108, 0.14) !important;
+    border-color: rgba(230, 190, 108, 0.4) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+.app-chrome .tabs .tab[aria-selected="true"]::after { display: none !important; }
+.app-chrome .modebar {
+    display: inline-flex !important; align-items: center; gap: 3px !important;
+    margin: 0 !important; padding: 3px !important; border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: none !important; flex-shrink: 0;
+}
+.app-chrome .modebar .mode-desc { display: none !important; }
+.app-chrome .modebar .mode-btn {
+    padding: 5px 10px !important; border-radius: 999px !important; font-size: 0.75rem !important;
+    font-weight: 600 !important; color: rgba(196, 203, 224, 0.8) !important;
+    background: transparent !important; border: 0 !important; white-space: nowrap;
+}
+.app-chrome .modebar .mode-btn[aria-selected="true"] {
+    color: #161006 !important;
+    background: linear-gradient(180deg, #f1cb77 0%, #c89235 100%) !important;
+    box-shadow: 0 2px 10px rgba(200, 146, 53, 0.35) !important;
+}
+.app-chrome .topbar-util {
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+}
+.app-chrome .topbar-util .coins {
+    padding: 5px 11px !important; border-radius: 999px !important; font-size: 0.8rem !important;
+    background: rgba(230, 190, 108, 0.12) !important; border: 1px solid rgba(230, 190, 108, 0.3) !important;
+}
+.app-chrome .topbar-util .btn.small {
+    min-height: 32px; padding: 4px 10px !important; border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.06) !important; border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    font-size: 0.8rem !important;
+}
+.app-chrome .topbar-util .btn.small:hover {
+    border-color: rgba(230, 190, 108, 0.42) !important; background: rgba(255, 255, 255, 0.1) !important;
+}
+@media (max-width: 1180px) {
+    .app-chrome > .topbar { flex-wrap: wrap; row-gap: 8px; }
+    .app-chrome .brand { order: 1; }
+    .app-chrome .topbar-util { order: 2; margin-left: auto; }
+    .app-chrome .tabs { order: 3; }
+    .app-chrome .modebar { order: 4; margin-left: auto !important; }
+}
+@media (max-width: 720px) {
+    .app-chrome { margin: 6px 0 10px; }
+    .app-chrome > .topbar { padding: 8px 10px !important; border-radius: 14px; gap: 6px; }
+    .app-chrome .brand-gem { width: 26px; height: 26px; font-size: 13px; }
+    .app-chrome .brand h1 { font-size: 0.82rem !important; letter-spacing: 0.05em; }
+    .app-chrome .tabs { display: none !important; }
+    .app-chrome .modebar { width: 100%; justify-content: center; margin-left: 0 !important; }
+    .app-chrome .modebar .mode-btn { flex: 1; justify-content: center; }
+}
+
 /* ===== Arena Lobby Home Redesign (Concept A — 2026-12-17) ===== */
 #view-home.arena-lobby {
     display: block !important; max-width: 100%; overflow-x: clip;
 }
 #view-home.arena-lobby .al-stage {
     position: relative; overflow: hidden; border-radius: 20px;
-    min-height: clamp(540px, calc(100dvh - 165px), 780px);
+    min-height: clamp(560px, calc(100dvh - 104px), 800px);
     padding: 36px 38px 28px;
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
     gap: 32px; align-items: end;

@@ -36,38 +36,43 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@600;700;800&display=swap">
-    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = "?v=" + (SPV || "20261217a"); document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
+    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = "?v=" + (SPV || "20261217b"); document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
 </head>
 <body>
 <div class="wrap">
+    <div class="app-chrome">
     <header class="topbar">
-        <div class="brand">
-            <h1><span class="brand-ico" aria-hidden="true">🪄 </span>Spellslinger Duels</h1>
-            <span class="tag">Test build</span>
+        <div class="brand" onclick="showView('home')" style="cursor:pointer;" title="Spellslinger Duels — Home">
+            <span class="brand-gem" aria-hidden="true">S</span>
+            <h1>Spellslinger Duels</h1>
         </div>
-        <button type="button" class="btn small acct desk-only" id="acctDeskBtn" onclick="cloudPanel()" title="Cloud save &amp; player profile">☁️ <span id="acctDeskName">Player</span></button>
-        <span class="coins" id="coinPill" data-modes="sandbox shop" title="Coins: free, in-game only. Win games to earn more."><span class="cur" data-ico="cur-coin">🪙</span> <span id="coinCount">0</span></span>
-        <button type="button" class="coins cash" id="cashPill" data-modes="shop" onclick="cashPillClick()" title="Shop cash: in-game money. Earn it in the Shop; spend it at the Distributor and on imported decks. Tap to open the Shop."><span class="cur" data-ico="cur-cash">💵</span> <span id="cashCount">$0.00</span></button>
-        <button type="button" class="btn small" id="sfxBtn" onclick="toggleSfx()" aria-pressed="true" title="Sound effects: ON (tap to mute)">🔊</button>
-        <button type="button" class="btn small desk-only" id="lockerBtn" onclick="lookPanel()" title="Locker: looks, sleeves, playmats and companions">🎨 Locker</button>
-        <button type="button" class="btn small desk-only" id="deskMenuBtn" onclick="desktopMenuSheet()" title="Menu: rules, records, about and test options">⚙️ Menu</button>
-        <button type="button" class="btn small phone-only" id="acctBtn" onclick="accountSheet()" aria-label="Player and test options">👤 <span id="acctName"></span></button>
+
+        <nav class="tabs" role="tablist" aria-label="Spellslinger Duels">
+            <button class="tab" role="tab" id="tab-home" aria-selected="true" onclick="showView('home')">🏠 Home</button>
+            <button class="tab" role="tab" id="tab-packs" aria-selected="false" onclick="showView('packs')">🎴 Packs</button>
+            <button class="tab" role="tab" id="tab-decks" aria-selected="false" onclick="showView('decks')">🗂️ Decks</button>
+            <button class="tab" role="tab" id="tab-play" aria-selected="false" onclick="showView('play')">⚔️ Play</button>
+            <button class="tab nav-folded" role="tab" id="tab-precons" aria-selected="false" onclick="showView('precons')">📚 Precons</button>
+            <button class="tab nav-folded" role="tab" id="tab-draft" aria-selected="false" onclick="showView('draft')">🃏 Draft</button>
+            <button class="tab nav-folded" role="tab" id="tab-welcome" aria-selected="false" onclick="showView('welcome')">🎁 Welcome Decks</button>
+            <button class="tab" role="tab" id="tab-shop" aria-selected="false" onclick="showView('shop')">🏪 Shop</button>
+            <button class="tab" role="tab" id="tab-dist" aria-selected="false" onclick="showView('dist')">📦 Distributor</button>
+            <button class="tab" role="tab" id="tab-rules" aria-selected="false" onclick="showView('rules')">📖 Rules</button>
+        </nav>
+
+        <div class="modebar" id="modeBar" role="tablist" aria-label="Game mode"></div>
+
+        <div class="topbar-util">
+            <span class="coins" id="coinPill" data-modes="sandbox shop" title="Coins: free, in-game only. Win games to earn more."><span class="cur" data-ico="cur-coin">🪙</span> <span id="coinCount">0</span></span>
+            <button type="button" class="coins cash" id="cashPill" data-modes="shop" onclick="cashPillClick()" title="Shop cash: in-game money. Earn it in the Shop; spend it at the Distributor and on imported decks. Tap to open the Shop."><span class="cur" data-ico="cur-cash">💵</span> <span id="cashCount">$0.00</span></button>
+            <button type="button" class="btn small acct desk-only" id="acctDeskBtn" onclick="cloudPanel()" title="Cloud save &amp; player profile">☁️ <span id="acctDeskName">Player</span></button>
+            <button type="button" class="btn small" id="sfxBtn" onclick="toggleSfx()" aria-pressed="true" title="Sound effects: ON (tap to mute)">🔊</button>
+            <button type="button" class="btn small desk-only" id="lockerBtn" onclick="lookPanel()" title="Locker: looks, sleeves, playmats and companions">🎨</button>
+            <button type="button" class="btn small desk-only" id="deskMenuBtn" onclick="desktopMenuSheet()" title="Menu: rules, records, about and test options">⚙️</button>
+            <button type="button" class="btn small phone-only" id="acctBtn" onclick="accountSheet()" aria-label="Player and test options">👤 <span id="acctName"></span></button>
+        </div>
     </header>
-
-    <div class="modebar" id="modeBar" role="tablist" aria-label="Game mode"></div>
-
-    <nav class="tabs" role="tablist" aria-label="Spellslinger Duels">
-        <button class="tab" role="tab" id="tab-home" aria-selected="true" onclick="showView('home')">🏠 Home</button>
-        <button class="tab" role="tab" id="tab-packs" aria-selected="false" onclick="showView('packs')">🎴 Packs</button>
-        <button class="tab" role="tab" id="tab-decks" aria-selected="false" onclick="showView('decks')">🗂️ Collection &amp; Decks</button>
-        <button class="tab" role="tab" id="tab-play" aria-selected="false" onclick="showView('play')">⚔️ Play</button>
-        <button class="tab nav-folded" role="tab" id="tab-precons" aria-selected="false" onclick="showView('precons')">📚 Precons</button>
-        <button class="tab nav-folded" role="tab" id="tab-draft" aria-selected="false" onclick="showView('draft')">🃏 Draft</button>
-        <button class="tab nav-folded" role="tab" id="tab-welcome" aria-selected="false" onclick="showView('welcome')">🎁 Welcome Decks</button>
-        <button class="tab" role="tab" id="tab-shop" aria-selected="false" onclick="showView('shop')">🏪 Shop</button>
-        <button class="tab" role="tab" id="tab-dist" aria-selected="false" onclick="showView('dist')">📦 Distributor</button>
-        <button class="tab" role="tab" id="tab-rules" aria-selected="false" onclick="showView('rules')">📖 Rules</button>
-    </nav>
+    </div>
 
     <main>
         <!-- ============ HOME (Arena Lobby) ============ -->
