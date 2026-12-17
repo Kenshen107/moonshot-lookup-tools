@@ -25,7 +25,7 @@ clx('{1}, {T}, Sacrifice ~: Destroy target nonbasic land. Activate only if an op
 clx('Look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order.', R => { R.spell = [cmd('p3_stirrings')]; });
 
 // ===== Mishra's Burnished Banner (BRC) =====
-DS_FIRST_CL = new RegExp(DS_FIRST_CL.source.replace(/\)\$$/, '|\\{1\\}\\{R\\}, Sacrifice an artifact: Choose one \u2014)$'));
+DS_FIRST_CL = new RegExp(DS_FIRST_CL.source.replace(/\)\$$/, '|\\{1\\}\\{R\\}, Sacrifice an artifact: Choose one \u2014|Choose two \u2014)$'));
 clx('{X}{B}: Put target artifact or creature card with mana value X from an opponent\'s graveyard onto the battlefield tapped under your control. Then that player mills X cards.', (R, m, ctx) => { const a = parseActivated('{X}{B}: Draw X cards.', R); a.effects = [cmd('p3_geth', { n: 'X' })]; a.text = ctx.line; R.acts.push(a); });
 clx('At the beginning of combat on your turn, you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, put four +1/+1 counters on it.', R => { R.trig.push({ ev: 'combat', effects: [cmd('p3_elders', { target: 'perm', filter: 'p3:myNoncreatureArtifact', mine: true, good: true })] }); });
 clx('{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy.', (R, m, ctx) => { act(R, ctx.line, '{2}, {T}', [cmd('fr_echo', { target: 'p3_myTrigger' })]); });
@@ -52,3 +52,21 @@ clx('You may have ~ enter as a copy of any creature on the battlefield, except i
 clx('{1}, {T}, Sacrifice another artifact: Reveal the top eight cards of your library. Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact\'s mana value from among them onto the battlefield and the rest on the bottom of your library in a random order.', (R, m, ctx) => { act(R, ctx.line, '{1}, {T}', [cmd('p3_vat')], a => { a.cost.sacPerm = 'another artifact'; }); });
 clx('Permanents you control have ward {2}.', R => { R.p3CrucibleWard = true; });
 clx('At the beginning of your end step, mill two cards, then exile a nonland card at random from your graveyard. Copy it. You may cast the copy without paying its mana cost.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('p3_crucible')] }); });
+
+// ===== Chaos Incarnate (SCD) =====
+clx('Each opponent chooses a creature card in their graveyard. Put those cards onto the battlefield under your control.', R => { R.spell = [cmd('p3_dredgeMire')]; });
+cl(/^Choose two —$/, (R, m, ctx) => {
+    const b = []; let j = ctx.li + 1;
+    while (j < ctx.lines.length && ctx.lines[j].startsWith('•')) b.push(ctx.lines[j++]);
+    if (b.length !== 4 || !/^•\s*Target player loses 97 life\.$/.test(b[0]) || !/^•\s*Return target creature card with mana value 97 or less from your graveyard to the battlefield\.$/.test(b[1]) || !/^•\s*Target creature gets -97\/-97 until end of turn\.$/.test(b[2]) || !/^•\s*Up to 97 target creatures gain fear until end of turn\./.test(b[3])) return false;
+    ctx.li = j - 1; R.spell = [cmd('p3_profane', { n: 'X', multi: 'p3profane' })];
+});
+clx('Whenever ~ attacks, put target creature card from defending player\'s graveyard onto the battlefield under your control.', R => { R.trig.push({ ev: 'attacks', fn: 'p1_selfAttacks', effects: [cmd('p3_debaser')] }); });
+clx('Each player sacrifices a creature of their choice. Create an X/X black Demon creature token with flying, where X is the total power of the creatures sacrificed this way.', R => { R.spell = [cmd('p3_reign')]; });
+clx('Whenever ~ deals combat damage to a player, each opponent discards a card. Each player who discarded a card with the greatest mana value among cards discarded this way loses life equal to that mana value.', R => { R.trig.push({ ev: 'hitPlayer', effects: [cmd('p3_specter')] }); });
+clx('At the beginning of each player\'s end step, if no creatures died this turn, ~ deals 4 damage to that player.', R => { R.trig.push({ ev: 'end', who: 'any', fn: 'p3_noCreatureDied', effects: [cmd('p3_hunter')] }); });
+clx('Whenever a land you control enters, goad each creature target player controls.', R => { R.trig.push({ ev: 'landfall', effects: [cmd('p3_rager', { target: 'player', good: false })] }); });
+clx('You may choose new targets for target instant or sorcery spell. Then copy that spell. You may choose new targets for the copy.', R => { R.spell = [cmd('p3_ricochet', { target: 'spell', filter: 'instant or sorcery' })]; });
+clx('When ~ enters and at the beginning of your upkeep, choose a player at random. That player exiles an instant or sorcery card from their graveyard. Copy that card. You may cast the copy without paying its mana cost.', R => { R.etb.push(cmd('p3_devils')); R.trig.push({ ev: 'upkeep', who: 'your', effects: [cmd('p3_devils')] }); });
+clx('At the beginning of your upkeep, draw a card unless target opponent sacrifices a creature of their choice or pays 3 life.', R => { R.trig.push({ ev: 'upkeep', who: 'your', effects: [cmd('p3_tormentor', { target: 'player', oppOnly: true, good: false })] }); });
+clx('Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ~ deals 5 damage to target opponent chosen at random from among your opponents.', R => { R.spell = [cmd('p3_explosion')]; });

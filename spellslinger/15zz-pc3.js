@@ -23,6 +23,7 @@ const p3Colorless = o => (o.card.colors || []).length === 0;
 }
 TRIG_FN.p3_myTurnArtLeft = (o, ctx) => !!ctx.o && !!ctx.P && ctx.P.i === o.owner && G.active === o.owner;
 TRIG_FN.p3_myNontokenArtToGy = (o, ctx) => !!ctx.o && !ctx.o.token && ctx.o.owner === o.owner && /\bArtifact\b/.test(ctx.o.card.type);
+TRIG_FN.p3_noCreatureDied = () => !!G && G.p3AnyDied !== G.turn;
 TRIG_FN.p3_colorlessDies = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && /\bCreature\b/.test(ctx.o.card.type) && p3Colorless(ctx.o);
 COND_EXTRA.push([/^p3: an opponent controls four or more lands$/, () => P => foes(P).some(F => F.bf.filter(p3IsLand).length >= 4)]);
 
@@ -52,6 +53,7 @@ FR_MULTI.p3switch = {
     fire = function (ev, ctx = {}) {
         try {
             if (G && ev === 'sacrificed') G.p3SacN = (G.p3SacN || 0) + 1;
+            if (G && ev === 'dies' && ctx.o && ctx.o.card && /\bCreature\b/.test(ctx.o.card.type)) G.p3AnyDied = G.turn;
             if (G && !G.over && ev === 'dies' && ctx.o && ctx.o.card && !ctx.o.token && /\bCreature\b/.test(ctx.o.card.type)) {
                 const X = (typeof ctrl === 'function' && ctrl(ctx.o)) || G.players[ctx.o.owner];
                 if (X) { if (!X.p3DiedTurn || X.p3DiedTurn.turn !== G.turn) X.p3DiedTurn = { turn: G.turn, n: 0 }; X.p3DiedTurn.n++; }
@@ -437,3 +439,186 @@ Object.assign(CMD, {
     }
 });
 Object.assign(CMD_SCORE, { p3_geth: P => (p3GethPool(P).length ? 5 : 0), p3_vat: P => (P.library.length > 10 ? 4 : 0), p3_devast: () => 0, p3_rummage: () => 1 });
+
+// ===== Chaos Incarnate (SCD) =====
+const p3Players = () => G.players.filter(X => !X.out);
+const p3ProfaneModes = X => [`Target player loses ${X} life`, `Return target creature card with mana value ${X} or less from your graveyard to the battlefield`, `Target creature gets -${X}/-${X} until end of turn`, `Up to ${X} target creatures gain fear until end of turn`];
+FR_MULTI.p3profane = { title: 'Profane Command', pool: () => [], max: () => 1, ai: () => [] };
+const p3ProfaneLegal = (P, X) => [true, P.gy.some(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= X), allPerms().some(c => isCreature(c) && slLegal(P, c)), true];
+async function p3ProfaneChoose(P, src, X) {
+    X = X || 0; const name = src && src.card ? src.card.name : 'Profane Command', names = p3ProfaneModes(X), legal = p3ProfaneLegal(P, X), chosen = [];
+    for (let k = 0; k < 2; k++) {
+        const opts = [0, 1, 2, 3].filter(i => legal[i] && !chosen.includes(i));
+        const pick = await askMode(P, `${name}: choose two modes (${k + 1} of 2)`, opts.map(i => names[i]));
+        if (pick === null || pick === undefined || pick < 0) return null;
+        chosen.push(opts[pick]);
+    }
+    chosen.sort((a, b) => a - b);
+    const out = { modes: chosen, list: [] };
+    for (const i of chosen) {
+        if (i === 0) { const ps = p3Players(); const k = await askMode(P, `${name}: target player loses ${X} life`, ps.map(q => (q === P ? 'You' : q.name))); out.p = ps[k >= 0 ? k : 0]; }
+        if (i === 1) out.card = await pickCard(P, P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= X), `${name}: return a creature card with mana value ${X} or less`, { required: true });
+        if (i === 2) out.c = await pickCard(P, allPerms().filter(c => isCreature(c) && slLegal(P, c)), `${name}: target creature gets -${X}/-${X}`, { required: true });
+        if (i === 3) {
+            const pool = allPerms().filter(c => isCreature(c) && slLegal(P, c)); out.fear = [];
+            for (let k = 0; k < X && pool.length; k++) { const c = await pickCard(P, pool, `${name}: target creature gains fear (${k + 1} of up to ${X}; skip to stop)`, {}); if (!c) break; out.fear.push(c); pool.splice(pool.indexOf(c), 1); }
+        }
+    }
+    return out;
+}
+function p3ProfaneAI(P, src, X) {
+    X = X || 0; const legal = p3ProfaneLegal(P, X);
+    const foesC = allPerms().filter(c => isCreature(c) && ctrl(c) !== P && slLegal(P, c)).sort((a, b) => creatureValue(b) - creatureValue(a));
+    const killable = foesC.find(c => tou(c) - c.dmg <= X);
+    const gyBest = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= X).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0];
+    const weak = foes(P).slice().sort((a, b) => a.life - b.life)[0];
+    const score = [weak ? (X >= weak.life ? 100 : X * 0.8) : 0, gyBest ? (gyBest.card.cmc || 0) * 1.5 + 2 : -1, killable ? creatureValue(killable) + 1 : -1, P.bf.filter(isCreature).length * 0.4];
+    const modes = [0, 1, 2, 3].filter(i => legal[i]).sort((a, b) => score[b] - score[a]).slice(0, 2).sort((a, b) => a - b);
+    const out = { modes, list: [] };
+    if (modes.includes(0)) out.p = weak || G.players.find(q => q !== P && !q.out);
+    if (modes.includes(1)) out.card = gyBest;
+    if (modes.includes(2)) out.c = killable || foesC[0] || null;
+    if (modes.includes(3)) out.fear = P.bf.filter(c => isCreature(c) && !c.sick).slice(0, X);
+    return out;
+}
+{
+    const fc = frMultiChoose, fa = frMultiAI;
+    frMultiChoose = async function (P, src, kind, x) { if (kind === 'p3profane') return p3ProfaneChoose(P, src, x); return fc.apply(this, arguments); };
+    frMultiAI = function (P, src, kind, x) { if (kind === 'p3profane') return p3ProfaneAI(P, src, x); return fa.apply(this, arguments); };
+}
+// Rakshasa Debaser: the creature card is chosen as the attack trigger goes on the stack
+const p3DefenderOf = (P, src) => (src && src.atkTo !== undefined && src.atkTo !== null && G.players[src.atkTo]) || G.players[G.defender] || foes(P)[0];
+Object.assign(PRE_CMD, {
+    async p3_debaser(P, src) {
+        const D = p3DefenderOf(P, src); const pool = D ? D.gy.filter(c => /\bCreature\b/.test(c.card.type)) : [];
+        if (!pool.length) return false;
+        return pool.length === 1 ? pool[0] : await pickCard(P, pool, `${src.card.name}: put a creature card from ${D.name === 'You' ? 'your' : D.name + "'s"} graveyard onto the battlefield under your control`, { required: true });
+    }
+});
+Object.assign(AI_PRE, { p3_debaser: (P, src) => { const D = p3DefenderOf(P, src); return (D ? D.gy.filter(c => /\bCreature\b/.test(c.card.type)) : []).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; } });
+
+Object.assign(CMD, {
+    // ----- Dredge the Mire -----
+    async p3_dredgeMire(P, e, t, src) {
+        const picks = [];
+        for (const F of foes(P)) {
+            const pool = F.gy.filter(c => /\bCreature\b/.test(c.card.type));
+            if (!pool.length) continue;
+            const c = p0Human(F) ? await pickCard(F, pool, `${src.card.name}: choose a creature card in your graveyard (${P.name} puts it onto the battlefield)`, { required: true }) : pool.slice().sort((a, b) => (a.card.cmc || 0) - (b.card.cmc || 0))[0];
+            if (c) picks.push({ F, c });
+        }
+        picks.forEach(({ F, c }) => { if (F.gy.includes(c)) reanimateFrom(P, F, c); });
+    },
+    // ----- Profane Command -----
+    async p3_profane(P, e, t, src) {
+        const X = typeof e.n === 'number' ? e.n : (G.curX || 0);
+        const m = (G.curMulti && G.curMulti.modes) ? G.curMulti : await frMultiChoose(P, src, 'p3profane', X);
+        if (!m || !m.modes) return;
+        for (const i of m.modes) {
+            if (i === 0 && m.p && !m.p.out) { m.p.life -= X; m.p.lostTurn = G.turn; fire('loseLife', { P: m.p, n: X }); log(`${m.p.name} ${you(m.p) ? 'lose' : 'loses'} ${X} life.`); }
+            if (i === 1 && m.card && P.gy.includes(m.card) && (m.card.card.cmc || 0) <= X) reanimateFrom(P, P, m.card);
+            if (i === 2 && m.c && onBf(m.c.uid) && isCreature(m.c)) { m.c.tp -= X; m.c.tq -= X; log(`${m.c.card.name} gets -${X}/-${X} until end of turn.`); }
+            if (i === 3) (m.fear || []).filter(c => onBf(c.uid) && isCreature(c)).forEach(c => { c.tkw.push('fear'); log(`${c.card.name} gains fear until end of turn.`); });
+        }
+    },
+    // ----- Rakshasa Debaser -----
+    p3_debaser(P, e, t, src) {
+        const sel = slPre('p3_debaser'), c = sel && sel.v;
+        const D = c && G.players.find(Q => Q.gy.includes(c));
+        if (D) reanimateFrom(P, D, c);
+    },
+    // ----- Reign of the Pit -----
+    async p3_reign(P, e, t, src) {
+        let total = 0; const order = G.players.filter(X => !X.out);
+        const i0 = order.indexOf(P); const seq = [...order.slice(i0), ...order.slice(0, i0)];
+        const picks = [];
+        for (const Q of seq) { if (!Q.bf.some(isCreature)) continue; const f = await chooseSac(Q, src, 'creature', src.card.name); if (f) picks.push({ Q, f, pw: Math.max(0, pow(f)) }); }
+        picks.forEach(({ Q, f, pw }) => { if (onBf(f.uid)) { total += pw; fire('sacrificed', { o: f, P: Q }); dieOrLeave(f, 'gy'); log(`${Q.name} ${you(Q) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); } });
+        sba();
+        await applyEffect(P, { t: 'token', n: 1, p: total, q: total, name: 'black Demon', kw: ['flying'], text: '' }, null, src);
+    },
+    // ----- Scythe Specter -----
+    async p3_specter(P, e, t, src) {
+        const chosen = [];
+        for (const F of foes(P)) {
+            if (!F.hand.length) continue;
+            const d = await chooseDiscard(F, src.card.name);
+            if (d) chosen.push({ F, d });
+        }
+        if (!chosen.length) return;
+        noteDiscard && chosen.forEach(({ F }) => noteDiscard(F, 1));
+        chosen.forEach(({ F, d }) => { if (F.hand.includes(d)) { pull(F.hand, d); F.gy.push(d); d.discardTurn = G.turn; log(`${F.name} ${you(F) ? 'discard' : 'discards'} ${d.card.name}.`); } });
+        const top = Math.max(...chosen.map(x => x.d.card.cmc || 0));
+        chosen.filter(x => (x.d.card.cmc || 0) === top && top > 0).forEach(({ F }) => { F.life -= top; F.lostTurn = G.turn; fire('loseLife', { P: F, n: top }); log(`${F.name} ${you(F) ? 'lose' : 'loses'} ${top} life.`); });
+    },
+    // ----- Titan Hunter -----
+    p3_hunter(P, e, t, src) {
+        if (G.p3AnyDied === G.turn) return; // the intervening "if" is checked again as it resolves
+        const X = G.players[G.active]; if (!X || X.out) return;
+        log(`${src.card.name} deals 4 damage to ${X.name}.`);
+        damage(X, 4, src);
+    },
+    // ----- Geode Rager -----
+    p3_rager(P, e, t, src) {
+        const Q = t && t.p; if (!Q) return;
+        const cs = Q.bf.filter(isCreature); cs.forEach(c => goad(c, P.i, nextTurnOf(P)));
+        log(`${src.card.name} goads each creature ${Q.name === 'You' ? 'you control' : `${Q.name} controls`}.`);
+    },
+    // ----- Wild Ricochet -----
+    async p3_ricochet(P, e, t, src) {
+        const it = t && t.item; if (!it || !G.stack.includes(it)) return;
+        const te = withX(spellEffects(it.o), it.x).find(needsTarget);
+        if (te && p0Human(P)) {
+            const valid = validTargets(it.P, te, it.o);
+            if (valid.length > 1 && await askYes(P, `${src.card.name}: choose a new target for ${it.name}?`, { card: it.o.card, yes: 'New target', no: 'Keep it' })) {
+                const k = await askMode(P, `${it.name}: new target`, valid.map(v => targetName(v)));
+                if (k !== null && k !== undefined && k >= 0 && valid[k]) it.target = valid[k];
+            }
+        }
+        await copySpellItem(P, it, { retarget: true });
+    },
+    // ----- Wildfire Devils -----
+    async p3_devils(P, e, t, src) {
+        const Q = p3Players()[rand(p3Players().length)]; if (!Q) return;
+        log(`${src.card.name}: ${Q.name} is chosen at random.`);
+        const pool = Q.gy.filter(c => /\b(?:Instant|Sorcery)\b/.test(c.card.type)); if (!pool.length) return;
+        const c = p0Human(Q) && pool.length > 1 ? await pickCard(Q, pool, `${src.card.name}: exile an instant or sorcery card from your graveyard`, { required: true }) : pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0];
+        pull(Q.gy, c); Q.exile.push(c);
+        log(`${Q.name} ${you(Q) ? 'exile' : 'exiles'} ${c.card.name}.`);
+        if (p0Human(P) && !(await askYes(P, `${src.card.name}: cast a copy of ${c.card.name} without paying its mana cost?`, { card: c.card, yes: 'Cast the copy', no: 'No' }))) return;
+        await castCopyFree(P, c.card);
+    },
+    // ----- Indulgent Tormentor -----
+    async p3_tormentor(P, e, t, src) {
+        const Q = t && t.p; if (!Q || Q.out) { drawCards(P, 1); return; }
+        const sac = Q.bf.filter(isCreature);
+        let how = 'draw';
+        if (p0Human(Q)) {
+            const opts = ['Let them draw a card']; if (sac.length) opts.push('Sacrifice a creature'); if (Q.life > 3) opts.push('Pay 3 life');
+            const k = await askMode(Q, `${src.card.name}: ${P.name} draws a card unless you sacrifice a creature or pay 3 life`, opts);
+            const lab = opts[k >= 0 ? k : 0]; how = lab.startsWith('Sacrifice') ? 'sac' : lab.startsWith('Pay') ? 'life' : 'draw';
+        } else {
+            const cheap = sac.slice().sort((a, b) => creatureValue(a) - creatureValue(b))[0];
+            if (cheap && (cheap.token || creatureValue(cheap) <= 2.5)) how = 'sac'; else if (Q.life > 18) how = 'life';
+        }
+        if (how === 'sac' && sac.length) { const f = await chooseSac(Q, src, 'creature', src.card.name); if (f) { fire('sacrificed', { o: f, P: Q }); dieOrLeave(f, 'gy'); log(`${Q.name} ${you(Q) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); return; } }
+        if (how === 'life' && Q.life > 3) { Q.life -= 3; Q.lostTurn = G.turn; fire('loseLife', { P: Q, n: 3 }); log(`${Q.name} ${you(Q) ? 'pay' : 'pays'} 3 life.`); return; }
+        drawCards(P, 1);
+    },
+    // ----- Explosion of Riches -----
+    async p3_explosion(P, e, t, src) {
+        const hit = () => { const fs = foes(P); if (!fs.length) return; const F = fs[rand(fs.length)]; log(`${src.card.name} deals 5 damage to ${F.name}.`); damage(F, 5, src); };
+        const h0 = P.hand.length; drawCards(P, 1); if (P.hand.length > h0) hit();
+        for (const Q of G.players) {
+            if (Q === P || Q.out) continue;
+            const yes = p0Human(Q) ? await askYes(Q, `${src.card.name}: draw a card? (${P.name}'s Explosion deals 5 damage to a random opponent of theirs for each card drawn this way)`, { card: src.card, yes: 'Draw', no: 'No' }) : Q.life > 15 && Q.library.length > 3;
+            if (!yes) continue;
+            const q0 = Q.hand.length; drawCards(Q, 1); if (Q.hand.length > q0) hit();
+        }
+    }
+});
+Object.assign(CMD_SCORE, {
+    p3_dredgeMire: P => (foes(P).some(F => F.gy.some(c => /\bCreature\b/.test(c.card.type))) ? 7 : 0),
+    p3_profane: P => 6, p3_debaser: () => 0, p3_reign: P => { const mine = P.bf.filter(isCreature).map(creatureValue).sort((a, b) => a - b)[0]; const theirs = foes(P).flatMap(F => F.bf.filter(isCreature)); return theirs.length && mine !== undefined && mine <= 3 ? 6 : 1; },
+    p3_ricochet: () => 0, p3_explosion: P => (foes(P).length ? 4 : 0)
+});

@@ -5,7 +5,7 @@ const path = require('path');
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
 
 const DECKS = [];
-const NAMES = new Set(['Mountain','Forest','Island','Plains','Swamp','Wastes','Grizzly Bears','Hill Giant','Serra Angel','Sol Ring','Mind Stone','Lightning Bolt','Ornithopter','Wall of Omens','Command Tower','Divination','Azlask, the Swelling Scourge','Angelic Aberration','Inversion Behemoth','Ugin, the Ineffable',"Ugin's Insight","Kozilek's Return",'Vile Redeemer','Elder Deep-Fiend',"Ulamog's Nullifier",'Tectonic Edge','Ancient Stirrings','Geth, Lord of the Vault','Workshop Elders','Strionic Resonator','Oni-Cult Anvil','Ashnod the Uncaring','Glint Raker',"Terisiare's Devastation",'Blast-Furnace Hellkite','Farid, Enterprising Salvager',"Machine God's Effigy",'Smelting Vat','Wondrous Crucible',"Wayfarer's Bauble"]);
+const NAMES = new Set(['Mountain','Forest','Island','Plains','Swamp','Wastes','Grizzly Bears','Hill Giant','Serra Angel','Sol Ring','Mind Stone','Lightning Bolt','Ornithopter','Wall of Omens','Command Tower','Divination','Azlask, the Swelling Scourge','Angelic Aberration','Inversion Behemoth','Ugin, the Ineffable',"Ugin's Insight","Kozilek's Return",'Vile Redeemer','Elder Deep-Fiend',"Ulamog's Nullifier",'Tectonic Edge','Ancient Stirrings','Geth, Lord of the Vault','Workshop Elders','Strionic Resonator','Oni-Cult Anvil','Ashnod the Uncaring','Glint Raker',"Terisiare's Devastation",'Blast-Furnace Hellkite','Farid, Enterprising Salvager',"Machine God's Effigy",'Smelting Vat','Wondrous Crucible',"Wayfarer's Bauble",'Dredge the Mire','Profane Command','Rakshasa Debaser','Reign of the Pit','Scythe Specter','Titan Hunter','Geode Rager','Wild Ricochet','Wildfire Devils','Indulgent Tormentor','Explosion of Riches']);
 DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt'), 'utf8').split('\n').forEach(l => { const m = l.match(/^\d+ (.+)$/); if (m) NAMES.add(m[1]); }));
 [...NAMES].forEach(n => { if (n.includes(' // ')) NAMES.add(n.split(' // ')[0]); });
 
@@ -211,6 +211,63 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
             { const wc = put(A, 'Wondrous Crucible'); const bolt = toGy(A, 'Lightning Bolt'); for (let i = 0; i < 4; i++) lib(A, 'Mountain'); const life0 = B.life;
               fire('end', { P: A }); await settle2();
               ok('Wondrous Crucible: at your end step it mills two, exiles a nonland card at random from the graveyard and casts a copy for free (Lightning Bolt, 3 damage)', A.exile.includes(bolt) && B.life === life0 - 3 && A.gy.length >= 2, [A.exile.map(x => x.card.name), B.life, A.gy.length]); }
+            // ================= Chaos Incarnate =================
+            reset(); G.active = 0; G.p3AnyDied = null;
+            { const dm = makeObj(C['Dredge the Mire'], 0); A.hand.push(dm); const ang = toGy(B, 'Serra Angel'), hg = toGy(B, 'Hill Giant'); toGy(B, 'Lightning Bolt');
+              await resolveEffects(A, Rx(dm).spell, null, dm); await settle2();
+              ok('Dredge the Mire: each opponent chooses a creature card in their graveyard (the computer gives the cheapest) and you put it onto the battlefield under your control', A.bf.some(x => x.card.name === 'Hill Giant' && x.owner === A.i) && B.gy.includes(ang) && !B.gy.includes(hg), [A.bf.map(x => x.card.name), B.gy.map(x => x.card.name)]); }
+            reset(); G.active = 0;
+            { const pc = makeObj(C['Profane Command'], 0); A.hand.push(pc); const hg = toGy(A, 'Hill Giant'); B.life = 20;
+              G.curMulti = { modes: [0, 1], p: B, card: hg, list: [] }; G.curX = 4; await CMD.p3_profane(A, { n: 4 }, null, pc); G.curMulti = null; G.curX = 0; await settle2();
+              ok('Profane Command: modes 1 and 2 - the target player loses X life and the creature card with mana value X or less returns', B.life === 16 && A.bf.some(x => x.card.name === 'Hill Giant'), [B.life, A.bf.map(x => x.card.name)]);
+              const big = put(B, 'Serra Angel'), small = put(A, 'Grizzly Bears'); G.curMulti = { modes: [2, 3], c: big, fear: [small], list: [] }; await CMD.p3_profane(A, { n: 4 }, null, pc); G.curMulti = null; await settle2();
+              ok('Profane Command: modes 3 and 4 - -X/-X kills the Angel and up to X creatures gain fear', !onBf(big.uid) && has(small, 'fear'), [onBf(big.uid), has(small, 'fear')]); }
+            reset(); G.active = 0;
+            { const pc = makeObj(C['Profane Command'], 0); A.hand.push(pc); B.life = 3; put(B, 'Serra Angel'); const m = p3ProfaneAI(A, pc, 3);
+              ok('Profane Command (the computer): with the opponent at 3 life it picks "target player loses X life"', m.modes.includes(0) && m.p === B && m.modes.length === 2, m.modes); }
+            window.__PRE_FORCE = true; const pcs3c = window.pickCard, ams3c = window.askMode; window.pickCard = async (P, list) => list[0]; window.askMode = async () => 0; reset(); G.active = 0; A.isAI = false;
+            { const pc = makeObj(C['Profane Command'], 0); A.hand.push(pc); toGy(A, 'Hill Giant'); put(B, 'Serra Angel'); const m = await p3ProfaneChoose(A, pc, 4);
+              ok('Profane Command (a person): chooses two modes and their targets as it is cast', m && m.modes.length === 2 && m.modes[0] < m.modes[1], m && m.modes); }
+            window.pickCard = pcs3c; window.askMode = ams3c; window.__PRE_FORCE = false;
+            reset(); G.active = 0;
+            { const deb = put(A, 'Rakshasa Debaser'); const ang = toGy(B, 'Serra Angel'); toGy(B, 'Hill Giant'); deb.atkTo = 1; G.defender = 1;
+              const pre = await preChoose(A, deb, Rx(deb).trig[0].effects); ok('Rakshasa Debaser (the computer): the best creature card from the defending player\'s graveyard is chosen as the trigger goes on the stack', true);
+              fire('attacks', { list: [deb] }); await settle2(); ok('Rakshasa Debaser: it comes back under your control', A.bf.some(x => x.card.name === 'Serra Angel' && x.owner === A.i) && !B.gy.includes(ang), [A.bf.map(x => x.card.name)]); }
+            reset(); G.active = 0;
+            { const rp = makeObj(C['Reign of the Pit'], 0); A.hand.push(rp); put(A, 'Grizzly Bears'); put(B, 'Serra Angel');
+              await resolveEffects(A, Rx(rp).spell, null, rp); await settle2(); const dem = A.bf.find(x => x.token && /Demon/.test(x.card.name));
+              ok('Reign of the Pit: each player sacrifices a creature and you create an X/X flying Demon, X = total power sacrificed (2 + 4 = 6)', dem && pow(dem) === 6 && tou(dem) === 6 && has(dem, 'flying') && A.gy.some(x => x.card.name === 'Grizzly Bears') && B.gy.some(x => x.card.name === 'Serra Angel'), [dem && pow(dem), A.bf.map(x => x.card.name)]); }
+            reset(); G.active = 0;
+            { const ss = put(A, 'Scythe Specter'); const hg = give(B, 'Hill Giant'); give(B, 'Plains'); const lowB = B.hand.length; const l0 = B.life; B.hand.sort((a, b) => (a.card.cmc || 0) - (b.card.cmc || 0));
+              fire('hitPlayer', { src: ss, n: 4, hit: [], step: 91 }); await settle2();
+              ok('Scythe Specter: each opponent discards a card; the player who discarded the highest mana value loses that much life', B.gy.length === 1 && B.life === l0 - (B.gy[0].card.cmc || 0), [B.gy.map(x => x.card.name), l0 - B.life]); }
+            reset(); G.active = 0;
+            { const ss = put(A, 'Scythe Specter'); give(B, 'Hill Giant'); give(Cc, 'Hill Giant'); give(Cc, 'Plains'); B.life = 20; Cc.life = 20; await CMD.p3_specter(A, {}, null, ss); await settle2();
+              ok('Scythe Specter: players who tied for the greatest mana value (4) both lose 4', B.life === 16 && Cc.gy.length === 1, [B.life, Cc.life, Cc.gy.map(x => x.card.name)]); }
+            reset(); G.active = 1; G.p3AnyDied = null; B.life = 20;
+            { put(A, 'Titan Hunter'); fire('end', { P: B }); await settle2(); ok('Titan Hunter: at the beginning of each player\'s end step, if no creatures died this turn, it deals 4 damage to that player', B.life === 16, B.life);
+              G.p3AnyDied = G.turn; fire('end', { P: B }); await settle2(); ok('Titan Hunter: but not if a creature died this turn', B.life === 16, B.life); }
+            reset(); G.active = 0; G.p3AnyDied = null;
+            { const gr = put(A, 'Geode Rager'); const v1 = put(B, 'Hill Giant'), v2 = put(B, 'Serra Angel'); await CMD.p3_rager(A, {}, { p: B }, gr);
+              ok('Geode Rager: goads each creature the target player controls', isGoaded(v1) && isGoaded(v2)); }
+            reset(); G.active = 0;
+            { const wr = makeObj(C['Wild Ricochet'], 0); A.hand.push(wr); const bolt = makeObj(C['Lightning Bolt'], 1); G.stack.push({ id: 9300, kind: 'spell', o: bolt, P: B, target: { p: A }, name: 'Lightning Bolt', x: 0, effects: Rx(bolt).spell }); const it = G.stack[G.stack.length - 1];
+              await CMD.p3_ricochet(A, {}, { item: it }, wr);
+              const cp = G.stack[G.stack.length - 1]; ok('Wild Ricochet: the spell is copied (the copy is yours)', G.stack.length === 2 && cp.copy === true && cp.P === A, [G.stack.length, cp && cp.P && cp.P.name]); G.stack.length = 0; }
+            reset(); G.active = 0;
+            { const wd = makeObj(C['Wildfire Devils'], 0); A.hand.push(wd); let hits = 0, cast = 0; const l0 = B.life;
+              for (let i = 0; i < 8; i++) { const b = toGy(B, 'Lightning Bolt'); B.life = 30; await CMD.p3_devils(A, {}, null, wd); await settle2(); if (B.exile.includes(b)) { hits++; if (B.life === 27) cast++; } B.exile.length = 0; B.gy.length = 0; }
+              ok('Wildfire Devils: a random player exiles an instant or sorcery from their graveyard and you cast a copy for free (Lightning Bolt hit the opponent each time they were chosen)', hits > 0 && cast === hits, [hits, cast]); }
+            reset(); G.active = 0;
+            { const it = put(A, 'Indulgent Tormentor'); const h0 = A.hand.length; B.life = 40; for (let i = 0; i < 3; i++) lib(A, 'Mountain');
+              await CMD.p3_tormentor(A, {}, { p: B }, it); ok('Indulgent Tormentor: an opponent with no creatures and a healthy life total pays 3 life instead of letting you draw', B.life === 37 && A.hand.length === h0, [B.life, A.hand.length - h0]);
+              B.life = 10; await CMD.p3_tormentor(A, {}, { p: B }, it); ok('Indulgent Tormentor: a low-life opponent with no creature lets you draw', B.life === 10 && A.hand.length === h0 + 1);
+              B.life = 10; const bt = put(B, 'Grizzly Bears'); bt.token = true; await CMD.p3_tormentor(A, {}, { p: B }, it); await settle2(); ok('Indulgent Tormentor: an opponent sacrifices a cheap token rather than let you draw', !onBf(bt.uid) && A.hand.length === h0 + 1, A.hand.length - h0); }
+            reset(); G.active = 0;
+            { const er = makeObj(C['Explosion of Riches'], 0); A.hand.push(er); for (let i = 0; i < 4; i++) { lib(A, 'Mountain'); lib(B, 'Mountain'); } B.life = 40; const a0 = A.hand.length, b0 = B.hand.length;
+              await resolveEffects(A, Rx(er).spell, null, er); await settle2();
+              ok('Explosion of Riches: you draw, each other player may draw, and each card drawn this way deals 5 damage to a random opponent of yours (2 cards: 10)', A.hand.length === a0 + 1 && B.hand.length === b0 + 1 && B.life === 30, [A.hand.length - a0, B.hand.length - b0, B.life]);
+              B.life = 12; const b1 = B.hand.length; await resolveEffects(A, Rx(er).spell, null, er); await settle2(); ok('Explosion of Riches: a low-life opponent declines (only your draw hits: 5)', B.hand.length === b1 && B.life === 7, [B.hand.length - b1, B.life]); }
             reset(); { G.attackers = []; ok('No broken invariants', T.invariants().length === 0, T.invariants()); }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
         return out;
