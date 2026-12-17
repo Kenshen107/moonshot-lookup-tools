@@ -5363,3 +5363,16 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
     #view-home.sanctum-home #homeStats .hs-body span { font-size: 0.6rem; }
     .home-ribbon { justify-content: flex-start; gap: 6px; }
 }
+
+/* Interactive Phase-Rail Priority Stops (Priority 2 #4) */
+.phase-strip li.stop-able { cursor: pointer; position: relative; transition: border-color 0.14s ease, background 0.14s ease; }
+.phase-strip li.stop-able:hover { background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.phase-strip .ps-stop {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-left: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; vertical-align: middle;
+}
+.phase-strip .ps-stop.on {
+    background: var(--gold); border-color: #fff6df;
+    box-shadow: 0 0 7px color-mix(in srgb, var(--gold) 85%, transparent);
+}
+.phase-strip li.has-stop { color: var(--text-heading); }
