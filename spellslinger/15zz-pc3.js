@@ -26,6 +26,7 @@ const p3Colorless = o => (o.card.colors || []).length === 0;
 }
 TRIG_FN.p3_myTurnArtLeft = (o, ctx) => !!ctx.o && !!ctx.P && ctx.P.i === o.owner && G.active === o.owner;
 TRIG_FN.p3_myNontokenArtToGy = (o, ctx) => !!ctx.o && !ctx.o.token && ctx.o.owner === o.owner && /\bArtifact\b/.test(ctx.o.card.type);
+TRIG_FN.myUpkeep = (o, ctx) => !!G && G.active === o.owner; // Into the Wilds (rules/near-precons.js) names this filter; it was never defined, which stopped any game with that card at its upkeep
 TRIG_FN.p3_my11Enters = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && isCreature(ctx.o) && pow(ctx.o) === 1 && tou(ctx.o) === 1;
 TRIG_FN.p3_noCreatureDied = () => !!G && G.p3AnyDied !== G.turn;
 TRIG_FN.p3_colorlessDies = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && /\bCreature\b/.test(ctx.o.card.type) && p3Colorless(ctx.o);
@@ -218,7 +219,7 @@ ART_TOKENS.scrap = { name: 'Scrap', text: '' };
     };
     // the ability has just been put on the stack (activate settles right after): add Smelting Vat's sacrificed mana value and Ashnod's triggers
     const st = settle;
-    settle = async function () {
+    settle = function () { // (not async: it returns the base promise itself, so the order of everything else is unchanged)
         const ctx = G && G.p3Act;
         if (ctx && !ctx.done && G.stack.length > ctx.len0) {
             const item = G.stack[G.stack.length - 1];

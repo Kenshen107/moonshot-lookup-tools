@@ -195,3 +195,8 @@ Columns: n = order, New = cards this deck adds that earlier decks did not, Tot =
 | 152 | Paradox Power | WHO | 2023 | 39 | 43 | 9 |
 | 153 | Masters of Evil | WHO | 2023 | 40 | 43 | 7 |
 | 154 | Timey-Wimey | WHO | 2023 | 40 | 45 | 10 |
+
+## Progress
+
+- 2026-12-16: Rounds 0, 1 and 2 built (102 cards): 54 to 62 of 208 decks fully Automated.
+- 2026-12-17: **Round 3** built (59 cards: Eldrazi Incursion, Mishra's Burnished Banner, Chaos Incarnate, Built From Scratch (and its CM2 twin), Counterpunch): **69 of 208** fully Automated, 17,883 Automated paper cards. Re-run the audit (`node tests/.out/cmdr_audit_run.js`) before picking the next round.

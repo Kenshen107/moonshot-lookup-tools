@@ -82,7 +82,7 @@ clx('For each player, ~ deals damage to that player and each creature that playe
 clx('~ deals X damage divided as you choose among any number of target creatures, where X is the greatest amount of damage dealt by a source to a permanent or player this turn.', R => { R.spell = [cmd('p3_resonance', { multi: 'p3reso' })]; });
 clx('Destroy target nonbasic land you don\'t control and target nonbasic land of an opponent\'s choice you don\'t control.', R => { R.spell = [cmd('p3_offeringLands')]; });
 clx('~ deals 7 damage to target creature you don\'t control and 7 damage to target creature of an opponent\'s choice you don\'t control.', R => { R.spell.push(cmd('p3_offeringDmg')); R.p3OfferChoose = true; });
-clx('{T}: Target permanent becomes an artifact in addition to its other types until end of turn.', (R, m, ctx) => { act(R, ctx.line, '{T}', [cmd('p3_liquimetal', { target: 'perm', good: true })]); });
+clx('{T}: Target permanent becomes an artifact in addition to its other types until end of turn.', (R, m, ctx) => { act(R, ctx.line, '{T}', [cmd('p3_liquimetal', { target: 'perm', filter: 'permanent', good: true })]); });
 clx('Whenever a land\'s ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.', R => { R.p3CagedSun = true; });
 clx('{3}, {T}: Draw three cards. This ability costs {1} more to activate for each card in your hand.', (R, m, ctx) => { act(R, ctx.line, '{3}, {T}', [{ t: 'draw', n: 3 }], a => { a.p3MoreHand = true; }); });
 clx('As ~ enters, choose two players.', R => { R.p3Feud = true; });

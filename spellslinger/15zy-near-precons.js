@@ -41,7 +41,7 @@ Object.assign(CMD, {
 
     // Flameblast Dragon: Whenever ~ attacks, you may pay {X}{R}. If you do, it deals X damage to any target.
     async np_flameblast(P, e, t, src) {
-        const avail = availableManaCount ? availableManaCount(P) : P.bf.filter(x => !x.tapped && Rx(x).mana).length;
+        const avail = typeof availableManaCount === 'function' ? availableManaCount(P) : P.bf.filter(x => !x.tapped && Rx(x).mana).length;
         if (avail < 2) return;
         const maxX = Math.max(0, avail - 1);
         let x = 0;
@@ -54,8 +54,10 @@ Object.assign(CMD, {
         }
         if (x <= 0) return;
         const cost = parseCost(`{${x}}{R}`);
-        if (!canPay(P, cost)) return;
-        if (!(await payMana(P, cost, src))) return;
+        const plan = planPayment(P, cost); // (canPay and payMana take a spell, not a cost: this called them with a bare cost and threw)
+        if (!plan) return;
+        plan.forEach(s2 => tapSource(P, s2));
+        log(`${P.name} ${you(P) ? 'pay' : 'pays'} {${x}}{R} for ${src.card.name}.`);
         const tgt = await chooseTarget(P, { t: 'dmg', n: x, target: 'any' }, src, false);
         if (!tgt) return;
         if (tgt.p) { damage(tgt.p, x, src); log(`${src.card.name} deals ${x} damage to ${tgt.p.name}.`); }
