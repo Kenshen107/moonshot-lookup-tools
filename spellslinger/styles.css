@@ -5168,200 +5168,197 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
     .arena-tilting::after { display: none !important; }
 }
 
-/* ===== Arcane Sanctum Home Redesign (2026-12-16) ===== */
-#view-home.sanctum-home {
-    display: flex !important; flex-direction: column !important; align-items: stretch !important;
-    gap: 16px !important; max-width: 100%; overflow-x: clip;
+/* ===== Arena Lobby Home Redesign (Concept A — 2026-12-17) ===== */
+#view-home.arena-lobby {
+    display: block !important; max-width: 100%; overflow-x: clip;
 }
-#view-home.sanctum-home > .sanctum-hero {
-    display: block !important; position: relative; overflow: hidden; text-align: left;
-    min-height: 290px; padding: 30px 32px !important; margin: 0 !important; border-radius: 18px;
+#view-home.arena-lobby .al-stage {
+    position: relative; overflow: hidden; border-radius: 20px;
+    min-height: clamp(540px, calc(100dvh - 165px), 780px);
+    padding: 36px 38px 28px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+    gap: 32px; align-items: end;
     background:
-        linear-gradient(96deg, rgba(8, 10, 18, 0.86) 0%, rgba(8, 10, 18, 0.62) 42%, rgba(8, 10, 18, 0.22) 74%, rgba(8, 10, 18, 0.48) 100%),
-        radial-gradient(ellipse at 68% 42%, rgba(212, 175, 110, 0.18), transparent 62%),
-        url('../art/site/sanctum-hero.jpg') center 48% / cover no-repeat,
-        var(--bg-panel) !important;
-    border: 1px solid color-mix(in srgb, var(--gold) 36%, rgba(212, 175, 110, 0.3)) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.18), 0 22px 48px -18px rgba(0, 0, 0, 0.82) !important;
+        linear-gradient(90deg, rgba(7, 8, 14, 0.88) 0%, rgba(7, 8, 14, 0.34) 46%, rgba(7, 8, 14, 0.86) 100%),
+        linear-gradient(180deg, rgba(7, 8, 14, 0.45) 0%, rgba(7, 8, 14, 0.08) 32%, rgba(7, 8, 14, 0.25) 70%, rgba(7, 8, 14, 0.92) 100%),
+        url('../art/site/sanctum-hero.jpg') center center / cover no-repeat,
+        var(--bg-panel);
+    border: 1px solid rgba(230, 190, 108, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.16), 0 24px 54px -18px rgba(0, 0, 0, 0.86);
 }
-#view-home.sanctum-home > .sanctum-hero::before,
-#view-home.sanctum-home > .sanctum-hero::after,
-#view-home.sanctum-home .sanctum-portals .home-tile::before,
-#view-home.sanctum-home .sanctum-portals .home-tile::after {
-    content: none !important; display: none !important;
+.al-left {
+    display: flex; flex-direction: column; justify-content: space-between;
+    height: 100%; gap: 28px; position: relative; z-index: 2;
 }
-.sanctum-hero-grid {
-    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-    gap: 28px; align-items: center; position: relative; z-index: 2; width: 100%;
+.al-hero-copy { max-width: 540px; padding-top: 12px; text-align: left; }
+.al-kicker {
+    display: inline-flex; align-items: center; gap: 10px; margin-bottom: 12px;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold);
 }
-.sanctum-hero-left { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.sanctum-hero-left .home-pips { justify-content: flex-start; margin: 0 0 2px; gap: 7px; }
-.sanctum-hero-left .home-pips i { width: 9px; height: 9px; box-shadow: 0 0 10px currentColor; opacity: 0.9; }
-.sanctum-hero-left .home-kicker {
-    font-family: var(--font-display), 'Chakra Petch', sans-serif;
-    font-size: 0.74rem; letter-spacing: 0.18em; text-transform: uppercase;
-    color: color-mix(in srgb, var(--gold) 82%, var(--text-soft)); margin: 0;
-}
-.sanctum-hero-left .home-title {
+.al-kicker .home-pips { display: inline-flex; gap: 6px; margin: 0; }
+.al-kicker .home-pips i { width: 9px; height: 9px; box-shadow: 0 0 9px currentColor; }
+.al-title {
     font-family: 'Cinzel', var(--font-display), Georgia, serif;
-    font-size: clamp(2rem, 4.4vw, 3.05rem); font-weight: 700; line-height: 1.06;
-    letter-spacing: 0.04em; margin: 2px 0 4px;
-    background: linear-gradient(180deg, #fffdf7 0%, color-mix(in srgb, var(--gold) 55%, #fff6df) 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    text-shadow: 0 6px 26px rgba(0, 0, 0, 0.65);
+    font-size: clamp(2.25rem, 4.4vw, 3.4rem); font-weight: 700; line-height: 1.03;
+    letter-spacing: 0.04em; margin: 0 0 14px; color: #fbf5e6;
+    text-shadow: 0 8px 32px rgba(0, 0, 0, 0.78);
 }
-.sanctum-hero-left .home-tag {
-    margin: 0 0 8px; max-width: 48ch; font-size: 0.96rem; line-height: 1.48;
-    color: rgba(236, 240, 248, 0.86);
-}
-.sanctum-hero-left .home-quick {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-    justify-content: flex-start; margin: 4px 0 0; width: 100%;
-}
-.sanctum-cta {
-    min-height: 50px; padding: 0 28px !important; font-size: 1.02rem !important;
-    font-family: 'Cinzel', var(--font-display), serif; font-weight: 700 !important;
-    letter-spacing: 0.06em; text-transform: uppercase; border-radius: 12px !important;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 88%, #f59e0b), color-mix(in srgb, var(--brand) 75%, #b45309)) !important;
-    color: #0b0d14 !important; border: 1px solid rgba(255, 244, 214, 0.55) !important;
-    box-shadow: 0 0 24px color-mix(in srgb, var(--gold) 42%, transparent), 0 10px 24px -8px rgba(0, 0, 0, 0.8) !important;
-    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
-}
-.sanctum-cta:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 0 32px color-mix(in srgb, var(--gold) 58%, transparent), 0 14px 28px -8px rgba(0, 0, 0, 0.85) !important; }
-.sanctum-cta:active { transform: scale(0.98); }
-.sanctum-ghost {
-    min-height: 44px; padding: 0 16px; border-radius: 10px;
-    background: rgba(12, 14, 22, 0.62); border: 1px solid rgba(212, 175, 110, 0.34);
-    color: #f3e8d0; backdrop-filter: blur(10px);
-}
-.sanctum-hero-right { display: flex; flex-direction: column; gap: 10px; }
-#view-home.sanctum-home #homeDeckShowcase {
-    display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--bg-panel) 54%, rgba(10, 11, 18, 0.78));
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(212, 175, 110, 0.28);
-    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.1), 0 12px 28px -12px rgba(0, 0, 0, 0.8);
-}
-#view-home.sanctum-home #homeDeckShowcase .hs-art {
-    width: 54px; height: 74px; border-radius: 8px; object-fit: cover; flex: none;
-    border: 1px solid rgba(212, 175, 110, 0.45);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
-}
-#view-home.sanctum-home #homeDeckShowcase .hs-art-ph {
-    display: grid; place-items: center; font-size: 1.5rem;
-    background: linear-gradient(145deg, rgba(212, 175, 110, 0.16), rgba(15, 20, 32, 0.8));
-}
-#view-home.sanctum-home #homeDeckShowcase .hs-meta { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; }
-#view-home.sanctum-home #homeDeckShowcase .hs-lbl { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
-#view-home.sanctum-home #homeDeckShowcase strong { font-size: 0.98rem; color: var(--text-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#view-home.sanctum-home #homeDeckShowcase .hs-sub { font-size: 0.78rem; color: var(--text-soft); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-#view-home.sanctum-home #homeDeckShowcase .hs-go { flex: none; min-height: 38px; padding: 6px 14px; font-weight: 700; border-radius: 10px; }
-
-#view-home.sanctum-home #homeStats {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
-    margin: 0; padding: 10px 12px; border-radius: 12px;
-    background: rgba(10, 11, 18, 0.66); backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-}
-#view-home.sanctum-home #homeStats .hstat {
-    display: flex; align-items: center; gap: 7px; padding: 2px 4px;
-    background: transparent; border: 0; box-shadow: none;
-}
-#view-home.sanctum-home #homeStats .hs-ico { font-size: 1.05rem; }
-#view-home.sanctum-home #homeStats .hs-body { display: grid; line-height: 1.15; min-width: 0; }
-#view-home.sanctum-home #homeStats .hs-body strong { font-family: var(--font-display), sans-serif; font-variant-numeric: tabular-nums; font-size: 0.95rem; color: var(--text-heading); }
-#view-home.sanctum-home #homeStats .hs-body span { font-size: 0.68rem; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.06em; }
-#view-home.sanctum-home #homeStats .hstat-gold strong { color: var(--gold); }
-
-/* Arcane Diamond Divider */
-.sanctum-divider {
-    display: flex; align-items: center; gap: 12px; width: 100%; margin: -2px 0;
-}
-.sanctum-divider::before, .sanctum-divider::after {
-    content: ""; flex: 1; height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(212, 175, 110, 0.42), transparent);
-}
-.sanctum-divider span {
-    width: 7px; height: 7px; transform: rotate(45deg);
-    background: color-mix(in srgb, var(--gold) 85%, #fff);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 70%, transparent);
+.al-sub {
+    margin: 0; max-width: 44ch; font-size: 0.96rem; line-height: 1.55;
+    color: rgba(215, 222, 240, 0.88); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
 }
 
-/* 3 Subordinate Obsidian-Glass Portals */
-#view-home.sanctum-home .sanctum-portals {
-    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 12px !important; margin: 0 !important;
-}
-#view-home.sanctum-home .sanctum-portals .home-tile {
-    grid-column: auto !important; order: 0 !important;
-    display: flex !important; flex-direction: row !important; align-items: center !important;
-    text-align: left !important; gap: 13px; padding: 15px 16px !important;
-    min-height: 82px; border-radius: 14px !important;
-    background: color-mix(in srgb, var(--bg-panel) 62%, rgba(10, 12, 20, 0.82)) !important;
-    backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 24px -14px rgba(0, 0, 0, 0.75) !important;
-    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-}
-#view-home.sanctum-home .sanctum-portals .home-tile:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--gold) 45%, rgba(212, 175, 110, 0.35)) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.12), 0 14px 28px -12px rgba(0, 0, 0, 0.85), 0 0 18px color-mix(in srgb, var(--gold) 14%, transparent) !important;
-}
-#view-home.sanctum-home .sanctum-portals .ht-ico {
-    width: 42px; height: 42px; border-radius: 11px; flex: none;
-    display: grid; place-items: center; font-size: 1.35rem;
-    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
-}
-#view-home.sanctum-home .sanctum-portals .ht-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
-#view-home.sanctum-home .sanctum-portals .ht-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-family: var(--font-display), sans-serif; font-size: 0.98rem; font-weight: 700; color: var(--text-heading); }
-#view-home.sanctum-home .sanctum-portals .ht-sub { font-size: 0.78rem; color: var(--text-soft); line-height: 1.35; }
-#view-home.sanctum-home .sanctum-portals .ht-chev { font-size: 1.3rem; color: rgba(212, 175, 110, 0.55); flex: none; }
-#view-home.sanctum-home .sanctum-portals .ht-badge-gold { background: color-mix(in srgb, var(--gold) 24%, rgba(20, 16, 8, 0.9)); color: var(--gold); border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
-
-/* Lower Utility Ribbon */
-.home-ribbon {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
-}
-.ribbon-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    min-height: 36px; padding: 6px 14px; border-radius: 999px;
-    font-size: 0.82rem; font-weight: 600; color: var(--text-primary); cursor: pointer;
-    background: color-mix(in srgb, var(--bg-panel) 58%, rgba(10, 12, 20, 0.78));
+/* Bottom-left Daily Quest & Mastery Strip (never renders empty!) */
+.al-quests:empty, .al-deck-card:empty { display: none !important; }
+.al-quests {
+    display: flex; align-items: center; gap: 14px; max-width: 680px;
+    padding: 12px 15px; border-radius: 15px;
+    background: rgba(11, 13, 21, 0.74); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
 }
-.ribbon-pill:hover { border-color: rgba(212, 175, 110, 0.45); transform: translateY(-1px); color: var(--text-heading); }
-.ribbon-pill.t-chal { border-color: color-mix(in srgb, var(--gold) 42%, transparent); color: color-mix(in srgb, var(--gold) 85%, var(--text-heading)); }
-
-/* Quiet Folded Reference Grid & Community Bar */
-.home-meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.home-meta-grid > .home-fold { margin: 0 !important; }
-.home-community { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-
-@media (max-width: 960px) {
-    .sanctum-hero-grid { grid-template-columns: 1fr; gap: 16px; }
-    #view-home.sanctum-home .sanctum-portals { grid-template-columns: 1fr !important; }
-    .home-meta-grid { grid-template-columns: 1fr; }
+.al-lv-ring {
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(145deg, rgba(230, 190, 108, 0.28), rgba(230, 190, 108, 0.06));
+    border: 1px solid rgba(230, 190, 108, 0.38);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-@media (max-width: 640px) {
-    #view-home.sanctum-home .sanctum-hero {
-        padding: 18px 14px 16px; min-height: 0; border-radius: 14px;
+.al-lv-ring span { font-size: 0.58rem; letter-spacing: 0.12em; color: var(--gold); font-weight: 700; text-transform: uppercase; }
+.al-lv-ring strong { font-family: 'Cinzel', serif; font-size: 1rem; color: #fff; line-height: 1; }
+.al-q-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex: 1; min-width: 0; }
+.al-q-item {
+    padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07); min-width: 0;
+}
+.al-q-item.ready { border-color: rgba(230, 190, 108, 0.55); background: rgba(230, 190, 108, 0.12); }
+.al-q-item.claimed { opacity: 0.58; }
+.al-q-top { display: flex; justify-content: space-between; gap: 6px; font-size: 0.72rem; font-weight: 600; margin-bottom: 6px; }
+.al-q-top span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
+.al-q-top b { color: var(--gold); white-space: nowrap; }
+.al-q-bar { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.al-q-bar i { display: block; height: 100%; background: linear-gradient(90deg, #d8a74a, #f9e09b); border-radius: 999px; }
+
+/* Right Floating Command Rail */
+.al-rail {
+    display: flex; flex-direction: column; gap: 13px; position: relative; z-index: 2;
+}
+.al-deck-card {
+    padding: 16px 18px; border-radius: 18px;
+    background: rgba(11, 13, 21, 0.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(230, 190, 108, 0.3);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58);
+}
+.al-deck-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.al-deck-lbl { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+.al-swap-btn {
+    font-size: 0.75rem; font-weight: 600; color: #dbe2f7; padding: 4px 10px; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.13); cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.al-swap-btn:hover { border-color: rgba(230, 190, 108, 0.5); background: rgba(230, 190, 108, 0.14); }
+.al-deck-body { display: flex; gap: 16px; align-items: center; }
+.al-fan { position: relative; width: 118px; height: 96px; flex-shrink: 0; }
+.al-fan img {
+    position: absolute; width: 60px; height: 84px; object-fit: cover;
+    border-radius: 6px; border: 1px solid rgba(230, 190, 108, 0.45);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.68);
+}
+.al-fan img:nth-child(1) { left: 2px; top: 8px; transform: rotate(-11deg); opacity: 0.84; }
+.al-fan img:nth-child(2) { left: 28px; top: 2px; z-index: 3; border-color: var(--gold); }
+.al-fan img:nth-child(3) { left: 54px; top: 8px; transform: rotate(11deg); z-index: 2; opacity: 0.9; }
+.al-deck-meta { min-width: 0; flex: 1; text-align: left; }
+.al-deck-meta h3 {
+    font-family: 'Cinzel', serif; font-size: 1.08rem; line-height: 1.2; color: #fff; margin: 0 0 4px;
+    overflow-wrap: anywhere;
+}
+.al-deck-meta p { font-size: 0.78rem; color: var(--text-soft); margin: 0 0 9px; line-height: 1.35; }
+.al-deck-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.al-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+}
+.al-badge-green { background: rgba(74, 222, 128, 0.14); color: #6ee7b7; border: 1px solid rgba(74, 222, 128, 0.34); }
+.al-badge-gold { background: rgba(230, 190, 108, 0.16); color: #f6d88b; border: 1px solid rgba(230, 190, 108, 0.38); }
+.al-badge-blue { background: rgba(88, 166, 255, 0.15); color: #93c5fd; border: 1px solid rgba(88, 166, 255, 0.36); }
+
+/* Giant Gold PLAY CTA */
+.al-play-cta {
+    width: 100%; padding: 18px 22px; border-radius: 16px; border: 1px solid #f7dc96;
+    background: linear-gradient(180deg, #f1cb77 0%, #c89235 100%);
+    color: #171005; display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    box-shadow: 0 14px 36px rgba(200, 146, 53, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+.al-play-cta:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 18px 42px rgba(200, 146, 53, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.65); }
+.al-play-cta:active { transform: scale(0.985); }
+.al-play-main { display: flex; flex-direction: column; text-align: left; }
+.al-play-title { font-family: 'Cinzel', serif; font-size: 1.55rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1.05; }
+.al-play-sub { font-size: 0.78rem; font-weight: 600; opacity: 0.84; margin-top: 4px; }
+.al-play-arrow { font-size: 1.75rem; font-weight: 700; line-height: 1; }
+
+/* Secondary Online Private Server CTA */
+.al-online-cta {
+    width: 100%; padding: 14px 18px; border-radius: 14px; cursor: pointer;
+    background: rgba(14, 22, 40, 0.86); backdrop-filter: blur(12px);
+    border: 1px solid rgba(88, 166, 255, 0.44); color: #eef5ff;
+    display: flex; align-items: center; justify-content: space-between; text-align: left;
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.al-online-cta:hover { transform: translateY(-1px); border-color: rgba(147, 197, 253, 0.7); background: rgba(18, 30, 54, 0.92); }
+.al-online-main strong { font-size: 0.94rem; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.al-online-main small { display: block; font-size: 0.75rem; color: #9ab3d8; margin-top: 3px; }
+.al-online-arrow { font-size: 1.4rem; color: #93c5fd; flex-shrink: 0; }
+
+/* Quiet Quick-Links Footer */
+.al-quick-links {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px;
+    padding: 4px 0 0;
+}
+.al-qlink {
+    background: transparent; border: 0; padding: 4px 5px; border-radius: 8px;
+    color: rgba(203, 210, 232, 0.82); font-size: 0.74rem; font-weight: 600;
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+.al-qlink:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+
+@media (max-width: 980px) {
+    #view-home.arena-lobby .al-stage {
+        display: flex; flex-direction: column; align-items: stretch;
+        min-height: 0; padding: 20px 16px 18px; gap: 16px;
         background:
-            linear-gradient(180deg, rgba(8, 9, 15, 0.62) 0%, rgba(8, 9, 15, 0.88) 55%, rgba(8, 9, 15, 0.96) 100%),
-            url('../art/site/sanctum-hero.jpg') 68% 30% / cover no-repeat,
+            linear-gradient(180deg, rgba(7, 8, 14, 0.56) 0%, rgba(7, 8, 14, 0.84) 48%, rgba(7, 8, 14, 0.97) 100%),
+            url('../art/site/sanctum-hero.jpg') 62% top / cover no-repeat,
             var(--bg-panel);
     }
-    .sanctum-hero-left .home-title { font-size: 1.85rem; }
-    .sanctum-hero-left .home-tag { font-size: 0.86rem; }
-    .sanctum-cta { width: 100%; justify-content: center; min-height: 50px; }
-    .sanctum-ghost { width: 100%; justify-content: center; }
-    #view-home.sanctum-home #homeStats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px; }
-    #view-home.sanctum-home #homeStats .hstat { flex-direction: column; gap: 2px; text-align: center; }
-    #view-home.sanctum-home #homeStats .hs-body strong { font-size: 0.84rem; }
-    #view-home.sanctum-home #homeStats .hs-body span { font-size: 0.6rem; }
-    .home-ribbon { justify-content: flex-start; gap: 6px; }
+    .al-left { display: contents; }
+    .al-hero-copy { order: 1; padding-top: 0; max-width: 100%; min-width: 0; }
+    .al-rail { order: 2; min-width: 0; max-width: 100%; }
+    .al-quests { order: 3; min-width: 0; max-width: 100%; }
+    .al-kicker { flex-wrap: wrap; gap: 6px 8px; font-size: 0.66rem; letter-spacing: 0.12em; }
+    .al-q-cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+    #view-home.arena-lobby .al-stage { padding: 16px 12px 16px; border-radius: 16px; gap: 14px; }
+    .al-title { font-size: 1.82rem; margin-bottom: 8px; }
+    .al-sub { font-size: 0.82rem; line-height: 1.45; }
+    .al-deck-card { padding: 12px 13px; border-radius: 15px; }
+    .al-deck-head { flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .al-deck-body { gap: 12px; }
+    .al-fan { width: 84px; height: 74px; }
+    .al-fan img { width: 44px; height: 62px; }
+    .al-fan img:nth-child(2) { left: 19px; }
+    .al-fan img:nth-child(3) { left: 38px; }
+    .al-deck-meta h3 { font-size: 0.98rem; }
+    .al-deck-meta p { font-size: 0.74rem; margin-bottom: 7px; }
+    .al-play-cta { padding: 14px 16px; border-radius: 14px; }
+    .al-play-title { font-size: 1.24rem; }
+    .al-play-sub { font-size: 0.73rem; }
+    .al-online-cta { padding: 12px 14px; }
+    .al-quests { flex-direction: column; align-items: stretch; gap: 8px; padding: 11px 12px; }
+    .al-lv-ring { width: 100%; height: auto; flex-direction: row; gap: 8px; padding: 6px 10px; }
+    .al-quick-links { justify-content: flex-start; gap: 4px 8px; }
 }
 
 /* Interactive Phase-Rail Priority Stops (Priority 2 #4) */

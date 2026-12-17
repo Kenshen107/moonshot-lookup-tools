@@ -93,99 +93,148 @@ function homeJumpIn(idx) {
         playQuickMatch();
     }
 }
+function homePrimaryPlay() {
+    const m = modeKey();
+    if (m === 'campaign') { showView('campaign'); return; }
+    if (m === 'shop') { showView('shop'); return; }
+    if (!profile.decks.length) { preconPicker(); return; }
+    showView('play');
+}
+function homeCycleDeck() {
+    if (!profile.decks.length) { preconPicker(); return; }
+    if (profile.decks.length === 1) { showView('decks'); return; }
+    const cur = Math.max(0, Math.min(profile.decks.length - 1, Number(store.get('lastDeckIdx', 0)) || 0));
+    const next = (cur + 1) % profile.decks.length;
+    store.set('lastDeckIdx', next);
+    renderHomeShowcase();
+}
+function homeAboutModal() {
+    const cov = typeof coverageHTML === 'function' ? coverageHTML() : '';
+    showModal(`<div class="al-about-modal">
+        <h2>✨ About Spellslinger Duels</h2>
+        <p class="note" style="margin-bottom:10px;">100% free browser TCG with no paywalls. Plays real turns: untap, draw, mana, summoning sickness, combat with attackers &amp; blockers, stack responses, Commander damage &amp; tax, and automated card-text parsing.</p>
+        <ol class="home-steps" style="margin:10px 0;">
+            <li><span class="hs-n">1</span><div><strong>Packs</strong><span>Spend free coins on packs from any set with real MTGJSON odds.</span></div></li>
+            <li><span class="hs-n">2</span><div><strong>Decks &amp; Lab</strong><span>Build Modern (60) or Commander (100), import Moxfield/Archidekt lists, or grab a free Starter Precon.</span></div></li>
+            <li><span class="hs-n">3</span><div><strong>Play</strong><span>Duel themed AI bots, 4-player Commander pods, or friends online on our Private Server with hidden hands.</span></div></li>
+            <li><span class="hs-n">4</span><div><strong>Shop Simulator</strong><span>Switch modes anytime to run a card shop, haggle with customers, and chase serialized pulls.</span></div></li>
+        </ol>
+        ${cov ? `<div style="margin:12px 0;"><strong style="font-size:0.86rem;">📚 Card library coverage</strong><div class="coverage" style="margin-top:6px;">${cov}</div></div>` : ''}
+        <div class="row" style="gap:8px; margin-top:12px; flex-wrap:wrap;">
+            <a class="btn small" href="https://discord.gg/cQdamztpV3" target="_blank" rel="noopener">💬 Join Discord</a>
+            <a class="btn small" href="https://www.patreon.com/Spellslinger_Duels" target="_blank" rel="noopener">❤️ Support on Patreon</a>
+            <button type="button" class="btn small" onclick="closeModal(); showView('rules');">📖 Rules</button>
+            <button type="button" class="btn primary small" style="margin-left:auto;" onclick="closeModal()">Close</button>
+        </div>
+    </div>`);
+}
 function renderHomeShowcase() {
     const el = $('homeDeckShowcase'); if (!el) return;
     const m = modeKey();
-    if (m !== 'sandbox') { el.classList.add('hidden'); el.innerHTML = ''; return; }
-    if (!profile.decks.length) {
-        el.classList.remove('hidden');
-        el.innerHTML = `<div class="hs-art hs-art-ph">✨</div>
-            <div class="hs-meta">
-                <span class="hs-lbl">Begin Your Journey</span>
-                <strong>Ready for your first duel?</strong>
-                <span class="hs-sub">Claim a free 60-card or Commander precon — or rip free booster packs</span>
+    const fanHTML = (centerArt) => `<div class="al-fan">
+        <img src="spellslinger/art/sleeves/ember-crest.png" alt="">
+        <img src="${centerArt || 'spellslinger/art/sleeves/gilded-sanctum.png'}" alt="">
+        <img src="spellslinger/art/sleeves/tide-crest.png" alt="">
+    </div>`;
+    if (m === 'shop') {
+        const cash = typeof usd === 'function' ? usd(profile.usd || 0) : `$${(profile.usd || 0).toFixed(2)}`;
+        el.innerHTML = `<div class="al-deck-head">
+                <span class="al-deck-lbl">SHOP SIMULATOR · DAY ${profile.shopDay || 1}</span>
+                <button type="button" class="al-swap-btn" onclick="showView('dist')">Distributor ›</button>
             </div>
-            <button type="button" class="btn gold hs-go" onclick="preconPicker()">Choose Deck</button>`;
+            <div class="al-deck-body">
+                ${fanHTML('spellslinger/art/ui/pack-collector.png')}
+                <div class="al-deck-meta">
+                    <h3>Your Card Shop</h3>
+                    <p>Stock display cases, grade hits &amp; haggle with buyers</p>
+                    <div class="al-deck-tags">
+                        <span class="al-badge al-badge-gold">💵 ${esc(cash)}</span>
+                        <span class="al-badge al-badge-green">🪙 ${(profile.coins || 0).toLocaleString()}</span>
+                    </div>
+                </div>
+            </div>`;
+        return;
+    }
+    if (!profile.decks.length) {
+        const freeN = profile.freePacks || 0;
+        el.innerHTML = `<div class="al-deck-head">
+                <span class="al-deck-lbl">BEGIN YOUR JOURNEY · FREE STARTER</span>
+                <button type="button" class="al-swap-btn" onclick="preconPicker()">Choose Deck ▾</button>
+            </div>
+            <div class="al-deck-body">
+                ${fanHTML('')}
+                <div class="al-deck-meta">
+                    <h3>Claim Your Starter</h3>
+                    <p>Free 60-card or Commander precon in 1 click${freeN ? `, or crack ${freeN} free packs` : ''}</p>
+                    <div class="al-deck-tags">
+                        <span class="al-badge al-badge-green">✓ 100% Automated Starters</span>
+                        ${freeN ? `<span class="al-badge al-badge-gold" style="cursor:pointer;" onclick="showView('packs')">🎁 ${freeN} Free Packs</span>` : ''}
+                    </div>
+                </div>
+            </div>`;
         return;
     }
     const lastIdx = Math.max(0, Math.min(profile.decks.length - 1, Number(store.get('lastDeckIdx', 0)) || 0));
     const d = profile.decks[lastIdx] || profile.decks[0];
     const art = typeof playDeckArt === 'function' ? playDeckArt(d) : '';
-    const ci = typeof deckTileColors === 'function' ? deckTileColors(d) : [];
-    const pips = ci.length ? `<span class="dk-pips">${ci.map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span>` : '';
-    el.classList.remove('hidden');
-    el.innerHTML = `${art ? `<img class="hs-art" src="${art}" alt="">` : '<div class="hs-art hs-art-ph">🃏</div>'}
-        <div class="hs-meta">
-            <span class="hs-lbl">Active Deck</span>
-            <strong>${esc(d.name)}</strong>
-            <span class="hs-sub">${pips} ${esc(FORMATS[d.format].name)} · ${deckCount(d)} cards</span>
+    const sup = typeof deckSupportSummary === 'function' ? deckSupportSummary(d) : null;
+    const isPrecon = !!(d.starter || d.precon);
+    const swapLabel = profile.decks.length > 1 ? `Swap (${lastIdx + 1}/${profile.decks.length}) ▾` : 'Decks ›';
+    el.innerHTML = `<div class="al-deck-head">
+            <span class="al-deck-lbl">ACTIVE DECK · READY TO PLAY</span>
+            <button type="button" class="al-swap-btn" onclick="homeCycleDeck()">${swapLabel}</button>
         </div>
-        <button type="button" class="btn gold hs-go" onclick="homeJumpIn(${lastIdx})">⚡ Quick Duel</button>`;
+        <div class="al-deck-body">
+            ${fanHTML(art)}
+            <div class="al-deck-meta">
+                <h3>${esc(d.name)}</h3>
+                <p>${esc(FORMATS[d.format].name)} · ${deckCount(d)} cards · ${profile.wins}W–${profile.losses}L</p>
+                <div class="al-deck-tags">
+                    ${sup ? `<span class="al-badge ${sup.pct >= 95 ? 'al-badge-green' : 'al-badge-gold'}">${sup.pct >= 95 ? '✓ ' : ''}${sup.pct}% Auto</span>` : ''}
+                    <span class="al-badge al-badge-gold">${isPrecon ? '📚 Precon' : '🛠️ Custom'}</span>
+                </div>
+            </div>
+        </div>`;
 }
 function renderHomeQuests() {
     const el = $('homeQuests'); if (!el) return;
     const d = ensureDailyQuests();
     const xp = profile.masteryXp || 0;
     const lvl = Math.floor(xp / 100) + 1;
-    const inLvl = xp % 100;
     const list = DAILY_QUEST_DEFS.slice(0, 3);
-    el.innerHTML = `<div class="hq-head">
-            <div class="hq-title"><strong>🎯 Daily Quests &amp; Mastery</strong><span class="note">Free bonus coins &amp; XP — resets daily</span></div>
-            <div class="hq-mastery">
-                <span class="hq-lvl">Lv. ${lvl}</span>
-                <div class="hq-bar"><i style="width:${inLvl}%"></i></div>
-                <span class="note">${inLvl}/100 XP</span>
-            </div>
-        </div>
-        <div class="hq-grid">${list.map(q => {
+    el.innerHTML = `<div class="al-lv-ring" title="Mastery Level ${lvl} (${xp % 100}/100 XP)"><span>LV</span><strong>${lvl}</strong></div>
+        <div class="al-q-cards">${list.map(q => {
             const cur = Math.min(q.goal, d.prog[q.kind] || 0);
             const done = cur >= q.goal, claimed = !!d.claimed[q.id];
             const pct = Math.round((cur / q.goal) * 100);
-            return `<div class="hq-card${done && !claimed ? ' ready' : ''}${claimed ? ' claimed' : ''}">
-                <span class="hq-ico">${q.icon}</span>
-                <div class="hq-body">
-                    <strong>${esc(q.title)}</strong>
-                    <div class="hq-prog"><i style="width:${pct}%"></i></div>
-                    <small>${claimed ? '✓ Claimed' : `${cur}/${q.goal} · +${q.coins} 🪙`}</small>
-                </div>
-                ${done && !claimed ? `<button type="button" class="btn small gold" onclick="claimDailyQuest('${q.id}')">Claim</button>` : ''}
+            return `<div class="al-q-item${done && !claimed ? ' ready' : ''}${claimed ? ' claimed' : ''}" ${done && !claimed ? `onclick="claimDailyQuest('${q.id}')" style="cursor:pointer;"` : ''}>
+                <div class="al-q-top"><span>${esc(q.title)}</span><b>${claimed ? '✓ Done' : done ? `Claim +${q.coins} 🪙` : `${cur}/${q.goal}`}</b></div>
+                <div class="al-q-bar"><i style="width:${pct}%"></i></div>
             </div>`;
         }).join('')}</div>`;
 }
 function renderHome() {
-    $('homeCoverage').innerHTML = coverageHTML();
-    $('homePrecon').classList.toggle('hidden', !!profile.starterDeck);
-    const owned = Object.values(profile.collection).reduce((a, b) => a + b, 0);
-    const kpi = (ico, val, label, cls = '') => `<div class="hstat${cls ? ' ' + cls : ''}"><span class="hs-ico">${ico}</span><div class="hs-body"><strong>${val}</strong><span>${label}</span></div></div>`;
-    const plural = (n, w, pl) => n === 1 ? w : (pl || w + 's');
-    const qp = $('homeQuickPlay');
-    if (qp) {
+    const cov = $('homeCoverage');
+    if (cov && typeof coverageHTML === 'function') cov.innerHTML = coverageHTML();
+    const hp = $('homePrecon');
+    if (hp) hp.classList.toggle('hidden', !!profile.starterDeck);
+    const pt = $('homePlayTitle'), ps = $('homePlaySub');
+    if (pt && ps) {
         const m = modeKey();
         if (m === 'campaign') {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta sanctum-cta" onclick="showView('campaign')">🗺️ Continue Ascent</button>`;
+            pt.textContent = '🗺️ ASCENT';
+            ps.textContent = 'Continue your Ascent campaign run';
         } else if (m === 'shop') {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta sanctum-cta" onclick="showView('shop')">🏪 Open Your Shop</button><button type="button" class="btn sanctum-ghost" onclick="showView('dist')">📦 Distributor</button>`;
-        } else if (!profile.decks.length && !profile.starterDeck) {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta sanctum-cta" onclick="preconPicker()">✨ Claim Free Starter Deck</button><button type="button" class="btn sanctum-ghost" onclick="showView('packs')">🎴 Crack ${profile.freePacks || 3} Free Packs</button>`;
+            pt.textContent = '🏪 OPEN SHOP';
+            ps.textContent = 'Stock cases · Haggle with buyers · Distributor';
+        } else if (!profile.decks.length) {
+            pt.textContent = '✨ PLAY FIRST DUEL';
+            ps.textContent = 'Pick a free Starter Deck & jump into battle';
         } else {
-            qp.innerHTML = `<button type="button" class="btn primary home-cta sanctum-cta" onclick="showView('play')">⚔️ Enter the Arena</button>`;
+            pt.textContent = '⚔️ PLAY';
+            ps.textContent = 'Solo vs. AI · 4P Commander Pod · Draft · Weekly';
         }
     }
-    const db = $('homeDeckBadge');
-    if (db) db.textContent = profile.decks.length ? `${profile.decks.length} ${plural(profile.decks.length, 'Deck')}` : 'Build First';
-    const pb = $('homePackBadge');
-    if (pb) {
-        if (profile.freePacks > 0) { pb.textContent = `${profile.freePacks} Free`; pb.classList.remove('hidden'); }
-        else { pb.textContent = ''; pb.classList.add('hidden'); }
-    }
-    const fourth = profile.freePacks
-        ? kpi('🎁', profile.freePacks, `Free ${plural(profile.freePacks, 'pack')}`, 'hstat-gold')
-        : kpi('🪙', profile.coins.toLocaleString(), 'Coins');
-    $('homeStats').innerHTML =
-        kpi('🏆', `${profile.wins}–${profile.losses}`, 'Record') +
-        kpi('🗂️', profile.decks.length, plural(profile.decks.length, 'Deck')) +
-        kpi('🃏', owned.toLocaleString(), 'Cards') +
-        fourth;
     renderHomeShowcase();
     renderHomeQuests();
 }

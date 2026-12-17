@@ -36,7 +36,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@600;700;800&display=swap">
-    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = "?v=" + (SPV || "20261216d"); document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
+    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = "?v=" + (SPV || "20261217a"); document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
 </head>
 <body>
 <div class="wrap">
@@ -70,97 +70,49 @@
     </nav>
 
     <main>
-        <!-- ============ HOME (Arcane Sanctum) ============ -->
-        <section id="view-home" class="sanctum-home">
-            <div class="home-hero sanctum-hero">
-                <div class="sanctum-hero-grid">
-                    <div class="sanctum-hero-left">
-                        <div class="home-pips" aria-hidden="true"><i class="pip-W"></i><i class="pip-U"></i><i class="pip-B"></i><i class="pip-R"></i><i class="pip-G"></i></div>
-                        <div class="home-kicker">Arcane Sanctum · Free Browser TCG</div>
-                        <h2 class="home-title">Spellslinger Duels</h2>
-                        <p class="home-tag">Crack real-odds packs, forge your deck, and duel solo, in Commander pods, or live online.</p>
-                        <div class="home-quick" id="homeQuickPlay"></div>
+        <!-- ============ HOME (Arena Lobby) ============ -->
+        <section id="view-home" class="arena-lobby">
+            <div class="al-stage">
+                <div class="al-left">
+                    <div class="al-hero-copy">
+                        <div class="al-kicker">
+                            <span class="home-pips" aria-hidden="true"><i class="pip-W"></i><i class="pip-U"></i><i class="pip-B"></i><i class="pip-R"></i><i class="pip-G"></i></span>
+                            <span>Arcane Sanctum · Free Browser TCG</span>
+                        </div>
+                        <h2 class="al-title">Spellslinger<br>Duels</h2>
+                        <p class="al-sub">Crack real-odds packs, stress-test your builds in the Deck Lab, and battle solo, in 4-player Commander pods, or live online with private hidden hands.</p>
                     </div>
-                    <div class="sanctum-hero-right">
-                        <div class="home-showcase hidden" id="homeDeckShowcase"></div>
-                        <div class="home-stats" id="homeStats"></div>
+                    <div class="al-quests" id="homeQuests"></div>
+                </div>
+
+                <aside class="al-rail" aria-label="Play and active deck">
+                    <div class="al-deck-card" id="homeDeckShowcase"></div>
+
+                    <button type="button" class="al-play-cta" id="homePlayBtn" data-needs="play" onclick="homePrimaryPlay()">
+                        <span class="al-play-main">
+                            <span class="al-play-title" id="homePlayTitle">⚔️ PLAY</span>
+                            <span class="al-play-sub" id="homePlaySub">Solo vs. AI · 4P Commander Pod · Draft · Weekly</span>
+                        </span>
+                        <span class="al-play-arrow" aria-hidden="true">›</span>
+                    </button>
+
+                    <button type="button" class="al-online-cta" id="homeOnlineBtn" data-needs="play" onclick="livePanel()">
+                        <span class="al-online-main">
+                            <strong>🌐 Play Online <span class="al-badge al-badge-blue">🔒 Private Server</span></strong>
+                            <small>Create or join a 2–4 player room · Open Tables · Voice</small>
+                        </span>
+                        <span class="al-online-arrow" aria-hidden="true">›</span>
+                    </button>
+
+                    <div class="al-quick-links" aria-label="Quick shortcuts">
+                        <button type="button" class="al-qlink" data-needs="decks" onclick="showView('decks'); importDialog();">📋 Import Deck</button>
+                        <button type="button" class="al-qlink" data-needs="precons" onclick="showView('precons')">📚 Precons</button>
+                        <button type="button" class="al-qlink" data-needs="draft" onclick="showView('draft')">🃏 Draft</button>
+                        <button type="button" class="al-qlink" data-needs="play" onclick="boardsPanel('chal')">🏆 Weekly</button>
+                        <a class="al-qlink" href="https://discord.gg/cQdamztpV3" target="_blank" rel="noopener">💬 Discord</a>
+                        <button type="button" class="al-qlink" onclick="homeAboutModal()">ℹ️ About</button>
                     </div>
-                </div>
-            </div>
-
-            <div class="sanctum-divider" aria-hidden="true"><span></span></div>
-
-            <div class="home-actions sanctum-portals">
-                <button class="home-tile t-online" data-needs="play" onclick="livePanel()">
-                    <span class="ht-ico">🌐</span>
-                    <span class="ht-copy">
-                        <span class="ht-name">Play Online <span class="ht-badge ht-badge-priv">🔒 Private Server</span></span>
-                        <span class="ht-sub">2–4 player tables with friends, voice chat &amp; hidden hands</span>
-                    </span>
-                    <span class="ht-chev" aria-hidden="true">›</span>
-                </button>
-                <button class="home-tile t-decks" data-needs="decks" onclick="showView('decks')">
-                    <span class="ht-ico">🗂️</span>
-                    <span class="ht-copy">
-                        <span class="ht-name">Decks &amp; Deck Lab <span class="ht-badge" id="homeDeckBadge">0 Decks</span></span>
-                        <span class="ht-sub">Build, import, tune mana bases &amp; stress-test vs. AI</span>
-                    </span>
-                    <span class="ht-chev" aria-hidden="true">›</span>
-                </button>
-                <button class="home-tile t-packs" data-needs="packs" onclick="showView('packs')">
-                    <span class="ht-ico">🎴</span>
-                    <span class="ht-copy">
-                        <span class="ht-name">Crack Packs <span class="ht-badge ht-badge-gold hidden" id="homePackBadge"></span></span>
-                        <span class="ht-sub">Real MTGJSON booster odds from Alpha to today's newest sets</span>
-                    </span>
-                    <span class="ht-chev" aria-hidden="true">›</span>
-                </button>
-            </div>
-
-            <div class="home-ribbon" aria-label="More modes and tools">
-                <button type="button" class="ribbon-pill t-chal" data-needs="play" onclick="boardsPanel('chal')">🏆 Weekly Challenge</button>
-                <button type="button" class="ribbon-pill" data-needs="decks" onclick="showView('decks'); importDialog();">📋 Import Deck</button>
-                <button type="button" class="ribbon-pill" data-needs="draft" onclick="showView('draft')">🃏 Draft</button>
-                <button type="button" class="ribbon-pill" data-needs="welcome" onclick="showView('welcome')">🎁 Welcome Decks</button>
-                <button type="button" class="ribbon-pill" data-needs="precons" onclick="showView('precons')">📚 Precons</button>
-                <button type="button" class="ribbon-pill" id="homePrecon" onclick="preconPicker()">✨ Free Starter</button>
-                <button type="button" class="ribbon-pill" onclick="lookPanel()">🎨 Locker</button>
-                <button type="button" class="ribbon-pill" data-needs="shop" onclick="showView('shop')">🏪 Card Shop</button>
-                <button type="button" class="ribbon-pill" data-needs="dist" onclick="showView('dist')">📦 Distributor</button>
-                <button type="button" class="ribbon-pill" data-needs="rules" onclick="showView('rules')">📖 Rules</button>
-            </div>
-
-            <div class="panel home-quests" id="homeQuests"></div>
-
-            <div class="home-meta-grid">
-                <details class="panel home-card home-fold">
-                    <summary>🗺️ How it works</summary>
-                    <ol class="home-steps">
-                        <li><span class="hs-n">1</span><div><strong>Packs</strong><span>Spend free coins on packs from any set with real MTGJSON odds.</span></div></li>
-                        <li><span class="hs-n">2</span><div><strong>Decks</strong><span><strong>Modern</strong> (60 cards) or <strong>Commander</strong> (100 singleton + commander). Basic lands are free, or grab a starter deck.</span></div></li>
-                        <li><span class="hs-n">3</span><div><strong>Play</strong><span>Duel themed AI bots, 4-player Commander pods, or friends online with private hidden hands.</span></div></li>
-                        <li><span class="hs-n">4</span><div><strong>Earn</strong><span>150 coins for a win (200 in Commander), 40 for trying.</span></div></li>
-                        <li><span class="hs-n">5</span><div><strong>Shop</strong><span>Run a card shop: stock your display case, haggle with customers, and chase serialized pulls.</span></div></li>
-                    </ol>
-                </details>
-                <details class="panel home-card home-fold">
-                    <summary>📚 Card library coverage</summary>
-                    <div class="coverage" id="homeCoverage"></div>
-                </details>
-                <details class="panel home-card home-fold home-engine">
-                    <summary>⚙️ Rules engine &amp; card support</summary><div class="home-engine-body">
-                    <p class="note">Plays real turns: untap, draw, mana, summoning sickness, combat with attackers and blockers, stack responses, Commander damage and tax, and automated card-text parsing.</p>
-                    <p class="note" style="margin-top:6px;">Every card shows its support level: <span class="badge sup-full">Automated</span> <span class="badge sup-partial">Partly</span> <span class="badge sup-none">Not yet</span>. Check the <a href="#rules" onclick="showView('rules'); return false;">📖 Rules</a> tab for the official Comprehensive Rules.</p>
-                </div>
-                </details>
-            </div>
-
-            <div class="panel home-card home-community">
-                <p class="note" style="margin:0;">100% free with no paywalls. Join our community for multiplayer pods &amp; feedback, or help cover server costs.</p>
-                <div class="row" style="gap:8px;">
-                    <a class="btn small" href="https://discord.gg/cQdamztpV3" target="_blank" rel="noopener">💬 Join Discord</a>
-                    <a class="btn small" href="https://www.patreon.com/Spellslinger_Duels" target="_blank" rel="noopener">❤️ Support on Patreon</a>
-                </div>
+                </aside>
             </div>
         </section>
 
