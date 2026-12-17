@@ -80,6 +80,7 @@ function authOnOver(res) {
     } catch (e) { /* non-fatal */ }
 
     if (typeof showModal === 'function') {
+        AUTH_CLIENT.lastOver = { winner, reason, turns };
         const isHost = LIVE.seat === 0 && !LIVE.viewer;
         showModal(`<div class="auth-over">
             <h2>${title}</h2>
@@ -91,6 +92,7 @@ function authOnOver(res) {
             <p class="note" style="margin-bottom:12px;">Table chat and voice stay open so you can say GG.${isHost ? '' : ' Waiting for the host to start a rematch, or leave the table.'}</p>
             <div class="row" style="gap:8px; justify-content:center; flex-wrap:wrap;">
                 ${isHost ? '<button type="button" class="btn primary" onclick="liveSend({ t: \'rematch\' })">🔄 Play Again (Back to Lobby)</button>' : ''}
+                ${typeof copyMatchRecap === 'function' ? '<button type="button" class="btn" onclick="copyMatchRecap(AUTH_CLIENT.lastOver)">📋 Copy Recap for Discord</button>' : ''}
                 <button type="button" class="btn${isHost ? '' : ' primary'}" onclick="closeModal(); liveLeave(); if (typeof leaveGame === 'function') leaveGame();">🚪 Leave Table</button>
                 <button type="button" class="btn" onclick="closeModal()">👀 Inspect Board</button>
             </div>
@@ -109,6 +111,7 @@ function authOnSnap(snap) {
     G.view = LIVE.viewer ? 0 : LIVE.seat;
     if (AUTH_CLIENT.firstSnap) {
         AUTH_CLIENT.firstSnap = false;
+        if (!LIVE.viewer && typeof PHASE_STOPS !== 'undefined') liveSend({ t: 'stops', stops: { ...PHASE_STOPS } });
         if (typeof liveNoAutoClear === 'function' && LIVE.code) liveNoAutoClear(LIVE.code);
         if (!AUTH_CLIENT.promptOpen && typeof closeModal === 'function') closeModal();
         const gEl = typeof $ === 'function' ? $('game') : document.getElementById('game');

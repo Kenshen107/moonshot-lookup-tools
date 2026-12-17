@@ -1893,14 +1893,44 @@ async function humanWindow(P, label) {
     return acted;
 }
 let endStops = store.get('endStops', 'on');
+const PHASE_STOPS = Object.assign({ upkeep: false, combat: true, end: true }, store.get('phaseStops', null) || {});
 function setEndStops(v) { endStops = v; store.set('endStops', v); renderGame(); }
-// Stops (live-play redesign, 2026-12-11): in an online game (protocol 5 and up) each seat chooses its own stops and they travel with the game ({k:'sp'}), so both browsers stop in the same places
+function togglePhaseStop(step) {
+    if (!['upkeep', 'combat', 'end'].includes(step)) return;
+    PHASE_STOPS[step] = !PHASE_STOPS[step];
+    store.set('phaseStops', { ...PHASE_STOPS });
+    if (typeof authIsOn === 'function' && authIsOn() && typeof liveSend === 'function') {
+        liveSend({ t: 'stops', stops: { ...PHASE_STOPS } });
+    } else if (typeof liveStopsSet === 'function' && typeof liveIsLive === 'function' && liveIsLive() && (step === 'end' || step === 'combat')) {
+        liveStopsSet(PHASE_STOPS.end || PHASE_STOPS.combat, !!((LIVE.stops || {})[LIVE.seat] || {}).all);
+    }
+    const lbl = { upkeep: 'Upkeep', combat: 'Combat', end: 'End step' }[step];
+    if (typeof toast === 'function') toast(PHASE_STOPS[step] ? `✋ Stop pinned on ${lbl}` : `⏭️ Stop cleared on ${lbl}`);
+    if (typeof renderGame === 'function') renderGame();
+}
+// Stops (live-play redesign, 2026-12-11; upgraded with per-step phase-rail pins 2026-12-17)
 const stopsLive = () => typeof liveStopsOn === 'function' && liveStopsOn();
-const stopFor = X => stopsLive() ? liveStopOf(X.i, 'end') : endStops !== 'off';
+const stopFor = (X, step = 'end') => {
+    if (stopsLive()) return liveStopOf(X.i, step);
+    if (endStops === 'off' && step !== 'upkeep') return false;
+    return !!PHASE_STOPS[step];
+};
+async function upkeepWindow(P) {
+    if ((AUTOPLAY && !window.__FORCE_WINDOWS) || window.__LAB || (G.hotseat && !stopsLive()) || G.over) return;
+    for (const X of G.players) {
+        if (X.isAI || X.out || !stopFor(X, 'upkeep')) continue;
+        for (let k = 0; k < 8 && !G.over; k++) {
+            if (!instantOptions(X)) break;
+            const acted = await humanWindow(X, `${P.name.split(',')[0]}'s upkeep`);
+            if (!acted) break;
+            await settle();
+        }
+    }
+}
 async function endStepWindow(P) {
     if ((AUTOPLAY && !window.__FORCE_WINDOWS) || window.__LAB || (G.hotseat && !stopsLive()) || G.over || (!stopsLive() && endStops === 'off')) return; // tests force the stop on with __FORCE_WINDOWS
     for (const X of G.players) {
-        if (X === P || X.isAI || X.out || !stopFor(X)) continue;
+        if (X === P || X.isAI || X.out || !stopFor(X, 'end')) continue;
         for (let k = 0; k < 8 && !G.over; k++) {
             if (!instantOptions(X)) break;
             const acted = await humanWindow(X, `${P.name.split(',')[0]}'s end step`);
@@ -1910,13 +1940,13 @@ async function endStepWindow(P) {
     }
 }
 // A stop inside combat (declare attackers, declare blockers, combat damage, end of combat) where every person who is not taking the turn and can still do
-// something may respond with instants and abilities (owner, 2026-11-18). Skipped in tests, the lab and games on one device, or when end stops are off.
+// something may respond with instants and abilities (owner, 2026-11-18). Skipped in tests, the lab and games on one device, or when combat stops are off.
 async function combatWindow(label) {
     if ((AUTOPLAY && !window.__FORCE_WINDOWS) || window.__LAB || (G.hotseat && !stopsLive()) || G.over || (!stopsLive() && endStops === 'off')) return;
     const A = G.players[G.active];
     for (let i = 1; i < G.players.length; i++) {
         const X = G.players[(G.active + i) % G.players.length];
-        if (!X || X === A || X.isAI || X.out || !stopFor(X)) continue;
+        if (!X || X === A || X.isAI || X.out || !stopFor(X, 'combat')) continue;
         for (let k = 0; k < 8 && !G.over; k++) {
             if (!instantOptions(X)) break;
             const acted = await humanWindow(X, `${label} (${A.name.split(',')[0]}'s combat)`);
@@ -4760,6 +4790,8 @@ async function beginTurn() {
     if (G.over) return;
     await upkeepGyActs(P);
     if (G.over) return;
+    await upkeepWindow(P);
+    if (G.over) return;
     const skipDraw = (P.skip && P.skip.turn === G.turn && P.skip.what === 'draw') || P.bf.some(x => Rx(x).skipDraw && !lostAbilities(x));
     if ((!G.firstTurn || G.players.length > 2) && !skipDraw) { G.inDrawStep = true; const dleft = (!P.isAI && typeof ecDredgePrompt === 'function') ? await ecDredgePrompt(P, 1) : 1; if (dleft > 0) drawCards(P, dleft, P.i !== 0); G.inDrawStep = false; }
     if (typeof slLibraryDrawStep === 'function') await slLibraryDrawStep(P); // Sylvan Library (15w-sixlists.js)
@@ -5372,8 +5404,9 @@ function endGame(winner, reason) {
     </div>`;
     showModal(`<div class="end-summary ${winner === null ? 'draw' : won ? 'win' : 'loss'}"><h2>${winner === null ? '🤝 Draw' : won ? '🏆 Victory!' : '💀 Defeat'}</h2>${typeof ascResultFlair === 'function' && winner !== null ? ascResultFlair(won) : ''}
         <p class="end-reason">${esc(reason)}</p>${endStats}${talk ? talk.html : ''}${campLine ? `<p class="ok">${esc(campLine)}</p>` : ''}
-        <div class="row" style="justify-content:center; margin-top:14px; gap:8px;">
+        <div class="row" style="justify-content:center; margin-top:14px; gap:8px; flex-wrap:wrap;">
             ${G.draftRound !== undefined ? '<button class="btn primary" onclick="closeModal(); leaveGame(); showView(\'draft\');">🃏 Back to the draft</button>' : G.campaign ? '<button class="btn primary" onclick="closeModal(); leaveGame(); showView(\'campaign\');">🗺️ Back to the map</button>' : '<button class="btn primary" onclick="closeModal(); leaveGame(); startMatch(true);">🔁 Rematch</button>'}
+            ${typeof copyMatchRecap === 'function' ? '<button type="button" class="btn" onclick="copyMatchRecap(window.lastResult)">📋 Copy Recap for Discord</button>' : ''}
             ${modeAllows('decks') ? '<button class="btn" onclick="closeModal(); leaveGame(); showView(\'decks\');">🗂️ Decks</button>' : ''}
             ${modeAllows('packs') ? '<button class="btn gold" onclick="closeModal(); leaveGame(); showView(\'packs\');">🎴 Open packs</button>' : ''}
             <button class="btn" onclick="closeModal(); leaveGame();">🏠 Lobby</button>

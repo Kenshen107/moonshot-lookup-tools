@@ -541,10 +541,49 @@ function midHTML() {
 const PHASE_STEPS = [['Upkeep', ['beginning', 'upkeep']], ['Main 1', ['main1']], ['Combat', ['declareAttackers', 'declareBlocks', 'afterBlocks', 'combatDamage']], ['Main 2', ['main2']], ['End', ['end']]];
 // Whose turn it is, by the name the table uses (a bot's character name in a pod, else the player's name)
 function turnName() { const A = G.players[G.active]; return A ? (A.char ? `${who(A)} (${A.name.split(',')[0]})` : A.name) : ''; }
+const PHASE_STOP_KEYS = ['upkeep', null, 'combat', null, 'end'];
 function phaseStripHTML() {
     if (G.over || G.phase === 'setup') return '';
     return `<ol class="phase-strip ${G.active === seatNow() ? 'mine' : 'theirs'}" aria-label="Turn ${G.turn}: ${G.active === seatNow() ? 'your turn' : `${esc(turnName())}'s turn`}">
-        <li class="whose">${G.active === seatNow() ? 'Your turn' : `${esc(turnName())}'s turn`}</li>${PHASE_STEPS.map(([label, ids], pi) => `<li${ids.includes(G.phase) ? ' class="now" aria-current="step"' : ''}>${typeof ascIco === 'function' ? ascIco(['phase-upkeep', 'phase-main', 'phase-combat', 'phase-main', 'phase-end'][pi], '', 16) : ''}${label}</li>`).join('')}</ol>`;
+        <li class="whose">${G.active === seatNow() ? 'Your turn' : `${esc(turnName())}'s turn`}</li>${PHASE_STEPS.map(([label, ids], pi) => {
+            const sk = PHASE_STOP_KEYS[pi];
+            const isNow = ids.includes(G.phase);
+            const hasStop = !!(sk && typeof PHASE_STOPS !== 'undefined' && PHASE_STOPS[sk]);
+            const cls = [isNow ? 'now' : '', sk ? 'stop-able' : '', hasStop ? 'has-stop' : ''].filter(Boolean).join(' ');
+            const attrs = sk
+                ? ` onclick="togglePhaseStop('${sk}')" title="${hasStop ? `Stop pinned on ${label} — tap to clear` : `Tap to pin a priority stop on ${label}`}" role="button" tabindex="0"`
+                : '';
+            const ico = typeof ascIco === 'function' ? ascIco(['phase-upkeep', 'phase-main', 'phase-combat', 'phase-main', 'phase-end'][pi], '', 16) : '';
+            return `<li${cls ? ` class="${cls}"` : ''}${isNow ? ' aria-current="step"' : ''}${attrs}>${ico}${label}${sk ? `<i class="ps-stop${hasStop ? ' on' : ''}" aria-hidden="true"></i>` : ''}</li>`;
+        }).join('')}</ol>`;
+}
+function buildMatchRecap(res) {
+    if (typeof G === 'undefined' || !G || !Array.isArray(G.players)) return '';
+    const r = res || {};
+    const winner = r.winner !== undefined ? r.winner : (G.winner !== undefined ? G.winner : null);
+    const turns = Number(r.turns || G.turn || 0);
+    const reason = String(r.reason || G.reason || '').trim();
+    const fmt = (typeof FORMATS !== 'undefined' && FORMATS[G.format]) ? FORMATS[G.format].name : (G.format || 'Casual');
+    const winP = winner !== null && winner !== undefined ? G.players[winner] : null;
+    const cmdOf = P => {
+        const c = typeof playerCmdr === 'function' ? playerCmdr(P) : null;
+        return c && c.card ? c.card.name : (P.deckName || '');
+    };
+    const head = winP
+        ? `🏆 **Spellslinger Duels Match Recap**\n**Winner:** ${winP.name}${cmdOf(winP) ? ` (${cmdOf(winP)})` : ''} — *Turn ${turns}*`
+        : `🤝 **Spellslinger Duels Match Recap — Draw** *(Turn ${turns})*`;
+    const rows = G.players.map(P => {
+        const tag = P === winP ? '👑' : (P.isAI ? '🤖' : '•');
+        const c = cmdOf(P);
+        return `${tag} ${P.name}${c && c !== P.name ? ` — ${c}` : ''} (${P.life} life)`;
+    }).join('\n');
+    return `${head}\n**Format:** ${fmt} · ${G.players.length} Players\n**Table:**\n${rows}${reason ? `\n**Finish:** ${reason}` : ''}\n🪄 Play free in your browser: https://spellslingerduels.app/`;
+}
+async function copyMatchRecap(res) {
+    const text = buildMatchRecap(res);
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); if (typeof toast === 'function') toast('📋 Match recap copied — paste it in Discord!'); return; } catch (e) { /* clipboard blocked */ }
+    window.prompt('Copy your match recap for Discord:', text);
 }
 function turnButtonHTML() {
     if (G.over) return '';
