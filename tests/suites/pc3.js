@@ -5,7 +5,7 @@ const path = require('path');
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
 
 const DECKS = [];
-const NAMES = new Set(['Mountain','Forest','Island','Plains','Swamp','Wastes','Grizzly Bears','Hill Giant','Serra Angel','Sol Ring','Mind Stone','Lightning Bolt','Ornithopter','Wall of Omens','Command Tower','Divination','Azlask, the Swelling Scourge','Angelic Aberration','Inversion Behemoth','Ugin, the Ineffable',"Ugin's Insight","Kozilek's Return",'Vile Redeemer','Elder Deep-Fiend',"Ulamog's Nullifier",'Tectonic Edge','Ancient Stirrings']);
+const NAMES = new Set(['Mountain','Forest','Island','Plains','Swamp','Wastes','Grizzly Bears','Hill Giant','Serra Angel','Sol Ring','Mind Stone','Lightning Bolt','Ornithopter','Wall of Omens','Command Tower','Divination','Azlask, the Swelling Scourge','Angelic Aberration','Inversion Behemoth','Ugin, the Ineffable',"Ugin's Insight","Kozilek's Return",'Vile Redeemer','Elder Deep-Fiend',"Ulamog's Nullifier",'Tectonic Edge','Ancient Stirrings','Geth, Lord of the Vault','Workshop Elders','Strionic Resonator','Oni-Cult Anvil','Ashnod the Uncaring','Glint Raker',"Terisiare's Devastation",'Blast-Furnace Hellkite','Farid, Enterprising Salvager',"Machine God's Effigy",'Smelting Vat','Wondrous Crucible',"Wayfarer's Bauble"]);
 DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt'), 'utf8').split('\n').forEach(l => { const m = l.match(/^\d+ (.+)$/); if (m) NAMES.add(m[1]); }));
 [...NAMES].forEach(n => { if (n.includes(' // ')) NAMES.add(n.split(' // ')[0]); });
 
@@ -132,6 +132,85 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
               ok('Angelic Aberration (a person): they choose which creatures to sacrifice', A.bf.filter(x => x.token && /Eldrazi Angel/.test(x.card.name)).length >= 1, A.bf.map(x => x.card.name)); }
             window.pickCard = pcs3; window.askYes = ays3; window.__PRE_FORCE = false;
 
+            // ================= Mishra's Burnished Banner =================
+            reset(); G.active = 0; G.priority = 0;
+            { const geth = put(A, 'Geth, Lord of the Vault'); for (let i = 0; i < 5; i++) put(A, 'Swamp'); const ang = toGy(B, 'Serra Angel'), hg = toGy(B, 'Hill Giant'), sr = toGy(B, 'Sol Ring'); for (let i = 0; i < 6; i++) lib(B, 'Mountain'); const b0 = B.library.length;
+              const a = Rx(geth).acts[0]; ok('Geth: the X ability reads', !!a && a.effects[0].id === 'p3_geth');
+              await activate(A, geth, a); await settle2();
+              ok('Geth (the computer): X is chosen from the graveyards (the best card it can afford: Hill Giant, X = 4); it enters tapped under its control and that player mills X', A.bf.some(x => x.card.name === 'Hill Giant' && x.tapped && x.owner === A.i) && !B.gy.includes(hg) && B.library.length === b0 - 4, [A.bf.map(x => x.card.name), B.library.length - b0]); }
+            reset(); G.active = 0; G.priority = 0;
+            { const geth = put(A, 'Geth, Lord of the Vault'); put(A, 'Swamp'); put(A, 'Swamp'); toGy(B, 'Serra Angel'); const sr = toGy(B, 'Sol Ring'); lib(B, 'Mountain'); const a = Rx(geth).acts[0];
+              await activate(A, geth, a, null, 1); await settle2(); ok('Geth: X = 1 returns the only mana value 1 card (Sol Ring) and mills one', A.bf.some(x => x.card.name === 'Sol Ring') && !B.gy.includes(sr)); }
+            reset(); G.active = 0;
+            { const we = put(A, 'Workshop Elders'); const sr = put(A, 'Sol Ring'); put(A, 'Grizzly Bears'); fire('combat'); await settle2();
+              ok('Workshop Elders: at the beginning of combat the noncreature artifact becomes a 0/0 artifact creature with four +1/+1 counters', isCreature(sr) && pow(sr) === 4 && tou(sr) === 4 && /Artifact/.test(sr.card.type), [pow(sr), tou(sr)]); }
+            reset(); G.active = 0;
+            { const sr = put(A, 'Strionic Resonator'); const src = put(A, 'Grizzly Bears'); G.stack.push({ id: 9100, kind: 'trigger', o: src, P: A, target: null, effects: [{ t: 'draw', n: 1 }], name: "Bears's trigger" });
+              G.stack.push({ id: 9101, kind: 'trigger', o: src, P: A, target: null, effects: [{ t: 'draw', n: 1 }], name: 'activated', ability: true }); G.stack.push({ id: 9102, kind: 'trigger', o: put(B, 'Hill Giant'), P: B, target: null, effects: [{ t: 'draw', n: 1 }], name: "their trigger" });
+              const legal = validTargets(A, { target: 'p3_myTrigger' }, sr); ok('Strionic Resonator: only triggered abilities you control are legal targets (not an activated one or an opponent\'s)', legal.length === 1 && legal[0].item.id === 9100, legal.map(x => x.item.id));
+              const n0 = G.stack.length; await CMD.fr_echo(A, {}, { item: legal[0].item }, sr); ok('Strionic Resonator: the ability is copied', G.stack.length === n0 + 1 && G.stack[G.stack.length - 1].copy === true); G.stack.length = 0; }
+            reset(); G.active = 0;
+            { const oa = put(A, 'Oni-Cult Anvil'); const s1 = put(A, 'Sol Ring'), s2 = put(A, 'Mind Stone'); destroy(s1, makeObj(C['Lightning Bolt'], 1)); await settle2();
+              const cons = () => A.bf.filter(x => x.token && /Construct/.test(x.card.name));
+              ok('Oni-Cult Anvil: an artifact leaving on your turn makes a 1/1 Construct artifact creature', cons().length === 1 && pow(cons()[0]) === 1 && isCreature(cons()[0]) && /Artifact/.test(cons()[0].card.type), A.bf.map(x => x.card.name));
+              destroy(s2, makeObj(C['Lightning Bolt'], 1)); await settle2(); ok('Oni-Cult Anvil: only once each turn', cons().length === 1);
+              G.turn++; G.active = 1; const s3 = put(A, 'Wayfarer\'s Bauble'); destroy(s3, makeObj(C['Lightning Bolt'], 1)); await settle2(); ok('Oni-Cult Anvil: not during an opponent\'s turn', cons().length === 1); G.turn--; }
+            reset(); G.active = 0; G.priority = 0;
+            { const as = put(A, 'Ashnod the Uncaring'); const ms = put(A, 'Mind Stone'); put(A, 'Plains'); put(A, 'Plains'); for (let i = 0; i < 6; i++) lib(A, 'Mountain'); const h0 = A.hand.length; const a = Rx(ms).acts.find(x => x.cost && x.cost.sacSelf !== undefined || /Sacrifice/.test(x.text || ''));
+              ok('Ashnod setup: Mind Stone has its sacrifice ability', !!a);
+              await activate(A, ms, a); await settle2();
+              ok('Ashnod the Uncaring: an ability whose cost sacrificed a permanent is copied (Mind Stone draws twice)', A.hand.length === h0 + 2, A.hand.length - h0); }
+            reset(); G.active = 0; G.priority = 0;
+            { const ms = put(A, 'Mind Stone'); put(A, 'Plains'); put(A, 'Plains'); for (let i = 0; i < 6; i++) lib(A, 'Mountain'); const h0 = A.hand.length; const a = Rx(ms).acts.find(x => /Sacrifice/.test(x.text || ''));
+              await activate(A, ms, a); await settle2(); ok('Without Ashnod the ability is not copied (draws once)', A.hand.length === h0 + 1, A.hand.length - h0); }
+            reset(); G.active = 0;
+            { const gr = put(A, 'Glint Raker'); ok('Glint Raker: with no artifacts it is 1/3', pow(gr) === 1 && tou(gr) === 3, [pow(gr), tou(gr)]); put(A, 'Mind Stone'); put(A, 'Sol Ring'); ok('Glint Raker: +X/+0 where X is the greatest mana value among artifacts you control (2)', pow(gr) === 3 && tou(gr) === 3, [pow(gr), tou(gr)]);
+              for (let i = 0; i < 12; i++) lib(A, 'Mountain'); const top = lib(A, 'Mountain'); const art = lib(A, 'Sol Ring'); const l3 = lib(A, 'Plains'); fire('hitPlayer', { src: gr, n: 3, hit: [], step: 77 }); await settle2();
+              ok('Glint Raker: revealing 3 cards, the artifact goes to hand and the rest to the graveyard', A.hand.includes(art) && A.gy.includes(l3) && A.gy.includes(top), [A.hand.map(x => x.card.name), A.gy.map(x => x.card.name)]); }
+            reset(); G.active = 0;
+            { const td = makeObj(C["Terisiare's Devastation"], 0); A.hand.push(td); put(A, 'Sol Ring'); const gb = put(A, 'Grizzly Bears'), big = put(B, 'Serra Angel'); const tbig = put(B, 'Hill Giant'); A.life = 20; G.curX = 3;
+              await resolveEffects(A, Rx(td).spell, null, td); await settle2(); G.curX = 0;
+              ok("Terisiare's Devastation: you lose X life and create X tapped Powerstones", A.life === 17 && A.bf.filter(x => /Powerstone/.test(x.card.name) && x.tapped).length === 3, [A.life, A.bf.map(x => x.card.name)]);
+              ok("Terisiare's Devastation: all creatures get -1/-1 for each artifact you control (4): the small ones die, the Angel (4/4) dies too", !onBf(gb.uid) && !onBf(big.uid) && !onBf(tbig.uid), B.bf.map(x => x.card.name)); }
+            reset(); G.active = 0;
+            { const hk = put(A, 'Blast-Furnace Hellkite'); const mine = put(A, 'Grizzly Bears'), theirs = put(B, 'Hill Giant'); mine.atkTo = 1; theirs.atkTo = 0; G.attackers = [mine.uid, theirs.uid]; G.defender = 1;
+              ok('Blast-Furnace Hellkite: your creature attacking an opponent has double strike', has(mine, 'double strike'));
+              ok('Blast-Furnace Hellkite: an opponent\'s creature attacking you does not', !has(theirs, 'double strike')); G.attackers = []; ok('and creatures that are not attacking do not', !has(mine, 'double strike')); }
+            reset(); G.active = 1; G.phase = 'declareBlocks'; G.priority = null;
+            { const hk = makeObj(C['Blast-Furnace Hellkite'], 0); A.hand.push(hk); const sr = put(A, 'Mind Stone'); for (let i = 0; i < 8; i++) put(A, 'Mountain');
+              ok('Artifact offering: normally it cannot be cast on an opponent\'s turn', !canCastNow(A, hk)); hk.altCast = true;
+              ok('Artifact offering: with the offering it can (any time you could cast an instant)', canCastNow(A, hk) && altOk(A, hk));
+              const c = costOf(A, hk); ok('Artifact offering: the cost is {7}{R}{R} minus the sacrificed artifact\'s cost ({2}): {5}{R}{R}', c.generic === 5 && c.R === 2, c);
+              hk.altCast = true; const r = await castSpell(A, hk); await settle2();
+              ok('Artifact offering: casting it sacrifices the artifact and puts the Hellkite on the stack or battlefield', r !== false && A.gy.includes(sr) && (onBf(hk.uid) || G.stack.some(i => i.o === hk)), [A.gy.map(x => x.card.name), G.stack.length]); }
+            reset(); G.active = 0;
+            { put(A, 'Farid, Enterprising Salvager'); const sr = put(A, 'Sol Ring'); destroy(sr, makeObj(C['Lightning Bolt'], 1)); await settle2();
+              ok('Farid: a nontoken artifact put into your graveyard from the battlefield creates a colorless artifact token named Scrap', A.bf.filter(x => x.token && x.card.name === 'Scrap').length === 1 && /Artifact/.test(A.bf.find(x => x.card.name === 'Scrap').card.type), A.bf.map(x => x.card.name));
+              const scrap = A.bf.find(x => x.card.name === 'Scrap'); destroy(scrap, makeObj(C['Lightning Bolt'], 1)); await settle2(); ok('Farid: a token artifact does not', A.bf.filter(x => x.card.name === 'Scrap').length === 0); }
+            reset(); G.active = 0;
+            { const f = put(A, 'Farid, Enterprising Salvager'); const a = Rx(f).acts.find(x => x.cost && x.cost.sacPerm === 'artifact'); ok('Farid: the modal ability reads (three modes, sacrifice an artifact)', !!a && a.effects[0].t === 'modal' && a.effects[0].modes.length === 3);
+              await resolveEffects(A, a.effects[0].modes[0], null, f); await settle2(); ok('Farid mode 1: a +1/+1 counter and menace until end of turn', f.counters === 1 && has(f, 'menace'), [f.counters]);
+              const victim = put(B, 'Hill Giant'); G.curMulti = null; await resolveEffects(A, a.effects[0].modes[1], { o: victim }, f); await settle2(); ok('Farid mode 2: goad target creature', isGoaded(victim));
+              A.hand.length = 0; const keep = give(A, 'Plains'); lib(A, 'Island'); await resolveEffects(A, a.effects[0].modes[2], null, f); await settle2(); ok('Farid mode 3: discard a card, then draw a card (not draw then discard)', A.gy.includes(keep) && A.hand.length === 1 && A.hand[0].card.name === 'Island', [A.gy.map(x => x.card.name), A.hand.map(x => x.card.name)]); }
+            reset(); G.active = 0;
+            { const eg = makeObj(C["Machine God's Effigy"], 0); A.hand.push(eg); const angel = put(B, 'Serra Angel'); await enterAsCopy(A, eg, Rx(eg).clone); 
+              ok("Machine God's Effigy: it enters as a copy of the creature, also an artifact, with {T}: Add {U}", eg.card.name === 'Serra Angel' && /Artifact/.test(eg.card.type) && /\{T\}: Add \{U\}/.test(eg.card.text || ''), [eg.card.name, eg.card.type, eg.card.text]);
+              A.bf.push(eg); const m = manaOf(eg); ok("Machine God's Effigy: the copy taps for {U}", !!m && (m.colors || []).includes('U'), m); }
+            reset(); G.active = 0; G.priority = 0;
+            { const vat = put(A, 'Smelting Vat'); const fodder = put(A, 'Mind Stone'); put(A, 'Plains'); const keep = []; for (let i = 0; i < 5; i++) lib(A, 'Mountain'); ['Plains', 'Grizzly Bears', 'Ornithopter', 'Mind Stone', 'Sol Ring', 'Sol Ring', 'Plains', 'Plains'].forEach(n => keep.push(lib(A, n))); const l0 = A.library.length;
+              const a = Rx(vat).acts[0]; ok('Smelting Vat: the sacrifice ability reads', !!a && a.cost.sacPerm === 'another artifact');
+              await activate(A, vat, a); await settle2();
+              ok('Smelting Vat: sacrificing a mana value 2 artifact puts up to two noncreature artifacts with total mana value 2 or less (two Sol Rings) onto the battlefield', A.bf.filter(x => x.card.name === 'Sol Ring').length === 2 && A.gy.includes(fodder), [A.bf.map(x => x.card.name), A.gy.map(x => x.card.name)]);
+              ok('Smelting Vat: the rest of the revealed cards go to the bottom of the library (6 of 8)', A.library.length === l0 - 8 + 6 && A.library.slice(0, 6).every(c => keep.includes(c)), [A.library.length - l0]); }
+            reset(); G.active = 0;
+            { const wc = put(B, 'Wondrous Crucible'); const mine = put(B, 'Grizzly Bears'); put(A, 'Mountain'); put(A, 'Mountain');
+              ok('Wondrous Crucible: an opponent targeting your permanent must pay ward {2} (they have two lands)', wardCheck(A, { o: mine }, 'Lightning Bolt') === true && A.bf.filter(x => x.tapped).length === 2);
+              A.bf.forEach(x => { x.tapped = false; }); A.bf.pop(); ok('Wondrous Crucible: and the spell is countered when they cannot pay', wardCheck(A, { o: wc }, 'Lightning Bolt') === false);
+              ok('Wondrous Crucible: your own targeting is free', wardCheck(B, { o: mine }, 'Lightning Bolt') === true); }
+            reset(); G.active = 0;
+            { const wc = put(A, 'Wondrous Crucible'); const bolt = toGy(A, 'Lightning Bolt'); for (let i = 0; i < 4; i++) lib(A, 'Mountain'); const life0 = B.life;
+              fire('end', { P: A }); await settle2();
+              ok('Wondrous Crucible: at your end step it mills two, exiles a nonland card at random from the graveyard and casts a copy for free (Lightning Bolt, 3 damage)', A.exile.includes(bolt) && B.life === life0 - 3 && A.gy.length >= 2, [A.exile.map(x => x.card.name), B.life, A.gy.length]); }
             reset(); { G.attackers = []; ok('No broken invariants', T.invariants().length === 0, T.invariants()); }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
         return out;

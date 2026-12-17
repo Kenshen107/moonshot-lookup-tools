@@ -23,3 +23,32 @@ cl(/^Emerge (\{[^ ]+)$/, (R, m) => { R.alt = { mana: parseCost(m[1]), life: 0, e
 clx('When ~ enters, you may put two cards your opponents own from exile into their owners\' graveyards. If you do, counter target spell.', R => { R.etb.push(cmd('p3_nullifier', { target: 'spell' })); });
 clx('{1}, {T}, Sacrifice ~: Destroy target nonbasic land. Activate only if an opponent controls four or more lands.', (R, m, ctx) => { act(R, ctx.line, '{1}, {T}, Sacrifice ~', [{ t: 'destroy', target: 'perm', filter: 'p3:nonbasicLand' }], a => { a.onlyIf = 'p3: an opponent controls four or more lands'; }); });
 clx('Look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order.', R => { R.spell = [cmd('p3_stirrings')]; });
+
+// ===== Mishra's Burnished Banner (BRC) =====
+DS_FIRST_CL = new RegExp(DS_FIRST_CL.source.replace(/\)\$$/, '|\\{1\\}\\{R\\}, Sacrifice an artifact: Choose one \u2014)$'));
+clx('{X}{B}: Put target artifact or creature card with mana value X from an opponent\'s graveyard onto the battlefield tapped under your control. Then that player mills X cards.', (R, m, ctx) => { const a = parseActivated('{X}{B}: Draw X cards.', R); a.effects = [cmd('p3_geth', { n: 'X' })]; a.text = ctx.line; R.acts.push(a); });
+clx('At the beginning of combat on your turn, you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, put four +1/+1 counters on it.', R => { R.trig.push({ ev: 'combat', effects: [cmd('p3_elders', { target: 'perm', filter: 'p3:myNoncreatureArtifact', mine: true, good: true })] }); });
+clx('{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy.', (R, m, ctx) => { act(R, ctx.line, '{2}, {T}', [cmd('fr_echo', { target: 'p3_myTrigger' })]); });
+clx('Whenever one or more artifacts you control leave the battlefield during your turn, create a 1/1 colorless Construct artifact creature token. This ability triggers only once each turn.', R => { R.trig.push({ ev: 'p3artLeft', fn: 'p3_myTurnArtLeft', once: 'p3OniAnvil', effects: [{ t: 'token', n: 1, p: 1, q: 1, name: 'colorless Construct', artifact: true, kw: [], text: '' }] }); });
+clx('Whenever you activate an ability of an artifact or creature that isn\'t a mana ability, if one or more permanents were sacrificed to activate it, you may copy that ability. You may choose new targets for the copy.', R => { R.p3Ashnod = true; });
+clx('~ gets +X/+0, where X is the greatest mana value among artifacts you control.', R => { R.p3Raker = true; });
+clx('Whenever ~ deals combat damage to a player, you may reveal that many cards from the top of your library. Put an artifact card revealed this way into your hand and the rest into your graveyard.', R => { R.trig.push({ ev: 'hitPlayer', effects: [cmd('p3_raker')] }); });
+clx('You lose 97 life and create 97 tapped Powerstone tokens. Then all creatures get -1/-1 until end of turn for each artifact you control.', R => { R.spell = [cmd('p3_devast', { n: 'X' })]; });
+cl(/^Artifact offering$/, (R, m, ctx) => { R.alt = { mana: parseCost(ctx.card.cost || ''), life: 0, exile: null, cond: null, text: 'cast it with artifact offering (sacrificing an artifact, at instant speed)', p3Offering: 'Artifact' }; });
+clx('Creatures attacking your opponents have double strike.', R => { R.p3Blast = true; });
+clx('Whenever a nontoken artifact you control is put into a graveyard from the battlefield, create a colorless artifact token named Scrap.', R => { R.trig.push({ ev: 'artifactToGy', fn: 'p3_myNontokenArtToGy', effects: [cmd('p3_scrap')] }); });
+cl(/^\{1\}\{R\}, Sacrifice an artifact: Choose one —$/, (R, m, ctx) => {
+    const bullets = []; let j = ctx.li + 1;
+    while (j < ctx.lines.length && /^(?:•\s*)?(?:Put a \+1\/\+1 counter on|Goad target creature|Discard a card, then draw a card)/.test(ctx.lines[j])) bullets.push(ctx.lines[j++]);
+    if (bullets.length !== 3) return false;
+    ctx.li = j - 1;
+    act(R, ctx.line, '{1}{R}', [{ t: 'modal', n: 1, modes: [
+        [{ t: 'counters', n: 1, target: 'self' }, { t: 'pump', p: 0, q: 0, kw: ['menace'], target: 'self' }],
+        [cmd('goadTarget', { target: 'creature', good: false })],
+        [cmd('p3_rummage')]
+    ] }], a => { a.cost.sacPerm = 'artifact'; });
+});
+clx('You may have ~ enter as a copy of any creature on the battlefield, except it\'s an artifact and it has "{T}: Add {U}."', R => { R.clone = { what: 'creature', addType: 'Artifact', addText: () => '{T}: Add {U}.' }; });
+clx('{1}, {T}, Sacrifice another artifact: Reveal the top eight cards of your library. Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact\'s mana value from among them onto the battlefield and the rest on the bottom of your library in a random order.', (R, m, ctx) => { act(R, ctx.line, '{1}, {T}', [cmd('p3_vat')], a => { a.cost.sacPerm = 'another artifact'; }); });
+clx('Permanents you control have ward {2}.', R => { R.p3CrucibleWard = true; });
+clx('At the beginning of your end step, mill two cards, then exile a nonland card at random from your graveyard. Copy it. You may cast the copy without paying its mana cost.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('p3_crucible')] }); });
