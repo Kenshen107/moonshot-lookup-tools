@@ -15,6 +15,9 @@ const p3Colorless = o => (o.card.colors || []).length === 0;
             const k = f.slice(3);
             if (k === 'colored') return (o.card.colors || []).length >= 1;
             if (k === 'nonbasicLand') return p3IsLand(o) && !/\bBasic\b/.test(o.card.type);
+            if (k === 'p1Counter') return isCreature(o) && o.counters > 0;
+            if (k === 'nonblackCreature') return isCreature(o) && !(o.card.colors || []).includes('B');
+            if (k === 'attackingCreature') return isCreature(o) && (G.attackers || []).includes(o.uid);
             if (k === 'myNoncreatureArtifact') return o.owner === P.i && /\bArtifact\b/.test(o.card.type) && !isCreature(o);
             return false;
         }
@@ -23,8 +26,11 @@ const p3Colorless = o => (o.card.colors || []).length === 0;
 }
 TRIG_FN.p3_myTurnArtLeft = (o, ctx) => !!ctx.o && !!ctx.P && ctx.P.i === o.owner && G.active === o.owner;
 TRIG_FN.p3_myNontokenArtToGy = (o, ctx) => !!ctx.o && !ctx.o.token && ctx.o.owner === o.owner && /\bArtifact\b/.test(ctx.o.card.type);
+TRIG_FN.p3_my11Enters = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && isCreature(ctx.o) && pow(ctx.o) === 1 && tou(ctx.o) === 1;
 TRIG_FN.p3_noCreatureDied = () => !!G && G.p3AnyDied !== G.turn;
 TRIG_FN.p3_colorlessDies = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && /\bCreature\b/.test(ctx.o.card.type) && p3Colorless(ctx.o);
+COND_EXTRA.push([/^p3: a white creature is attacking$/, () => P => (G.attackers || []).some(u => { const x = onBf(u); return !!x && (x.card.colors || []).includes('W'); })]);
+COND_EXTRA.push([/^p3: a noncreature permanent of yours was destroyed by an opponent this turn$/, () => P => P.p3DestroyedTurn === G.turn]);
 COND_EXTRA.push([/^p3: an opponent controls four or more lands$/, () => P => foes(P).some(F => F.bf.filter(p3IsLand).length >= 4)]);
 
 // ---- Inversion Behemoth: switch power and toughness until end of turn ----
@@ -53,6 +59,7 @@ FR_MULTI.p3switch = {
     fire = function (ev, ctx = {}) {
         try {
             if (G && ev === 'sacrificed') G.p3SacN = (G.p3SacN || 0) + 1;
+            if (G && ev === 'p2destroyedByOpp' && ctx.o && G.players[ctx.o.owner]) G.players[ctx.o.owner].p3DestroyedTurn = G.turn;
             if (G && ev === 'dies' && ctx.o && ctx.o.card && /\bCreature\b/.test(ctx.o.card.type)) G.p3AnyDied = G.turn;
             if (G && !G.over && ev === 'dies' && ctx.o && ctx.o.card && !ctx.o.token && /\bCreature\b/.test(ctx.o.card.type)) {
                 const X = (typeof ctrl === 'function' && ctrl(ctx.o)) || G.players[ctx.o.owner];
@@ -218,7 +225,11 @@ ART_TOKENS.scrap = { name: 'Scrap', text: '' };
             if (item && item.ability && item.o === ctx.o) {
                 ctx.done = true;
                 try {
+                    if (ctx.a.p3RemoveAll) { const n = Math.max(0, ctx.o.counters); ctx.o.counters -= n; item.multi = { ...(item.multi || { pre: [], list: [] }), cmd: { ...((item.multi && item.multi.cmd) || {}), p3_vishN: n } }; log(`${ctx.o.card.name}: ${n} +1/+1 counter${n === 1 ? '' : 's'} removed (cost).`); }
+                } catch (err) { /* never stop the game */ }
+                try {
                     if ([...ctx.before].some(u => !onBf(u))) { // a permanent was sacrificed (or otherwise left) to pay for it
+                        if ((ctx.a.effects || []).some(e => e && e.id === 'p3_vishGrow')) item.multi = { ...(item.multi || { pre: [], list: [] }), cmd: { ...((item.multi && item.multi.cmd) || {}), p3_vishPow: G.lastSacPow || 0 } };
                         if ((ctx.a.effects || []).some(e => e && e.id === 'p3_vat')) item.multi = { ...(item.multi || { pre: [], list: [] }), cmd: { ...((item.multi && item.multi.cmd) || {}), p3_vat: G.lastSacMv || 0 } };
                         if (ctx.o.card && /\b(?:Artifact|Creature)\b/.test(ctx.o.card.type))
                             ctx.P.bf.filter(x => Rx(x).p3Ashnod && !lostAbilities(x)).forEach(x => G.stack.push({ id: stackSeq++, kind: 'trigger', o: x, P: ctx.P, target: null, raw: { ashItem: item }, effects: [cmd('p3_ashnod')], name: `${x.card.name}'s trigger` }));
@@ -656,6 +667,7 @@ const p3MaxDmg = () => Math.max(0, ...Object.values(p3Dmg().by));
     fire = function (ev, ctx = {}) {
         try {
             if (G && !G.over && ev === 'enters' && ctx.o && ctx.o.card && !lostAbilities(ctx.o)) {
+                if (ctx.o.p3ChorusN) { const n = ctx.o.p3ChorusN; delete ctx.o.p3ChorusN; if (isCreature(ctx.o)) { ctx.o.counters += n; log(`${ctx.o.card.name} enters with ${n} additional +1/+1 counter${n === 1 ? '' : 's'} (Chorus of the Conclave).`); } }
                 if (Rx(ctx.o).p3Epoch && ctx.o.castFromHand !== G.turn && !ctx.o.p3EpochDone) { ctx.o.p3EpochDone = true; ctx.o.counters += 3; log(`${ctx.o.card.name} enters with three +1/+1 counters.`); }
                 if (Rx(ctx.o).p3Feud && !ctx.o.p3Feud) p3FeudAuto(ctx.o);
             }
@@ -853,3 +865,113 @@ Object.assign(CMD, {
     }
 });
 Object.assign(CMD_SCORE, { p3_welder: () => 4, p3_whipflare: P => { const mine = P.bf.filter(c => isCreature(c) && !p3Art(c)).length, theirs = foes(P).reduce((s, F) => s + F.bf.filter(c => isCreature(c) && !p3Art(c) && tou(c) <= 2).length, 0); return theirs >= 2 && theirs > mine ? 6 : 0; }, p3_scrapMastery: () => 0, p3_incite: P => 0, p3_resonance: P => (p3MaxDmg() >= 3 ? 5 : 0), p3_offeringLands: P => (p3OfferCreatures(P).length ? 8 : 2), p3_offeringDmg: () => 0 });
+
+
+// ===== Counterpunch (CMD) =====
+FR_MULTI.p3feast = { title: 'put a creature card on top of your library', pool: P => P.gy.filter(c => /\bCreature\b/.test(c.card.type)), max: () => Infinity, ai: (P, pool) => pool.filter(c => (c.card.cmc || 0) >= 3) };
+{
+    // Chorus of the Conclave: you may pay any amount of mana more for a creature spell; it enters with that many extra counters
+    const co = costOf;
+    costOf = function (P, o) {
+        const c = co.apply(this, arguments);
+        if (o && o.p3ChorusN && typeof c.generic === 'number') return { ...c, generic: c.generic + o.p3ChorusN };
+        return c;
+    };
+    const cs = castSpell;
+    castSpell = async function (P, o, presetTarget) {
+        if (o && o.card && Rx(o).kind === 'creature' && P.hand.includes(o) && P.bf.some(a => Rx(a).p3Chorus && !lostAbilities(a))) {
+            o.p3ChorusN = 0;
+            let mx = 0; while (mx < 30) { o.p3ChorusN = mx + 1; if (!canPay(P, o)) break; mx++; }
+            o.p3ChorusN = 0;
+            let n = 0;
+            if (mx > 0) {
+                if (p0Human(P)) { const v = await askNumber(P, `Chorus of the Conclave: pay any amount of extra mana for ${o.card.name} (it enters with that many additional +1/+1 counters)`, 0, mx, 0, { card: o.card, ok: 'Cast it' }); if (v === null || v === undefined) return false; n = v; }
+                else { o.p3ChorusN = 0; const other = P.hand.some(c => c !== o && Rx(c).kind !== 'land' && canCastNow(P, c) && canPay(P, c)); n = other ? 0 : mx; }
+            }
+            o.p3ChorusN = n;
+        } else if (o) o.p3ChorusN = 0;
+        const r = await cs.apply(this, arguments);
+        if (r === false && o) o.p3ChorusN = 0;
+        return r;
+    };
+}
+Object.assign(CMD, {
+    // ----- Squallmonger -----
+    p3_squall(P, e, t, src) {
+        allPerms().filter(c => isCreature(c) && has(c, 'flying')).forEach(c => damage(c, 1, src));
+        G.players.filter(X => !X.out).forEach(X => damage(X, 1, src));
+    },
+    // ----- Sigil Captain -----
+    p3_sigil(P, e, t, src) { const x = G.ctxObj; if (x && onBf(x.uid) && isCreature(x) && pow(x) === 1 && tou(x) === 1) { putCounters(x, 2, P); log(`${x.card.name} gets two +1/+1 counters.`); } },
+    // ----- Vish Kal, Blood Arbiter -----
+    p3_vishGrow(P, e, t, src) {
+        const sel = slPre('p3_vishPow'), n = sel ? sel.v : 0;
+        if (onBf(src.uid) && n > 0) { putCounters(src, n, P); log(`${src.card.name} gets ${n} +1/+1 counter${n === 1 ? '' : 's'}.`); }
+    },
+    p3_vishKill(P, e, t, src) {
+        const sel = slPre('p3_vishN'), n = sel ? sel.v : 0, x = t && t.o;
+        if (x && onBf(x.uid) && n > 0) { x.tp -= n; x.tq -= n; log(`${x.card.name} gets -${n}/-${n} until end of turn.`); }
+    },
+    // ----- Alliance of Arms -----
+    async p3_alliance(P, e, t, src) {
+        const alive = G.players.filter(X => !X.out), i0 = alive.indexOf(P), seq = [...alive.slice(i0), ...alive.slice(0, i0)];
+        let total = 0;
+        for (const Q of seq) {
+            let mx = 0; while (mx < 40 && planPayment(Q, { generic: mx + 1, W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 })) mx++;
+            if (mx <= 0) continue;
+            let n = 0;
+            if (p0Human(Q)) { const v = await askNumber(Q, `${src.card.name}: pay any amount of mana (every player creates that many 1/1 Soldiers; ${total} so far)`, 0, mx, 0, { card: src.card, ok: 'Pay' }); n = v || 0; }
+            else if (Q === P) n = Math.min(mx, 3);
+            if (n > 0) { const plan = planPayment(Q, { generic: n, W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 }); if (plan) { plan.forEach(s => tapSource(Q, s)); total += n; log(`${Q.name} ${you(Q) ? 'pay' : 'pays'} {${n}}.`); } }
+        }
+        if (total > 0) for (const Q of seq) await applyEffect(Q, { t: 'token', n: total, p: 1, q: 1, name: 'white Soldier', kw: [] }, null, src);
+    },
+    // ----- Death Mutation -----
+    async p3_deathMutation(P, e, t, src) {
+        const x = t && t.o; if (!x || !onBf(x.uid) || !isCreature(x) || (x.card.colors || []).includes('B')) return;
+        const mv = x.card.cmc || 0; x.regen = 0;
+        destroy(x, src);
+        if (mv > 0) await applyEffect(P, { t: 'token', n: mv, p: 1, q: 1, name: 'green Saproling', kw: [] }, null, src);
+    },
+    // ----- Footbottom Feast -----
+    async p3_feast(P, e, t, src) {
+        const m = G.curMulti || { list: [] };
+        let list = (m.list || []).filter(c => P.gy.includes(c));
+        if (!list.length) return;
+        let ordered = list.slice();
+        if (list.length > 1) {
+            if (p0Human(P)) { ordered = []; const rest = list.slice(); while (rest.length > 1) { const c = await pickCard(P, rest, `${src.card.name}: choose the card that goes on top of your library (${ordered.length + 1} of ${list.length})`, { required: true }); ordered.push(c); pull(rest, c); } ordered.push(...rest); }
+            else ordered = list.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0));
+        }
+        ordered.slice().reverse().forEach(c => { pull(P.gy, c); P.library.push(c); });
+        log(`${P.name} put${you(P) ? '' : 's'} ${ordered.map(c => c.card.name).join(', ')} on top of ${you(P) ? 'your' : 'their'} library.`);
+    },
+    // ----- Nemesis Trap -----
+    p3_nemesis(P, e, t, src) {
+        const x = t && t.o; if (!x || !onBf(x.uid) || !(G.attackers || []).includes(x.uid)) return;
+        const card = x.card;
+        leaveBattlefield(x, 'exile');
+        const before = new Set(P.bf.map(o => o.uid));
+        tokenCopyOf(P, card);
+        P.bf.filter(o => !before.has(o.uid)).forEach(tok => atEndStep(() => { if (onBf(tok.uid)) { log(`${tok.card.name} token is exiled.`); leaveBattlefield(tok, 'exile'); } }, 'Nemesis Trap'));
+    },
+    // ----- Acorn Catapult -----
+    async p3_catapult(P, e, t, src) {
+        if (!t) return;
+        const Q = t.p || (t.o && onBf(t.o.uid) ? ((typeof ctrl === 'function' && ctrl(t.o)) || G.players[t.o.owner]) : null); if (!Q) return;
+        damage(t.p || t.o, 1, src);
+        await applyEffect(Q, { t: 'token', n: 1, p: 1, q: 1, name: 'green Squirrel', kw: [] }, null, src);
+    },
+    // ----- Necrogenesis -----
+    async p3_necro(P, e, t, src) {
+        const sel = slPre('p3_necro'), c = sel && sel.v; const Q = c && G.players.find(X => X.gy.includes(c)); if (!Q) return;
+        pull(Q.gy, c); Q.exile.push(c); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${c.card.name}.`);
+        await applyEffect(P, { t: 'token', n: 1, p: 1, q: 1, name: 'green Saproling', kw: [] }, null, src);
+    }
+});
+Object.assign(AI_PRE, { p3_necro: P => G.players.flatMap(Q => Q.gy.filter(c => /\bCreature\b/.test(c.card.type))).sort((a, b) => (Number(b.card.power) || 0) - (Number(a.card.power) || 0))[0] || null });
+AI_ACT_GUARDS['Necrogenesis'] = (P, o, a) => G.players.some(Q => Q.gy.some(c => /\bCreature\b/.test(c.card.type)));
+AI_ACT_GUARDS['Squallmonger'] = (P, o, a) => ctrl(o) === P && allPerms().some(c => isCreature(c) && has(c, 'flying') && ctrl(c) !== P) && P.life > 8;
+AI_ACT_GUARDS['Vish Kal, Blood Arbiter'] = (P, o, a) => a && a.p3RemoveAll ? o.counters >= 3 && foes(P).some(F => F.bf.some(c => isCreature(c) && tou(c) <= o.counters)) : P.bf.some(x => x !== o && x.token && isCreature(x) && pow(x) >= 2);
+AI_ACT_GUARDS['Aquastrand Spider'] = (P, o, a) => foes(P).some(F => F.bf.some(c => isCreature(c) && has(c, 'flying'))) && P.bf.some(c => isCreature(c) && c.counters > 0 && !has(c, 'reach'));
+Object.assign(CMD_SCORE, { p3_squall: () => 2, p3_vishGrow: () => 3, p3_vishKill: P => 5, p3_alliance: () => 2, p3_deathMutation: P => 8, p3_feast: P => (P.gy.some(c => /\bCreature\b/.test(c.card.type)) ? 3 : 0), p3_nemesis: P => ((G.attackers || []).length ? 7 : 0), p3_catapult: () => 2, p3_necro: () => 3 });

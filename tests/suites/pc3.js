@@ -5,7 +5,7 @@ const path = require('path');
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
 
 const DECKS = [];
-const NAMES = new Set(['Mountain','Forest','Island','Plains','Swamp','Wastes','Grizzly Bears','Hill Giant','Serra Angel','Sol Ring','Mind Stone','Lightning Bolt','Ornithopter','Wall of Omens','Command Tower','Divination','Azlask, the Swelling Scourge','Angelic Aberration','Inversion Behemoth','Ugin, the Ineffable',"Ugin's Insight","Kozilek's Return",'Vile Redeemer','Elder Deep-Fiend',"Ulamog's Nullifier",'Tectonic Edge','Ancient Stirrings','Geth, Lord of the Vault','Workshop Elders','Strionic Resonator','Oni-Cult Anvil','Ashnod the Uncaring','Glint Raker',"Terisiare's Devastation",'Blast-Furnace Hellkite','Farid, Enterprising Salvager',"Machine God's Effigy",'Smelting Vat','Wondrous Crucible',"Wayfarer's Bauble",'Dredge the Mire','Profane Command','Rakshasa Debaser','Reign of the Pit','Scythe Specter','Titan Hunter','Geode Rager','Wild Ricochet','Wildfire Devils','Indulgent Tormentor','Explosion of Riches','Goblin Welder','Epochrasite','Tuktuk the Explorer','Whipflare','Scrap Mastery','Incite Rebellion','Impact Resonance','Volcanic Offering','Liquimetal Coating','Caged Sun',"Loreseeker's Stone",'Bitter Feud','Dormant Volcano','Thran Dynamo']);
+const NAMES = new Set(['Mountain','Forest','Island','Plains','Swamp','Wastes','Grizzly Bears','Hill Giant','Serra Angel','Sol Ring','Mind Stone','Lightning Bolt','Ornithopter','Wall of Omens','Command Tower','Divination','Azlask, the Swelling Scourge','Angelic Aberration','Inversion Behemoth','Ugin, the Ineffable',"Ugin's Insight","Kozilek's Return",'Vile Redeemer','Elder Deep-Fiend',"Ulamog's Nullifier",'Tectonic Edge','Ancient Stirrings','Geth, Lord of the Vault','Workshop Elders','Strionic Resonator','Oni-Cult Anvil','Ashnod the Uncaring','Glint Raker',"Terisiare's Devastation",'Blast-Furnace Hellkite','Farid, Enterprising Salvager',"Machine God's Effigy",'Smelting Vat','Wondrous Crucible',"Wayfarer's Bauble",'Dredge the Mire','Profane Command','Rakshasa Debaser','Reign of the Pit','Scythe Specter','Titan Hunter','Geode Rager','Wild Ricochet','Wildfire Devils','Indulgent Tormentor','Explosion of Riches','Goblin Welder','Epochrasite','Tuktuk the Explorer','Whipflare','Scrap Mastery','Incite Rebellion','Impact Resonance','Volcanic Offering','Liquimetal Coating','Caged Sun',"Loreseeker's Stone",'Bitter Feud','Dormant Volcano','Thran Dynamo','Aquastrand Spider','Squallmonger','Sigil Captain','Vish Kal, Blood Arbiter','Chorus of the Conclave','Alliance of Arms','Death Mutation','Footbottom Feast','Nemesis Trap','Cobra Trap','Acorn Catapult','Necrogenesis','Vampire Nighthawk']);
 DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt'), 'utf8').split('\n').forEach(l => { const m = l.match(/^\d+ (.+)$/); if (m) NAMES.add(m[1]); }));
 [...NAMES].forEach(n => { if (n.includes(' // ')) NAMES.add(n.split(' // ')[0]); });
 
@@ -255,9 +255,9 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
               await CMD.p3_ricochet(A, {}, { item: it }, wr);
               const cp = G.stack[G.stack.length - 1]; ok('Wild Ricochet: the spell is copied (the copy is yours)', G.stack.length === 2 && cp.copy === true && cp.P === A, [G.stack.length, cp && cp.P && cp.P.name]); G.stack.length = 0; }
             reset(); G.active = 0;
-            { const wd = makeObj(C['Wildfire Devils'], 0); A.hand.push(wd); let hits = 0, cast = 0; const l0 = B.life;
-              for (let i = 0; i < 8; i++) { const b = toGy(B, 'Lightning Bolt'); B.life = 30; await CMD.p3_devils(A, {}, null, wd); await settle2(); if (B.exile.includes(b)) { hits++; if (B.life === 27) cast++; } B.exile.length = 0; B.gy.length = 0; }
-              ok('Wildfire Devils: a random player exiles an instant or sorcery from their graveyard and you cast a copy for free (Lightning Bolt hit the opponent each time they were chosen)', hits > 0 && cast === hits, [hits, cast]); }
+            { const wd = makeObj(C['Wildfire Devils'], 0); A.hand.push(wd); Cc.out = true; let hits = 0, cast = 0; const l0 = B.life;
+              for (let i = 0; i < 24; i++) { const b = toGy(B, 'Lightning Bolt'); B.life = 30; await CMD.p3_devils(A, {}, null, wd); await settle2(); if (B.exile.includes(b)) { hits++; if (B.life === 27) cast++; } B.exile.length = 0; B.gy.length = 0; }
+              ok('Wildfire Devils: a random player exiles an instant or sorcery from their graveyard and you cast a copy for free (Lightning Bolt hit the opponent each time they were chosen)', hits > 0 && cast === hits, [hits, cast]); Cc.out = false; }
             reset(); G.active = 0;
             { const it = put(A, 'Indulgent Tormentor'); const h0 = A.hand.length; B.life = 40; for (let i = 0; i < 3; i++) lib(A, 'Mountain');
               await CMD.p3_tormentor(A, {}, { p: B }, it); ok('Indulgent Tormentor: an opponent with no creatures and a healthy life total pays 3 life instead of letting you draw', B.life === 37 && A.hand.length === h0, [B.life, A.hand.length - h0]);
@@ -319,6 +319,61 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
             { put(A, 'Mountain'); const dv = makeObj(C['Dormant Volcano'], 0); A.hand.push(dv); putOntoBattlefield(A, dv, false); await settle2();
               ok('Dormant Volcano: returns an untapped Mountain to hand and stays', onBf(dv.uid) && A.hand.some(x => x.card.name === 'Mountain'), [A.bf.map(x => x.card.name), A.hand.map(x => x.card.name)]);
               reset(); const dv2 = makeObj(C['Dormant Volcano'], 0); A.hand.push(dv2); putOntoBattlefield(A, dv2, false); await settle2(); ok('Dormant Volcano: with no untapped Mountain it is sacrificed', !onBf(dv2.uid) && A.gy.includes(dv2)); }
+            // ================= Counterpunch =================
+            reset(); G.active = 0; G.priority = 0;
+            { const sp = makeObj({ ...C['Aquastrand Spider'], power: '2', toughness: '2' }, 0); A.hand.push(sp); putOntoBattlefield(A, sp, false); sp.sick = false; put(B, 'Serra Angel'); await settle2(); const withC = put(A, 'Grizzly Bears'); withC.counters = 1; const without = put(A, 'Hill Giant'); put(A, 'Forest'); const a = Rx(sp).acts.find(x => /reach/.test(x.text || ''));
+              ok('Aquastrand Spider: only a creature with a +1/+1 counter on it is a legal target', !!a && permMatches(withC, 'p3:p1Counter', A) && !permMatches(without, 'p3:p1Counter', A));
+              const ra = await activate(A, sp, a, { o: withC }); const rb = canActivate(A, sp, a); await settle2(); ok('Aquastrand Spider: the target gains reach until end of turn', has(withC, 'reach'), [ra, rb, withC.tkw, A.bf.map(x => x.card.name + (x.tapped ? '(T)' : '')), a && a.cost && JSON.stringify(a.cost)]); }
+            reset(); G.active = 0; G.priority = 1;
+            { const sq = put(A, 'Squallmonger'); const ang = put(B, 'Serra Angel'), hg = put(B, 'Hill Giant'); put(B, 'Plains'); put(B, 'Plains'); const a = Rx(sq).acts[0]; const la = A.life, lb = B.life;
+              ok('Squallmonger: any player may activate it (the opponent has a payment plan and the timing)', !!actPlan(B, sq, a) && !!actTimingOk(B, a));
+              await CMD.p3_squall(B, {}, null, sq); await settle2(); ok('Squallmonger: 1 damage to each creature with flying and each player', ang.dmg === 1 && hg.dmg === 0 && A.life === la - 1 && B.life === lb - 1, [ang.dmg, hg.dmg, A.life - la, B.life - lb]); }
+            reset(); G.active = 0;
+            { put(A, 'Sigil Captain'); await scion(A, 1); await settle2(); const sc = A.bf.find(x => x.token && /Scion/.test(x.card.name));
+              ok('Sigil Captain: a 1/1 creature you control entering gets two +1/+1 counters', sc && sc.counters === 2 && pow(sc) === 3, sc && sc.counters);
+              const gb = makeObj(C['Grizzly Bears'], 0); A.hand.push(gb); putOntoBattlefield(A, gb, false); await settle2(); ok('Sigil Captain: a creature that is not 1/1 gets nothing', gb.counters === 0, gb.counters); }
+            reset(); G.active = 0; G.priority = 0;
+            { const vk = put(A, 'Vish Kal, Blood Arbiter'); const fod = put(A, 'Grizzly Bears'); fod.token = true; const victim = put(B, 'Hill Giant'); const acts = Rx(vk).acts; const g = acts.find(x => x.cost && x.cost.sacPerm === 'creature'), k = acts.find(x => x.p3RemoveAll);
+              ok('Vish Kal: both abilities read', !!g && !!k);
+              await activate(A, vk, g); await settle2(); ok('Vish Kal: sacrifice a creature - it gets X +1/+1 counters, X = the sacrificed creature\'s power (2)', !onBf(fod.uid) && vk.counters === 2, [onBf(fod.uid), vk.counters]);
+              vk.counters = 3; await activate(A, vk, k, { o: victim }); await settle2(); ok('Vish Kal: remove all +1/+1 counters - target creature gets -1/-1 for each counter removed (3 kills the Hill Giant)', vk.counters === 0 && !onBf(victim.uid), [vk.counters, onBf(victim.uid)]); }
+            reset(); G.active = 0; G.priority = 0;
+            { put(A, 'Chorus of the Conclave'); for (let i = 0; i < 6; i++) put(A, 'Forest'); const gb = makeObj(C['Grizzly Bears'], 0); A.hand.push(gb);
+              const r = await castSpell(A, gb); await settle2();
+              ok('Chorus of the Conclave (the computer, nothing else to cast): it pays the 4 spare mana and the creature enters with 4 additional +1/+1 counters', r !== false && onBf(gb.uid) && gb.counters === 4, [r, gb.counters]);
+              reset(); put(A, 'Chorus of the Conclave'); for (let i = 0; i < 6; i++) put(A, 'Forest'); const g2 = makeObj(C['Grizzly Bears'], 0); A.hand.push(g2); window.__PRE_FORCE = true; const ans = window.askNumber; window.askNumber = async () => 2; A.isAI = false;
+              const r2 = await castSpell(A, g2); await settle2(); window.askNumber = ans; window.__PRE_FORCE = false; ok('Chorus of the Conclave (a person): they choose how much extra to pay (2)', onBf(g2.uid) && g2.counters === 2 && A.bf.filter(x => x.tapped).length === 4, [g2.counters, A.bf.filter(x => x.tapped).length]); }
+            reset(); G.active = 0; Cc.out = true;
+            { const aa = makeObj(C['Alliance of Arms'], 0); A.hand.push(aa); for (let i = 0; i < 4; i++) put(A, 'Plains'); await resolveEffects(A, Rx(aa).spell, null, aa); await settle2();
+              const sa = A.bf.filter(x => x.token && /Soldier/.test(x.card.name)).length, sb = B.bf.filter(x => x.token && /Soldier/.test(x.card.name)).length;
+              ok('Alliance of Arms: the caster pays (3 of the 4 lands) and every player creates that many 1/1 Soldiers', sa === 3 && sb === 3, [sa, sb]); Cc.out = false; }
+            reset(); G.active = 0;
+            { const dm = makeObj(C['Death Mutation'], 0); A.hand.push(dm); const ang = put(B, 'Serra Angel'), blk = put(B, 'Vampire Nighthawk');
+              ok('Death Mutation: only nonblack creatures are legal targets', permMatches(ang, 'p3:nonblackCreature', A) && !permMatches(blk, 'p3:nonblackCreature', A));
+              await resolveEffects(A, Rx(dm).spell, { o: ang }, dm); await settle2(); ok('Death Mutation: the creature is destroyed and X 1/1 Saprolings are created, X = its mana value (5)', !onBf(ang.uid) && A.bf.filter(x => x.token && /Saproling/.test(x.card.name)).length === 5, [onBf(ang.uid), A.bf.filter(x => x.token).length]); }
+            reset(); G.active = 0;
+            { const ff = makeObj(C['Footbottom Feast'], 0); A.hand.push(ff); const ang = toGy(A, 'Serra Angel'), hg = toGy(A, 'Hill Giant'); for (let i = 0; i < 4; i++) lib(A, 'Mountain'); const h0 = A.hand.length;
+              G.curMulti = { list: [ang, hg] }; await resolveEffects(A, Rx(ff).spell, null, ff); G.curMulti = null; await settle2();
+              ok('Footbottom Feast: the creature cards go on top of the library (the best on top), then you draw a card', !A.gy.includes(ang) && !A.gy.includes(hg) && A.hand.includes(ang) && A.library[A.library.length - 1] === hg, [A.hand.map(x => x.card.name), A.library.slice(-2).map(x => x.card.name)]); }
+            reset(); G.active = 0; G.phase = 'afterBlocks'; G.priority = null;
+            { const nt = makeObj(C['Nemesis Trap'], 0); A.hand.push(nt); const ang = put(B, 'Serra Angel'); ang.atkTo = 0; G.attackers = [ang.uid]; G.defender = 0;
+              nt.altCast = true; ok('Nemesis Trap: with a white creature attacking it can be cast for {B}{B}', altOk(A, nt) && costOf(A, nt).B === 2 && costOf(A, nt).generic === 0, costOf(A, nt)); nt.altCast = false;
+              G.attackers = []; nt.altCast = true; ok('Nemesis Trap: without one it cannot', !altOk(A, nt)); nt.altCast = false; G.attackers = [ang.uid];
+              ok('Nemesis Trap: only attacking creatures are legal targets', permMatches(ang, 'p3:attackingCreature', A) && !permMatches(put(B, 'Hill Giant'), 'p3:attackingCreature', A));
+              await resolveEffects(A, Rx(nt).spell, { o: ang }, nt); await settle2(); const copy = A.bf.find(x => x.token && x.card.name === 'Serra Angel');
+              ok('Nemesis Trap: the creature is exiled and you create a token copy of it', !onBf(ang.uid) && B.exile.includes(ang) && !!copy, [A.bf.map(x => x.card.name)]);
+              await runEndQueue(); ok('Nemesis Trap: the token is exiled at the beginning of the next end step', !A.bf.some(x => x.token && x.card.name === 'Serra Angel')); }
+            reset(); G.active = 0; G.phase = 'main1';
+            { A.p3DestroyedTurn = 0; const ct = makeObj(C['Cobra Trap'], 0); A.hand.push(ct); ct.altCast = true; ok('Cobra Trap: without a destroyed noncreature permanent it cannot be cast for {G}', !altOk(A, ct)); ct.altCast = false;
+              const sr = put(A, 'Sol Ring'); destroy(sr, makeObj(C['Lightning Bolt'], 1)); await settle2(); ct.altCast = true; ok('Cobra Trap: after an opponent destroyed a noncreature permanent of yours it can be cast for {G}', altOk(A, ct) && costOf(A, ct).G === 1 && costOf(A, ct).generic === 0, costOf(A, ct)); ct.altCast = false;
+              reset(); A.p3DestroyedTurn = 0; const ct2 = makeObj(C['Cobra Trap'], 0); A.hand.push(ct2); const bear = put(A, 'Grizzly Bears'); destroy(bear, makeObj(C['Lightning Bolt'], 1)); await settle2(); ct2.altCast = true; ok('Cobra Trap: a destroyed creature does not count', !altOk(A, ct2)); ct2.altCast = false; }
+            reset(); G.active = 0; G.priority = 0;
+            { const ac = put(A, 'Acorn Catapult'); put(A, 'Plains'); const hg = put(B, 'Hill Giant'); const a = Rx(ac).acts[0]; const lb = B.life;
+              await activate(A, ac, a, { p: B }); await settle2(); ok('Acorn Catapult: 1 damage to the player and that player creates a 1/1 Squirrel', B.life === lb - 1 && B.bf.some(x => x.token && /Squirrel/.test(x.card.name)), [B.life - lb, B.bf.map(x => x.card.name)]);
+              reset(); const ac2 = put(A, 'Acorn Catapult'); put(A, 'Plains'); const g2 = put(B, 'Hill Giant'); await activate(A, ac2, Rx(ac2).acts[0], { o: g2 }); await settle2(); ok('Acorn Catapult: against a permanent, its controller creates the Squirrel', g2.dmg === 1 && B.bf.some(x => x.token && /Squirrel/.test(x.card.name)), [g2.dmg, B.bf.map(x => x.card.name)]); }
+            reset(); G.active = 0; G.priority = 0;
+            { const nc = put(A, 'Necrogenesis'); put(A, 'Plains'); put(A, 'Plains'); const dead = toGy(B, 'Serra Angel'); const a = Rx(nc).acts[0]; await activate(A, nc, a); await settle2();
+              ok('Necrogenesis: the computer exiles the best creature card from a graveyard and you create a 1/1 Saproling', B.exile.includes(dead) && A.bf.some(x => x.token && /Saproling/.test(x.card.name)), [B.exile.map(x => x.card.name), A.bf.map(x => x.card.name)]); }
             reset(); { G.attackers = []; ok('No broken invariants', T.invariants().length === 0, T.invariants()); }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
         return out;

@@ -88,3 +88,19 @@ clx('{3}, {T}: Draw three cards. This ability costs {1} more to activate for eac
 clx('As ~ enters, choose two players.', R => { R.p3Feud = true; });
 clx('If a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player controls, that source deals double that damage to that player or permanent instead.', R => { /* part of the Bitter Feud reading above (15zz-pc3.js, damage wrapper) */ });
 clx('When ~ enters, sacrifice it unless you return an untapped Mountain you control to its owner\'s hand.', R => { R.etb.push(cmd('p3_volcano')); R.p3Volcano = true; });
+
+// ===== Counterpunch (CMD) =====
+clx('{G}: Target creature with a +1/+1 counter on it gains reach until end of turn.', (R, m, ctx) => { act(R, ctx.line, '{G}', [{ t: 'pump', p: 0, q: 0, kw: ['reach'], target: 'perm', filter: 'p3:p1Counter', good: true }]); });
+clx('{2}: ~ deals 1 damage to each creature with flying and each player. Any player may activate this ability.', (R, m, ctx) => { act(R, ctx.line, '{2}', [cmd('p3_squall')], a => { a.oppOnly = true; }); });
+clx('Whenever a creature you control enters, if that creature is 1/1, put two +1/+1 counters on it.', R => { R.trig.push({ ev: 'enters', fn: 'p3_my11Enters', effects: [cmd('p3_sigil')] }); });
+clx('Sacrifice a creature: Put X +1/+1 counters on ~, where X is the sacrificed creature\'s power.', (R, m, ctx) => { act(R, ctx.line, '{0}', [cmd('p3_vishGrow')], a => { a.cost.sacPerm = 'creature'; }); });
+clx('Remove all +1/+1 counters from ~: Target creature gets -1/-1 until end of turn for each +1/+1 counter removed this way.', (R, m, ctx) => { act(R, ctx.line, '{0}', [cmd('p3_vishKill', { target: 'creature', good: false })], a => { a.p3RemoveAll = true; }); });
+clx('As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it.', R => { R.p3Chorus = true; });
+clx('Starting with you, each player may pay any amount of mana. Each player creates X 1/1 white Soldier creature tokens, where X is the total amount of mana paid this way.', R => { R.spell = [cmd('p3_alliance')]; });
+clx('Destroy target nonblack creature. It can\'t be regenerated. Create X 1/1 green Saproling creature tokens, where X is that creature\'s mana value.', R => { R.spell = [cmd('p3_deathMutation', { target: 'perm', filter: 'p3:nonblackCreature', good: false })]; });
+clx('Put any number of target creature cards from your graveyard on top of your library.', R => { R.spell = [cmd('p3_feast', { multi: 'p3feast' })]; });
+clx('If a white creature is attacking, you may pay {B}{B} rather than pay ~\'s mana cost.', R => { R.alt = { mana: parseCost('{B}{B}'), life: 0, exile: null, cond: 'p3: a white creature is attacking', text: 'cast it for {B}{B} (a white creature is attacking)' }; });
+clx('Exile target attacking creature. Create a token that\'s a copy of that creature. Exile it at the beginning of the next end step.', R => { R.spell = [cmd('p3_nemesis', { target: 'perm', filter: 'p3:attackingCreature', good: false })]; });
+clx('If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled, you may pay {G} rather than pay ~\'s mana cost.', R => { R.alt = { mana: parseCost('{G}'), life: 0, exile: null, cond: 'p3: a noncreature permanent of yours was destroyed by an opponent this turn', text: 'cast it for {G} (a noncreature permanent of yours was destroyed by an opponent this turn)' }; });
+clx('{1}, {T}: ~ deals 1 damage to any target. That permanent\'s controller or that player creates a 1/1 green Squirrel creature token.', (R, m, ctx) => { act(R, ctx.line, '{1}, {T}', [cmd('p3_catapult', { target: 'any', good: false })]); });
+clx('{2}: Exile target creature card from a graveyard. Create a 1/1 green Saproling creature token.', (R, m, ctx) => { act(R, ctx.line, '{2}', [cmd('p3_necro')]); });
