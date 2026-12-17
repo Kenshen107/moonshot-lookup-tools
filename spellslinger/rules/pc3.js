@@ -70,3 +70,21 @@ clx('You may choose new targets for target instant or sorcery spell. Then copy t
 clx('When ~ enters and at the beginning of your upkeep, choose a player at random. That player exiles an instant or sorcery card from their graveyard. Copy that card. You may cast the copy without paying its mana cost.', R => { R.etb.push(cmd('p3_devils')); R.trig.push({ ev: 'upkeep', who: 'your', effects: [cmd('p3_devils')] }); });
 clx('At the beginning of your upkeep, draw a card unless target opponent sacrifices a creature of their choice or pays 3 life.', R => { R.trig.push({ ev: 'upkeep', who: 'your', effects: [cmd('p3_tormentor', { target: 'player', oppOnly: true, good: false })] }); });
 clx('Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ~ deals 5 damage to target opponent chosen at random from among your opponents.', R => { R.spell = [cmd('p3_explosion')]; });
+
+// ===== Built From Scratch (C14) =====
+clx('{T}: Choose target artifact a player controls and target artifact card in that player\'s graveyard. If both targets are still legal as this ability resolves, that player simultaneously sacrifices the artifact and returns the artifact card to the battlefield.', (R, m, ctx) => { act(R, ctx.line, '{T}', [cmd('p3_welder')]); });
+clx('~ enters with three +1/+1 counters on it if you didn\'t cast it from your hand.', R => { R.p3Epoch = true; });
+clx('When ~ dies, exile it with three time counters on it and it gains suspend.', R => { R.trig.push({ ev: 'dies', effects: [cmd('p3_epochDies')] }); });
+clx('When ~ dies, create ~ the Returned, a legendary 5/5 colorless Goblin Golem artifact creature token.', R => { R.trig.push({ ev: 'dies', effects: [{ t: 'token', n: 1, p: 5, q: 5, name: 'colorless Goblin Golem', named: 'Tuktuk the Returned', legendary: true, artifact: true, kw: [], text: '' }] }); });
+clx('~ deals 2 damage to each nonartifact creature.', R => { R.spell = [cmd('p3_whipflare')]; });
+clx('Each player exiles all artifact cards from their graveyard, then sacrifices all artifacts they control, then puts all cards they exiled this way onto the battlefield.', R => { R.spell = [cmd('p3_scrapMastery')]; });
+clx('For each player, ~ deals damage to that player and each creature that player controls equal to the number of creatures they control.', R => { R.spell = [cmd('p3_incite')]; });
+clx('~ deals X damage divided as you choose among any number of target creatures, where X is the greatest amount of damage dealt by a source to a permanent or player this turn.', R => { R.spell = [cmd('p3_resonance', { multi: 'p3reso' })]; });
+clx('Destroy target nonbasic land you don\'t control and target nonbasic land of an opponent\'s choice you don\'t control.', R => { R.spell = [cmd('p3_offeringLands')]; });
+clx('~ deals 7 damage to target creature you don\'t control and 7 damage to target creature of an opponent\'s choice you don\'t control.', R => { R.spell.push(cmd('p3_offeringDmg')); R.p3OfferChoose = true; });
+clx('{T}: Target permanent becomes an artifact in addition to its other types until end of turn.', (R, m, ctx) => { act(R, ctx.line, '{T}', [cmd('p3_liquimetal', { target: 'perm', good: true })]); });
+clx('Whenever a land\'s ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.', R => { R.p3CagedSun = true; });
+clx('{3}, {T}: Draw three cards. This ability costs {1} more to activate for each card in your hand.', (R, m, ctx) => { act(R, ctx.line, '{3}, {T}', [{ t: 'draw', n: 3 }], a => { a.p3MoreHand = true; }); });
+clx('As ~ enters, choose two players.', R => { R.p3Feud = true; });
+clx('If a source controlled by one of the chosen players would deal damage to the other chosen player or a permanent that player controls, that source deals double that damage to that player or permanent instead.', R => { /* part of the Bitter Feud reading above (15zz-pc3.js, damage wrapper) */ });
+clx('When ~ enters, sacrifice it unless you return an untapped Mountain you control to its owner\'s hand.', R => { R.etb.push(cmd('p3_volcano')); R.p3Volcano = true; });

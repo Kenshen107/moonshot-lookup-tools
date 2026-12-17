@@ -2099,6 +2099,7 @@ async function resolveTop() {
             if (r.clone) await enterAsCopy(item.P, o, r.clone);
             if (r.saga) { if (r.readAhead) { o.ctr.lore = 1; await readAheadPick(item.P, o); sagaChapter(item.P, o); } else { o.ctr.lore = 0; sagaLore(item.P, o, 1); } }
             if (r.chooseType) { o.chosenType = await chooseTypeFor(item.P, o); log(`${o.card.name}: chosen creature type ${o.chosenType}.`); }
+            if (r.p3Feud && typeof p3FeudChoose === 'function') await p3FeudChoose(item.P, o); // Bitter Feud: choose two players as it enters
             if (r.chooseNumber && typeof tkChooseNumber === 'function') await tkChooseNumber(item.P, o);
             if (r.needle) await needleName(item.P, o);
             if (r.chooseCardType) { o.chosenCardType = await chooseCardTypeFor(item.P, o); log(`${o.card.name}: chosen card type ${o.chosenCardType}.`); }

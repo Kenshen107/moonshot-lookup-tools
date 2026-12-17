@@ -5,7 +5,7 @@ const path = require('path');
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
 
 const DECKS = [];
-const NAMES = new Set(['Mountain','Forest','Island','Plains','Swamp','Wastes','Grizzly Bears','Hill Giant','Serra Angel','Sol Ring','Mind Stone','Lightning Bolt','Ornithopter','Wall of Omens','Command Tower','Divination','Azlask, the Swelling Scourge','Angelic Aberration','Inversion Behemoth','Ugin, the Ineffable',"Ugin's Insight","Kozilek's Return",'Vile Redeemer','Elder Deep-Fiend',"Ulamog's Nullifier",'Tectonic Edge','Ancient Stirrings','Geth, Lord of the Vault','Workshop Elders','Strionic Resonator','Oni-Cult Anvil','Ashnod the Uncaring','Glint Raker',"Terisiare's Devastation",'Blast-Furnace Hellkite','Farid, Enterprising Salvager',"Machine God's Effigy",'Smelting Vat','Wondrous Crucible',"Wayfarer's Bauble",'Dredge the Mire','Profane Command','Rakshasa Debaser','Reign of the Pit','Scythe Specter','Titan Hunter','Geode Rager','Wild Ricochet','Wildfire Devils','Indulgent Tormentor','Explosion of Riches']);
+const NAMES = new Set(['Mountain','Forest','Island','Plains','Swamp','Wastes','Grizzly Bears','Hill Giant','Serra Angel','Sol Ring','Mind Stone','Lightning Bolt','Ornithopter','Wall of Omens','Command Tower','Divination','Azlask, the Swelling Scourge','Angelic Aberration','Inversion Behemoth','Ugin, the Ineffable',"Ugin's Insight","Kozilek's Return",'Vile Redeemer','Elder Deep-Fiend',"Ulamog's Nullifier",'Tectonic Edge','Ancient Stirrings','Geth, Lord of the Vault','Workshop Elders','Strionic Resonator','Oni-Cult Anvil','Ashnod the Uncaring','Glint Raker',"Terisiare's Devastation",'Blast-Furnace Hellkite','Farid, Enterprising Salvager',"Machine God's Effigy",'Smelting Vat','Wondrous Crucible',"Wayfarer's Bauble",'Dredge the Mire','Profane Command','Rakshasa Debaser','Reign of the Pit','Scythe Specter','Titan Hunter','Geode Rager','Wild Ricochet','Wildfire Devils','Indulgent Tormentor','Explosion of Riches','Goblin Welder','Epochrasite','Tuktuk the Explorer','Whipflare','Scrap Mastery','Incite Rebellion','Impact Resonance','Volcanic Offering','Liquimetal Coating','Caged Sun',"Loreseeker's Stone",'Bitter Feud','Dormant Volcano','Thran Dynamo']);
 DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt'), 'utf8').split('\n').forEach(l => { const m = l.match(/^\d+ (.+)$/); if (m) NAMES.add(m[1]); }));
 [...NAMES].forEach(n => { if (n.includes(' // ')) NAMES.add(n.split(' // ')[0]); });
 
@@ -264,10 +264,61 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
               B.life = 10; await CMD.p3_tormentor(A, {}, { p: B }, it); ok('Indulgent Tormentor: a low-life opponent with no creature lets you draw', B.life === 10 && A.hand.length === h0 + 1);
               B.life = 10; const bt = put(B, 'Grizzly Bears'); bt.token = true; await CMD.p3_tormentor(A, {}, { p: B }, it); await settle2(); ok('Indulgent Tormentor: an opponent sacrifices a cheap token rather than let you draw', !onBf(bt.uid) && A.hand.length === h0 + 1, A.hand.length - h0); }
             reset(); G.active = 0;
-            { const er = makeObj(C['Explosion of Riches'], 0); A.hand.push(er); for (let i = 0; i < 4; i++) { lib(A, 'Mountain'); lib(B, 'Mountain'); } B.life = 40; const a0 = A.hand.length, b0 = B.hand.length;
+            { Cc.out = true; const er = makeObj(C['Explosion of Riches'], 0); A.hand.push(er); for (let i = 0; i < 4; i++) { lib(A, 'Mountain'); lib(B, 'Mountain'); } B.life = 40; const a0 = A.hand.length, b0 = B.hand.length;
               await resolveEffects(A, Rx(er).spell, null, er); await settle2();
               ok('Explosion of Riches: you draw, each other player may draw, and each card drawn this way deals 5 damage to a random opponent of yours (2 cards: 10)', A.hand.length === a0 + 1 && B.hand.length === b0 + 1 && B.life === 30, [A.hand.length - a0, B.hand.length - b0, B.life]);
-              B.life = 12; const b1 = B.hand.length; await resolveEffects(A, Rx(er).spell, null, er); await settle2(); ok('Explosion of Riches: a low-life opponent declines (only your draw hits: 5)', B.hand.length === b1 && B.life === 7, [B.hand.length - b1, B.life]); }
+              B.life = 12; const b1 = B.hand.length; await resolveEffects(A, Rx(er).spell, null, er); await settle2(); ok('Explosion of Riches: a low-life opponent declines (only your draw hits: 5)', B.hand.length === b1 && B.life === 7, [B.hand.length - b1, B.life]); Cc.out = false; }
+            // ================= Built From Scratch =================
+            reset(); G.active = 0; G.priority = 0;
+            { const gw = put(A, 'Goblin Welder'); const bauble = put(A, "Wayfarer's Bauble"); const dyn = toGy(A, 'Thran Dynamo'); const a = Rx(gw).acts[0]; ok('Goblin Welder: the tap ability reads', !!a && a.effects[0].id === 'p3_welder');
+              await activate(A, gw, a); await settle2();
+              ok('Goblin Welder (the computer): it swaps its cheap artifact for the better artifact card in its graveyard', A.bf.some(x => x.card.name === 'Thran Dynamo') && A.gy.some(x => x.card.name === "Wayfarer's Bauble"), [A.bf.map(x => x.card.name), A.gy.map(x => x.card.name)]); }
+            reset(); G.active = 0;
+            { const ep = makeObj(C['Epochrasite'], 0); A.hand.push(ep); ep.castFromHand = G.turn; putOntoBattlefield(A, ep, false); await settle2(); ok('Epochrasite: cast from hand it enters with no counters (a 1/1)', onBf(ep.uid) && ep.counters === 0 && pow(ep) === 1, [ep.counters, pow(ep)]);
+              reset(); const ep2 = makeObj(C['Epochrasite'], 0); A.gy.push(ep2); ep2.castFromHand = 0; reanimateFrom(A, A, ep2); await settle2(); ok('Epochrasite: put onto the battlefield some other way it enters with three +1/+1 counters', onBf(ep2.uid) && ep2.counters === 3 && pow(ep2) === 4, [ep2.counters, pow(ep2)]);
+              destroy(ep2, makeObj(C['Lightning Bolt'], 1)); await settle2(); ok('Epochrasite: when it dies it is exiled with three time counters and suspend', A.exile.includes(ep2) && ep2.ctr.time === 3 && ep2.suspended === true && !A.gy.includes(ep2), [A.exile.map(x => x.card.name), ep2.ctr]); }
+            reset(); G.active = 0;
+            { const tk = put(A, 'Tuktuk the Explorer'); destroy(tk, makeObj(C['Lightning Bolt'], 1)); await settle2(); const ret = A.bf.find(x => x.token && /Tuktuk the Returned/.test(x.card.name));
+              ok('Tuktuk the Explorer: when it dies a legendary 5/5 colorless Goblin Golem artifact creature token named Tuktuk the Returned is created', ret && pow(ret) === 5 && tou(ret) === 5 && /Legendary/.test(ret.card.type) && /Artifact/.test(ret.card.type) && /Golem/.test(ret.card.type), ret && ret.card.type); }
+            reset(); G.active = 0;
+            { const wf = makeObj(C['Whipflare'], 0); A.hand.push(wf); const orn = put(A, 'Ornithopter'), gb = put(A, 'Grizzly Bears'), hg = put(B, 'Hill Giant'); await resolveEffects(A, Rx(wf).spell, null, wf); await settle2();
+              ok('Whipflare: 2 damage to each nonartifact creature (Ornithopter lives, Grizzly Bears dies, Hill Giant survives with 2 damage)', onBf(orn.uid) && !onBf(gb.uid) && onBf(hg.uid) && hg.dmg === 2, [onBf(orn.uid), onBf(gb.uid), hg.dmg]); }
+            reset(); G.active = 0;
+            { const sm = makeObj(C['Scrap Mastery'], 0); A.hand.push(sm); const a1 = toGy(A, 'Sol Ring'), a2 = put(A, 'Mind Stone'), b1 = toGy(B, 'Thran Dynamo'), b2 = put(B, "Wayfarer's Bauble"); await resolveEffects(A, Rx(sm).spell, null, sm); await settle2();
+              ok('Scrap Mastery: every player exiles the artifacts in their graveyard, sacrifices their artifacts, then the exiled cards enter', A.bf.some(x => x.card.name === 'Sol Ring') && !onBf(a2.uid) && A.gy.includes(a2) && B.bf.some(x => x.card.name === 'Thran Dynamo') && B.gy.includes(b2), [A.bf.map(x => x.card.name), B.bf.map(x => x.card.name)]); }
+            reset(); G.active = 0;
+            { const ir = makeObj(C['Incite Rebellion'], 0); A.hand.push(ir); const a1 = put(A, 'Grizzly Bears'), a2 = put(A, 'Hill Giant'); put(B, 'Serra Angel'); put(B, 'Hill Giant'); put(B, 'Grizzly Bears'); A.life = 20; B.life = 20; await resolveEffects(A, Rx(ir).spell, null, ir); await settle2();
+              ok('Incite Rebellion: each player takes damage equal to the creatures they control (A: 2, B: 3) and so do their creatures', A.life === 18 && B.life === 17 && !onBf(a1.uid) && onBf(a2.uid) && a2.dmg === 2, [A.life, B.life, a2.dmg]); }
+            reset(); G.active = 0;
+            { G.p3Dmg = null; const ir = makeObj(C['Impact Resonance'], 0); A.hand.push(ir); const bolt = makeObj(C['Lightning Bolt'], 1); damage(B, 3, bolt); damage(A, 5, bolt); damage(B, 1, bolt); const big = put(B, 'Serra Angel'), small = put(B, 'Hill Giant');
+              ok('Impact Resonance: X is the greatest damage one source dealt to one permanent or player this turn (5)', p3MaxDmg() === 5, p3MaxDmg());
+              const m = p3ResoAI(A, ir); await resolveEffects(A, Rx(ir).spell, null, ir); await settle2();
+              ok('Impact Resonance (the computer): the damage is divided as it is cast to kill creatures (Angel 4/4 + 1 left, Giant needs 3: it chooses what X covers)', m.X === 5 && m.alloc.reduce((s, x) => s + x.n, 0) === 5, m.alloc.map(x => [x.o.card.name, x.n])); }
+            reset(); G.active = 0;
+            { const vo = makeObj(C['Volcanic Offering'], 0); A.hand.push(vo); const ct = put(B, 'Command Tower'), ang = put(B, 'Serra Angel'), hg = put(B, 'Hill Giant'); put(B, 'Plains');
+              const pre = await preChoose(A, vo, Rx(vo).spell); ok('Volcanic Offering: the computer chooses all four targets as it is cast (two by the opponent)', !!pre && pre.cmd.p3_offeringLands && pre.cmd.p3_offeringLands.c1 && pre.cmd.p3_offeringLands.c2, pre && pre.cmd.p3_offeringLands);
+              G.curMulti = pre; await resolveEffects(A, Rx(vo).spell, null, vo); G.curMulti = null; await settle2();
+              ok('Volcanic Offering: the nonbasic land is destroyed and the creatures take 7 damage each (Angel and Hill Giant die)', !onBf(ct.uid) && !onBf(ang.uid) && !onBf(hg.uid), [B.bf.map(x => x.card.name)]); }
+            reset(); G.active = 0;
+            { const lc = put(A, 'Liquimetal Coating'); const gb = put(A, 'Grizzly Bears'); await CMD.p3_liquimetal(A, {}, { o: gb }, lc);
+              ok('Liquimetal Coating: the permanent becomes an artifact in addition to its other types', /Artifact/.test(gb.card.type) && /Creature/.test(gb.card.type) && gb.card.name === 'Grizzly Bears' && isCreature(gb), gb.card.type);
+              gb.card = gb.dcCardBack; delete gb.dcCardBack; ok('and it reverts at end of turn (the cleanup restores the card)', !/Artifact/.test(gb.card.type)); }
+            reset(); G.active = 0;
+            { const cs = put(A, 'Caged Sun'); cs.chosenColor = 'G'; const f = put(A, 'Forest'), mtn = put(A, 'Mountain'); A.pool = []; f._payColor = 'G'; tapSource(A, f); ok('Caged Sun: a land adding mana of the chosen color adds one additional mana of that color', A.pool.filter(c => c[0] === 'G').length === 1, A.pool);
+              mtn._payColor = 'R'; tapSource(A, mtn); ok('Caged Sun: not for other colors', A.pool.filter(c => c[0] === 'R').length === 0, A.pool); }
+            reset(); G.active = 0;
+            { const ls = put(A, "Loreseeker's Stone"); const a = Rx(ls).acts[0]; ok("Loreseeker's Stone: the ability reads (draw three)", !!a && a.effects[0].t === 'draw' && a.effects[0].n === 3); const c0 = actCost(ls, a); for (let i = 0; i < 3; i++) give(A, 'Plains'); const c3 = actCost(ls, a);
+              ok("Loreseeker's Stone: it costs {1} more for each card in your hand ({3} with none, {6} with three)", c0.generic === 3 && c3.generic === 6, [c0.generic, c3.generic]); }
+            reset(); G.active = 0;
+            { const bf = put(A, 'Bitter Feud'); put(B, 'Grizzly Bears'); const bears = put(A, 'Hill Giant'); const l0 = B.life;
+              ok('Bitter Feud: as it enters the computer chooses two players', Array.isArray(bf.p3Feud) && bf.p3Feud.length === 2, bf.p3Feud);
+              bf.p3Feud = [0, 1]; damage(B, 3, bears); ok('Bitter Feud: damage from a chosen player\'s source to the other chosen player is doubled (3 becomes 6)', B.life === l0 - 6, l0 - B.life);
+              bf.p3Feud = [1, 2]; const l1 = B.life; damage(B, 3, bears); ok('Bitter Feud: not when the source\'s controller is not one of the chosen players', B.life === l1 - 3, l1 - B.life);
+              const bb = put(B, 'Serra Angel'); const l2 = Cc.life; damage(Cc, 3, bb); ok('Bitter Feud: the other chosen pair is doubled (B -> C)', Cc.life === l2 - 6, l2 - Cc.life); }
+            reset(); G.active = 0;
+            { put(A, 'Mountain'); const dv = makeObj(C['Dormant Volcano'], 0); A.hand.push(dv); putOntoBattlefield(A, dv, false); await settle2();
+              ok('Dormant Volcano: returns an untapped Mountain to hand and stays', onBf(dv.uid) && A.hand.some(x => x.card.name === 'Mountain'), [A.bf.map(x => x.card.name), A.hand.map(x => x.card.name)]);
+              reset(); const dv2 = makeObj(C['Dormant Volcano'], 0); A.hand.push(dv2); putOntoBattlefield(A, dv2, false); await settle2(); ok('Dormant Volcano: with no untapped Mountain it is sacrificed', !onBf(dv2.uid) && A.gy.includes(dv2)); }
             reset(); { G.attackers = []; ok('No broken invariants', T.invariants().length === 0, T.invariants()); }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
         return out;

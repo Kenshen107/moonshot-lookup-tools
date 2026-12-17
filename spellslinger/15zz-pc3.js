@@ -622,3 +622,234 @@ Object.assign(CMD_SCORE, {
     p3_profane: P => 6, p3_debaser: () => 0, p3_reign: P => { const mine = P.bf.filter(isCreature).map(creatureValue).sort((a, b) => a - b)[0]; const theirs = foes(P).flatMap(F => F.bf.filter(isCreature)); return theirs.length && mine !== undefined && mine <= 3 ? 6 : 1; },
     p3_ricochet: () => 0, p3_explosion: P => (foes(P).length ? 4 : 0)
 });
+
+// ===== Built From Scratch (C14) =====
+const p3Art = o => /\bArtifact\b/.test(o.card.type);
+const p3Nonbasic = o => /\bLand\b/.test(o.card.type) && !/\bBasic\b/.test(o.card.type);
+// Impact Resonance: the greatest amount of damage one source dealt to one permanent or player this turn (kept per source and recipient)
+const p3Dmg = () => (G.p3Dmg && G.p3Dmg.turn === G.turn ? G.p3Dmg : (G.p3Dmg = { turn: G.turn, by: {} }));
+const p3MaxDmg = () => Math.max(0, ...Object.values(p3Dmg().by));
+{
+    // Bitter Feud: damage from a chosen player's sources to the other chosen player or their permanents is doubled; Impact Resonance's record
+    const dm = damage;
+    damage = function (target, n, src) {
+        let m = n;
+        try {
+            if (G && n > 0 && target && src && src.card) {
+                const sc = (typeof ctrl === 'function' && src.uid !== undefined && ctrl(src)) || G.players[src.owner];
+                const tc = target.life !== undefined ? target : (target.card && target.uid !== undefined ? ((typeof ctrl === 'function' && ctrl(target)) || G.players[target.owner]) : null);
+                if (sc && tc && sc !== tc) allPerms().filter(a => a.p3Feud && Rx(a).p3Feud && !lostAbilities(a)).forEach(a => { if (a.p3Feud.includes(sc.i) && a.p3Feud.includes(tc.i)) { m *= 2; log(`${a.card.name}: the damage is doubled.`); } });
+            }
+        } catch (err) { m = n; }
+        const d0 = target && target.card ? target.dmg : target ? target.life : 0;
+        const r = dm.call(this, target, m, src);
+        try {
+            if (G && m > 0 && target) {
+                const d1 = target.card ? target.dmg : target.life, got = target.card ? d1 - d0 : d0 - d1;
+                if (got > 0) { const k = `${src && src.uid !== undefined ? 'u' + src.uid : 'n' + (src && src.card ? src.card.name : '?')}>${target.card ? 'u' + target.uid : 'p' + target.i}`; const T = p3Dmg(); T.by[k] = (T.by[k] || 0) + got; }
+            }
+        } catch (err) { /* tracking never stops the game */ }
+        return r;
+    };
+    // Epochrasite: it enters with three +1/+1 counters if you didn't cast it from your hand; Bitter Feud without a stack (the computer chooses)
+    const f2 = fire;
+    fire = function (ev, ctx = {}) {
+        try {
+            if (G && !G.over && ev === 'enters' && ctx.o && ctx.o.card && !lostAbilities(ctx.o)) {
+                if (Rx(ctx.o).p3Epoch && ctx.o.castFromHand !== G.turn && !ctx.o.p3EpochDone) { ctx.o.p3EpochDone = true; ctx.o.counters += 3; log(`${ctx.o.card.name} enters with three +1/+1 counters.`); }
+                if (Rx(ctx.o).p3Feud && !ctx.o.p3Feud) p3FeudAuto(ctx.o);
+            }
+        } catch (err) { /* never let a watcher stop the game */ }
+        return f2.apply(this, arguments);
+    };
+    // Caged Sun: a land that adds mana of the chosen color adds one more
+    const ts = tapSource;
+    tapSource = function (P, o) {
+        const pc = o && o._payColor;
+        const was = !!(o && o.tapped);
+        const r = ts.apply(this, arguments);
+        try {
+            if (pc && o && o.card && /\bLand\b/.test(o.card.type) && !was && o.tapped) {
+                const k = P.bf.filter(a => Rx(a).p3CagedSun && !lostAbilities(a) && a.chosenColor === pc).length;
+                for (let i = 0; i < k; i++) (P.pool = P.pool || []).push(pc);
+                if (k) log(`Caged Sun adds an additional {${pc}}.`);
+            }
+        } catch (err) { /* never stop the game */ }
+        return r;
+    };
+    // Loreseeker's Stone: the ability costs {1} more for each card in your hand
+    const ac2 = actCost;
+    actCost = function (o, a) {
+        const c = ac2.apply(this, arguments);
+        if (a && a.p3MoreHand && G && o && o.owner !== undefined) return { ...c, generic: c.generic + G.players[o.owner].hand.length };
+        return c;
+    };
+    // Dormant Volcano: the computer doesn't play it without an untapped Mountain to return
+    const al = aiLandsPlayable;
+    aiLandsPlayable = function (P, lands) {
+        const r = al.apply(this, arguments);
+        const hasMtn = P.bf.some(x => !x.tapped && /\bMountain\b/.test(x.card.type));
+        return r.filter(l => !(Rx(l).p3Volcano) || hasMtn);
+    };
+}
+function p3FeudAuto(o) {
+    const P = G.players[o.owner], alive = p3Players(), foesL = alive.filter(x => x !== P).sort((a, b) => b.bf.filter(isCreature).reduce((s, c) => s + pow(c), 0) - a.bf.filter(isCreature).reduce((s, c) => s + pow(c), 0));
+    o.p3Feud = foesL.length >= 2 ? [foesL[0].i, foesL[1].i] : alive.slice(0, 2).map(x => x.i);
+    log(`${o.card.name}: ${o.p3Feud.map(i => G.players[i].name).join(' and ')} are chosen.`);
+}
+async function p3FeudChoose(P, o) {
+    const alive = p3Players();
+    if (!p0Human(P) || alive.length < 2) { p3FeudAuto(o); return; }
+    const a = await askMode(P, `${o.card.name}: choose the first player`, alive.map(x => (x === P ? 'You' : x.name)));
+    const first = alive[a >= 0 ? a : 0], rest = alive.filter(x => x !== first);
+    const b = await askMode(P, `${o.card.name}: choose the second player`, rest.map(x => (x === P ? 'You' : x.name)));
+    o.p3Feud = [first.i, rest[b >= 0 ? b : 0].i];
+    log(`${o.card.name}: ${o.p3Feud.map(i => G.players[i].name).join(' and ')} are chosen.`);
+}
+
+// Impact Resonance: the targets and the division are chosen as it is cast; X is worked out then
+FR_MULTI.p3reso = { title: 'Impact Resonance', pool: () => [], max: () => 1, ai: () => [] };
+async function p3ResoChoose(P, src) {
+    const X = p3MaxDmg(), pool = allPerms().filter(c => isCreature(c) && slLegal(P, c)), name = src && src.card ? src.card.name : 'Impact Resonance', picked = [];
+    for (let k = 0; k < pool.length && X > 0 && picked.length < X; k++) {
+        const left = pool.filter(c => !picked.includes(c)); if (!left.length) break;
+        const c = await pickCard(P, left, `${name}: ${X} damage divided among target creatures (${k + 1}${picked.length ? '; skip to stop' : ''})`, { required: false });
+        if (!c) break; picked.push(c);
+    }
+    let amts = [];
+    if (picked.length) amts = picked.length === 1 ? [X] : await splitDamage(P, X, picked.map(o => ({ o })), 'Damage');
+    return { X, alloc: picked.map((o, i) => ({ o, n: amts[i] || 0 })), list: [] };
+}
+function p3ResoAI(P, src) {
+    const X = p3MaxDmg(); let left = X; const alloc = [];
+    const foesC = allPerms().filter(c => isCreature(c) && ctrl(c) !== P && slLegal(P, c) && !has(c, 'indestructible')).sort((a, b) => creatureValue(b) - creatureValue(a));
+    for (const c of foesC) { const need = Math.max(1, tou(c) - c.dmg); if (need <= left) { alloc.push({ o: c, n: need }); left -= need; } }
+    if (left > 0 && alloc.length) alloc[0].n += left;
+    return { X, alloc, list: [] };
+}
+{
+    const fc = frMultiChoose, fa = frMultiAI;
+    frMultiChoose = async function (P, src, kind, x) { if (kind === 'p3reso') return p3ResoChoose(P, src); return fc.apply(this, arguments); };
+    frMultiAI = function (P, src, kind, x) { if (kind === 'p3reso') return p3ResoAI(P, src); return fa.apply(this, arguments); };
+}
+
+// Volcanic Offering: two targets are the caster's, two are chosen by an opponent the caster picks (all as it is cast)
+const p3OfferLands = P => allPerms().filter(x => p3Nonbasic(x) && ctrl(x) !== P && slLegal(P, x));
+const p3OfferCreatures = P => allPerms().filter(x => isCreature(x) && ctrl(x) !== P && slLegal(P, x));
+async function p3OfferPick(Q, pool, label, best) { // Q chooses one of pool: a person is asked, the computer takes the one that suits Q (best(Q, pool))
+    if (!pool.length) return null;
+    if (p0Human(Q)) return pool.length === 1 ? pool[0] : await pickCard(Q, pool, label, { required: true });
+    return best(Q, pool);
+}
+async function p3OfferChoose(P, src) {
+    const foesL = foes(P); if (!foesL.length) return {};
+    let F = foesL[0];
+    if (foesL.length > 1) { if (p0Human(P)) { const k = await askMode(P, `${src.card.name}: choose an opponent (they choose two of the targets)`, foesL.map(x => x.name)); F = foesL[k >= 0 ? k : 0]; } else F = foesL.slice().sort((a, b) => b.bf.filter(isCreature).reduce((s, c) => s + creatureValue(c), 0) - a.bf.filter(isCreature).reduce((s, c) => s + creatureValue(c), 0))[0]; }
+    const mineBest = (Q, pool) => pool.slice().sort((a, b) => permValue(b) - permValue(a))[0], theirsWorst = (Q, pool) => pool.slice().sort((a, b) => permValue(a) - permValue(b))[0];
+    const crBest = (Q, pool) => pool.slice().sort((a, b) => creatureValue(b) - creatureValue(a))[0], crWorst = (Q, pool) => pool.slice().sort((a, b) => creatureValue(a) - creatureValue(b))[0];
+    const l1 = await p3OfferPick(P, p3OfferLands(P), `${src.card.name}: destroy target nonbasic land you don't control`, mineBest);
+    const c1 = await p3OfferPick(P, p3OfferCreatures(P), `${src.card.name}: 7 damage to target creature you don't control`, crBest);
+    const l2 = await p3OfferPick(F, p3OfferLands(P), `${src.card.name}: choose a nonbasic land ${P.name === 'You' ? 'you' : P.name} doesn't control to be destroyed`, theirsWorst);
+    const c2 = await p3OfferPick(F, p3OfferCreatures(P), `${src.card.name}: choose a creature ${P.name === 'You' ? 'you' : P.name} doesn't control to take 7 damage`, crWorst);
+    return { F, l1, l2, c1, c2 };
+}
+Object.assign(PRE_CMD, { p3_offeringLands: (P, src) => p3OfferChoose(P, src) });
+Object.assign(AI_PRE, { p3_offeringLands: (P, src) => p3OfferChoose(P, src) });
+
+// Goblin Welder: an artifact a player controls and an artifact card in that player's graveyard
+const p3WelderPairs = P => {
+    const out = [];
+    G.players.filter(Q => !Q.out).forEach(Q => Q.bf.filter(x => p3Art(x) && slLegal(P, x)).forEach(a => Q.gy.filter(c => p3Art(c)).forEach(c => out.push({ Q, a, c }))));
+    return out;
+};
+const p3WelderGain = (P, pr) => ((pr.c.card.cmc || 0) - (pr.a.card.cmc || 0)) * (pr.Q === P ? 1 : -1);
+const p3WelderBest = P => p3WelderPairs(P).filter(pr => p3WelderGain(P, pr) >= 2 || (pr.Q !== P && pr.c.card.cmc <= 1 && pr.a.card.cmc >= 3)).sort((u, v) => p3WelderGain(P, v) - p3WelderGain(P, u))[0] || null;
+Object.assign(PRE_CMD, {
+    async p3_welder(P, src) {
+        const arts = G.players.flatMap(Q => Q.bf.filter(x => p3Art(x) && slLegal(P, x) && Q.gy.some(p3Art)));
+        if (!arts.length) { toast(`${src.card.name}: no artifact you can target has an artifact card in its controller's graveyard.`); return false; }
+        const a = arts.length === 1 ? arts[0] : await pickCard(P, arts, `${src.card.name}: choose target artifact`, { required: true });
+        const Q = G.players.find(X => X.bf.includes(a));
+        const cards = Q.gy.filter(p3Art);
+        const c = cards.length === 1 ? cards[0] : await pickCard(P, cards, `${src.card.name}: choose target artifact card in ${Q === P ? 'your' : Q.name + "'s"} graveyard`, { required: true });
+        return { a, c, Q };
+    }
+});
+Object.assign(AI_PRE, { p3_welder: P => { const b = p3WelderBest(P); return b ? { a: b.a, c: b.c, Q: b.Q } : null; } });
+AI_ACT_GUARDS['Goblin Welder'] = (P, o, a) => !!p3WelderBest(P);
+
+// Necrogenesis: a creature card in any graveyard, chosen as the ability goes on the stack
+Object.assign(PRE_CMD, {
+    async p3_necro(P, src) {
+        const pool = G.players.flatMap(Q => Q.gy.filter(c => /\bCreature\b/.test(c.card.type)));
+        if (!pool.length) { toast(`${src.card.name}: no creature card in any graveyard.`); return false; }
+        return pool.length === 1 ? pool[0] : await pickCard(P, pool, `${src.card.name}: exile a creature card from a graveyard`, { required: true });
+    }
+});
+
+Object.assign(CMD, {
+    // ----- Goblin Welder -----
+    p3_welder(P, e, t, src) {
+        const sel = slPre('p3_welder'), v = sel && sel.v; if (!v) return;
+        const { a, c, Q } = v;
+        if (!onBf(a.uid) || !Q.bf.includes(a) || !Q.gy.includes(c)) return; // a target is no longer legal
+        fire('sacrificed', { o: a, P: Q }); dieOrLeave(a, 'gy');
+        if (Q.gy.includes(c)) { const cp = c; putOntoBattlefield(Q, cp, false); }
+        log(`${src.card.name}: ${a.card.name} is sacrificed and ${c.card.name} returns to the battlefield.`);
+    },
+    // ----- Epochrasite: exiled with three time counters and suspend -----
+    p3_epochDies(P, e, t, src) {
+        const X = G.players[src.owner];
+        if (!X.gy.includes(src)) return;
+        pull(X.gy, src); X.exile.push(src);
+        src.ctr = { time: 3 }; src.counters = 0; src.suspended = true;
+        log(`${src.card.name} is exiled with three time counters on it and gains suspend.`);
+    },
+    // ----- Whipflare -----
+    p3_whipflare(P, e, t, src) { allPerms().filter(c => isCreature(c) && !p3Art(c)).forEach(c => damage(c, 2, src)); },
+    // ----- Scrap Mastery -----
+    p3_scrapMastery(P, e, t, src) {
+        const order = G.players.filter(X => !X.out), exiled = new Map();
+        order.forEach(X => { const arts = X.gy.filter(p3Art); arts.forEach(c => { pull(X.gy, c); X.exile.push(c); }); exiled.set(X, arts); });
+        order.forEach(X => X.bf.filter(p3Art).forEach(a => { fire('sacrificed', { o: a, P: X }); dieOrLeave(a, 'gy'); }));
+        sba();
+        order.forEach(X => (exiled.get(X) || []).forEach(c => { if (X.exile.includes(c)) { pull(X.exile, c); X.gy.push(c); putOntoBattlefield(X, c, false); } }));
+        log(`${src.card.name}: every player exiled their graveyard artifacts, sacrificed their artifacts and returned the exiled cards.`);
+    },
+    // ----- Incite Rebellion -----
+    p3_incite(P, e, t, src) {
+        const counts = G.players.filter(X => !X.out).map(X => ({ X, n: X.bf.filter(isCreature).length, cs: X.bf.filter(isCreature) }));
+        counts.forEach(({ X, n, cs }) => { if (n <= 0) return; damage(X, n, src); cs.forEach(c => damage(c, n, src)); });
+    },
+    // ----- Impact Resonance -----
+    p3_resonance(P, e, t, src) {
+        const m = (G.curMulti && G.curMulti.alloc) ? G.curMulti : p3ResoAI(P, src);
+        (m.alloc || []).filter(x => onBf(x.o.uid) && isCreature(x.o) && slLegal(P, x.o) && x.n > 0).forEach(x => damage(x.o, x.n, src));
+    },
+    // ----- Volcanic Offering -----
+    p3_offeringLands(P, e, t, src) {
+        const sel = slPre('p3_offeringLands'), v = (sel && sel.v) || {};
+        [v.l1, v.l2].filter(Boolean).forEach(l => { if (onBf(l.uid) && p3Nonbasic(l) && ctrl(l) !== P && slLegal(P, l)) destroy(l, src); });
+    },
+    p3_offeringDmg(P, e, t, src) {
+        const sel = slPre('p3_offeringLands'), v = (sel && sel.v) || {};
+        [v.c1, v.c2].filter(Boolean).forEach(c => { if (onBf(c.uid) && isCreature(c) && ctrl(c) !== P && slLegal(P, c)) damage(c, 7, src); });
+    },
+    // ----- Liquimetal Coating -----
+    p3_liquimetal(P, e, t, src) {
+        const x = t && t.o; if (!x || !onBf(x.uid) || p3Art(x)) return;
+        if (!x.dcCardBack) x.dcCardBack = x.card;
+        x.card = { ...x.dcCardBack, type: x.dcCardBack.type.replace(/^((?:Legendary |Token |Basic |Snow )*)/, '$1Artifact '), _r: Rx(x) };
+        log(`${x.dcCardBack.name} becomes an artifact in addition to its other types until end of turn.`);
+    },
+    // ----- Dormant Volcano -----
+    async p3_volcano(P, e, t, src) {
+        if (!onBf(src.uid)) return;
+        const pool = P.bf.filter(x => x !== src && !x.tapped && /\bMountain\b/.test(x.card.type));
+        let pick = null;
+        if (pool.length) pick = p0Human(P) ? await pickCard(P, pool, `${src.card.name}: return an untapped Mountain to your hand (or skip to sacrifice it)`, { required: false }) : pool.slice().sort((a, b) => permValue(a) - permValue(b))[0];
+        if (pick && onBf(pick.uid)) { leaveBattlefield(pick, 'hand'); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${pick.card.name} to ${you(P) ? 'your' : 'their'} hand.`); return; }
+        log(`${src.card.name} is sacrificed.`); fire('sacrificed', { o: src, P }); dieOrLeave(src, 'gy');
+    }
+});
+Object.assign(CMD_SCORE, { p3_welder: () => 4, p3_whipflare: P => { const mine = P.bf.filter(c => isCreature(c) && !p3Art(c)).length, theirs = foes(P).reduce((s, F) => s + F.bf.filter(c => isCreature(c) && !p3Art(c) && tou(c) <= 2).length, 0); return theirs >= 2 && theirs > mine ? 6 : 0; }, p3_scrapMastery: () => 0, p3_incite: P => 0, p3_resonance: P => (p3MaxDmg() >= 3 ? 5 : 0), p3_offeringLands: P => (p3OfferCreatures(P).length ? 8 : 2), p3_offeringDmg: () => 0 });
