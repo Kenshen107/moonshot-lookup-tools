@@ -54,7 +54,7 @@ async function preChoose(P, src, effects) {
     if (P.isAI || (AUTOPLAY && !window.__PRE_FORCE)) { // the computer chooses at the same moment (only for the cards that give it a rule: AI_PRE, 15zp-blc3.js)
         if (typeof AI_PRE === 'undefined') return null;
         const o2 = { pre: [], cmd: {}, list: [] }; let any2 = false;
-        for (const e of effects) if (e && e.t === 'cmd' && AI_PRE[e.id]) { o2.cmd[e.id] = AI_PRE[e.id](P, src, e); any2 = true; }
+        for (const e of effects) if (e && e.t === 'cmd' && AI_PRE[e.id]) { o2.cmd[e.id] = await AI_PRE[e.id](P, src, e); any2 = true; } // (a choice may be asked of another player: Volcanic Offering)
         return any2 ? o2 : null;
     }
     const out = { pre: [], cmd: {}, list: [] }; let any = false;
