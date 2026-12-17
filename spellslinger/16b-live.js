@@ -626,14 +626,17 @@ function liveCopyCode() {
     try { navigator.clipboard.writeText(LIVE.code); toast(`Room code ${LIVE.code} copied!`); } catch (e) { window.prompt('Room code:', LIVE.code); }
 }
 function liveDeckOptions() {
-    const ds = (profile && profile.decks) || [];
-    const mine = ds.length
-        ? `<optgroup label="Your Decks">${ds.map((d, i) => `<option value="${i}" ${String(LIVE.deckIdx) === String(i) ? 'selected' : ''}>${esc(d.name)} · ${esc(FORMATS[d.format].name)}</option>`).join('')}</optgroup>`
-        : '';
+    const ds = ((profile && profile.decks) || []).map((d, i) => ({ d, i, isPrecon: typeof dgDeckKind === 'function' ? dgDeckKind(d) !== 'yours' : !!d.starter }));
+    const tableType = (LIVE.cfg && LIVE.cfg.tableType) || LIVE.tableType || 'any';
+    const precons = ds.filter(x => x.isPrecon);
+    const custom = ds.filter(x => !x.isPrecon);
+    const optOf = x => `<option value="${x.i}" ${String(LIVE.deckIdx) === String(x.i) ? 'selected' : ''}>${esc(x.d.name)} · ${esc(FORMATS[x.d.format].name)}</option>`;
+    const preconGrp = precons.length ? `<optgroup label="📚 Your Precons &amp; Starters">${precons.map(optOf).join('')}</optgroup>` : '';
+    const customGrp = custom.length ? `<optgroup label="🛠️ Your Custom Decks${tableType === 'precons' ? ' (Precons table)' : ''}">${custom.map(optOf).join('')}</optgroup>` : '';
     const verified = (typeof VERIFIED_DECKS !== 'undefined' && Array.isArray(VERIFIED_DECKS))
-        ? `<optgroup label="🎲 Borrow a Starter Commander Deck">${VERIFIED_DECKS.slice(0, 12).map(v => `<option value="v:${esc(v.key)}" ${String(LIVE.deckIdx) === `v:${v.key}` ? 'selected' : ''}>${esc(v.name || v.key)} · Commander</option>`).join('')}</optgroup>`
+        ? `<optgroup label="🎲 Borrow a Ready-Made Precon">${VERIFIED_DECKS.slice(0, 12).map(v => `<option value="v:${esc(v.key)}" ${String(LIVE.deckIdx) === `v:${v.key}` ? 'selected' : ''}>${esc(v.name || v.key)} · Commander</option>`).join('')}</optgroup>`
         : '';
-    return (mine + verified) || '<option value="">No decks yet</option>';
+    return (tableType === 'precons' ? (preconGrp + verified + customGrp) : (customGrp + preconGrp + verified)) || '<option value="">No decks yet</option>';
 }
 function livePanel() {
     const saved = liveServer();
@@ -688,12 +691,13 @@ async function liveFillOpenTables() {
         const rows = rooms.map(rm => {
             const playing = rm.status === 'playing';
             const fmt = FORMATS[rm.format] ? FORMATS[rm.format].name : (rm.format || 'Commander');
+            const tt = rm.tableType === 'precons' ? ' · 📚 Precons' : rm.tableType === 'custom' ? ' · 🛠️ Custom' : '';
             const seats = `${rm.players}${rm.bots ? `+${rm.bots}🤖` : ''}/${rm.maxSeats || 4}`;
             const act = playing
                 ? `<button type="button" class="btn small" onclick="liveWatch('${esc(rm.code)}')">👀 Watch</button>`
                 : `<button type="button" class="btn small primary" onclick="liveGo('${esc(rm.code)}')">Join</button>`;
             return `<div class="row" style="justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; margin-top:5px;">
-                <div style="min-width:0; flex:1;"><strong>${esc(rm.host)}'s Table</strong> <span class="note">· ${esc(fmt)} · ${seats}${playing ? ' · Live' : ' · Open'}</span></div>
+                <div style="min-width:0; flex:1;"><strong>${esc(rm.host)}'s Table</strong> <span class="note">· ${esc(fmt)}${tt} · ${seats}${playing ? ' · Live' : ' · Open'}</span></div>
                 ${act}
             </div>`;
         }).join('');
@@ -785,7 +789,8 @@ function liveBotPickHTML(k) {
 }
 function liveSetBotDeck(k, v) { (LIVE.botPicks = LIVE.botPicks || [])[k] = v; }
 function liveBotCount() { return Math.max(0, Math.min(LIVE.botCount || 0, 4 - LIVE.players.length)); }
-function liveSetBots(n) { LIVE.botCount = Number(n) || 0; liveSend({ t: 'cfg', cfg: { botCount: LIVE.botCount } }); liveRenderLobby(); }
+function liveSetBots(n) { LIVE.botCount = Number(n) || 0; liveSend({ t: 'cfg', cfg: { ...(LIVE.cfg || {}), botCount: LIVE.botCount, tableType: LIVE.tableType || (LIVE.cfg && LIVE.cfg.tableType) || 'any' } }); liveRenderLobby(); }
+function liveSetTableType(t) { LIVE.tableType = ['precons', 'custom'].includes(t) ? t : 'any'; liveSend({ t: 'cfg', cfg: { ...(LIVE.cfg || {}), botCount: liveBotCount(), tableType: LIVE.tableType } }); liveRenderLobby(); }
 function liveKick(seat) { if (LIVE.seat !== 0 || LIVE.status !== 'lobby') return; liveSend({ t: 'kick', seat: Number(seat) }); }
 async function liveStartClick() {
     const decks = LIVE.infos.map(x => x.info && x.info.deck).filter(Boolean), nb = liveBotCount(), seats = decks.length + nb;
@@ -798,13 +803,15 @@ async function liveStartClick() {
     try { bots = nb ? await liveBuildBots(nb) : []; } catch (e) { console.error(e); toast('Could not build the computer decks: ' + e.message); liveRenderLobby(); return; }
     const qs = new URLSearchParams(location.search);
     const useAuth = qs.has('legacy') ? false : (qs.has('auth') ? true : LIVE.authMode !== false);
-    const cfg = { format: seats > 2 || allCmd ? 'commander' : 'casual', pv: useAuth ? 6 : 5, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' };
+    const cfg = { format: seats > 2 || allCmd ? 'commander' : 'casual', tableType: LIVE.tableType || (LIVE.cfg && LIVE.cfg.tableType) || 'any', pv: useAuth ? 6 : 5, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' };
     if (!useAuth) cfg.seed = Math.floor(Math.random() * 4294967296);
     if (!liveSend({ t: 'start', cfg })) { toast('Connection lost — try again in a moment.'); liveRenderLobby(); }
 }
 function liveRenderLobby() {
     if (!LIVE.code || LIVE.on || LIVE.loading || LIVE.resume) return;
     const host = LIVE.seat === 0, nb = host ? liveBotCount() : Number(LIVE.cfg && LIVE.cfg.botCount) || 0, seats = LIVE.players.length + nb;
+    const tableType = (LIVE.cfg && LIVE.cfg.tableType) || LIVE.tableType || 'any';
+    const ttBadge = tableType === 'precons' ? ' · 📚 PRECONS' : tableType === 'custom' ? ' · 🛠️ CUSTOM' : '';
     const odd = typeof liveVersionOdd === 'function' ? liveVersionOdd() : [];
     const ready = LIVE.players.length >= 2 && LIVE.players.every(p => p.ready) && !odd.length;
     const room = 4 - LIVE.players.length;
@@ -841,7 +848,7 @@ function liveRenderLobby() {
     showModal(`<div class="live-lobby">
         <div class="lb-banner">
             <div class="lb-code-wrap">
-                <span class="lb-code-lbl">ROOM CODE${LIVE.isPublic ? ' · 🌐 PUBLIC' : ''}</span>
+                <span class="lb-code-lbl">ROOM CODE${LIVE.isPublic ? ' · 🌐 PUBLIC' : ''}${ttBadge}</span>
                 <span class="lb-code">${esc(LIVE.code)}</span>
                 <span id="liveLobbyPing" class="note" style="font-size:0.75rem; margin-left:4px;">${livePingLabel()}</span>
             </div>
@@ -856,9 +863,10 @@ function liveRenderLobby() {
         <div class="lb-seats">${seatCards}${botCards}${openSlots}</div>
         ${host ? `<div class="lb-host-opts">
             <label class="row note" style="gap:6px; align-items:center; margin:0;">🤖 AI Bots: <select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 Bot' : '2 Bots'}</option>`).join('')}</select></label>
+            <label class="row note" style="gap:6px; align-items:center; margin:0;">🎯 Table: <select id="liveTableType" onchange="liveSetTableType(this.value)"><option value="any" ${tableType === 'any' ? 'selected' : ''}>🌐 Any Deck</option><option value="precons" ${tableType === 'precons' ? 'selected' : ''}>📚 Precons Only</option><option value="custom" ${tableType === 'custom' ? 'selected' : ''}>🛠️ Custom Decks</option></select></label>
             <label class="row note" style="gap:6px; align-items:center; margin:0;"><input type="checkbox" ${LIVE.isPublic ? 'checked' : ''} onchange="liveSetPublic(this.checked)"> 🌐 List in Open Tables</label>
             <label class="row note lb-priv-chk" style="gap:6px; align-items:center; margin:0;"><input type="checkbox" ${LIVE.authMode !== false ? 'checked' : ''} onchange="LIVE.authMode = this.checked;"> 🔒 Private server mode</label>
-        </div>` : (nb ? `<p class="note" style="margin:4px 0;">🤖 The host added ${nb} AI player${nb > 1 ? 's' : ''}. ${seats > 2 ? '3–4 player tables play Commander.' : ''}</p>` : '')}
+        </div>` : (nb || tableType !== 'any' ? `<p class="note" style="margin:4px 0;">${tableType === 'precons' ? '📚 Precons Only table · ' : tableType === 'custom' ? '🛠️ Custom Decks table · ' : ''}${nb ? `🤖 The host added ${nb} AI player${nb > 1 ? 's' : ''}. ${seats > 2 ? '3–4 player tables play Commander.' : ''}` : ''}</p>` : '')}
         <div class="lb-deck-bar">
             <select id="liveDeck" onchange="liveSetDeck()" style="flex:1; min-width:0;">${liveDeckOptions()}</select>
             <button class="btn" onclick="liveSetDeck()">✓ Use Deck</button>

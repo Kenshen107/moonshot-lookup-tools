@@ -1400,6 +1400,11 @@ function renderDeckPanel() {
         return `<section class="mx-group"><h3>${label} <span class="mx-gn">(${n})</span><span class="mx-gv">${value ? usd(value) : ''}</span></h3><div class="${BX.view === 'visual' ? 'mx-stack' : 'mx-rows'}">${rows.map(({ c, n }) => bxRowHTML(c, n)).join('')}</div></section>`;
     }).join('');
     const tokens = deckTokens([...entries, ...(cmd ? [{ c: cmd, n: 1 }] : []), ...(cmd2 ? [{ c: cmd2, n: 1 }] : [])]);
+    const sup = typeof deckSupportSummary === 'function' ? deckSupportSummary(d) : null;
+    const supMiss = sup ? (sup.none.length + sup.partial.length) : 0;
+    const reqSupBtn = sup && supMiss > 0
+        ? `<button type="button" class="btn small gold" onclick="reportDeckSupportPanel(editing)" title="Send this deck's ${supMiss} unautomated/partial cards to the dev queue">🛠️ Request Support (${supMiss})</button>`
+        : '';
     $('deckPanel').innerHTML = `
         <div class="mx-tools">
             <div class="seg" role="group" aria-label="View">
@@ -1408,6 +1413,7 @@ function renderDeckPanel() {
             </div>
             <label class="note">Group by <select onchange="bxPref('group', this.value)">${Object.entries(BX_GROUPS).map(([k, v]) => `<option value="${k}"${BX.group === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
             <label class="note">Sort by <select onchange="bxPref('sort', this.value)">${Object.entries(BX_SORTS).map(([k, v]) => `<option value="${k}"${BX.sort === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+            ${reqSupBtn}
         </div>
         ${probs.length ? `<details class="mx-probs"><summary class="warn">⚠ ${probs.length} thing${probs.length === 1 ? '' : 's'} to fix before this deck can play</summary><ul>${probs.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''}
         ${typeof deckLabInlineStrip === 'function' ? deckLabInlineStrip(d) : ''}
@@ -2451,7 +2457,14 @@ function renderPlayView() {
     if (!profile.decks.length) box.innerHTML = `<p class="note">No decks yet.</p>${randomBuild}`;
     else {
         const q = PLAYSEL.q.trim().toLowerCase();
-        const mine = profile.decks.map((d, i) => [d, i]).filter(([d]) => d.format === PLAYSEL.type && (!q || d.name.toLowerCase().includes(q)));
+        const lane = PLAYSEL.lane || 'all';
+        const byFmt = profile.decks.map((d, i) => [d, i]).filter(([d]) => d.format === PLAYSEL.type && (!q || d.name.toLowerCase().includes(q)));
+        const isPreconDeck = d => typeof dgDeckKind === 'function' ? dgDeckKind(d) !== 'yours' : !!d.starter;
+        const nPrecon = byFmt.filter(([d]) => isPreconDeck(d)).length;
+        const nCustom = byFmt.length - nPrecon;
+        const mine = lane === 'precon' ? byFmt.filter(([d]) => isPreconDeck(d))
+            : lane === 'custom' ? byFmt.filter(([d]) => !isPreconDeck(d))
+            : byFmt;
         const chosen = Number(sel.value);
         // Lazily hydrate cover-card art for decks whose commander/lead card isn't cached yet
         const needArt = [];
@@ -2470,11 +2483,24 @@ function renderPlayView() {
             const isSel = i === chosen;
             const bar = ci.length ? (ci.length === 1 ? `var(--mana-${ci[0]})` : `linear-gradient(90deg, ${ci.map(c => `var(--mana-${c})`).join(', ')})`) : 'var(--mana-C)';
             const artLayer = art ? `<span class="dk-art" style="background-image:url('${esc(art)}')" aria-hidden="true"></span>` : `<span class="dk-art dk-art-fallback" aria-hidden="true"></span>`;
-            return `<button type="button" class="opp dk dk-card${pr.length ? ' fix' : ''}${isSel ? ' is-sel' : ''}" style="--dk:${bar}" aria-pressed="${isSel}" onclick="playPickDeck(${i})">${artLayer}<span class="dk-top"><span class="dk-badges">${dgBadge(dgDeckKind(d))}</span>${isSel ? '<span class="dk-sel-pill">✓ Selected</span>' : ''}</span><span class="dk-body"><strong>${esc(d.name)}</strong>${cmdr && cmdr.name !== d.name ? `<span class="dk-cmdr">${esc(cmdr.name)}</span>` : ''}<span class="dk-meta"><span class="dk-pips" aria-label="Colors: ${ci.join('') || 'colorless'}">${(ci.length ? ci : ['C']).map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span><small>${deckCount(d)} cards${pr.length ? ` · ⚠ ${pr.length} to fix` : ' · ✓ Ready'}</small></span></span></button>`;
+            const sup = typeof deckSupportSummary === 'function' ? deckSupportSummary(d) : null;
+            const supTag = sup && sup.total ? (sup.pct < 100 ? ` · ${sup.pct}% Auto` : ' · 100% Auto') : '';
+            return `<button type="button" class="opp dk dk-card${pr.length ? ' fix' : ''}${isSel ? ' is-sel' : ''}" style="--dk:${bar}" aria-pressed="${isSel}" onclick="playPickDeck(${i})">${artLayer}<span class="dk-top"><span class="dk-badges">${dgBadge(dgDeckKind(d))}</span>${isSel ? '<span class="dk-sel-pill">✓ Selected</span>' : ''}</span><span class="dk-body"><strong>${esc(d.name)}</strong>${cmdr && cmdr.name !== d.name ? `<span class="dk-cmdr">${esc(cmdr.name)}</span>` : ''}<span class="dk-meta"><span class="dk-pips" aria-label="Colors: ${ci.join('') || 'colorless'}">${(ci.length ? ci : ['C']).map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span><small>${deckCount(d)} cards${pr.length ? ` · ⚠ ${pr.length} to fix` : supTag || ' · ✓ Ready'}</small></span></span></button>`;
         };
-        box.innerHTML = `<div class="chips" style="margin:0 0 10px;" role="group" aria-label="Deck type">${types.map(k => `<button type="button" class="chip${PLAYSEL.type === k ? ' on' : ''}" aria-pressed="${PLAYSEL.type === k}" onclick="playPickType('${k}')">${DECK_TYPE_ICONS[k] || ''} ${esc(FORMATS[k].name)} (${counts[k]})</button>`).join('')}</div>
+        const laneBar = (nPrecon > 0 && nCustom > 0) ? `<div class="chips" style="margin:0 0 10px;" role="group" aria-label="Precons vs Custom Decks">
+            <button type="button" class="chip${lane === 'all' ? ' on' : ''}" onclick="PLAYSEL.lane='all'; renderPlayView()">All (${byFmt.length})</button>
+            <button type="button" class="chip${lane === 'precon' ? ' on' : ''}" onclick="PLAYSEL.lane='precon'; renderPlayView()">📚 Precons &amp; Starters (${nPrecon})</button>
+            <button type="button" class="chip${lane === 'custom' ? ' on' : ''}" onclick="PLAYSEL.lane='custom'; renderPlayView()">🛠️ Your Custom Decks (${nCustom})</button>
+        </div>` : '';
+        const curSup = cur && typeof deckSupportSummary === 'function' ? deckSupportSummary(cur) : null;
+        const curMiss = curSup ? (curSup.none.length + curSup.partial.length) : 0;
+        const reqRow = cur && curMiss > 0
+            ? `<div class="row" style="margin-top:8px; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-inset);"><span class="note" style="margin:0;"><strong>${esc(cur.name)}</strong> is ${curSup.pct}% automated (${curMiss} card${curMiss === 1 ? '' : 's'} partly/not yet supported).</span><button type="button" class="btn small gold" onclick="reportDeckSupportPanel(profile.decks[Number($('playDeck').value)])">🛠️ Request Card Support</button></div>`
+            : '';
+        box.innerHTML = `<div class="chips" style="margin:0 0 8px;" role="group" aria-label="Deck type">${types.map(k => `<button type="button" class="chip${PLAYSEL.type === k ? ' on' : ''}" aria-pressed="${PLAYSEL.type === k}" onclick="playPickType('${k}')">${DECK_TYPE_ICONS[k] || ''} ${esc(FORMATS[k].name)} (${counts[k]})</button>`).join('')}</div>
+            ${laneBar}
             ${counts[PLAYSEL.type] > 6 ? `<input type="search" id="playDeckQ" value="${esc(PLAYSEL.q)}" placeholder="Find one of your ${esc(FORMATS[PLAYSEL.type].name)} decks" aria-label="Find a deck" oninput="playDeckSearch(this.value)" style="width:100%; margin-bottom:10px;">` : ''}
-            ${PLAYSEL.type === 'commander' && mine.length > 12 ? dgView('play', () => mine.map(([d, i]) => ({ colors: deckTileColors(d), kind: dgDeckKind(d), html: tileOf([d, i]) })), { grid: true, gridClass: 'deck-pick' }) : `<div class="opp-grid deck-pick">${mine.map(tileOf).join('') || '<p class="note">No deck matches.</p>'}</div>`}${randomBuild}`;
+            ${PLAYSEL.type === 'commander' && mine.length > 12 ? dgView('play', () => mine.map(([d, i]) => ({ colors: deckTileColors(d), kind: dgDeckKind(d), html: tileOf([d, i]) })), { grid: true, gridClass: 'deck-pick' }) : `<div class="opp-grid deck-pick">${mine.map(tileOf).join('') || '<p class="note">No deck matches.</p>'}</div>`}${reqRow}${randomBuild}`;
     }
     $('oppHead').innerHTML = `<span class="step-n">2</span> Your opponent${cur ? ` <small>${esc(FORMATS[PLAYSEL.type].name)} decks, so it's a fair match</small>` : ''}`;
     renderOpponents();
