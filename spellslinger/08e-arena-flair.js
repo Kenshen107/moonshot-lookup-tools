@@ -273,6 +273,84 @@
         if (typeof window.arenaMatPulse === 'function') window.arenaMatPulse(diff < 0 ? 'hit' : 'heal');
     }
 
+    let cmdBannerTimer = null;
+    function showCommanderBanner(obj) {
+        if (!obj || !obj.card || reduced() || isAuto()) return;
+        const g = $('game');
+        if (!g || g.classList.contains('hidden')) return;
+        let el = document.getElementById('cmdEntranceBanner');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'cmdEntranceBanner';
+            el.className = 'cmd-entrance';
+            g.appendChild(el);
+        }
+        const pal = vfxPaletteFor(obj.card);
+        const img = typeof cardImg === 'function' ? cardImg(obj.card) : (obj.card.img || '');
+        const owner = (G && G.players && G.players[obj.owner]) ? G.players[obj.owner].name : '';
+        el.style.setProperty('--cmd-c1', pal[0] || '#e6be6c');
+        el.style.setProperty('--cmd-c2', pal[1] || '#58a6ff');
+        el.innerHTML = `${img ? `<img class="ce-art" src="${img}" alt="">` : ''}
+            <div class="ce-copy">
+                <span class="ce-kicker">EXEC // COMMANDER ONLINE${owner ? ` · ${esc(owner.toUpperCase())}` : ''}</span>
+                <strong class="ce-name">${esc(obj.card.name)}</strong>
+            </div>`;
+        el.classList.remove('show');
+        void el.offsetWidth;
+        el.classList.add('show');
+        clearTimeout(cmdBannerTimer);
+        cmdBannerTimer = setTimeout(() => el.classList.remove('show'), 1650);
+    }
+
+    // Living Aether-OS Lobby ambient leyline motes (auto-pauses when Home is hidden)
+    (function initLobbyMotes() {
+        const cv = document.getElementById('alMotes');
+        if (!cv || reduced()) return;
+        const ctx = cv.getContext('2d');
+        if (!ctx) return;
+        const motes = Array.from({ length: 34 }, (_, i) => ({
+            x: Math.random(),
+            y: Math.random(),
+            r: 1.1 + Math.random() * 2.1,
+            vy: -(0.008 + Math.random() * 0.018),
+            vx: (Math.random() - 0.5) * 0.009,
+            ph: Math.random() * Math.PI * 2,
+            col: i % 3 === 0 ? '#58a6ff' : (i % 5 === 0 ? '#b794f4' : '#e6be6c')
+        }));
+        let last = 0, w = 0, h = 0;
+        function syncSize() {
+            const rect = cv.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const nw = Math.max(1, Math.round(rect.width * dpr));
+            const nh = Math.max(1, Math.round(rect.height * dpr));
+            if (nw !== w || nh !== h) { w = cv.width = nw; h = cv.height = nh; }
+        }
+        function tick(ts) {
+            requestAnimationFrame(tick);
+            const home = document.getElementById('view-home');
+            if (document.hidden || !home || home.classList.contains('hidden')) { last = ts; return; }
+            const dt = Math.min(0.05, (ts - (last || ts)) / 1000);
+            last = ts;
+            syncSize();
+            ctx.clearRect(0, 0, w, h);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            for (const m of motes) {
+                m.x = (m.x + m.vx * dt + 1) % 1;
+                m.y = (m.y + m.vy * dt + 1) % 1;
+                m.ph += dt * 1.9;
+                const a = 0.22 + 0.42 * (0.5 + 0.5 * Math.sin(m.ph));
+                const px = m.x * w, py = m.y * h, rr = m.r * dpr;
+                ctx.globalAlpha = a * 0.35;
+                ctx.fillStyle = m.col;
+                ctx.beginPath(); ctx.arc(px, py, rr * 2.6, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = a;
+                ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+        requestAnimationFrame(tick);
+    })();
+
     let turnToastTimer = null;
     function showTurnToast() {
         const el = $('turnToast');
@@ -393,6 +471,7 @@
                     const pal = vfxPaletteFor(obj && obj.card);
                     if (isBig) {
                         vfxBurst(cx, cy, pal, obj.isCmd ? 28 : 20, { speed: 185, r1: obj.isCmd ? 82 : 64, rw: 4 });
+                        if (obj.isCmd) showCommanderBanner(obj);
                     } else if (entryVfxCount <= 6) {
                         vfxBurst(cx, cy, pal, 12, { speed: 120, life: 0.42, r1: 42, rw: 2.5 });
                     }

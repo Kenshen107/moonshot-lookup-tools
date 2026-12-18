@@ -180,6 +180,13 @@ function renderHomeShowcase() {
     const sup = typeof deckSupportSummary === 'function' ? deckSupportSummary(d) : null;
     const isPrecon = !!(d.starter || d.precon);
     const swapLabel = profile.decks.length > 1 ? `Swap (${lastIdx + 1}/${profile.decks.length}) ▾` : 'Decks ›';
+    const ci = typeof deckTileColors === 'function' ? deckTileColors(d) : [];
+    const GLOW_MAP = { W: '#f5e7b8', U: '#58a6ff', B: '#a855f7', R: '#f97316', G: '#4ade80' };
+    const glow1 = GLOW_MAP[ci[0]] || '#e6be6c';
+    const glow2 = GLOW_MAP[ci[1] || ci[0]] || '#58a6ff';
+    el.style.setProperty('--deck-glow-1', glow1);
+    el.style.setProperty('--deck-glow-2', glow2);
+    el.classList.add('has-glow');
     el.innerHTML = `<div class="al-deck-head">
             <span class="al-deck-lbl">ACTIVE DECK · READY TO PLAY</span>
             <button type="button" class="al-swap-btn" onclick="homeCycleDeck()">${swapLabel}</button>
