@@ -5514,3 +5514,31 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
     box-shadow: 0 0 7px color-mix(in srgb, var(--gold) 85%, transparent);
 }
 .phase-strip li.has-stop { color: var(--text-heading); }
+
+/* ===== Combat and spell-casting polish (08m-combat-polish.js, 2026-12-19) ===== */
+/* Attackers wind up and lunge (--cp-dir: -1 toward the top, 1 toward the bottom; rest offset matches .perm.attacking) */
+@keyframes cp-charge-kf {
+    0% { transform: translateY(0) scale(1); }
+    30% { transform: translateY(calc(var(--cp-dir, -1) * -5px)) scale(0.97); }
+    62% { transform: translateY(calc(var(--cp-dir, -1) * 26px)) scale(1.07); }
+    100% { transform: translateY(calc(var(--cp-dir, -1) * 14px)) scale(1); }
+}
+.perm.attacking.cp-charge { animation: cp-charge-kf 0.46s cubic-bezier(.2, .8, .3, 1); z-index: 5; }
+@keyframes cp-brace-kf {
+    0% { transform: scale(1); filter: none; }
+    45% { transform: scale(1.07); filter: drop-shadow(0 0 10px var(--brand-light)); }
+    100% { transform: scale(1); filter: none; }
+}
+.perm.blocking.cp-brace { animation: cp-brace-kf 0.4s ease-out; }
+@keyframes cp-flash-kf { 0% { filter: brightness(2.1) saturate(0.6); } 100% { filter: none; } }
+.perm.cp-flash { animation: cp-flash-kf 0.36s ease-out; }
+.arena-delta.cp-dmg { font-size: 1.15rem; }
+/* Landing rings for a spell or ability that resolved on its target */
+.cp-ring { position: fixed; z-index: var(--z-banner); pointer-events: none; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+    border: 3px solid var(--cp-c, var(--gold)); border-radius: 50%; box-shadow: 0 0 14px var(--cp-c, var(--gold)), inset 0 0 8px var(--cp-c, var(--gold));
+    opacity: 0; animation: cp-ring-kf 0.62s ease-out both; }
+.cp-ring.second { border-width: 2px; }
+@keyframes cp-ring-kf { 0% { transform: scale(0.35); opacity: 0.95; } 100% { transform: scale(3.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .perm.attacking.cp-charge, .perm.blocking.cp-brace, .perm.cp-flash, .cp-ring { animation: none !important; }
+}
