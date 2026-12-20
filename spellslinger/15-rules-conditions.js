@@ -392,7 +392,8 @@ function staticBuffs(o) {
             if (!s.global && a.owner !== o.owner) continue;
             if (s.other && a === o) continue;
             if (s.opp && a.owner === o.owner) continue;
-            if (s.type === '*chosen' ? !(a.chosenType && hasType(o, a.chosenType)) : (s.type && !hasType(o, s.type))) continue;
+            const stCol = s.type && s.type !== '*chosen' && typeof COLOR_WORDS !== 'undefined' ? COLOR_WORDS[s.type.toLowerCase()] : null;
+            if (s.type === '*chosen' ? !(a.chosenType && hasType(o, a.chosenType)) : (stCol ? !cardColors(o.card).includes(stCol) : (s.type && !hasType(o, s.type)))) continue;
             if (s.types && !s.types.some(ty => hasType(o, ty))) continue;
             if (s.match && (staticDepth > 1 || !staticMatch(o, s.match))) continue;
             if (s.spec && !specMatch(s.spec, a, o)) continue;

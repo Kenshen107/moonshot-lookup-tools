@@ -154,13 +154,15 @@ async function slDryPicks(P, src, e) {
     const picks = [];
     for (let guard = 0; guard < 6; guard++) {
         const ck = slCheckpoint(); if (!ck) return null;
-        window.__DRY = { replay: picks.slice(), picks: [] };
+        const dry = { replay: picks.slice(), picks: [] };
+        window.__DRY = dry;
         let done = false, aborted = false;
         try { await applyEffect(P, e, null, src); done = true; }
-        catch (err) { if (err instanceof SlDryAbort) aborted = true; else { window.__DRY = null; slRestore(ck); return picks.length ? picks : null; } }
-        const d = window.__DRY; window.__DRY = null; slRestore(ck);
-        if (d.picks.length) picks.push(...d.picks);
-        if (done || !aborted || !d.picks.length) break;
+        catch (err) { if (err instanceof SlDryAbort) aborted = true; else { if (window.__DRY === dry) window.__DRY = null; slRestore(ck); return picks.length ? picks : null; } }
+        if (window.__DRY === dry) window.__DRY = null;
+        slRestore(ck);
+        if (dry.picks.length) picks.push(...dry.picks);
+        if (done || !aborted || !dry.picks.length) break;
     }
     return picks.length ? picks : null;
 }

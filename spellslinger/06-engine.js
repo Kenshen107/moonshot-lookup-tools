@@ -540,6 +540,8 @@ function leaveBattlefield(o, zone) {
     if (o.fdCard) { o.card = o.fdCard; delete o.fdCard; if (wasOn) log(`${o.card.name} was face down (revealed).`); }
     if (wasOn && o.copyOf) { o.card = o.copyOf; delete o.copyOf; delete o.copyTurn; }
     if (wasOn) {
+        // Rule 400.7 / 704.5n: Equipment and Auras detach when the permanent they're attached to leaves the battlefield (fixes blink/flicker keeping shields/equipment)
+        allPerms().filter(a => a.attachedTo === o.uid).forEach(a => { a.attachedTo = null; });
         // Things that last "for as long as you control ~"
         G.players.forEach(X => X.exile.filter(x => x.playWhile === o.uid).forEach(x => { x.playUntil = -1; delete x.playWhile; }));
         allPerms().filter(x => x.stolenBy === o.uid).forEach(x => {
@@ -5093,7 +5095,7 @@ async function goToCombat() {
     G.combatCk = typeof slCheckpoint === 'function' && !G.stack.length ? slCheckpoint() : null; // so cancelling the attack can walk everything back (15x-casting.js)
     emptyPools();
     if (!G.combatFired) { G.combatFired = true; fire('combat'); G.busy = true; await settle(); G.busy = false; }
-    if (!G.players[seat0].bf.some(canAttackWith)) { if (G.combatCk && typeof slRestore === 'function') { slRestore(G.combatCk); G.combatFired = false; } G.combatCk = null; toast('None of your creatures can attack - use ⏭️ Through combat to Main 2 to move on (summoning sickness, tapped or defender).'); renderGame(); return; }
+    if (!G.players[seat0].bf.some(canAttackWith)) { G.combatCk = null; G.phase = 'main2'; toast('Combat resolved (no eligible attackers) — moving to Main 2.'); renderGame(); return; }
     G.phase = 'declareAttackers';
     G.mode = { type: 'attack', sel: new Set(G.players[seat0].bf.filter(o => canAttackWith(o) && (forcedAttack(o) || G.players[seat0].mustAttackTurn === G.turn)).map(o => o.uid)) };
     renderGame();

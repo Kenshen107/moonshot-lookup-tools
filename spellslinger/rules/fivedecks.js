@@ -186,3 +186,21 @@ frRW(/Incubate 2 five times, then transform all Incubator tokens you control\./,
 frRW(/Destroy all other permanents except for artifacts, lands, and Phyrexians\. Exile ~, then return it to the battlefield ?\./, 'frEtch3', cmd('fr_etch3'));
 clx('Whenever you cast a permanent spell using mana produced by ~, discover X, where X is that spell\'s mana value.', R => { if (!R.mana) return false; R.mana = { ...R.mana, rider: 'frTecutlan' }; });
 clx('Whenever you cast a spell, your opponents can\'t cast spells with the same mana value as that spell until your next turn.', R => { R.trig.push({ ev: 'cast', effects: [cmd('fr_breakthrough')] }); });
+
+// ----- Player Report Fixes (2026-12-19): Resolute Archangel, Blinding Angel, Liliana the Faultless, Essence Harvest -----
+clx('When ~ enters, if your life total is less than your starting life total, it becomes equal to your starting life total.', R => { R.etb.push(cmd('fr_resoluteArchangel')); });
+clx('Whenever ~ deals combat damage to a player, that player skips their next combat phase.', R => { R.trig.push({ ev: 'hitPlayer', effects: [cmd('fr_blindingAngel')] }); });
+clx('Whenever another creature or planeswalker you control enters, you gain 1 life.', R => { R.trig.push({ ev: 'enters', fn: 'fr_lilianaEnter', effects: [{ t: 'life', n: 1 }] }); });
+clx('{1}, {T}, Discard a card: Another target creature or planeswalker you control gains hexproof until end of turn.', (R, m, ctx) => { act(R, ctx.line, '{1}', [cmd('fr_lilianaHex')], a => { a.tap = true; a.discard = 1; }); });
+FR.push([/^put (\w+) \+1\/\+1 counters? on target land you control$/i, m => ({ t: 'counters', n: num(m[1]), target: 'perm', filter: 'land', mine: true, good: true })]);
+FR.push([/^target player loses x life and you gain x life, where x is the greatest power among creatures you control$/i, () => cmd('fr_essenceHarvest', { target: 'player' })]);
+
+// ----- Wave 2 Player Report Fixes (2026-12-19): Obsidian Fireheart, Chandra Chill of Compliance, Lively Dirge -----
+cl(/^\{1\}\{R\}\{R\}: Put a blaze counter on target land without a blaze counter on it\./i, (R, m, ctx) => { act(R, ctx.line, '{1}{R}{R}', [cmd('fr_blazeLand')]); });
+cl(/^\+1: Surveil 1\. If you put a noncreature, nonland card into your graveyard this way, put that card into your hand\.$/i, (R, m, ctx) => { R.acts.push({ loyalty: 1, effects: [cmd('fr_chandraSurveil')], text: ctx.line, sorcery: true }); });
+cl(/^\+1: Add \{U\}\. Spend this mana only to cast a noncreature spell\.$/i, (R, m, ctx) => { R.acts.push({ loyalty: 1, effects: [{ t: 'mana', colors: ['U'], n: 1, only: 'noncreature' }], text: ctx.line, sorcery: true }); });
+cl(/^[−-]?(?:X|97): Tap target artifact or creature\. Put (?:X|97) stun counters on it\.$/i, (R, m, ctx) => { R.acts.push({ loyalty: -1, xLoyalty: true, effects: [cmd('fr_chandraStun')], text: ctx.line, sorcery: true }); });
+cl(/^[−-]6: You get an emblem with "Whenever you cast a spell, draw a card\."$/i, (R, m, ctx) => { R.acts.push({ loyalty: -6, effects: [cmd('fr_chandraEmblem')], text: ctx.line, sorcery: true }); });
+clx('Spree', R => { R.spree = true; });
+clx('+ {1} — Search your library for a card, put it into your graveyard, then shuffle.', R => { (R.modes = R.modes || []).push([cmd('fr_entomb')]); R.modeN = { min: 1, max: 2 }; });
+clx('+ {2} — Return up to two creature cards with total mana value 4 or less from your graveyard to the battlefield.', R => { (R.modes = R.modes || []).push([cmd('fr_dirgeReanimate')]); R.modeN = { min: 1, max: 2 }; });
