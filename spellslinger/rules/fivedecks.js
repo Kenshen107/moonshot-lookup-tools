@@ -204,3 +204,16 @@ cl(/^[−-]6: You get an emblem with "Whenever you cast a spell, draw a card\."$
 clx('Spree', R => { R.spree = true; });
 clx('+ {1} — Search your library for a card, put it into your graveyard, then shuffle.', R => { (R.modes = R.modes || []).push([cmd('fr_entomb')]); R.modeN = { min: 1, max: 2 }; });
 clx('+ {2} — Return up to two creature cards with total mana value 4 or less from your graveyard to the battlefield.', R => { (R.modes = R.modes || []).push([cmd('fr_dirgeReanimate')]); R.modeN = { min: 1, max: 2 }; });
+
+// ----- Wave 3 Player Report Fixes (2026-12-19): Akroma's Blessing, Invasion of Ikoria // Zilortha, Kalakscion deck -----
+clx('Choose a color. Creatures you control gain protection from the chosen color until end of turn.', R => { (R.spell = R.spell || []).push(cmd('fr_akromaBlessing')); });
+cl(/^When ~ enters, search your library and\/or graveyard for a non-Human creature card with mana value (?:X|97) or less and put it onto the battlefield\. If you search your library this way, shuffle\.$/i, R => { R.etb.push(cmd('fr_invasionIkoria', { n: 97 })); });
+clx('For each non-Human creature you control, you may have that creature assign its combat damage as though it weren\'t blocked.', R => { R.frZilortha = true; });
+clx('Whenever ~ deals combat damage to a player, that player gains control of ~. If they do, you draw that many cards, create that many tapped Treasure tokens, then lose that much life.', R => { R.trig.push({ ev: 'hitPlayer', effects: [cmd('fr_kain')] }); });
+clx('{2}{B}{B}{B}, {T}, Exile ~: Mill four cards, then return a creature card from your graveyard to the battlefield. Activate only as a sorcery.', (R, m, ctx) => { act(R, ctx.line, '{2}{B}{B}{B}, {T}', [cmd('fr_tombFortress')], a => { a.sorcery = true; }); });
+clx('12+ | {1}{B}, {T}, Pay 2 life, Sacrifice a creature: Draw cards equal to the sacrificed creature\'s power. Activate only as a sorcery.', (R, m, ctx) => { R.stationTiers = (R.stationTiers || []).concat(12); act(R, ctx.line, '{1}{B}, {T}, Pay 2 life, Sacrifice a creature', [cmd('fr_susurSecundi')], a => { a.sorcery = true; a.onlyIf = 'it has 12 or more charge counters on it'; }); });
+clx('At the beginning of your end step, you may pay any amount of life. If you do, draw that many cards.', R => { R.trig.push({ ev: 'end', fn: 'myEnd', effects: [cmd('fr_necrodom')] }); });
+clx('Your maximum hand size is five.', R => { R.frMaxHand = 5; });
+clx('If a card or token would be put into your graveyard from anywhere, exile it instead.', R => { R.frSelfExileGy = true; });
+clx('You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.', R => { R.landsFromTop = true; R.frCitadel = true; });
+clx('{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.', (R, m, ctx) => { act(R, ctx.line, '{T}', [cmd('fr_citadelBurn')]); });

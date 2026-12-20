@@ -1075,7 +1075,13 @@ function altOk(P, o) {
     return !!a && P.hand.includes(o) && (!a.cond || condOk(a.cond, P, o)) && (!a.life || P.life > a.life) && (!a.exile || !!altExileCard(P, o)) && (!a.tapFly || altTapFliers(P, o, a.tapFly).length >= a.tapFly) && (!a.sacKind || sacCandidates(P, o, a.sacKind).filter(x => x !== o).length >= (a.sacN || 1));
 }
 function altTapFliers(P, o, n) { return P.bf.filter(x => isCreature(x) && !x.tapped && has(x, 'flying') && x !== o).slice(0, n); }
-function canPay(P, o) { return (!o.altCast || altOk(P, o)) && addCostOk(P, o) && !!planPayment(P, costOf(P, o), extraCost(P, o) + (costOf(P, o).x ? xMult(o) : 0), null, payOpts(o)); }
+function canPay(P, o) {
+    if ((o.altCast && !altOk(P, o)) || !addCostOk(P, o)) return false;
+    const c = { ...costOf(P, o) };
+    if (!o.sacN && Rx(o).sacReduce) c.generic = Math.max(0, (c.generic || 0) - Rx(o).sacReduce * P.bf.filter(isCreature).length);
+    if (!o.exileBlueN && Rx(o).exileBlueReduce) c.generic = Math.max(0, (c.generic || 0) - Rx(o).exileBlueReduce * P.hand.filter(x => x !== o && (x.card.colors || []).includes('U')).length);
+    return !!planPayment(P, c, extraCost(P, o) + (c.x ? xMult(o) : 0), null, payOpts(o));
+}
 // How many times a cost can be paid (multikicker, replicate, X): binary search over the real payment plan, so the limit is the mana you have, not a fixed number.
 // With infinite mana (15y-ai-plans.js) a person's limit is 10,000 (1,000 for replicate copies); the computer keeps small caps so a game stays playable.
 function maxCount(ok, cap) { if (!ok(1)) return 0; let lo = 1, hi = 2; while (hi <= cap && ok(hi)) { lo = hi; hi *= 2; } hi = Math.min(hi, cap + 1); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ok(m)) lo = m; else hi = m; } return Math.min(lo, cap); }
@@ -4676,7 +4682,7 @@ function combatDamage(A) {
                 let dmg = cdmgOf(atk);
                 if (dmg > 0) {
                     const pw = atk.attackPW && onBf(atk.attackPW);
-                    if (!blocked || (Rx(atk).assignUnblocked && !lostAbilities(atk) && assignAsUnblocked(atk, blks, dmg, defOf(atk)))) events.push([atk, pw && (isPlaneswalker(pw) || isBattle(pw)) ? pw : defOf(atk), dmg]);
+                    if (!blocked || (((Rx(atk).assignUnblocked && !lostAbilities(atk)) || (!/\bHuman\b/.test(atk.card.type) && G.players[atk.owner].bf.some(z => Rx(z).frZilortha && !lostAbilities(z)))) && assignAsUnblocked(atk, blks, dmg, defOf(atk)))) events.push([atk, pw && (isPlaneswalker(pw) || isBattle(pw)) ? pw : defOf(atk), dmg]);
                     else {
                         blks.forEach((b, i) => {
                             if (dmg <= 0) return;
