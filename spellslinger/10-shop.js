@@ -438,8 +438,28 @@ function quickHTML(c) {
         return `<button class="btn small ${pct < 0 ? 'down' : 'up'}" onclick="quickCounter(${c.id}, ${pct})" ${pointless ? 'disabled title="Their offer is already higher - press Accept"' : ''}>${pct > 0 ? '+' : '−'}${Math.abs(pct)}%<small>${usd(v)}</small></button>`;
     }).join('')}</div>`;
 }
+const SHOP_CUST_ART = {
+    marcus: 'spellslinger/art/shop/cust-grinder.webp',
+    sam: 'spellslinger/art/shop/cust-grinder.webp',
+    leo: 'spellslinger/art/shop/cust-vintage.webp',
+    arthur: 'spellslinger/art/shop/cust-vintage.webp',
+    greg: 'spellslinger/art/shop/cust-commander.webp',
+    sarah: 'spellslinger/art/shop/cust-commander.webp',
+    brenda: 'spellslinger/art/shop/cust-foil.webp',
+    luke: 'spellslinger/art/shop/cust-foil.webp',
+    trevor: 'spellslinger/art/shop/cust-merchant.webp'
+};
+function shopCustArt(p) {
+    if (!p) return '';
+    const k = String(p.name || '').toLowerCase();
+    return SHOP_CUST_ART[k] || (p.archetype === 'VIP' ? 'spellslinger/art/shop/cust-vip.webp' : 'spellslinger/art/shop/cust-vip.webp');
+}
 function customerHTML(c) {
-    const head = `<div class="cust-head"><span class="cust-face" aria-hidden="true">${c.p.emoji}</span><div><strong>${esc(c.p.name)}</strong> <span class="note">the ${esc(c.p.archetype)}${c.kind === 'sell' ? ' · selling' : ''}</span>${c.kind === 'sell' ? '' : `<div class="note">${esc(c.p.shop.desc)}</div>`}</div></div>`;
+    const faceArt = shopCustArt(c.p);
+    const faceHTML = faceArt
+        ? `<img class="cust-face-img" src="${faceArt}" alt="${esc(c.p.name)}" loading="lazy">`
+        : `<span class="cust-face" aria-hidden="true">${c.p.emoji}</span>`;
+    const head = `<div class="cust-head">${faceHTML}<div><strong>${esc(c.p.name)}</strong> <span class="note">the ${esc(c.p.archetype)}${c.kind === 'sell' ? ' · selling' : ''}</span>${c.kind === 'sell' ? '' : `<div class="note">${esc(c.p.shop.desc)}</div>`}</div></div>`;
     const say = `<div class="cust-say">💬 ${esc(c.say || '')}</div>`;
     const custom = `<details class="note" id="oth-${c.id}" style="margin-top:4px;"><summary>Other amount</summary><div class="row" style="margin-top:4px;"><input type="text" inputmode="decimal" id="counter-${c.id}" placeholder="$" aria-label="Your price" class="counter-in"><button class="btn small" onclick="counterOffer(${c.id})">↔ Offer</button></div></details>`;
     const bar = `<div class="patience" data-pat-id="${c.id}" aria-hidden="true"><span style="width:${Math.max(0, c.patience / SHOP_PATIENCE_TICKS * 100)}%"></span></div>`;
