@@ -27,7 +27,20 @@ function recAdd(line, force) {
     if (!G || !G.players || (window.__DRY && !force)) return; // a cast-time dry run (15x-casting.js) is put back, so it is not part of the game
     if (!G.rec) { if (!recOn()) return; recInit(); }
     if (G.rec.done || G.rec.log.length >= REC_MAX_LINES) return;
-    G.rec.log.push(String(line));
+    G.rec.log.push(recLineText(line));
+}
+// A private log line (logFor) is an object { public, forSeat }: record the first person's own text, else the public one, never "[object Object]"
+function recLineText(line) {
+    if (line && typeof line === 'object') {
+        try {
+            const h = G.players.find(P => !P.isAI);
+            if (h && line.forSeat && Object.prototype.hasOwnProperty.call(line.forSeat, h.i)) return String(line.forSeat[h.i]);
+            if (typeof line.public === 'string') return line.public;
+            if (typeof line.text === 'string') return line.text;
+        } catch (e) { }
+        return '';
+    }
+    return String(line);
 }
 // A compact picture of the table from one seat's point of view: everyone's life, hand and library size, non-land permanents (with power and
 // toughness for creatures), land counts, and the chooser's own hand and available mana.

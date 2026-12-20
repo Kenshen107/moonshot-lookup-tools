@@ -38,16 +38,17 @@ const SETUP = async function (n) {
         log('— Turn 1: test —'); log('You cast Grizzly Bears.');
         const yes = await askYes(A, 'Kicker? <b>pay</b> {2}', {});
         const num = await askNumber(A, 'Choose X', 0, 5, 3, {});
-        log('Hill Giant dies.'); log('some boring line');
+        log('Hill Giant dies.'); log('some boring line'); logFor(A, 'You look at Secret Card.', 'Seat 1 looks at a card.');
         const before = (store.get('gameRecords') || []).length;
         endGame(1, 'Test wins by life');
         const list = store.get('gameRecords') || [];
         const rec = list[0];
-        return { before, after: list.length, yes, hasChoice: !!rec && rec.log.some(l => /^» .* chose \[Kicker\?/.test(l)), hasPick: !!rec && rec.log.some(l => /chose \[Choose X\]: 3/.test(l)),
+        return { before, after: list.length, yes, hasChoice: !!rec && rec.log.some(l => /^» .* chose \[Kicker\?/.test(l)), privOk: !!rec && rec.log.includes('You look at Secret Card.') && !rec.log.some(l => /object Object/.test(l)), hasPick: !!rec && rec.log.some(l => /chose \[Choose X\]: 3/.test(l)),
             players: rec && rec.players.length, result: rec && rec.result, human: rec && rec.humanSeat, short: rec && recText(rec, 'short'), full: rec && recText(rec, 'full'), btn: (() => { showModal('<h2>You lose</h2><p>x</p><div class="row"><button class="btn">Back</button></div>'); const ok = recAddCopyButton(list[0].id); return ok && !!document.querySelector('#modalHost button[onclick^="recCopyId"]'); })() };
     });
     check('a 4-player game with a person is saved when it ends', r.before === 0 && r.after === 1 && r.players === 4, r);
     check("the person's choices are recorded with the prompt and the answer", r.hasChoice && r.hasPick, r);
+    check('a private log line is recorded as its text, never [object Object]', r.privOk, r);
     check('the result is lost for the person when another seat wins', r.result === 'lost' && r.human === 0, [r.result, r.human]);
     check('the short text has the header, the choices and the key lines but not the noise', /^SPELLSLINGER POD RECORD v2 \(short\)/.test(r.short) && /Seat 1 \(the player\)/.test(r.short) && /» /.test(r.short) && /dies/.test(r.short) && !/boring/.test(r.short), r.short);
     check('the full text keeps every line', /boring/.test(r.full) && /\(full log\)/.test(r.full), r.full && r.full.length);
