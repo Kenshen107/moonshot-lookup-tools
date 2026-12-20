@@ -23,7 +23,10 @@ const AETHER_TOKEN_ART = {
     squirrel: 'spellslinger/art/tokens/squirrel.webp',
     eldrazi: 'spellslinger/art/tokens/eldrazi.webp',
     blood: 'spellslinger/art/tokens/blood.webp',
-    powerstone: 'spellslinger/art/tokens/powerstone.webp'
+    powerstone: 'spellslinger/art/tokens/powerstone.webp',
+    servo: 'spellslinger/art/tokens/servo.webp',
+    incubator: 'spellslinger/art/tokens/incubator.webp',
+    copy: 'spellslinger/art/tokens/copy.webp'
 };
 function aetherTokenImg(card) {
     if (!card) return '';
