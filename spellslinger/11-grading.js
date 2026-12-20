@@ -213,6 +213,9 @@ function renderShopFloor() {
     const T = profile.shopToday;
     const e = todayEvent();
     const rep = profile.shopReputation || 0;
+    const shopTier = rep >= 15 ? 5 : rep >= 11 ? 4 : rep >= 7 ? 3 : rep >= 3 ? 2 : 1;
+    const vs = $('view-shop');
+    if (vs) vs.style.setProperty('--shop-bg', `url('../art/site/shop-lv${shopTier}.webp')`);
     const nextGoal = rep < 5 ? { n: 5, perk: '+1 Vault slot' } : rep < 10 ? { n: 10, perk: '+1 Counter queue' } : rep < 15 ? { n: 15, perk: 'Master Shopkeeper' } : null;
     const repBar = nextGoal ? `<div class="shop-rep-bar"><small>⭐ Next milestone (${rep}/${nextGoal.n}): <strong>${nextGoal.perk}</strong></small><span class="srb-track"><i style="width:${Math.min(100, Math.round(rep / nextGoal.n * 100))}%"></i></span></div>` : '<div class="shop-rep-bar ok"><small>⭐ Max shop tier unlocked: 4 Vault slots &amp; 4 Counter queue!</small></div>';
     setHTML($('shopHead'), `

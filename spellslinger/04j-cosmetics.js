@@ -43,6 +43,12 @@ const COSMETICS = [
     { id: 'pearl-plain', slot: 'sleeve', rarity: 'common', name: 'Pearl Plain', note: 'Pearl white with a silver pinstripe.', img: 'spellslinger/art/sleeves/pearl-plain.png' },
     // Table companions (08i-companion.js draws and moves them)
     { id: 'none', slot: 'companion', rarity: 'free', name: 'No companion', note: 'Keep your corner of the table empty.' },
+    { id: 'holo-owl', slot: 'companion', rarity: 'free', name: 'Holo-Owl', note: 'An obsidian-and-gold cyber-arcane owl whose holographic eyes watch every play.', thumb: 'spellslinger/art/companions/holo-owl/thumb.webp' },
+    { id: 'dragonling', slot: 'companion', rarity: 'rare', name: 'Clockwork Dragonling', note: 'A miniature gold-filigree dragonling with glowing cyan crystal horns.', thumb: 'spellslinger/art/companions/dragonling/thumb.webp' },
+    { id: 'prism-sprite', slot: 'companion', rarity: 'rare', name: 'Prism Sprite', note: 'A levitating cyan mana crystal wrapped in antique gold astrolabe rings.', thumb: 'spellslinger/art/companions/prism-sprite/thumb.webp' },
+    { id: 'neon-koi', slot: 'companion', rarity: 'rare', name: 'Neon Koi', note: 'A luminous obsidian-and-gold koi swimming through holographic ripples.', thumb: 'spellslinger/art/companions/neon-koi/thumb.webp' },
+    { id: 'void-raven', slot: 'companion', rarity: 'epic', name: 'Void Raven', note: 'A sleek obsidian raven with violet holographic eyes that cheers big removals.', thumb: 'spellslinger/art/companions/void-raven/thumb.webp' },
+    { id: 'cyber-slime', slot: 'companion', rarity: 'common', name: 'Cyber-Slime', note: 'A bouncy translucent emerald-cyan crystal slime with a floating gold rune core.', thumb: 'spellslinger/art/companions/cyber-slime/thumb.webp' },
     { id: 'ember-drake', slot: 'companion', rarity: 'rare', name: 'Ember Drake', note: 'A dragon whelp who cheers your hits, flinches when you are hurt and naps when nothing happens. Tap it to pet it.', thumb: 'spellslinger/art/companions/ember-drake/thumb.png' },
     { id: 'lantern-wisp', slot: 'companion', rarity: 'rare', name: 'Lantern Wisp', note: 'A little spirit that floats above its lantern. Its flame flickers, it glares at a big hit and dozes when the table is quiet.', thumb: 'spellslinger/art/companions/lantern-wisp/thumb.png' },
     { id: 'moss-golem', slot: 'companion', rarity: 'rare', name: 'Moss Golem', note: 'A sleepy stone friend with a sprout on its head. Slow, heavy arm swings and a big grin when you win.', thumb: 'spellslinger/art/companions/moss-golem/thumb.png' },

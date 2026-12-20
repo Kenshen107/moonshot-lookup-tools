@@ -296,8 +296,9 @@ function podStripHTML() {
         else if (atkOther) tags.push(`<span class="seat-tag atk">⚔️ → ${esc(atkOther)}</span>`);
         else if (G.defender === X.i && G.active === v.i) tags.push('<span class="seat-tag atk">🎯 Target</span>');
         const mono = !X.isAI ? (String(X.name || 'P').trim().split(/\s+/).filter(Boolean).length >= 2 ? (X.name.trim().split(/\s+/)[0][0] + X.name.trim().split(/\s+/)[1][0]).toUpperCase() : String(X.name || 'P').slice(0, 2).toUpperCase()) : '';
-        const avHTML = cmdr && cmdr.art
-            ? `<span class="seat-av has-art" aria-hidden="true"><span class="seat-av-clip"><img src="${cmdr.art}" alt=""></span>${X.out ? '<span class="seat-mood">💀</span>' : (X.isAI ? `<span class="seat-mood">${moodIco(mood.mood, 16)}</span>` : '')}</span>`
+        const avSrc = (cmdr && cmdr.art) || (X.isAI ? aetherBotPortrait(X, mood.mood) : '');
+        const avHTML = avSrc
+            ? `<span class="seat-av has-art" aria-hidden="true"><span class="seat-av-clip"><img src="${avSrc}" alt=""></span>${X.out ? '<span class="seat-mood">💀</span>' : (X.isAI ? `<span class="seat-mood">${moodIco(mood.mood, 16)}</span>` : '')}</span>`
             : `<span class="seat-av" aria-hidden="true">${X.out ? '💀' : (X.isAI ? moodIco(mood.mood, 22) : esc(mono))}</span>`;
         return `<button type="button" data-seat="${X.i}" style="--sc:${col}" class="pod-chip seat${on ? ' on' : ''}${turn ? ' turn' : ''}${X.out ? ' out' : ''}${tgt ? ' targetable' : ''}${X.life <= 10 && !X.out ? ' low' : pct <= 50 && !X.out ? ' mid' : ''}" onclick="${tgt ? `pickTarget({ p: G.players[${X.i}] })` : `podFocus(${X.i})`}" ${X.out ? 'disabled' : ''}
             title="${esc(X.name)}${X.out ? ' (out of the game)' : ''}: ${X.life} life, ${avail} open mana, ${X.hand.length} in hand, ${X.library.length} in library, ${crs.length} creatures (power ${power}), ${X.gy.length} in graveyard${styleLbl ? `, ${esc(styleLbl)}` : ''}${X.isAI ? `. Feeling ${esc(MOODS[mood.mood].name)}: ${esc(mood.why)}` : ''}${dmg ? `. Commander damage to you: ${dmg}/21` : ''}. Press ${idx + 1} to view board.">
@@ -312,6 +313,28 @@ function podStripHTML() {
     const utilsHTML = hasAI ? `<div class="pod-utils"><div class="pod-util-row">${typeof bcTalkButtonHTML === 'function' ? bcTalkButtonHTML(mine) : `<button type="button" class="pod-chip pod-act" onclick="dealDialog()" title="Make a deal with a bot: peace, hands off, or gang up"><b>${uiIco('act-deal', '🤝', 16)}<span class="lbl"> Deals</span></b>${mine ? `<span class="pod-badge">${mine}</span>` : ''}</button>${typeof askButtonHTML === 'function' ? askButtonHTML() : ''}`}</div><span class="pod-chip meters" title="Table salt: how annoyed the bots are. Cool: impressive plays so far (they earn you style points)."><span>🧂 ${tableSalt()}</span><span>✨ ${(G.cool || []).reduce((a, b) => a + b, 0)}</span></span></div>` : '';
     return `<div class="pod-strip" role="group" aria-label="Opponents">${chips}${utilsHTML}</div>`;
 }
+const AETHER_BOT_ROSTER = [
+    { id: 'wizard', neutral: 'spellslinger/art/avatars/wizard.png', smug: 'spellslinger/art/bots/wizard-smug.webp', shocked: 'spellslinger/art/bots/wizard-shocked.webp' },
+    { id: 'artificer', neutral: 'spellslinger/art/avatars/artificer.png', smug: 'spellslinger/art/bots/artificer-smug.webp', shocked: 'spellslinger/art/bots/artificer-shocked.webp' },
+    { id: 'knight', neutral: 'spellslinger/art/avatars/knight.png', smug: 'spellslinger/art/bots/knight-smug.webp', shocked: 'spellslinger/art/avatars/knight.png' },
+    { id: 'vex', neutral: 'spellslinger/art/bots/boss-vex.webp' },
+    { id: 'solis', neutral: 'spellslinger/art/bots/boss-solis.webp' },
+    { id: 'vespera', neutral: 'spellslinger/art/bots/boss-vespera.webp' },
+    { id: 'kaelen', neutral: 'spellslinger/art/bots/boss-kaelen.webp' },
+    { id: 'necromancer', neutral: 'spellslinger/art/avatars/necromancer.png' },
+    { id: 'pyromancer', neutral: 'spellslinger/art/avatars/pyromancer.png' },
+    { id: 'druid', neutral: 'spellslinger/art/avatars/druid.png' }
+];
+function aetherBotPortrait(P, moodKey) {
+    if (!P || !P.isAI) return '';
+    const key = String(P.name || P.deckName || P.i || 'bot');
+    let h = 0; for (let i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+    const pick = AETHER_BOT_ROSTER[h % AETHER_BOT_ROSTER.length];
+    const m = String(moodKey || (typeof botMood === 'function' ? botMood(P).mood : 'calm'));
+    if (pick.smug && ['smug', 'determined', 'cheerful', 'impressed'].includes(m)) return pick.smug;
+    if (pick.shocked && ['worried', 'nervous', 'angry', 'annoyed', 'salty'].includes(m)) return pick.shocked;
+    return pick.neutral;
+}
 function podFocus(i) { G.focusPick = i; renderGame(); }
 
 function barHTML(P) {
@@ -325,7 +348,7 @@ function barHTML(P) {
         return `<button type="button" class="btn small cmd-chip${castable ? ' playable' : ''}" onclick="showGameCard(${o.uid})" title="${esc(o.card.name)}${t ? ` (commander tax +${t * 2})` : ''} — tap to inspect or cast">${art ? `<span class="cmd-thumb-wrap"><img class="cmd-thumb" src="${art}" alt=""></span>` : '<span class="cmd-ico">👑</span>'}<span class="cmd-nm">${esc(o.card.name.split(',')[0])}</span>${t ? `<span class="cmd-tax">+${t * 2}</span>` : ''}</button>`;
     }).join('');
     const cmdrObj = playerCmdr(P);
-    const avArt = cmdrObj && cmdrObj.art;
+    const avArt = (cmdrObj && cmdrObj.art) || (P.isAI ? aetherBotPortrait(P) : '');
     const seatCols = ['var(--gold)', 'var(--mana-U)', 'var(--mana-G)', 'var(--mana-R)'];
     const avCol = cmdrObj && cmdrObj.col ? cmdrObj.col : (P.isAI ? 'var(--brand-light)' : seatCols[(P.i || 0) % seatCols.length]);
     const mono = !P.isAI ? (String(P.name || 'P').trim().split(/\s+/).filter(Boolean).length >= 2 ? (P.name.trim().split(/\s+/)[0][0] + P.name.trim().split(/\s+/)[1][0]).toUpperCase() : String(P.name || 'P').slice(0, 2).toUpperCase()) : '🤖';

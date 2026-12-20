@@ -55,6 +55,36 @@ const COMPANION_RIGS = {
         ],
         motion(P, t, ctl, still) { if (still) return; P.gills.s = 1 + Math.sin(t * 2.6) * 0.035; P.gills.r = (P.gills.r || 0) + Math.sin(t * 1.9) * 3; },
         faces: ['happy', 'angry', 'scared', 'sleepy', 'cheer', 'blink']
+    },
+    'holo-owl': {
+        dir: 'spellslinger/art/companions/holo-owl/', w: 360, h: 360,
+        parts: [{ k: 'body', src: 'thumb.webp', x: 30, y: 30, s: 300, px: 180, py: 220 }],
+        motion(P, t, ctl, still) { if (still) return; P.body.ty += Math.sin(t * 2.0) * 10; P.body.r = Math.sin(t * 1.1) * 3.5; }
+    },
+    'dragonling': {
+        dir: 'spellslinger/art/companions/dragonling/', w: 360, h: 360,
+        parts: [{ k: 'body', src: 'thumb.webp', x: 30, y: 30, s: 300, px: 180, py: 220 }],
+        motion(P, t, ctl, still) { if (still) return; P.body.ty += Math.sin(t * 2.5) * 12; P.body.r = Math.sin(t * 1.4) * 4; }
+    },
+    'prism-sprite': {
+        dir: 'spellslinger/art/companions/prism-sprite/', w: 360, h: 360,
+        parts: [{ k: 'body', src: 'thumb.webp', x: 30, y: 30, s: 300, px: 180, py: 180 }],
+        motion(P, t, ctl, still) { if (still) return; P.body.ty += Math.sin(t * 2.8) * 14; P.body.r = Math.sin(t * 1.6) * 5; }
+    },
+    'neon-koi': {
+        dir: 'spellslinger/art/companions/neon-koi/', w: 360, h: 360,
+        parts: [{ k: 'body', src: 'thumb.webp', x: 30, y: 30, s: 300, px: 180, py: 180 }],
+        motion(P, t, ctl, still) { if (still) return; P.body.tx += Math.sin(t * 1.5) * 10; P.body.ty += Math.cos(t * 2.1) * 8; P.body.r = Math.sin(t * 1.5) * 4.5; }
+    },
+    'void-raven': {
+        dir: 'spellslinger/art/companions/void-raven/', w: 360, h: 360,
+        parts: [{ k: 'body', src: 'thumb.webp', x: 30, y: 30, s: 300, px: 180, py: 220 }],
+        motion(P, t, ctl, still) { if (still) return; P.body.ty += Math.sin(t * 1.8) * 9; P.body.r = Math.sin(t * 0.9) * 3; }
+    },
+    'cyber-slime': {
+        dir: 'spellslinger/art/companions/cyber-slime/', w: 360, h: 360,
+        parts: [{ k: 'body', src: 'thumb.webp', x: 30, y: 30, s: 300, px: 180, py: 280 }],
+        motion(P, t, ctl, still) { if (still) return; P.body.ty += Math.abs(Math.sin(t * 3.0)) * -14; P.body.s = 1 + Math.sin(t * 6.0) * 0.03; }
     }
 };
 const COMP = { live: [], raf: 0, last: 0, dock: null, ctl: null, seen: null, idleSince: 0, mx: null, my: null };
