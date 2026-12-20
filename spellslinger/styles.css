@@ -5574,3 +5574,8 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
 @media (prefers-reduced-motion: reduce) {
     .perm.attacking.cp-charge, .perm.blocking.cp-brace, .perm.cp-flash, .cp-ring { animation: none !important; }
 }
+
+/* ===== Quiet the page under the table (08n-table-perf.js, 2026-12-20) ===== */
+/* The lobby's hero video layer is not drawn at all, and the tabs underneath stop their looping animations, while the table covers them. */
+body.table-open #view-home .al-stage { visibility: hidden; }
+body.table-open [id^="view-"] *, body.table-open [id^="view-"] *::before, body.table-open [id^="view-"] *::after { animation-play-state: paused !important; }

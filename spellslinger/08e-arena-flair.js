@@ -328,7 +328,7 @@
         function tick(ts) {
             requestAnimationFrame(tick);
             const home = document.getElementById('view-home');
-            if (document.hidden || !home || home.classList.contains('hidden')) { last = ts; return; }
+            if (document.hidden || !home || home.classList.contains('hidden') || document.body.classList.contains('table-open')) { last = ts; return; }
             const dt = Math.min(0.05, (ts - (last || ts)) / 1000);
             last = ts;
             syncSize();
