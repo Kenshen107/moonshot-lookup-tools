@@ -149,6 +149,7 @@ const EFFECTS = [
     [/^target creature(?: an opponent controls| you don't control)? gets -(\d+)\/-(\d+) until end of turn$/, m => ({ t: 'pump', p: -m[1], q: -m[2], kw: [], target: 'creature', good: false })],
     [/^target creature(?: you control)? gains (?!protection from the color)([a-z ,]+?) until end of turn$/, m => ({ t: 'pump', p: 0, q: 0, kw: splitKw(m[1]), target: 'creature', good: true })],
     [/^create (\w+) (\d+)\/(\d+) ([a-z ]+?) creature tokens?(?: with ([a-z ,]+))?$/, m => ({ t: 'token', n: num(m[1]), p: +m[2], q: +m[3], name: m[4], kw: m[5] ? splitKw(m[5]) : [] })],
+    [/^put (\w+) \+1\/\+1 counters? on target land you control$/, m => ({ t: 'counters', n: num(m[1]), target: 'perm', filter: 'land', mine: true, good: true })],
     [/^put (\w+) \+1\/\+1 counters? on target creature(?: you control)?$/, m => ({ t: 'counters', n: num(m[1]), target: 'creature', good: true })],
     [/^put (\w+) \+1\/\+1 counters? on ~$/, m => ({ t: 'counters', n: num(m[1]), target: 'self' })],
     [/^tap target (?:creature|creature an opponent controls|creature you don't control)$/, () => ({ t: 'tap', target: 'creature', good: false })],
@@ -839,7 +840,7 @@ function rulesRead(card, norm) {
         const types = { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' };
         const cols = Object.keys(types).filter(k => new RegExp(`\\b${k}\\b`).test(t)).map(k => types[k]);
         if (cols.length) R.mana = { colors: [...new Set([...(R.mana ? R.mana.colors : []), ...cols])], n: 1 };
-        if (/\bWastes\b/.test(card.name)) R.mana = { colors: ['C'], n: 1 };
+        if (card.name === 'Wastes') R.mana = { colors: ['C'], n: 1 };
     }
     // Prepared (Secrets of Strixhaven): while the creature is prepared, its owner may pay the back spell's cost to cast a copy of it (the creature is then unprepared)
     if (card.layout === 'prepare' && card.back) {

@@ -955,8 +955,44 @@ Object.assign(CMD, {
         if (mv === undefined) return;
         foes(P).forEach(F => { (F.noCastMV = (F.noCastMV || []).filter(x => G.turn < x.until)).push({ mv, until: G.turn + Math.max(2, G.players.filter(X => !X.out).length) }); });
         log(`${src.card.name}: opponents can't cast spells with mana value ${mv} until ${you(P) ? 'your' : `${P.name}'s`} next turn.`);
+    },
+    // ---- Player Report Fixes (2026-12-19) ----
+    fr_resoluteArchangel(P, e, t, src) {
+        const start = P.startLife || (G.format === 'commander' ? 40 : 20);
+        if (P.life < start) {
+            const diff = start - P.life;
+            gainLife(P, diff);
+            log(`${src.card.name}: ${you(P) ? 'your' : `${P.name}'s`} life total becomes ${P.life}.`);
+        }
+    },
+    fr_blindingAngel(P, e, t, src) {
+        const F = (G.lastHitPlayer !== undefined && G.players[G.lastHitPlayer]) || foes(P)[0];
+        if (!F || F === P) return;
+        const alive = G.players.filter(X => !X.out).length;
+        F.skip = { turn: G.turn + Math.max(1, alive - 1), what: 'combat', until: G.turn + alive + 2, by: src.card.name };
+        log(`${src.card.name}: ${F.name} skips their next combat phase.`);
+    },
+    async fr_lilianaHex(P, e, t, src) {
+        const pool = P.bf.filter(x => x !== src && (isCreature(x) || isPlaneswalker(x)));
+        if (!pool.length) return;
+        const pick = (P.isAI || AUTOPLAY)
+            ? pool.slice().sort((a, b) => (isPlaneswalker(b) ? 20 : creatureValue(b)) - (isPlaneswalker(a) ? 20 : creatureValue(a)))[0]
+            : await pickFromList(P, pool, `${src.card.name}: give hexproof until end of turn`, true);
+        if (!pick) return;
+        if (!pick.tkw.includes('hexproof')) pick.tkw.push('hexproof');
+        log(`${src.card.name}: ${pick.card.name} gains hexproof until end of turn.`);
+    },
+    fr_essenceHarvest(P, e, t, src) {
+        const pl = (t && t.p) || foes(P)[0];
+        if (!pl) return;
+        const x = P.bf.filter(isCreature).reduce((mx, c) => Math.max(mx, pow(c)), 0);
+        if (x <= 0) { log(`${src.card.name}: greatest power is 0.`); return; }
+        pl.life -= x;
+        gainLife(P, x);
+        log(`${src.card.name}: ${pl.name} loses ${x} life and ${P.name} ${you(P) ? 'gain' : 'gains'} ${x} life.`);
     }
 });
+TRIG_FN.fr_lilianaEnter = (P, o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o.owner === P.i && (isCreature(ctx.o) || isPlaneswalker(ctx.o)));
 (function () {
     const c = canCastNow;
     canCastNow = function (P, o) { if (P && o && P.noCastMV && P.noCastMV.some(x => G.turn < x.until && x.mv === (o.card.cmc || 0)) && Rx(o).kind !== 'land') return false; return c.apply(this, arguments); };

@@ -186,3 +186,11 @@ frRW(/Incubate 2 five times, then transform all Incubator tokens you control\./,
 frRW(/Destroy all other permanents except for artifacts, lands, and Phyrexians\. Exile ~, then return it to the battlefield ?\./, 'frEtch3', cmd('fr_etch3'));
 clx('Whenever you cast a permanent spell using mana produced by ~, discover X, where X is that spell\'s mana value.', R => { if (!R.mana) return false; R.mana = { ...R.mana, rider: 'frTecutlan' }; });
 clx('Whenever you cast a spell, your opponents can\'t cast spells with the same mana value as that spell until your next turn.', R => { R.trig.push({ ev: 'cast', effects: [cmd('fr_breakthrough')] }); });
+
+// ----- Player Report Fixes (2026-12-19): Resolute Archangel, Blinding Angel, Liliana the Faultless, Essence Harvest -----
+clx('When ~ enters, if your life total is less than your starting life total, it becomes equal to your starting life total.', R => { R.etb.push(cmd('fr_resoluteArchangel')); });
+clx('Whenever ~ deals combat damage to a player, that player skips their next combat phase.', R => { R.trig.push({ ev: 'hitPlayer', effects: [cmd('fr_blindingAngel')] }); });
+clx('Whenever another creature or planeswalker you control enters, you gain 1 life.', R => { R.trig.push({ ev: 'enters', fn: 'fr_lilianaEnter', effects: [{ t: 'life', n: 1 }] }); });
+clx('{1}, {T}, Discard a card: Another target creature or planeswalker you control gains hexproof until end of turn.', (R, m, ctx) => { act(R, ctx.line, '{1}', [cmd('fr_lilianaHex')], a => { a.tap = true; a.discard = 1; }); });
+FR.push([/^put (\w+) \+1\/\+1 counters? on target land you control$/i, m => ({ t: 'counters', n: num(m[1]), target: 'perm', filter: 'land', mine: true, good: true })]);
+FR.push([/^target player loses x life and you gain x life, where x is the greatest power among creatures you control$/i, () => cmd('fr_essenceHarvest', { target: 'player' })]);
