@@ -19,7 +19,7 @@ function authOnStart(m) {
     LIVE.loading = true;
     AUTH_CLIENT.promptId = 0;
     AUTH_CLIENT.promptOpen = false;
-    AUTH_CLIENT.firstSnap = true;
+    AUTH_CLIENT.firstSnap = true; AUTH_CLIENT.logN = undefined;
     liveInstall();
     if (typeof liveDockUpdate === 'function') liveDockUpdate();
     if (typeof showModal === 'function') showModal('<h2>Starting game...</h2><p class="loading">Shuffling decks on the server (your hidden cards stay private)...</p>');
@@ -29,7 +29,7 @@ function authOnHello(m) {
     LIVE.mode = 'auth';
     LIVE.on = true;
     LIVE.loading = false;
-    AUTH_CLIENT.firstSnap = true;
+    AUTH_CLIENT.firstSnap = true; AUTH_CLIENT.logN = undefined;
     AUTH_CLIENT.overShown = false;
     if (Array.isArray(m.taken)) LIVE.taken = new Set(m.taken);
     if (typeof liveNoAutoClear === 'function' && LIVE.code) liveNoAutoClear(LIVE.code);
@@ -100,6 +100,19 @@ function authOnOver(res) {
     }
 }
 
+// The computer's turns are played on the server, which waits a moment after each step (engine-host.js). Each snapshot carries the log lines since the last one:
+// they are shown one at a time in the play-by-play panel, like a game against the computer on this device.
+function authFeedLog(snap) {
+    try {
+        const n = Number(snap.logN) || 0, lines = Array.isArray(snap.log) ? snap.log : [];
+        const prev = AUTH_CLIENT.logN;
+        AUTH_CLIENT.logN = n;
+        if (prev === undefined || LIVE.viewer || typeof showActBanner !== 'function') return; // the first snapshot (joining or rejoining) shows no old steps
+        const fresh = Math.max(0, Math.min(lines.length, n - prev));
+        for (const l of lines.slice(lines.length - fresh)) showActBanner(typeof l === 'string' ? l : String(l && (l.public || l.text) || ''));
+    } catch (e) { /* the panel is only a nicety */ }
+}
+
 function authOnSnap(snap) {
     if (!snap) return;
     AUTH_CLIENT.lastPassKey = '';
@@ -108,6 +121,7 @@ function authOnSnap(snap) {
     LIVE.loading = false;
     G = applySnapshot(G, snap);
     G.waitingOn = snap.waitingOn || null;
+    authFeedLog(snap);
     G.view = LIVE.viewer ? 0 : LIVE.seat;
     if (AUTH_CLIENT.firstSnap) {
         AUTH_CLIENT.firstSnap = false;

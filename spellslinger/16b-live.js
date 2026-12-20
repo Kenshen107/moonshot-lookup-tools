@@ -159,7 +159,7 @@ function liveMsg(m) {
         LIVE.on = false; LIVE.status = 'lobby'; LIVE.loading = false; LIVE.mode = ''; LIVE.taken = new Set(); LIVE.paused = null;
         if (Array.isArray(m.players)) LIVE.players = m.players;
         if (Array.isArray(m.infos)) LIVE.infos = m.infos;
-        if (typeof AUTH_CLIENT !== 'undefined') { AUTH_CLIENT.overShown = false; AUTH_CLIENT.promptOpen = false; AUTH_CLIENT.firstSnap = true; AUTH_CLIENT.lastPassKey = ''; }
+        if (typeof AUTH_CLIENT !== 'undefined') { AUTH_CLIENT.overShown = false; AUTH_CLIENT.promptOpen = false; AUTH_CLIENT.firstSnap = true; AUTH_CLIENT.logN = undefined; AUTH_CLIENT.lastPassKey = ''; }
         const gEl = typeof $ === 'function' ? $('game') : document.getElementById('game');
         if (gEl) gEl.classList.add('hidden');
         document.body.style.overflow = '';

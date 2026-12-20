@@ -267,6 +267,7 @@ function snapshotFor(game, seat) {
         mode: snapModeFor(game.mode, seat),
         stack: (game.stack || []).map(it => snapStackItem(it, seat, game)).filter(Boolean),
         log: (game.log || []).slice(-120).map(e => redactLogEntry(e, seat)),
+        logN: game.logN || 0,
         players
     };
     if (game.revealed && isRevealedTo(game.revealed, seat, game)) out.revealed = snapObjPublic(game.revealed);

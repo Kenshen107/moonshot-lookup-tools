@@ -209,6 +209,7 @@ function logText(l) {
 }
 function log(msg) {
     G.log.push(msg);
+    G.logN = (G.logN || 0) + 1; // a running count: G.log is trimmed, so a snapshot's lines can be told apart from lines already seen (16m-auth-client.js)
     showActBanner(logText(msg));
     if (G.log.length > 80) G.log.shift();
     const el = $('log');
