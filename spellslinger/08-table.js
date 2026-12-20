@@ -13,7 +13,17 @@ const AETHER_TOKEN_ART = {
     thopter: 'spellslinger/art/tokens/thopter.webp',
     treasure: 'spellslinger/art/tokens/treasure.webp',
     clue: 'spellslinger/art/tokens/clue.webp',
-    food: 'spellslinger/art/tokens/food.webp'
+    food: 'spellslinger/art/tokens/food.webp',
+    elf: 'spellslinger/art/tokens/elf.webp',
+    saproling: 'spellslinger/art/tokens/saproling.webp',
+    beast: 'spellslinger/art/tokens/beast.webp',
+    wolf: 'spellslinger/art/tokens/wolf.webp',
+    vampire: 'spellslinger/art/tokens/vampire.webp',
+    merfolk: 'spellslinger/art/tokens/merfolk.webp',
+    squirrel: 'spellslinger/art/tokens/squirrel.webp',
+    eldrazi: 'spellslinger/art/tokens/eldrazi.webp',
+    blood: 'spellslinger/art/tokens/blood.webp',
+    powerstone: 'spellslinger/art/tokens/powerstone.webp'
 };
 function aetherTokenImg(card) {
     if (!card) return '';

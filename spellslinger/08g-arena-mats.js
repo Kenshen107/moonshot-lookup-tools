@@ -27,7 +27,11 @@ const ARENA_MATS = [
     { key: 'swamp',    icon: '💀', name: 'Shadowed Crypt',      mana: 'B',    prop: '🕯️', propName: 'Soul Brazier',    note: 'Creeping violet-emerald mist & spectral wisps.' },
     { key: 'mountain', icon: '🌋', name: 'Volcanic Caldera',    mana: 'R',    prop: '🌋', propName: 'Magma Vent',      note: 'Pulsing basalt lava veins & rising fire sparks.' },
     { key: 'forest',   icon: '🌲', name: 'Whispering Wildwood', mana: 'G',    prop: '🌸', propName: 'Sunbloom',        note: 'Dappled canopy rays, dancing fireflies & leaves.' },
-    { key: 'championship', icon: '🏆', name: 'Championship Sanctum', mana: 'M', prop: '✨', propName: 'Aether Crest', note: 'Polished obsidian & gold cyber-arcane tournament stage.' }
+    { key: 'championship', icon: '🏆', name: 'Championship Sanctum', mana: 'M', prop: '✨', propName: 'Aether Crest', note: 'Polished obsidian & gold cyber-arcane tournament stage.' },
+    { key: 'astral-void', icon: '🌌', name: 'Astral Void', mana: 'U', prop: '✨', propName: 'Star Astrolabe', note: 'Cosmic starfield obsidian etched with gold constellations.' },
+    { key: 'neon-bazaar', icon: '🏮', name: 'Neon Rain Bazaar', mana: 'M', prop: '🏮', propName: 'Cyber Lantern', note: 'Rain-slicked obsidian tiles & glowing cyber-shrine filigree.' },
+    { key: 'solar-foundry', icon: '🔥', name: 'Solar Foundry', mana: 'R', prop: '⚒️', propName: 'Anvil Rune', note: 'Forged gunmetal obsidian with radiant antique gold circuits.' },
+    { key: 'shattered-reliquary', icon: '💠', name: 'Shattered Reliquary', mana: 'B', prop: '💠', propName: 'Bismuth Shard', note: 'Fractured obsidian monoliths & iridescent eldritch seams.' }
 ];
 
 let arenaMatPref = store.get('arenaMat', 'sanctum');
