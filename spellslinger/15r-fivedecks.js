@@ -990,9 +990,97 @@ Object.assign(CMD, {
         pl.life -= x;
         gainLife(P, x);
         log(`${src.card.name}: ${pl.name} loses ${x} life and ${P.name} ${you(P) ? 'gain' : 'gains'} ${x} life.`);
+    },
+    // ---- Wave 2 Report Fixes: Obsidian Fireheart, Chandra, Lively Dirge ----
+    async fr_blazeLand(P, e, t, src) {
+        const pool = allPerms().filter(x => /\bLand\b/.test(x.card.type) && !((x.ctr && x.ctr.blaze) > 0) && !(has(x, 'hexproof') && x.owner !== P.i) && !has(x, 'shroud'));
+        if (!pool.length) { toast && toast('No legal land without a blaze counter.'); return; }
+        const oppLands = pool.filter(x => x.owner !== P.i);
+        const pick = (P.isAI || AUTOPLAY)
+            ? (oppLands[0] || null)
+            : await pickFromList(P, oppLands.length ? oppLands : pool, `${src.card.name}: put a blaze counter on a land`, true);
+        if (!pick) return;
+        pick.ctr = pick.ctr || {};
+        pick.ctr.blaze = (pick.ctr.blaze || 0) + 1;
+        log(`${src.card.name}: puts a blaze counter on ${pick.card.name} — the land continues to burn!`);
+    },
+    async fr_chandraSurveil(P, e, t, src) {
+        if (!P.library.length) return;
+        const top = P.library[P.library.length - 1];
+        const nonCL = !/\b(Creature|Land)\b/.test(top.card.type);
+        const toGy = (P.isAI || AUTOPLAY) ? nonCL : await askYes(P, `${src.card.name} (Surveil 1): put ${top.card.name} into your graveyard?${nonCL ? ' (It will go to your hand!)' : ''}`, { card: top.card, yes: nonCL ? 'Put into hand' : 'Graveyard', no: 'Keep on top' });
+        if (toGy) {
+            P.library.pop();
+            if (nonCL) { P.hand.push(top); log(`${src.card.name}: surveils ${top.card.name} into ${you(P) ? 'your' : `${P.name}'s`} hand.`); }
+            else { P.gy.push(top); log(`${src.card.name}: surveils ${top.card.name} into graveyard.`); }
+        }
+    },
+    async fr_chandraStun(P, e, t, src) {
+        const maxX = Math.max(0, (src.ctr && src.ctr.loyalty) || 0);
+        const pool = allPerms().filter(x => (isCreature(x) || /\bArtifact\b/.test(x.card.type)) && !(has(x, 'hexproof') && x.owner !== P.i) && !has(x, 'shroud'));
+        if (!pool.length) return;
+        const opps = pool.filter(x => x.owner !== P.i);
+        const pick = (P.isAI || AUTOPLAY) ? opps.sort((a, b) => creatureValue(b) - creatureValue(a))[0] : await pickFromList(P, opps.length ? opps : pool, `${src.card.name}: tap and put stun counters on artifact or creature`, true);
+        if (!pick) return;
+        const x = (P.isAI || AUTOPLAY) ? Math.min(2, maxX) : Math.max(0, Math.min(maxX, Number(await pickWord(P, `${src.card.name}: choose X (loyalty to remove & stun counters)`, Array.from({ length: maxX + 1 }, (_, i) => String(i)))) || 0));
+        if (x > 0 && src.ctr) src.ctr.loyalty = Math.max(0, (src.ctr.loyalty || 0) - x);
+        pick.tapped = true;
+        pick.ctr = pick.ctr || {};
+        if (x > 0) pick.ctr.stun = (pick.ctr.stun || 0) + x;
+        log(`${src.card.name}: taps ${pick.card.name} and puts ${x} stun counter${x === 1 ? '' : 's'} on it.`);
+    },
+    fr_chandraEmblem(P, e, t, src) {
+        P.emblems = P.emblems || [];
+        P.emblems.push('chandraDraw');
+        log(`${src.card.name}: ${P.name} ${you(P) ? 'get' : 'gets'} an emblem — "Whenever you cast a spell, draw a card."`);
+    },
+    async fr_entomb(P, e, t, src) {
+        if (!P.library.length) return;
+        const pick = (P.isAI || AUTOPLAY)
+            ? P.library.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
+            : await pickFromList(P, P.library.slice().reverse(), `${src.card.name}: search library for a card to put into your graveyard`, true);
+        if (!pick) return;
+        pull(P.library, pick); P.gy.push(pick); P.library = shuffle(P.library);
+        log(`${src.card.name}: ${P.name} ${you(P) ? 'put' : 'puts'} ${pick.card.name} into graveyard and shuffles.`);
+    },
+    async fr_dirgeReanimate(P, e, t, src) {
+        let budget = 4;
+        for (let k = 0; k < 2; k++) {
+            const cands = P.gy.filter(x => /\bCreature\b/.test(x.card.type) && (x.card.cmc || 0) <= budget);
+            if (!cands.length) break;
+            const pick = (P.isAI || AUTOPLAY)
+                ? cands.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
+                : await pickFromList(P, cands, `${src.card.name}: return creature to battlefield (MV ≤ ${budget}, ${2 - k} left)`, true);
+            if (!pick) break;
+            budget -= (pick.card.cmc || 0);
+            pull(P.gy, pick); resetObj(pick); P.bf.push(pick);
+            log(`${src.card.name}: returns ${pick.card.name} to the battlefield.`);
+            fire('enters', { o: pick });
+            if (Rx(pick).etb.length) (G.trigQ = G.trigQ || []).push({ P, o: pick, effects: Rx(pick).etb });
+        }
     }
 });
 TRIG_FN.fr_lilianaEnter = (P, o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o.owner === P.i && (isCreature(ctx.o) || isPlaneswalker(ctx.o)));
+// Upkeep blaze-counter burn (Obsidian Fireheart) + Chandra emblem draw-on-cast hook
+(function () {
+    const _fire = fire;
+    fire = function (ev, ctx) {
+        if (ev === 'upkeep' && G && G.players && G.players[G.active]) {
+            const A = G.players[G.active];
+            const burning = A.bf.filter(x => /\bLand\b/.test(x.card.type) && x.ctr && x.ctr.blaze > 0);
+            burning.forEach(l => {
+                A.life -= 1;
+                log(`🔥 ${l.card.name} (blaze counter) deals 1 damage to ${A.name}.`);
+            });
+        }
+        if (ev === 'cast' && ctx && ctx.P && (ctx.P.emblems || []).includes('chandraDraw')) {
+            const n = ctx.P.emblems.filter(x => x === 'chandraDraw').length;
+            drawCards(ctx.P, n);
+            log(`Chandra emblem: ${ctx.P.name} ${you(ctx.P) ? 'draw' : 'draws'} ${n} card${n === 1 ? '' : 's'}.`);
+        }
+        return _fire.apply(this, arguments);
+    };
+})();
 (function () {
     const c = canCastNow;
     canCastNow = function (P, o) { if (P && o && P.noCastMV && P.noCastMV.some(x => G.turn < x.until && x.mv === (o.card.cmc || 0)) && Rx(o).kind !== 'land') return false; return c.apply(this, arguments); };
