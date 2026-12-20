@@ -93,6 +93,35 @@ function homeJumpIn(idx) {
         playQuickMatch();
     }
 }
+const HOME_SCENES = [
+    { id: 'sanctum', label: '🌌 Sanctum', poster: 'art/site/aether-hero.webp', video: 'art/site/aether-hero-loop.mp4' },
+    { id: 'winter', label: '❄️ Frost-Core', poster: 'art/site/hero-winter.webp', video: 'art/site/hero-winter-loop.mp4' },
+    { id: 'spring', label: '🌿 Verdant', poster: 'art/site/hero-spring.webp', video: 'art/site/hero-spring-loop.mp4' },
+    { id: 'autumn', label: '🍂 Ember', poster: 'art/site/hero-autumn.webp', video: 'art/site/hero-autumn-loop.mp4' },
+    { id: 'championship', label: '🏆 Arena', poster: 'art/site/hero-championship.webp', video: 'art/site/hero-championship-loop.mp4' }
+];
+function applyHomeScene(id) {
+    const sc = HOME_SCENES.find(s => s.id === id) || HOME_SCENES[0];
+    const vid = document.querySelector('#view-home .al-hero-video');
+    if (vid && vid.dataset.scene !== sc.id) {
+        vid.dataset.scene = sc.id;
+        vid.poster = sc.poster;
+        const src = vid.querySelector('source');
+        if (src) src.src = sc.video; else vid.src = sc.video;
+        vid.load();
+        vid.play().catch(() => {});
+    }
+    const btn = $('homeSceneBtn');
+    if (btn) btn.textContent = sc.label;
+}
+function homeCycleScene() {
+    const cur = store.get('homeScene', 'sanctum');
+    const idx = HOME_SCENES.findIndex(s => s.id === cur);
+    const next = HOME_SCENES[(idx + 1) % HOME_SCENES.length];
+    store.set('homeScene', next.id);
+    applyHomeScene(next.id);
+    toast(`Lobby Sanctum: ${next.label}`);
+}
 function homePrimaryPlay() {
     const m = modeKey();
     if (m === 'campaign') { showView('campaign'); return; }
@@ -242,6 +271,7 @@ function renderHome() {
             ps.textContent = 'Solo vs. AI · 4P Commander Pod · Draft · Weekly';
         }
     }
+    applyHomeScene(store.get('homeScene', 'sanctum'));
     renderHomeShowcase();
     renderHomeQuests();
 }
