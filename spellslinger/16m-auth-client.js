@@ -160,6 +160,13 @@ function authAnswer(id, v) {
 }
 
 // ---- Render server-driven prompts using existing modal UI and return answer by index/value ----
+// The mode names: what the server sent, unless that is only "Mode 1", "Mode 2"... (the server once built them from the effect lists), then the card's own bullet lines
+function authModeLabels(spec) {
+    const bullets = String(spec.text || '').split('\n').filter(l => l.trim().startsWith('•')).map(l => l.replace(/^•\s*/, '').trim());
+    const sent = Array.isArray(spec.modes) ? spec.modes.map(x => String(x == null ? '' : x)) : [];
+    const generic = !sent.length || sent.every(x => /^(Mode|Option)\s*\d+$/i.test(x.trim()) || !x.trim());
+    return generic && bullets.length ? bullets : (sent.length ? sent : bullets);
+}
 function authOnPrompt(m) {
     if (!m || !m.id || !m.kind) return;
     if (AUTH_CLIENT.promptId === m.id && AUTH_CLIENT.promptOpen) return;
@@ -244,9 +251,7 @@ function authOnPrompt(m) {
     }
 
     if (m.kind === 'askMode' || m.kind === 'pickMode') {
-        const list = Array.isArray(spec.modes) && spec.modes.length
-            ? spec.modes
-            : String(spec.text || '').split('\n').filter(l => l.trim().startsWith('•'));
+        const list = authModeLabels(spec);
         const n = Math.max(list.length, Number(spec.n) || 1);
         const btns = Array.from({ length: n }, (_, i) => `<button type="button" class="btn" onclick="__authAns(${i})">${esc(list[i] || `Option ${i + 1}`)}</button>`).join('');
         showModal(`<h2>${esc(spec.name || 'Choose one')}</h2>
@@ -256,9 +261,7 @@ function authOnPrompt(m) {
     }
 
     if (m.kind === 'pickModes') {
-        const list = Array.isArray(spec.modes) && spec.modes.length
-            ? spec.modes
-            : String(spec.text || '').split('\n').filter(l => l.trim().startsWith('•'));
+        const list = authModeLabels(spec);
         const n = Math.max(list.length, Number(spec.n) || 1);
         const min = Math.max(1, Number(spec.min) || 1);
         const max = Math.min(n, Math.max(min, Number(spec.max) || 2));
