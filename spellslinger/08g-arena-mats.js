@@ -26,7 +26,8 @@ const ARENA_MATS = [
     { key: 'island',   icon: '🌊', name: 'Astral Tidepool',     mana: 'U',    prop: '🌀', propName: 'Tidal Rune',      note: 'Moonlit ocean currents, caustics & water ripples.' },
     { key: 'swamp',    icon: '💀', name: 'Shadowed Crypt',      mana: 'B',    prop: '🕯️', propName: 'Soul Brazier',    note: 'Creeping violet-emerald mist & spectral wisps.' },
     { key: 'mountain', icon: '🌋', name: 'Volcanic Caldera',    mana: 'R',    prop: '🌋', propName: 'Magma Vent',      note: 'Pulsing basalt lava veins & rising fire sparks.' },
-    { key: 'forest',   icon: '🌲', name: 'Whispering Wildwood', mana: 'G',    prop: '🌸', propName: 'Sunbloom',        note: 'Dappled canopy rays, dancing fireflies & leaves.' }
+    { key: 'forest',   icon: '🌲', name: 'Whispering Wildwood', mana: 'G',    prop: '🌸', propName: 'Sunbloom',        note: 'Dappled canopy rays, dancing fireflies & leaves.' },
+    { key: 'championship', icon: '🏆', name: 'Championship Sanctum', mana: 'M', prop: '✨', propName: 'Aether Crest', note: 'Polished obsidian & gold cyber-arcane tournament stage.' }
 ];
 
 let arenaMatPref = store.get('arenaMat', 'sanctum');

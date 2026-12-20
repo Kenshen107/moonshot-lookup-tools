@@ -3,8 +3,28 @@
 // =====================================================================
 const PHASE_LABEL = { setup: 'Setting up', beginning: 'Beginning', upkeep: 'Upkeep', main1: 'Main phase', declareAttackers: 'Declare attackers', declareBlocks: 'Declare blockers', afterBlocks: 'Combat', combatDamage: 'Combat damage', main2: 'Second main phase', end: 'End step' };
 
+const AETHER_TOKEN_ART = {
+    goblin: 'spellslinger/art/tokens/goblin.webp',
+    angel: 'spellslinger/art/tokens/angel.webp',
+    dragon: 'spellslinger/art/tokens/dragon.webp',
+    zombie: 'spellslinger/art/tokens/zombie.webp',
+    soldier: 'spellslinger/art/tokens/soldier.webp',
+    spirit: 'spellslinger/art/tokens/spirit.webp',
+    thopter: 'spellslinger/art/tokens/thopter.webp',
+    treasure: 'spellslinger/art/tokens/treasure.webp',
+    clue: 'spellslinger/art/tokens/clue.webp',
+    food: 'spellslinger/art/tokens/food.webp'
+};
+function aetherTokenImg(card) {
+    if (!card) return '';
+    const isTok = String(card.id || '').startsWith('token') || String(card.id || '').startsWith('tok-') || /\btoken\b/i.test(card.type || '') || /\btoken\b/i.test(card.name || '');
+    if (!isTok) return '';
+    const hay = `${card.name || ''} ${card.type || ''}`.toLowerCase();
+    for (const k in AETHER_TOKEN_ART) if (hay.includes(k)) return AETHER_TOKEN_ART[k];
+    return '';
+}
 function cardImg(card, big) {
-    const src = big ? (card.img || card.imgS) : (card.imgS || card.img);
+    const src = (big ? (card.img || card.imgS) : (card.imgS || card.img)) || aetherTokenImg(card);
     return src ? `<img src="${src}" alt="${esc(card.name)}" loading="lazy">`
         : `<span class="noimg">${esc(card.name)}${card.power !== undefined ? `<br>${esc(card.power)}/${esc(card.toughness)}` : ''}</span>`;
 }

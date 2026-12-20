@@ -11,6 +11,10 @@ const weave = (c, rot = 45) => `radial-gradient(circle at 50% 50%, var(--gold) 0
 const COSMETICS = [
     // Sleeves (card backs)
     { id: 'classic', slot: 'sleeve', rarity: 'free', name: 'Arena Classic', note: 'The ornate gold card back the table has always used.', img: 'spellslinger/art/ui/arena-cardback.jpg', classic: true },
+    { id: 'aether-core', slot: 'sleeve', rarity: 'free', name: 'Aether Core', note: 'Obsidian enamel and antique gold filigree framing a luminous cyan mana prism.', img: 'spellslinger/art/sleeves/aether-core.webp' },
+    { id: 'storm-coil', slot: 'sleeve', rarity: 'rare', name: 'Storm Coil', note: 'Indigo and crimson enamel etched with glowing copper-gold lightning coils.', img: 'spellslinger/art/sleeves/storm-coil.webp' },
+    { id: 'celestial-astrolabe', slot: 'sleeve', rarity: 'rare', name: 'Celestial Astrolabe', note: 'Starfield obsidian with brass astrolabe rings and cyan constellation circuits.', img: 'spellslinger/art/sleeves/celestial-astrolabe.webp' },
+    { id: 'etherium-dragon', slot: 'sleeve', rarity: 'epic', name: 'Etherium Dragon', note: 'A geometric gold-filigree cyber-arcane dragon coiled around a glowing crystal.', img: 'spellslinger/art/sleeves/etherium-dragon.webp' },
     { id: 'ember-weave', slot: 'sleeve', rarity: 'common', name: 'Ember Weave', note: 'Red woven stripes with a gold stud.', css: weave('R') },
     { id: 'tide-weave', slot: 'sleeve', rarity: 'common', name: 'Tide Weave', note: 'Blue woven stripes with a gold stud.', css: weave('U', -45) },
     { id: 'grave-weave', slot: 'sleeve', rarity: 'common', name: 'Grave Weave', note: 'Dark woven stripes with a gold stud.', css: weave('B') },

@@ -132,9 +132,9 @@ function renderHomeShowcase() {
     const el = $('homeDeckShowcase'); if (!el) return;
     const m = modeKey();
     const fanHTML = (centerArt) => `<div class="al-fan">
-        <img src="spellslinger/art/sleeves/ember-crest.png" alt="">
-        <img src="${centerArt || 'spellslinger/art/sleeves/gilded-sanctum.png'}" alt="">
-        <img src="spellslinger/art/sleeves/tide-crest.png" alt="">
+        <img src="spellslinger/art/sleeves/storm-coil.webp" alt="">
+        <img src="${centerArt || 'spellslinger/art/sleeves/aether-core.webp'}" alt="">
+        <img src="spellslinger/art/sleeves/celestial-astrolabe.webp" alt="">
     </div>`;
     if (m === 'shop') {
         const cash = typeof usd === 'function' ? usd(profile.usd || 0) : `$${(profile.usd || 0).toFixed(2)}`;

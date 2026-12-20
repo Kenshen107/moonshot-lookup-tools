@@ -36,7 +36,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@600;700;800&display=swap">
-    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = "?v=" + (SPV || "20261217c"); document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
+    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = "?v=" + (SPV || "20261219a"); document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
 </head>
 <body>
 <div class="wrap">
@@ -78,6 +78,10 @@
         <!-- ============ HOME (Arena Lobby) ============ -->
         <section id="view-home" class="arena-lobby">
             <div class="al-stage">
+                <video class="al-hero-video" autoplay loop muted playsinline poster="art/site/aether-hero.webp" aria-hidden="true">
+                    <source src="art/site/aether-hero-loop.mp4" type="video/mp4">
+                </video>
+                <div class="al-scrim" aria-hidden="true"></div>
                 <canvas class="al-motes" id="alMotes" aria-hidden="true"></canvas>
                 <div class="al-left">
                     <div class="al-hero-copy">
