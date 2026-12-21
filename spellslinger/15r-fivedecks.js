@@ -1151,7 +1151,7 @@ Object.assign(CMD, {
         log(`${src.card.name}: sacrificed 10 nonland permanents — each opponent loses 10 life!`);
     }
 });
-TRIG_FN.fr_lilianaEnter = (P, o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o.owner === P.i && (isCreature(ctx.o) || isPlaneswalker(ctx.o)));
+TRIG_FN.fr_lilianaEnter = (o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o.owner === o.owner && (isCreature(ctx.o) || isPlaneswalker(ctx.o)));
 // Upkeep blaze-counter burn (Obsidian Fireheart) + Chandra emblem draw-on-cast hook
 (function () {
     const _fire = fire;
