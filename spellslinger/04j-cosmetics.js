@@ -2,7 +2,7 @@
 // The 🎨 button opens the Locker (it replaced the Looks panel; Looks and Playmats are two of its tabs). Coins come from the main bucket
 // (Campaign and Shop Simulator share it; Sandbox coins can be added for free, so they can't buy cosmetics). Nothing costs real money.
 // What a player owns and wears is saved in profile.cosmetics: { owned: [ids], sleeve, companion, deckSleeves: { deckName: id } }.
-// Art is optional: a sleeve with `css` is drawn in code from the theme tokens; one with `img` uses spellslinger/art/sleeves/<id>.png.
+// Art is optional: a sleeve with `css` is drawn in code from the theme tokens; one with `img` uses spellslinger/art/sleeves/<id>.webp.
 
 const COS_PRICES = { common: 300, rare: 1000, epic: 3000, legendary: 8000 };
 const COS_RARITY_LABEL = { free: 'Free', common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
@@ -30,17 +30,17 @@ const COSMETICS = [
     { id: 'grave-weave', slot: 'sleeve', rarity: 'common', name: 'Grave Weave', note: 'Dark woven stripes with a gold stud.', css: weave('B') },
     { id: 'grove-weave', slot: 'sleeve', rarity: 'common', name: 'Grove Weave', note: 'Green woven stripes with a gold stud.', css: weave('G', -45) },
     { id: 'dawn-weave', slot: 'sleeve', rarity: 'common', name: 'Dawn Weave', note: 'Pale gold woven stripes.', css: weave('W') },
-    { id: 'gilded-sanctum', slot: 'sleeve', rarity: 'rare', name: 'Gilded Sanctum', note: 'Art-deco navy and gold around a glowing crystal.', img: 'spellslinger/art/sleeves/gilded-sanctum.png' },
-    { id: 'ember-crest', slot: 'sleeve', rarity: 'common', name: 'Ember Crest', note: 'Deep red with a gold flame crest.', img: 'spellslinger/art/sleeves/ember-crest.png' },
-    { id: 'dragon-coil', slot: 'sleeve', rarity: 'rare', name: 'Dragon Coil', note: 'A gold dragon coiled on dark red.', img: 'spellslinger/art/sleeves/dragon-coil.png' },
-    { id: 'koi-pair', slot: 'sleeve', rarity: 'rare', name: 'Koi Pair', note: 'Two gold koi circling in deep blue water.', img: 'spellslinger/art/sleeves/koi-pair.png' },
-    { id: 'night-owl', slot: 'sleeve', rarity: 'rare', name: 'Night Owl', note: 'A gold owl under a crescent moon on violet.', img: 'spellslinger/art/sleeves/night-owl.png' },
-    { id: 'tide-crest', slot: 'sleeve', rarity: 'common', name: 'Tide Crest', note: 'Deep blue with an embossed wave crest.', img: 'spellslinger/art/sleeves/tide-crest.png' },
-    { id: 'grave-crest', slot: 'sleeve', rarity: 'common', name: 'Grave Crest', note: 'Dark violet with an embossed skull crest.', img: 'spellslinger/art/sleeves/grave-crest.png' },
-    { id: 'grove-crest', slot: 'sleeve', rarity: 'common', name: 'Grove Crest', note: 'Forest green with an embossed leaf crest.', img: 'spellslinger/art/sleeves/grove-crest.png' },
-    { id: 'dawn-crest', slot: 'sleeve', rarity: 'common', name: 'Dawn Crest', note: 'Pale gold with an embossed sun crest.', img: 'spellslinger/art/sleeves/dawn-crest.png' },
-    { id: 'onyx-plain', slot: 'sleeve', rarity: 'common', name: 'Onyx Plain', note: 'Plain black with a thin silver border.', img: 'spellslinger/art/sleeves/onyx-plain.png' },
-    { id: 'pearl-plain', slot: 'sleeve', rarity: 'common', name: 'Pearl Plain', note: 'Pearl white with a silver pinstripe.', img: 'spellslinger/art/sleeves/pearl-plain.png' },
+    { id: 'gilded-sanctum', slot: 'sleeve', rarity: 'rare', name: 'Gilded Sanctum', note: 'Art-deco navy and gold around a glowing crystal.', img: 'spellslinger/art/sleeves/gilded-sanctum.webp' },
+    { id: 'ember-crest', slot: 'sleeve', rarity: 'common', name: 'Ember Crest', note: 'Deep red with a gold flame crest.', img: 'spellslinger/art/sleeves/ember-crest.webp' },
+    { id: 'dragon-coil', slot: 'sleeve', rarity: 'rare', name: 'Dragon Coil', note: 'A gold dragon coiled on dark red.', img: 'spellslinger/art/sleeves/dragon-coil.webp' },
+    { id: 'koi-pair', slot: 'sleeve', rarity: 'rare', name: 'Koi Pair', note: 'Two gold koi circling in deep blue water.', img: 'spellslinger/art/sleeves/koi-pair.webp' },
+    { id: 'night-owl', slot: 'sleeve', rarity: 'rare', name: 'Night Owl', note: 'A gold owl under a crescent moon on violet.', img: 'spellslinger/art/sleeves/night-owl.webp' },
+    { id: 'tide-crest', slot: 'sleeve', rarity: 'common', name: 'Tide Crest', note: 'Deep blue with an embossed wave crest.', img: 'spellslinger/art/sleeves/tide-crest.webp' },
+    { id: 'grave-crest', slot: 'sleeve', rarity: 'common', name: 'Grave Crest', note: 'Dark violet with an embossed skull crest.', img: 'spellslinger/art/sleeves/grave-crest.webp' },
+    { id: 'grove-crest', slot: 'sleeve', rarity: 'common', name: 'Grove Crest', note: 'Forest green with an embossed leaf crest.', img: 'spellslinger/art/sleeves/grove-crest.webp' },
+    { id: 'dawn-crest', slot: 'sleeve', rarity: 'common', name: 'Dawn Crest', note: 'Pale gold with an embossed sun crest.', img: 'spellslinger/art/sleeves/dawn-crest.webp' },
+    { id: 'onyx-plain', slot: 'sleeve', rarity: 'common', name: 'Onyx Plain', note: 'Plain black with a thin silver border.', img: 'spellslinger/art/sleeves/onyx-plain.webp' },
+    { id: 'pearl-plain', slot: 'sleeve', rarity: 'common', name: 'Pearl Plain', note: 'Pearl white with a silver pinstripe.', img: 'spellslinger/art/sleeves/pearl-plain.webp' },
     // Table companions (08i-companion.js draws and moves them)
     { id: 'none', slot: 'companion', rarity: 'free', name: 'No companion', note: 'Keep your corner of the table empty.' },
     { id: 'holo-owl', slot: 'companion', rarity: 'free', name: 'Holo-Owl', note: 'An obsidian-and-gold cyber-arcane owl whose holographic eyes watch every play.', thumb: 'spellslinger/art/companions/holo-owl/thumb.webp' },

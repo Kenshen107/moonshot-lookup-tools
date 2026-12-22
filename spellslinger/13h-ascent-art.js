@@ -12,7 +12,17 @@ function renderAscentIfOpen() { if ($('ascentApp') && !$('view-campaign').classL
 function ascFxEnabled() { return window.__FX_FORCE === true || (!AUTOPLAY && !window.__LAB && !reducedMotion() && ascFxPref() && typeof modeKey === 'function' && modeKey() === 'campaign'); }
 
 // ---- Probing for art files (once per page load) ----
-function ascProbe(path, note) {
+// The list of art files that exist (spellslinger/data/art-index.json, made by tools/build_art_index.js): a file not on it is never requested.
+// If the list can't be read, every file is looked for one by one, as before.
+let ASC_INDEX = null, ASC_INDEX_P = null;
+function ascLoadIndex() {
+    if (!ASC_INDEX_P) ASC_INDEX_P = (typeof fetch === 'function' ? fetch('spellslinger/data/art-index.json').then(r => r.ok ? r.json() : null) : Promise.resolve(null))
+        .then(j => { if (j && Array.isArray(j.files)) ASC_INDEX = new Set(j.files); }).catch(() => {});
+    return ASC_INDEX_P;
+}
+async function ascProbe(path, note) {
+    await ascLoadIndex();
+    if (ASC_INDEX && !ASC_INDEX.has(path)) return false;
     return new Promise(res => { const img = new Image(); img.onload = () => { if (note) note(img.naturalWidth); res(true); }; img.onerror = () => res(false); img.src = path; });
 }
 // scope 'ascent' also looks for the character sheets and combat effects (about 3 MB, only needed on the Campaign screen and in a Campaign match);

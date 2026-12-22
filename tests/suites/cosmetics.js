@@ -76,7 +76,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             const myPile = document.querySelector('#meBar .pile-deck, #myBar .pile-deck') || [...document.querySelectorAll('.pile-deck')].find(e => !e.closest('#oppBar'));
             ok('your library pile wears your sleeve', myPile && myPile.dataset.sleeve === 'ember-weave', myPile && myPile.outerHTML.slice(0, 160));
             ok('the computer wears its own sleeve (Marcus: Koi Pair)', sleeveIdFor(G.players[1]) === 'koi-pair' && !!document.querySelector('[data-sleeve="koi-pair"]'));
-            ok('a picture sleeve uses an absolute address (a url() in --slv is read from styles.css\'s folder otherwise)', /url\('http[^']*\/spellslinger\/art\/sleeves\/koi-pair\.png'\)/.test(sleeveAttr(G.players[1]).style), sleeveAttr(G.players[1]).style);
+            ok('a picture sleeve uses an absolute address (a url() in --slv is read from styles.css\'s folder otherwise)', /url\('http[^']*\/spellslinger\/art\/sleeves\/koi-pair\.webp'\)/.test(sleeveAttr(G.players[1]).style), sleeveAttr(G.players[1]).style);
             ok('the drake\'s head is its face drawing, and all six faces are listed', COMPANION_RIGS['ember-drake'].parts.find(p => p.k === 'head').src === 'face-happy.png' && COMPANION_RIGS['ember-drake'].faces.length === 6);
             ok('the new sleeves are in the Locker', ['ember-crest', 'dragon-coil', 'koi-pair', 'night-owl'].every(id => cosItem(id) && cosItem(id).img));
             cosDeckSleeve('My Deck', 'gilded-sanctum');
