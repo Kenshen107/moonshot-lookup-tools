@@ -23,6 +23,7 @@ cl(/^((?:\{[^}]+\})+): Level (\d)$/, (R, m, ctx) => {
     sub.statics.forEach(s => R.statics.push({ ...s, lvl: n }));
     sub.acts.forEach(a2 => R.acts.push({ ...a2, lvl: n }));
     if (sub.reducer) R.reducer = { ...sub.reducer, lvl: n };
+    if (sub.lvlFlags) R.lvlFlagsAt = (R.lvlFlagsAt || []).concat(sub.lvlFlags.map(f => ({ f, lvl: n }))); // flags a level turns on (Ninja Teen's sneak grant)
     sub.unhandled.forEach(u => R.unhandled.push(u));
 });
 
