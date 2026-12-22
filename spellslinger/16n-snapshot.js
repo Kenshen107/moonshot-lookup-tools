@@ -109,6 +109,9 @@ function snapObjPublic(o) {
     if (Array.isArray(o.tkw) && o.tkw.length) out.tkw = o.tkw.slice();
     if (o.goaded && typeof o.goaded === 'object') out.goaded = { ...o.goaded };
     if (o.cmdDmg && typeof o.cmdDmg === 'object') out.cmdDmg = { ...o.cmdDmg };
+    // The printed front face, when the object shows another one (a played land back, a transformed card): the card sheet's back-face
+    // buttons for modal double-faced cards, adventures and split cards all look at o.front
+    if (o.front && o.front !== o.card) out.front = snapCard(o.front);
     return out;
 }
 
@@ -264,6 +267,7 @@ function snapshotFor(game, seat) {
         mode: snapModeFor(game.mode, seat),
         stack: (game.stack || []).map(it => snapStackItem(it, seat, game)).filter(Boolean),
         log: (game.log || []).slice(-120).map(e => redactLogEntry(e, seat)),
+        logN: game.logN || 0,
         players
     };
     if (game.revealed && isRevealedTo(game.revealed, seat, game)) out.revealed = snapObjPublic(game.revealed);
@@ -302,6 +306,7 @@ function applySnapshot(targetG, snap, opts = {}) {
         }
         Object.assign(o, src);
         o.card = card;
+        o.front = src.front && !src.hidden ? src.front : card; // identity matters: o.card === o.front means "showing its front face"
         o.ctr = src.ctr ? { ...src.ctr } : {};
         o.tkw = Array.isArray(src.tkw) ? src.tkw.slice() : [];
         if (o.counters === undefined) o.counters = 0;

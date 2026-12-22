@@ -314,16 +314,16 @@ function podStripHTML() {
     return `<div class="pod-strip" role="group" aria-label="Opponents">${chips}${utilsHTML}</div>`;
 }
 const AETHER_BOT_ROSTER = [
-    { id: 'wizard', neutral: 'spellslinger/art/avatars/wizard.png', smug: 'spellslinger/art/bots/wizard-smug.webp', shocked: 'spellslinger/art/bots/wizard-shocked.webp' },
-    { id: 'artificer', neutral: 'spellslinger/art/avatars/artificer.png', smug: 'spellslinger/art/bots/artificer-smug.webp', shocked: 'spellslinger/art/bots/artificer-shocked.webp' },
-    { id: 'knight', neutral: 'spellslinger/art/avatars/knight.png', smug: 'spellslinger/art/bots/knight-smug.webp', shocked: 'spellslinger/art/avatars/knight.png' },
+    { id: 'wizard', neutral: 'spellslinger/art/avatars/wizard.webp', smug: 'spellslinger/art/bots/wizard-smug.webp', shocked: 'spellslinger/art/bots/wizard-shocked.webp' },
+    { id: 'artificer', neutral: 'spellslinger/art/avatars/artificer.webp', smug: 'spellslinger/art/bots/artificer-smug.webp', shocked: 'spellslinger/art/bots/artificer-shocked.webp' },
+    { id: 'knight', neutral: 'spellslinger/art/avatars/knight.webp', smug: 'spellslinger/art/bots/knight-smug.webp', shocked: 'spellslinger/art/avatars/knight.webp' },
     { id: 'vex', neutral: 'spellslinger/art/bots/boss-vex.webp' },
     { id: 'solis', neutral: 'spellslinger/art/bots/boss-solis.webp' },
     { id: 'vespera', neutral: 'spellslinger/art/bots/boss-vespera.webp' },
     { id: 'kaelen', neutral: 'spellslinger/art/bots/boss-kaelen.webp' },
-    { id: 'necromancer', neutral: 'spellslinger/art/avatars/necromancer.png' },
-    { id: 'pyromancer', neutral: 'spellslinger/art/avatars/pyromancer.png' },
-    { id: 'druid', neutral: 'spellslinger/art/avatars/druid.png' }
+    { id: 'necromancer', neutral: 'spellslinger/art/avatars/necromancer.webp' },
+    { id: 'pyromancer', neutral: 'spellslinger/art/avatars/pyromancer.webp' },
+    { id: 'druid', neutral: 'spellslinger/art/avatars/druid.webp' }
 ];
 function aetherBotPortrait(P, moodKey) {
     if (!P || !P.isAI) return '';
@@ -951,7 +951,7 @@ function showGraveyard(i, filter = 'all') {
     const P = G.players[i];
     if (!P.gy.length) { toast('The graveyard is empty.'); return; }
     const mineZ = you(P) || (G.hotseat && P.i === seatNow()); // your own zone, also in live and pass-and-play games (there `you()` is never true)
-    const isCastable = o => mineZ && (Rx(o).flashback || (typeof gyCastOk === 'function' && gyCastOk(P, o)) || (typeof castAsOk === 'function' && ['escape', 'disturb', 'retrace', 'blitz', 'beam'].some(m => castAsOk(P, o, m))));
+    const isCastable = o => (typeof castAsOk === 'function' && castAsOk(me(), o, 'goCoram')) || (typeof extraLandZones === 'function' && !mineZ && extraLandZones(me()).includes(o)) || mineZ && (Rx(o).flashback || (typeof gyCastOk === 'function' && gyCastOk(P, o)) || (typeof castAsOk === 'function' && ['escape', 'disturb', 'retrace', 'blitz', 'beam'].some(m => castAsOk(P, o, m))));
     const items = P.gy.map((o, k) => ({ o, k, cast: isCastable(o), kind: Rx(o).kind }))
         .sort((a, b) => (b.cast - a.cast) || (b.k - a.k));
     const shown = items.filter(x => filter === 'all' ? true : filter === 'cast' ? x.cast : filter === 'creature' ? x.kind === 'creature' : ['instant', 'sorcery'].includes(x.kind));

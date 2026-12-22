@@ -19,7 +19,7 @@ function authOnStart(m) {
     LIVE.loading = true;
     AUTH_CLIENT.promptId = 0;
     AUTH_CLIENT.promptOpen = false;
-    AUTH_CLIENT.firstSnap = true;
+    AUTH_CLIENT.firstSnap = true; AUTH_CLIENT.logN = undefined;
     liveInstall();
     if (typeof liveDockUpdate === 'function') liveDockUpdate();
     if (typeof showModal === 'function') showModal('<h2>Starting game...</h2><p class="loading">Shuffling decks on the server (your hidden cards stay private)...</p>');
@@ -29,7 +29,7 @@ function authOnHello(m) {
     LIVE.mode = 'auth';
     LIVE.on = true;
     LIVE.loading = false;
-    AUTH_CLIENT.firstSnap = true;
+    AUTH_CLIENT.firstSnap = true; AUTH_CLIENT.logN = undefined;
     AUTH_CLIENT.overShown = false;
     if (Array.isArray(m.taken)) LIVE.taken = new Set(m.taken);
     if (typeof liveNoAutoClear === 'function' && LIVE.code) liveNoAutoClear(LIVE.code);
@@ -100,6 +100,19 @@ function authOnOver(res) {
     }
 }
 
+// The computer's turns are played on the server, which waits a moment after each step (engine-host.js). Each snapshot carries the log lines since the last one:
+// they are shown one at a time in the play-by-play panel, like a game against the computer on this device.
+function authFeedLog(snap) {
+    try {
+        const n = Number(snap.logN) || 0, lines = Array.isArray(snap.log) ? snap.log : [];
+        const prev = AUTH_CLIENT.logN;
+        AUTH_CLIENT.logN = n;
+        if (prev === undefined || LIVE.viewer || typeof showActBanner !== 'function') return; // the first snapshot (joining or rejoining) shows no old steps
+        const fresh = Math.max(0, Math.min(lines.length, n - prev));
+        for (const l of lines.slice(lines.length - fresh)) showActBanner(typeof l === 'string' ? l : String(l && (l.public || l.text) || ''));
+    } catch (e) { /* the panel is only a nicety */ }
+}
+
 function authOnSnap(snap) {
     if (!snap) return;
     AUTH_CLIENT.lastPassKey = '';
@@ -108,6 +121,7 @@ function authOnSnap(snap) {
     LIVE.loading = false;
     G = applySnapshot(G, snap);
     G.waitingOn = snap.waitingOn || null;
+    authFeedLog(snap);
     G.view = LIVE.viewer ? 0 : LIVE.seat;
     if (AUTH_CLIENT.firstSnap) {
         AUTH_CLIENT.firstSnap = false;
@@ -160,6 +174,13 @@ function authAnswer(id, v) {
 }
 
 // ---- Render server-driven prompts using existing modal UI and return answer by index/value ----
+// The mode names: what the server sent, unless that is only "Mode 1", "Mode 2"... (the server once built them from the effect lists), then the card's own bullet lines
+function authModeLabels(spec) {
+    const bullets = String(spec.text || '').split('\n').filter(l => l.trim().startsWith('•')).map(l => l.replace(/^•\s*/, '').trim());
+    const sent = Array.isArray(spec.modes) ? spec.modes.map(x => String(x == null ? '' : x)) : [];
+    const generic = !sent.length || sent.every(x => /^(Mode|Option)\s*\d+$/i.test(x.trim()) || !x.trim());
+    return generic && bullets.length ? bullets : (sent.length ? sent : bullets);
+}
 function authOnPrompt(m) {
     if (!m || !m.id || !m.kind) return;
     if (AUTH_CLIENT.promptId === m.id && AUTH_CLIENT.promptOpen) return;
@@ -244,9 +265,7 @@ function authOnPrompt(m) {
     }
 
     if (m.kind === 'askMode' || m.kind === 'pickMode') {
-        const list = Array.isArray(spec.modes) && spec.modes.length
-            ? spec.modes
-            : String(spec.text || '').split('\n').filter(l => l.trim().startsWith('•'));
+        const list = authModeLabels(spec);
         const n = Math.max(list.length, Number(spec.n) || 1);
         const btns = Array.from({ length: n }, (_, i) => `<button type="button" class="btn" onclick="__authAns(${i})">${esc(list[i] || `Option ${i + 1}`)}</button>`).join('');
         showModal(`<h2>${esc(spec.name || 'Choose one')}</h2>
@@ -256,9 +275,7 @@ function authOnPrompt(m) {
     }
 
     if (m.kind === 'pickModes') {
-        const list = Array.isArray(spec.modes) && spec.modes.length
-            ? spec.modes
-            : String(spec.text || '').split('\n').filter(l => l.trim().startsWith('•'));
+        const list = authModeLabels(spec);
         const n = Math.max(list.length, Number(spec.n) || 1);
         const min = Math.max(1, Number(spec.min) || 1);
         const max = Math.min(n, Math.max(min, Number(spec.max) || 2));

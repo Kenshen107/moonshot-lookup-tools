@@ -295,7 +295,7 @@
         function tick(ts) {
             rafId = 0;
             const home = document.getElementById('view-home');
-            if (document.hidden || !home || home.classList.contains('hidden')) { last = 0; return; }
+            if (document.hidden || !home || home.classList.contains('hidden') || document.body.classList.contains('table-open')) { last = 0; return; }
             rafId = requestAnimationFrame(tick);
             const dt = Math.min(0.05, (ts - (last || ts)) / 1000);
             last = ts;

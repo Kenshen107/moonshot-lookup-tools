@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /spellslinger/data/
+
+Sitemap: https://spellslingerduels.app/sitemap.xml
