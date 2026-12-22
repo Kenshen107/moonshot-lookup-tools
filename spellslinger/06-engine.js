@@ -5324,6 +5324,7 @@ function showGameCard(uid) {
         const b = o.front.back, land = rulesFor(b).kind === 'land';
         actions += `<button class="btn" onclick="humanCastBack(${uid})" title="${esc(b.type)}: ${esc(b.text)}">${land ? `Play ${esc(b.name)} (land)` : `Cast ${esc(b.name)} ${esc(b.cost)}`}</button>`;
     }
+    if (typeof tmFuseOk === 'function' && tmFuseOk(P, o) && G.active === P.i) actions += `<button class="btn" onclick="tmCastFuse(${uid})" title="Fuse: cast both halves of this card as one spell, paying both costs (rule 702.102)">Fuse: cast both halves</button>`;
     if (P.gy.includes(o) && o.front && o.front.back && o.front.layout === 'split' && rulesFor(o.front.back).aftermath && o.card === o.front) { const b = o.front.back; actions += `<button class="btn" onclick="humanCastBack(${uid})" title="Aftermath: cast it only from your graveyard, then it is exiled">Cast ${esc(b.name)} ${esc(b.cost)} (aftermath)</button>`; }
     if (P.hand.includes(o) && r.foretell && G.active === P.i && !G.stack.length && planPayment(P, parseCost('{2}'))) actions += `<button class="btn" onclick="humanForetell(${uid})" title="Foretell: pay {2} and exile it face down; cast it on a later turn for ${esc(costSymbols(r.foretell))} (rule 702.143)">Foretell {2}</button>`;
     if (P.hand.includes(o) && r.alt && altOk(P, o)) actions += `<button class="btn" onclick="humanCastAlt(${uid})" title="Alternative cost: cast it without paying its mana cost (rule 118.9)">Cast: ${esc(r.alt.text)}</button>`;

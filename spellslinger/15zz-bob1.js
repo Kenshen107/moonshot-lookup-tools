@@ -194,6 +194,6 @@ async function bbTinyPre(P, src, kind) {
     return await pickPlayers(P, `${src.card.name}: choose any number of target players (${kind === 'discard' ? 'each discards a card' : 'each mills a card and loses 1 life'})`, all, def);
 }
 Object.assign(AI_PRE, {
-    async bb_tinyDiscard(P) { return foes(P).filter(F => F.hand.length > 0); },
-    async bb_tinyMill(P) { return foes(P).filter(F => F.library.length > 0); }
+    bb_tinyDiscard(P) { return foes(P).filter(F => F.hand.length > 0); },
+    bb_tinyMill(P) { return foes(P).filter(F => F.library.length > 0); }
 });

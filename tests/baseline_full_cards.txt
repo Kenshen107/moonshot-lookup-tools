@@ -343,6 +343,7 @@ Alien Symbiosis
 Aligned Heart
 Alisaie Leveilleur
 Alistair, the Brigadier
+Alive // Well
 All Good Things...
 All Is Dust
 All That Glitters
@@ -739,6 +740,7 @@ Armaggon, Future Shark
 Armament Corps
 Armed
 Armed
+Armed // Dangerous
 Armed Assailant
 Armillary Sphere
 Armix, Filigree Thrasher
@@ -1422,6 +1424,7 @@ Binding Grasp
 Binding Mummy
 Binding the Old Gods
 Bio-Asset Allocator
+Biogenic Ooze
 Biomancer's Familiar
 Biomass Mutation
 Biomechan Engineer
@@ -1943,6 +1946,7 @@ Breaching Hippocamp
 Break Asunder
 Break of Day
 Breaker of Armies
+Breaking // Entering
 Breakneck Berserker
 Breakneck Rider // Neck Breaker
 Breath Weapon
@@ -4065,6 +4069,7 @@ Dosan's Oldest Chant
 Dose of Dawnglow
 Double Cleave
 Double Down
+Double Jump // Flying Kick
 Double Trouble
 Double-Faced Substitute Card
 Doublecast
@@ -4075,6 +4080,7 @@ Douse in Gloom
 Douser of Lights
 Dovin's Automaton
 Dovin's Veto
+Down // Dirty
 Down, Down to Goblin-town
 Downpour
 Downsize
@@ -4482,6 +4488,7 @@ Eldrazi Temple
 Eldritch Evolution
 Eldritch Immunity
 Electric Revelation
+Electric Seaweed
 Electrickery
 Electrify
 Electro's Bolt
@@ -4738,6 +4745,7 @@ Environmental Scientist
 Envoy of Okinec Ahau
 Envoy of the Ancestors
 Ephara's Dispersal
+Ephara's Enlightenment
 Ephara's Radiance
 Ephara's Warden
 Ephara, God of the Polis
@@ -4871,6 +4879,7 @@ Everflame Eidolon
 Everflowing Chalice
 Everlasting Torment
 Evernight Shade
+Everything Pizza
 Everythingamajig
 Evie Frye
 Evil Presence
@@ -4934,6 +4943,7 @@ Experimental Aviator
 Experimental Confectioner
 Experimental Lab // Staff Room
 Experimental Synthesizer
+Exploding Barrel
 Exploration
 Exploration Broodship
 Exploratory Mission
@@ -5100,6 +5110,7 @@ Fanning the Flames
 Fantastic
 Fantastic Bounce
 Fantastic Elasticity
+Far // Away
 Far Fortune, End Boss
 Far Traveler
 Faramir, Prince of Ithilien
@@ -5120,6 +5131,7 @@ Farsight Adept
 Farsight Mask
 Fascination
 Fast // Furious
+Fast Forward
 Fatal Fumes
 Fate Foretold
 Fate Forgotten
@@ -5151,6 +5163,7 @@ Favorable Winds
 Favored of Iroas
 Fblthp, Knows the Way
 Fear
+Fear (split card) // Loathing
 Fear of Being Hunted
 Fear of Burning Alive
 Fear of Failed Tests
@@ -5856,6 +5869,7 @@ Gallant Citizen
 Gallant Pie-Wielder
 Gallant Strike
 Gallantry
+Gallifrey Falls // No More
 Gallows Warden
 Galuf's Final Act
 Galvanic Arc
@@ -6144,6 +6158,7 @@ Gisela, Blade of Goldnight
 Gishath, Sun's Avatar
 Gitaxian Probe
 Githzerai Monk
+Give // Take
 Give In to Violence
 Gix, Yawgmoth Praetor
 Gixian Skullflayer
@@ -7071,6 +7086,7 @@ Hercules, Prince of Power
 Herd Baloth
 Herd Gnarr
 Herd Heirloom
+Here Comes a New Hero!
 Heritage Reclamation
 Hermes, Overseer of Elpis
 Hermetic Study
@@ -7135,6 +7151,7 @@ High Ground
 High Market
 High Noon
 High Priest of Penance
+High Score
 High Stride
 High Tide
 High-Flying Ace
@@ -8420,6 +8437,7 @@ Kraken's Eye
 Krakilin
 Krang, Master Mind
 Krang, Utrom Warlord
+Krang, the All-Powerful
 Kranioceros
 Krark's Thumb
 Krark, the Thumbless
@@ -8687,6 +8705,7 @@ Lethal
 Lethal Protection
 Lethal Scheme
 Letter of Acceptance
+Level Up
 Leveler
 Levitating Statue
 Levitation
@@ -8815,6 +8834,7 @@ Lionheart Glimmer
 Lionheart Maverick
 Liquimetal Coating
 Liquimetal Torque
+Lita, Little Orphan Amphibian
 Literal Delver of Secrets
 Lithatog
 Lithoform Engine
@@ -10319,6 +10339,7 @@ Nimrodel Watcher
 Nin, the Pain Artist
 Nine-Fingers Keene
 Nine-Tail White Fox
+Ninja Pizza
 Ninja Teen
 Ninja of the Deep Hours
 Ninja of the Hand
@@ -11418,6 +11439,7 @@ Professor Zei, Anthropologist
 Professor of Symbology
 Professor of Zoomancy
 Professor's Warning
+Profit // Loss
 Profound Journey
 Proft's Eidetic Memory
 Progenitor's Icon
@@ -11446,6 +11468,7 @@ Prosperous Pirates
 Prosperous Thief
 Prossh, Skyraider of Kher
 Protean Hydra
+Protect // Serve
 Protection Magic
 Protection of the Hekma
 Protective Bubble
@@ -12353,6 +12376,7 @@ Rix Maadi, Dungeon Palace
 Ro Laren, Double Agent
 Road // Ruin
 Road of Return
+Roadkill Rodney
 Roadside Reliquary
 Roalesk, Apex Hybrid
 Roamer's Routine
@@ -13072,6 +13096,7 @@ Seismic Shudder
 Seismic Spike
 Seismic Stomp
 Seismic Strike
+Seismic Tutelage
 Seizan, Perverter of Truth
 Seize Opportunity
 Seize the Day
@@ -13316,6 +13341,7 @@ She-Hulk, Jennifer Walters
 She-Hulk, Wallbreaker
 Shefet Dunes
 Shelinda, Yevon Acolyte
+Shellshock
 Shelob's Ambush
 Shelter
 Sheltered Aerie
@@ -14080,6 +14106,7 @@ Spear Spewer
 Spear of the General
 Spearbreaker Behemoth
 Spearpoint Oread
+Special Move
 Species 8472
 Species Gorger
 Spectacle Summit
@@ -14923,6 +14950,7 @@ Sweettooth Witch
 Swell of Growth
 Swelter
 Sweltering Suns
+Swift Demise
 Swift Justice
 Swift Kick
 Swift Maneuver
@@ -15831,6 +15859,7 @@ Tocasia's Onulet
 Tocasia's Welcome
 Toe-Breaking Helmet
 Together Forever
+Toil // Trouble
 Tokka & Rahzar, Unsupervised
 Tolaria West
 Tolarian Academy
@@ -16187,6 +16216,7 @@ Turntimber Grove
 Turntimber Ranger
 Turret Ogre
 Turtle Blimp
+Turtle Lair
 Turtle Power!
 Turtle-Seals
 Tusked Colossodon
@@ -17246,6 +17276,7 @@ Weakness
 Weapon Surge
 Weaponcraft Enthusiast
 Weaponize the Monsters
+Wear // Tear
 Wear Down
 Weaselback Redcap
 Weather Maker
