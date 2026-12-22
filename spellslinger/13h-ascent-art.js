@@ -1,7 +1,7 @@
 // Planeswalker's Ascent, art and animation runtime (data in 13g-ascent-art-data.js, guide in docs/ascent-art-prompts.md).
 // Portraits and effects use the pixel art in spellslinger/art/ when the files exist, and a placeholder until then.
 const ASCENT_CHAR = Object.fromEntries(ASCENT_CHARACTERS.map(c => [c.id, c]));
-const ASC_ART = { ok: {}, probed: false, size: { w: 96, h: 96 }, legacy: {}, cols: {} };
+const ASC_ART = { ok: {}, probed: false, probedAscent: false, size: { w: 96, h: 96 }, legacy: {}, cols: {} };
 const ASC_FX = { active: 0, max: 4 };
 const ASC_FX_KINDS_ART = {}; // kind -> true when its PNG strip exists
 function ascFxPref() { try { return store.get('ascentFx', true) !== false; } catch (e) { return true; } }
@@ -15,13 +15,17 @@ function ascFxEnabled() { return window.__FX_FORCE === true || (!AUTOPLAY && !wi
 function ascProbe(path, note) {
     return new Promise(res => { const img = new Image(); img.onload = () => { if (note) note(img.naturalWidth); res(true); }; img.onerror = () => res(false); img.src = path; });
 }
-async function ascProbeArt() {
-    if (ASC_ART.probed) return;
-    ASC_ART.probed = true;
+// scope 'ascent' also looks for the character sheets and combat effects (about 3 MB, only needed on the Campaign screen and in a Campaign match);
+// the plain call (start-up) only looks for the icons and backdrops every screen uses (2026-12-21)
+async function ascProbeArt(scope) {
+    const full = scope === 'ascent';
+    if (ASC_ART.probed && (!full || ASC_ART.probedAscent)) return;
+    const base = !ASC_ART.probed, extra = full && !ASC_ART.probedAscent;
+    ASC_ART.probed = true; if (full) ASC_ART.probedAscent = true;
     const tasks = [
-        ...ASCENT_CHARACTERS.map(async c => { const p = `spellslinger/art/characters/${c.id}.png`; ASC_ART.ok[p] = await ascProbe(p, w => { if (w === 256) ASC_ART.legacy[p] = true; else if (w >= 96) ASC_ART.cols[p] = Math.round(w / 96); }); }),
-        ...Object.keys(ASCENT_FX).map(async k => { ASC_FX_KINDS_ART[k] = await ascProbe(`spellslinger/art/fx/${k}.png`); }),
-        ...(typeof ascExtraProbeTasks === 'function' ? ascExtraProbeTasks() : []) // icons, backdrops, combat effects (13j)
+        ...(extra ? ASCENT_CHARACTERS.map(async c => { const p = `spellslinger/art/characters/${c.id}.png`; ASC_ART.ok[p] = await ascProbe(p, w => { if (w === 256) ASC_ART.legacy[p] = true; else if (w >= 96) ASC_ART.cols[p] = Math.round(w / 96); }); }) : []),
+        ...(extra ? Object.keys(ASCENT_FX).map(async k => { ASC_FX_KINDS_ART[k] = await ascProbe(`spellslinger/art/fx/${k}.png`); }) : []),
+        ...(base && typeof ascExtraProbeTasks === 'function' ? ascExtraProbeTasks() : []) // icons, backdrops, combat effects (13j)
     ];
     await Promise.all(tasks);
     if (typeof ascUiApply === 'function') ascUiApply();

@@ -13,6 +13,10 @@ on:
       - 'Spellslinger_Duels.html'
       - '_headers'
       - 'sw.js'
+      - 'robots.txt'
+      - 'sitemap.xml'
+      - 'favicon.ico'
+      - '404.html'
       - 'spellslinger/**'
       - 'art/**'
       - '.github/workflows/deploy-spellslinger-pages.yml'
@@ -42,6 +46,17 @@ jobs:
           cp sw.js pages-dist/sw.js
           cp -r spellslinger pages-dist/spellslinger
           cp -r art pages-dist/art
+          cp robots.txt sitemap.xml favicon.ico 404.html pages-dist/
+          # Never read by the game: style-sheet masters, and older copies the art tools keep (they stay in the repo)
+          rm -rf pages-dist/spellslinger/art/_style pages-dist/spellslinger/art/_old
+          find pages-dist -type d -name _old -prune -exec rm -rf {} +
+          # Release stamp: every script and the style sheet are loaded as <file>?v=<stamp> and cached for a year (see _headers),
+          # so each deploy must change the stamp or visitors would keep old scripts.
+          STAMP="${GITHUB_SHA::10}"
+          for f in pages-dist/index.html pages-dist/Spellslinger_Duels.html; do
+            grep -q '20261219b' "$f" || { echo "::error::default stamp not found in $f"; exit 1; }
+            sed -i "s/20261219b/$STAMP/" "$f"
+          done
       - name: Deploy to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -11,7 +11,7 @@ async function renderAscent() {
     if (!host) return;
     try { await loadAscentRoster(); } catch (e) { host.innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
     ascentSignatures();
-    ascProbeArt();
+    ascProbeArt('ascent');
     const st = ascentState();
     const ids = Object.keys(st.owned).filter(id => ASCENT.byId.has(id) && !CARDS.has(id));
     if (ids.length) cardsByIds(ids).then(() => { if (ASC.tab !== 'map') renderAscent(); }).catch(() => {});

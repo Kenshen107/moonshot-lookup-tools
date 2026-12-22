@@ -8,9 +8,9 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
     const h = await launch({ profileDir: undefined });
     await h.ctx.route('http://spellslinger.test/__cards.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(path.join(ROOT, 'tests', 'data', 'cards_all.json')) }));
     // the harness blocks pictures; the sprite sheets the forest and island scenery use must load for real
-    await h.ctx.route(/spellslinger\.test\/.*art\/mats\/(forest|island)\/[^/]+\.png/, r => {
+    await h.ctx.route(/spellslinger\.test\/.*art\/mats\/(forest|island)\/[^/]+\.(png|webp)/, r => {
         const f = path.join(ROOT, new URL(r.request().url()).pathname);
-        return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'image/png', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+        return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: f.endsWith(".webp") ? "image/webp" : "image/png", body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
     });
     const { page, errors } = await openTestPage(h.ctx, h.server); await installHelpers(page);
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -42,7 +42,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
     // differently, so there the total colour and coverage over the whole sprite must agree.
     const eq = await page.evaluate(async () => {
         const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('no ' + src)); i.src = src; });
-        const img = await load('spellslinger/art/mats/forest/overlays-canopy-fx.png');
+        const img = await load('spellslinger/art/mats/forest/overlays-canopy-fx.webp');
         const out = [];
         const cw = img.naturalWidth / 2, ch = img.naturalHeight / 2;
         for (const f of ['brightness(0.12)', 'brightness(0.06)', 'hue-rotate(-18deg) saturate(1.55)']) {

@@ -1,3 +1,11 @@
+/* Chakra Petch and Cinzel (SIL Open Font License), latin subset, self-hosted (2026-12-22) */
+@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/chakra-petch-500.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/chakra-petch-600.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/chakra-petch-700.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/cinzel-600.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/cinzel-700.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 800; font-display: swap; src: url('fonts/cinzel-800.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
         /* Layer scale (Phase 3). Local stacking inside a component (1-6) stays as plain numbers. */
         :root { --z-sticky: 20; --z-dropdown: 30; --z-nav: 40; --z-game: 50; --z-playtest: 55; --z-banner: 60; --z-lift: 60; --z-peek: 70; --z-menu: 70; --z-sheet: 80; --z-modal: 90; --z-jackpot: 92; --z-cover: 95; --z-toast: 100; }
         /* Design tokens: a dark teal look, plus a few game colors. Every
@@ -3012,10 +3020,10 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
     #game.open-board .st-glow-cyan { background: radial-gradient(circle, rgba(90, 232, 224, 0.34) 0%, rgba(232, 194, 90, 0.14) 48%, transparent 72%); }
     #game.open-board .st-brazier[data-charge="3"] .st-glow-fire { background: radial-gradient(circle, rgba(90, 232, 224, 0.58) 0%, rgba(60, 180, 255, 0.22) 50%, transparent 74%); }
 
-    #game.open-board .st-mech-outer   { background-image: url('art/mats/sanctum/parts-mech.png'); background-position: 0% 0%; will-change: transform; }
-    #game.open-board .st-mech-inner   { background-image: url('art/mats/sanctum/parts-mech.png'); background-position: 100% 0%; will-change: transform; }
-    #game.open-board .st-mech-brazier { background-image: url('art/mats/sanctum/parts-mech.png'); background-position: 0% 100%; transform: translateY(10%) scale(0.96); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.75)); }
-    #game.open-board .st-mech-obelisk { background-image: url('art/mats/sanctum/parts-mech.png'); background-position: 100% 100%; animation: sanctumBob 3.4s ease-in-out infinite; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.7)); }
+    #game.open-board .st-mech-outer   { background-image: url('art/mats/sanctum/parts-mech.webp'); background-position: 0% 0%; will-change: transform; }
+    #game.open-board .st-mech-inner   { background-image: url('art/mats/sanctum/parts-mech.webp'); background-position: 100% 0%; will-change: transform; }
+    #game.open-board .st-mech-brazier { background-image: url('art/mats/sanctum/parts-mech.webp'); background-position: 0% 100%; transform: translateY(10%) scale(0.96); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.75)); }
+    #game.open-board .st-mech-obelisk { background-image: url('art/mats/sanctum/parts-mech.webp'); background-position: 100% 100%; animation: sanctumBob 3.4s ease-in-out infinite; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.7)); }
     #game.open-board .st-obelisk-shadow {
         position: absolute; left: 22%; right: 22%; bottom: -4px; height: 10px; border-radius: 50%; pointer-events: none;
         background: radial-gradient(ellipse, rgba(90, 232, 224, 0.42), rgba(0, 0, 0, 0.65) 60%, transparent 80%);
@@ -3024,7 +3032,7 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
 
     /* Dual-layered organic flickering flame inside each Arcane Brazier */
     #game.open-board .st-vfx-flame {
-        background-image: url('art/mats/sanctum/parts-vfx.png'); background-position: 0% 0%;
+        background-image: url('art/mats/sanctum/parts-vfx.webp'); background-position: 0% 0%;
         transform-origin: 50% 82%;
         animation: sanctumFlameDance 1.15s ease-in-out infinite;
         filter: drop-shadow(0 0 8px rgba(255, 165, 50, 0.8));

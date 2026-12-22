@@ -72,33 +72,36 @@
             if (g) g.classList.add('sanctum-vfx-live');
         }
     };
-    SART.mech.src = 'spellslinger/art/mats/sanctum/parts-mech.png';
-    SART.vfx.src = 'spellslinger/art/mats/sanctum/parts-vfx.png';
 
     // Painterly Whispering Wildwood (Forest) 2x2 sprite sheets (zero vector foliage/moths)
     const FART = { fauna: new Image(), canopy: new Image(), faunaOk: false, canopyOk: false };
     FART.fauna.onload = () => { if (FART.fauna.naturalWidth) FART.faunaOk = true; };
     FART.canopy.onload = () => { if (FART.canopy.naturalWidth) FART.canopyOk = true; };
-    FART.fauna.src = 'spellslinger/art/mats/forest/sprites-fauna-leaves.png';
-    FART.canopy.src = 'spellslinger/art/mats/forest/overlays-canopy-fx.png';
 
     // Painterly Radiant Citadel (Plains) 2x2 sprite sheet
     const PART = { fx: new Image(), ok: false };
     PART.fx.onload = () => { if (PART.fx.naturalWidth) PART.ok = true; };
-    PART.fx.src = 'spellslinger/art/mats/plains/sprites-radiance-fx.png';
 
     // Painterly Astral Tidepool (Island), Shadowed Crypt (Swamp), Volcanic Caldera (Mountain) 2x2 sheets
     const IART = { fx: new Image(), ok: false };
     IART.fx.onload = () => { if (IART.fx.naturalWidth) IART.ok = true; };
-    IART.fx.src = 'spellslinger/art/mats/island/sprites-tide-fx.png';
 
     const SWART = { fx: new Image(), ok: false };
     SWART.fx.onload = () => { if (SWART.fx.naturalWidth) SWART.ok = true; };
-    SWART.fx.src = 'spellslinger/art/mats/swamp/sprites-crypt-fx.png';
 
     const MART = { fx: new Image(), ok: false };
     MART.fx.onload = () => { if (MART.fx.naturalWidth) MART.ok = true; };
-    MART.fx.src = 'spellslinger/art/mats/mountain/sprites-caldera-fx.png';
+
+    // The sprite sheets are fetched only for the mat that is on the table (2026-12-21: all six were fetched at page load, about 5.7 MB, even on the home screen)
+    const MAT_SHEETS = {
+        sanctum: [[SART.mech, 'spellslinger/art/mats/sanctum/parts-mech.webp'], [SART.vfx, 'spellslinger/art/mats/sanctum/parts-vfx.webp']],
+        forest: [[FART.fauna, 'spellslinger/art/mats/forest/sprites-fauna-leaves.webp'], [FART.canopy, 'spellslinger/art/mats/forest/overlays-canopy-fx.webp']],
+        plains: [[PART.fx, 'spellslinger/art/mats/plains/sprites-radiance-fx.webp']],
+        island: [[IART.fx, 'spellslinger/art/mats/island/sprites-tide-fx.webp']],
+        swamp: [[SWART.fx, 'spellslinger/art/mats/swamp/sprites-crypt-fx.webp']],
+        mountain: [[MART.fx, 'spellslinger/art/mats/mountain/sprites-caldera-fx.webp']]
+    };
+    function loadMatSheets(mat) { (MAT_SHEETS[mat] || []).forEach(([img, src]) => { if (!img.src) img.src = src; }); }
 
     // A sprite sheet with a colour filter (brightness for shadows, hue-rotate / saturate for tints) applied ONCE and kept.
     // Setting ctx.filter on every draw made the browser re-run the filter for every sprite on every frame (2026-12-20: forest 18 fps,
@@ -146,6 +149,7 @@
 
     function seed(mat) {
         st.mat = mat;
+        loadMatSheets(mat);
         st.birds = []; st.fish = []; st.wisps = []; st.bubbles = []; st.ash = []; st.cracks = []; st.fireballs = [];
         st.leaves = []; st.flies = []; st.glyphs = []; st.dust = []; st.clouds = []; st.jelly = null;
         st.sunMotes = []; st.gobo = []; st.cornerBugs = []; st.pollen = [];
