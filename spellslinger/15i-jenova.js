@@ -305,9 +305,10 @@ Object.assign(CMD, {
     async jenovaCombat(P, e, t, src) {
         if (!onBf(src.uid)) return;
         const n = Math.max(0, pow(src));
-        const pool = P.bf.filter(x => isCreature(x) && x !== src);
+        const pool = [...P.bf.filter(x => isCreature(x) && x !== src), ...allPerms().filter(x => isCreature(x) && x !== src && x.owner !== P.i && !has(x, 'hexproof') && !has(x, 'shroud') && !protFrom(x, src))];
         if (!pool.length) return;
-        const pick = (P.isAI || AUTOPLAY) ? pool.slice().sort((a, b) => creatureValue(b) - creatureValue(a))[0] : await pickCard(P, pool, `${src.card.name}: put ${n} +1/+1 counters on up to one other creature (it becomes a Mutant)`, {});
+        const aiPool = P.bf.filter(x => isCreature(x) && x !== src);
+        const pick = (P.isAI || AUTOPLAY) ? (aiPool.length ? aiPool.slice().sort((a, b) => creatureValue(b) - creatureValue(a))[0] : null) : await pickCard(P, pool, `${src.card.name}: put ${n} +1/+1 counters on up to one other creature (it becomes a Mutant)`, {});
         if (!pick) return;
         if (n > 0) putCounters(pick, n, P);
         pick.addedTypes = pick.addedTypes || []; if (!pick.addedTypes.includes('Mutant')) pick.addedTypes.push('Mutant');

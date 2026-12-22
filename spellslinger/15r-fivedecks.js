@@ -1058,9 +1058,100 @@ Object.assign(CMD, {
             fire('enters', { o: pick });
             if (Rx(pick).etb.length) (G.trigQ = G.trigQ || []).push({ P, o: pick, effects: Rx(pick).etb });
         }
+    },
+    // ---- Wave 3 Report Fixes: Akroma's Blessing, Invasion of Ikoria // Zilortha, Kalakscion deck ----
+    async fr_akromaBlessing(P, e, t, src) {
+        const c = (P.isAI || AUTOPLAY)
+            ? (foes(P).flatMap(F => F.bf.filter(isCreature).flatMap(x => x.card.colors || []))[0] || 'B')
+            : await chooseColorFor(P, src);
+        if (!c) return;
+        P.bf.filter(isCreature).forEach(x => { if (!x.tkw.includes(`pro:${c}`)) x.tkw.push(`pro:${c}`); });
+        log(`${src.card.name}: creatures ${you(P) ? 'you control' : `${P.name} controls`} gain protection from ${COLOR_NAMES[c] || c} until end of turn.`);
+    },
+    async fr_invasionIkoria(P, e, t, src) {
+        const x = (e && typeof e.n === 'number' && e.n !== 97) ? e.n : (G.curX || 0);
+        const ok = c => /\bCreature\b/.test(c.card.type) && !/\bHuman\b/.test(c.card.type) && (c.card.cmc || 0) <= x;
+        const pool = [...P.gy.filter(ok), ...P.library.filter(ok)];
+        if (!pool.length) { P.library = shuffle(P.library); log(`${src.card.name}: no non-Human creature with MV ≤ ${x} found; shuffled.`); return; }
+        const pick = (P.isAI || AUTOPLAY)
+            ? pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
+            : await pickFromList(P, pool, `${src.card.name}: put a non-Human creature (MV ≤ ${x}) onto the battlefield`, true);
+        if (pick) {
+            const fromLib = P.library.includes(pick);
+            putOntoBattlefield(P, pick, false);
+            if (fromLib) P.library = shuffle(P.library);
+            log(`${src.card.name}: puts ${pick.card.name} onto the battlefield${fromLib ? ' and shuffles' : ''}.`);
+        } else {
+            P.library = shuffle(P.library);
+        }
+    },
+    async fr_kain(P, e, t, src) {
+        const F = (G.ctxRaw && G.ctxRaw.hit && G.ctxRaw.hit[0]) || foes(P)[0];
+        const dmg = (G.ctxRaw && G.ctxRaw.n) || pow(src);
+        if (!F || F === P || !onBf(src.uid)) return;
+        pull(P.bf, src);
+        src.realOwner = src.realOwner ?? src.owner;
+        src.owner = F.i;
+        src.sick = true;
+        F.bf.push(src);
+        log(`${src.card.name}: ${F.name} gains control of ${src.card.name}.`);
+        if (dmg > 0) {
+            drawCards(P, dmg);
+            await applyEffect(P, { t: 'artToken', n: dmg, kind: 'treasure', tapped: true }, null, src);
+            P.life -= dmg;
+            log(`${src.card.name}: ${P.name} ${you(P) ? 'draw' : 'draws'} ${dmg}, creates ${dmg} tapped Treasure token${dmg === 1 ? '' : 's'}, and loses ${dmg} life.`);
+        }
+    },
+    async fr_tombFortress(P, e, t, src) {
+        if (onBf(src.uid)) leaveBattlefield(src, 'exile');
+        await applyEffect(P, { t: 'mill', n: 4 }, null, src);
+        const cands = P.gy.filter(c => /\bCreature\b/.test(c.card.type));
+        if (!cands.length) { log(`${src.card.name}: no creature card in graveyard to return.`); return; }
+        const pick = (P.isAI || AUTOPLAY)
+            ? cands.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
+            : await pickFromList(P, cands, `${src.card.name}: return a creature card from your graveyard to the battlefield`, true);
+        if (pick) {
+            putOntoBattlefield(P, pick, false);
+            log(`${src.card.name}: returns ${pick.card.name} from graveyard to the battlefield.`);
+        }
+    },
+    fr_susurSecundi(P, e, t, src) {
+        const n = G.lastSacPow || 0;
+        if (n > 0) { drawCards(P, n); log(`${src.card.name}: ${P.name} ${you(P) ? 'draw' : 'draws'} ${n} card${n === 1 ? '' : 's'}.`); }
+    },
+    async fr_necrodom(P, e, t, src) {
+        const maxPay = Math.max(0, P.life - 1);
+        if (maxPay <= 0) return;
+        const pay = (P.isAI || AUTOPLAY)
+            ? Math.min(maxPay, Math.max(0, 5 - P.hand.length))
+            : await askNumber(P, `${src.card.name}: pay how much life to draw that many cards?`, 0, maxPay, Math.min(maxPay, Math.max(0, 5 - P.hand.length)), { card: src.card, ok: 'Pay & Draw' });
+        if (pay > 0) {
+            P.life -= pay;
+            drawCards(P, pay);
+            log(`${src.card.name}: ${P.name} ${you(P) ? 'pay' : 'pays'} ${pay} life and draws ${pay} card${pay === 1 ? '' : 's'}.`);
+        }
+    },
+    async fr_citadelBurn(P, e, t, src) {
+        const nonlands = P.bf.filter(x => !/\bLand\b/.test(x.card.type));
+        if (nonlands.length < 10) { toast && toast('Need at least 10 nonland permanents to sacrifice.'); return; }
+        const chosen = [];
+        if (P.isAI || AUTOPLAY) {
+            nonlands.slice().sort((a, b) => permValue(a) - permValue(b)).slice(0, 10).forEach(x => chosen.push(x));
+        } else {
+            const left = nonlands.slice();
+            for (let k = 0; k < 10; k++) {
+                const x = await pickCard(P, left, `${src.card.name}: sacrifice nonland permanent (${k + 1} of 10)`, { required: true });
+                if (!x) return;
+                left.splice(left.indexOf(x), 1);
+                chosen.push(x);
+            }
+        }
+        chosen.forEach(x => { if (onBf(x.uid)) leaveBattlefield(x, 'gy'); });
+        foes(P).forEach(F => { F.life -= 10; });
+        log(`${src.card.name}: sacrificed 10 nonland permanents — each opponent loses 10 life!`);
     }
 });
-TRIG_FN.fr_lilianaEnter = (P, o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o.owner === P.i && (isCreature(ctx.o) || isPlaneswalker(ctx.o)));
+TRIG_FN.fr_lilianaEnter = (o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o.owner === o.owner && (isCreature(ctx.o) || isPlaneswalker(ctx.o)));
 // Upkeep blaze-counter burn (Obsidian Fireheart) + Chandra emblem draw-on-cast hook
 (function () {
     const _fire = fire;
@@ -1079,6 +1170,50 @@ TRIG_FN.fr_lilianaEnter = (P, o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o
             log(`Chandra emblem: ${ctx.P.name} ${you(ctx.P) ? 'draw' : 'draws'} ${n} card${n === 1 ? '' : 's'}.`);
         }
         return _fire.apply(this, arguments);
+    };
+    // Necrodominance: max hand size 5 + self graveyard exile replacement
+    if (typeof maxHandSize === 'function') {
+        const _mh = maxHandSize;
+        maxHandSize = function (P) {
+            let m = _mh.apply(this, arguments);
+            if (P && P.bf) P.bf.forEach(x => { if (Rx(x).frMaxHand && !lostAbilities(x)) m = Math.min(m, Rx(x).frMaxHand); });
+            return m;
+        };
+    }
+    const _sba = sba;
+    sba = function () {
+        const r = _sba.apply(this, arguments);
+        if (G && G.players) {
+            G.players.forEach(P => {
+                if (P.gy.length && P.bf.some(x => Rx(x).frSelfExileGy && !lostAbilities(x))) {
+                    const moved = P.gy.splice(0);
+                    P.exile.push(...moved);
+                }
+            });
+        }
+        return r;
+    };
+    // Bolas's Citadel: cast spells from top of library by paying life equal to MV
+    const hasCitadelTop = (P, o) => !!(P && o && P.library.length && P.library[P.library.length - 1] === o && Rx(o).kind !== 'land' && P.bf.some(a => Rx(a).frCitadel && !lostAbilities(a)));
+    if (typeof svForgeOk === 'function') {
+        const _sv = svForgeOk;
+        svForgeOk = function (P, o) {
+            if (hasCitadelTop(P, o) && P.life > (o.card.cmc || 0)) return true;
+            return _sv.apply(this, arguments);
+        };
+    }
+    const _co = costOf;
+    costOf = function (P, o) {
+        if (hasCitadelTop(P, o)) return { generic: 0, W: 0, U: 0, B: 0, R: 0, G: 0, C: 0, x: false, odd: false };
+        return _co.apply(this, arguments);
+    };
+    const _cs = castSpell;
+    castSpell = async function (P, o, target) {
+        if (hasCitadelTop(P, o)) {
+            const mv = o.card.cmc || 0;
+            if (mv > 0) { P.life -= mv; log(`Bolas's Citadel: ${P.name} ${you(P) ? 'pay' : 'pays'} ${mv} life to cast ${o.card.name} from the top of library.`); }
+        }
+        return _cs.apply(this, arguments);
     };
 })();
 (function () {

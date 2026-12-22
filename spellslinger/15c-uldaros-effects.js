@@ -221,7 +221,7 @@ async function uldEffect(P, e, t, src, O, name) {
             const fs = foes(P);
             if (!fs.length) break;
             let X = fs[0];
-            if (!P.isAI && !AUTOPLAY && fs.length > 1) { X = (await pickPlayer(P, fs, `${name}: enchant`)) || X; }
+            if (!P.isAI && !AUTOPLAY) { X = (await pickPlayer(P, [...fs, P], `${name}: choose a player to enchant`)) || X; }
             else X = fs.slice().sort((a, b) => b.library.length - a.library.length)[0];
             src.hostPlayer = X.i;
             log(`${name} enchants ${you(X) ? 'you' : X.name}.`);
