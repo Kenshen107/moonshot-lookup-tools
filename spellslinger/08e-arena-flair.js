@@ -19,40 +19,7 @@
         document.body.prepend(bg);
     }
 
-    // 2. Delegated 3D holographic tilt & specular glare (desktop fine pointer only)
-    const TILT_SEL = '.ctile, .mx-preview, .asc-tile, .vault-slot:not(.empty), .hc, .pk-card, .pack-card';
-    let activeTilt = null;
-    function clearTilt() {
-        if (!activeTilt) return;
-        activeTilt.classList.remove('arena-tilting');
-        activeTilt.style.removeProperty('--tilt-rx');
-        activeTilt.style.removeProperty('--tilt-ry');
-        activeTilt.style.removeProperty('--glare-x');
-        activeTilt.style.removeProperty('--glare-y');
-        activeTilt = null;
-    }
-    if (typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        document.addEventListener('pointermove', e => {
-            if (reduced() || isAuto()) { clearTilt(); return; }
-            const el = e.target && e.target.closest ? e.target.closest(TILT_SEL) : null;
-            if (!el || !el.querySelector('img')) { clearTilt(); return; }
-            if (activeTilt && activeTilt !== el) clearTilt();
-            activeTilt = el;
-            const r = el.getBoundingClientRect();
-            if (!r.width || !r.height) return;
-            const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-            const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-            const ry = ((px - 0.5) * 8).toFixed(2);
-            const rx = ((0.5 - py) * 8).toFixed(2);
-            el.style.setProperty('--tilt-rx', rx + 'deg');
-            el.style.setProperty('--tilt-ry', ry + 'deg');
-            el.style.setProperty('--glare-x', (px * 100).toFixed(1) + '%');
-            el.style.setProperty('--glare-y', (py * 100).toFixed(1) + '%');
-            el.classList.add('arena-tilting');
-        }, { passive: true });
-        document.addEventListener('pointerdown', clearTilt, { passive: true });
-        window.addEventListener('scroll', clearTilt, { passive: true });
-    }
+    // 2. 3D card tilt & specular glare disabled for smooth 60fps desktop performance
 
     // 2b. 60fps Canvas Spell & Combat Particle VFX Layer (#arenaVfx) — sleeps when idle
     const VFX_PALETTE = {
@@ -317,7 +284,7 @@
             ph: Math.random() * Math.PI * 2,
             col: i % 3 === 0 ? '#58a6ff' : (i % 5 === 0 ? '#b794f4' : '#e6be6c')
         }));
-        let last = 0, w = 0, h = 0;
+        let last = 0, w = 0, h = 0, rafId = 0;
         function syncSize() {
             const rect = cv.getBoundingClientRect();
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -326,9 +293,10 @@
             if (nw !== w || nh !== h) { w = cv.width = nw; h = cv.height = nh; }
         }
         function tick(ts) {
-            requestAnimationFrame(tick);
+            rafId = 0;
             const home = document.getElementById('view-home');
-            if (document.hidden || !home || home.classList.contains('hidden')) { last = ts; return; }
+            if (document.hidden || !home || home.classList.contains('hidden')) { last = 0; return; }
+            rafId = requestAnimationFrame(tick);
             const dt = Math.min(0.05, (ts - (last || ts)) / 1000);
             last = ts;
             syncSize();
@@ -348,7 +316,9 @@
             }
             ctx.globalAlpha = 1;
         }
-        requestAnimationFrame(tick);
+        window.__wakeLobbyMotes = () => { if (!rafId) rafId = requestAnimationFrame(tick); };
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) window.__wakeLobbyMotes(); });
+        window.__wakeLobbyMotes();
     })();
 
     let turnToastTimer = null;

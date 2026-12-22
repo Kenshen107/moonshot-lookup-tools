@@ -1118,7 +1118,7 @@ function addCostOk(P, o) {
 // an in-game choice (2026-10-06, owner's request; they were browser pop-ups).
 // They wait for the answer, so the functions that ask are async. In a game on
 // one device the table is handed to the player who has to answer first.
-function choiceCardHTML(card) { return card && (card.imgS || card.img) ? `<img class="ask-card" src="${card.img || card.imgS}" alt="${esc(card.name)}">` : ''; }
+function choiceCardHTML(card) { const src = card && (card.img || card.imgS || (typeof aetherTokenImg === 'function' ? aetherTokenImg(card) : '')); return src ? `<img class="ask-card" src="${src}" alt="${esc(card.name)}">` : ''; }
 function askYes(P, msg, opts = {}) {
     if (AUTOPLAY && !G?.hotseat && !window.__ASK_UI) return Promise.resolve(opts.auto ?? true); // window.__ASK_UI: a test that wants the real question
     if (G && G.hotseat && P && G.view !== P.i) return handTo(P).then(() => askYes(P, msg, opts));
@@ -5362,7 +5362,7 @@ function showGameCard(uid) {
             <div class="sheet card-sheet" role="dialog" aria-label="${esc(o.card.name)}">
                 <span class="sheet-handle phone-only" aria-hidden="true"></span>
                 <button type="button" class="sheet-x" onclick="closeSheet()" aria-label="Close">✕</button>
-                <div class="cs-art">${o.card.img ? `<img src="${o.card.img}" alt="${esc(o.card.name)}" onclick="this.classList.toggle('zoomed')" title="Tap to zoom card art">` : `<div class="noimg">${esc(o.card.name)}</div>`}</div>
+                <div class="cs-art">${(o.card.img || (typeof aetherTokenImg === 'function' && aetherTokenImg(o.card))) ? `<img src="${o.card.img || aetherTokenImg(o.card)}" alt="${esc(o.card.name)}" onclick="this.classList.toggle('zoomed')" title="Tap to zoom card art">` : `<div class="noimg">${esc(o.card.name)}</div>`}</div>
                 <div class="cs-body">
                     <div class="cs-head"><h3>${esc(o.card.fullName || o.card.name)}</h3>${cost}</div>
                     ${zoneTag ? `<div class="cs-meta">${zoneTag}${o.tapped ? ' · ↪ Tapped' : ''}</div>` : ''}

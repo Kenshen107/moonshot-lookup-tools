@@ -695,8 +695,8 @@
         .shop-floor { display: grid; gap: 14px; padding: 14px; border-radius: var(--radius-lg);
             background: radial-gradient(circle at 15% 10%, color-mix(in srgb, var(--brand) 45%, transparent), transparent 55%),
                         radial-gradient(circle at 85% 90%, color-mix(in srgb, var(--gold) 25%, transparent), transparent 50%), var(--felt-2); }
-        .pos { background: color-mix(in srgb, var(--bg-panel) 55%, transparent); border: 1px solid color-mix(in srgb, var(--brand-light) 35%, transparent);
-            border-radius: var(--radius-lg); padding: 14px; backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+        .pos { background: color-mix(in srgb, var(--bg-panel) 88%, transparent); border: 1px solid color-mix(in srgb, var(--brand-light) 35%, transparent);
+            border-radius: var(--radius-lg); padding: 14px;
             box-shadow: 0 8px 28px -12px var(--bg-canvas), inset 0 1px 0 color-mix(in srgb, var(--text-heading) 12%, transparent); min-width: 0; }
         .pos h3 { font-size: 1rem; margin-bottom: 8px; }
         .pos-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 10px; }
@@ -2205,13 +2205,9 @@ select:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="
 #game .lane.compact .perm.sick-card::after { display: none; }
 @keyframes arenaSickMist { from { opacity: 0.45; } to { opacity: 0.85; } }
 
-/* 4. MTG Arena Electric Cyan Castable Hand Glow */
+/* 4. Castable Hand Highlight (static for 60fps desktop performance) */
 .hand .hc.playable img {
-    box-shadow: 0 0 0 2.5px var(--brand-light), 0 0 18px 2px color-mix(in srgb, var(--brand-light) 82%, transparent), 0 8px 18px -4px var(--bg-canvas);
-    animation: arenaCyanPlayable 2.2s ease-in-out infinite; }
-@keyframes arenaCyanPlayable {
-    0%, 100% { box-shadow: 0 0 0 2px var(--brand-light), 0 0 14px 1px color-mix(in srgb, var(--brand-light) 68%, transparent), 0 8px 18px -4px var(--bg-canvas); }
-    50% { box-shadow: 0 0 0 3px var(--mana-U), 0 0 24px 3px color-mix(in srgb, var(--brand-light) 95%, transparent), 0 8px 18px -4px var(--bg-canvas); } }
+    box-shadow: 0 0 0 2px var(--brand-light), 0 6px 14px -4px var(--bg-canvas); }
 
 /* ---- Player Commander Avatar beside Circular Life Medallion ---- */
 .me-av { display: inline-block; width: 38px; height: 38px; border-radius: 50%; margin-right: 6px; vertical-align: middle;
@@ -5125,48 +5121,11 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
 #game.arena-shake { animation: arena-shake-kf 0.26s ease-out; }
 #game.arena-shake-heavy { animation: arena-shake-heavy-kf 0.4s ease-out; }
 
-/* 3D Holographic Specular Sheen & Lifted Drop Shadow on Tilted Cards */
-.arena-tilting:not(.hc) {
-    position: relative;
-    z-index: 6;
+/* Card tilt & sheen effects removed for 60fps desktop performance */
+#hand .hc.playable > img {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 82%, transparent), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
-.arena-tilting:not(.hc) > img {
-    transform: perspective(720px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) scale(1.03) !important;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 0 16px color-mix(in srgb, var(--gold) 28%, transparent);
-    transition: transform 0.08s ease-out, box-shadow 0.14s ease-out;
-}
-.arena-tilting:not(.hc)::after {
-    content: "";
-    position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 5;
-    background:
-        radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.34), transparent 54%),
-        linear-gradient(125deg, transparent 24%, rgba(56, 189, 248, 0.18) 44%, rgba(250, 204, 21, 0.2) 52%, rgba(236, 72, 153, 0.16) 60%, transparent 78%);
-    mix-blend-mode: screen;
-    opacity: 0.72;
-}
-.dock .hand .hc.arena-tilting > img {
-    transform: translateY(-20px) scale(1.14) perspective(720px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) !important;
-    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.6), 0 0 18px color-mix(in srgb, var(--gold) 35%, transparent);
-}
-.arena-fly-card {
-    position: fixed; z-index: 998; pointer-events: none;
-    border-radius: 6px; object-fit: cover;
-    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65), 0 0 16px rgba(250, 204, 21, 0.35);
-    will-change: transform, opacity;
-}
-/* Enhanced tabletop card lift & animated playable aura */
-@keyframes playable-aura {
-    0%, 100% { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gold) 72%, transparent), 0 4px 14px color-mix(in srgb, var(--gold) 32%, transparent); }
-    50% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 95%, transparent), 0 6px 20px color-mix(in srgb, var(--gold) 52%, transparent); }
-}
-#hand .hc.playable > img { animation: playable-aura 2.2s ease-in-out infinite; }
-#game .perm { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease-out; }
-#game .perm:hover { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5); }
-@media (prefers-reduced-motion: reduce) {
-    #game.arena-shake, #game.arena-shake-heavy, #hand .hc.playable > img { animation: none !important; }
-    .arena-tilting > img { transform: none !important; }
-    .arena-tilting::after { display: none !important; }
-}
+#game .perm { transition: transform 0.14s ease-out; }
 
 /* ===== Unified Single-Row Top Command Bar (2026-12-17) ===== */
 .app-chrome {
@@ -5270,8 +5229,8 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
 }
 
 /* ===== Arena Lobby Home Redesign (Concept A — 2026-12-17) ===== */
-#view-home.arena-lobby {
-    display: block !important; max-width: 100%; overflow-x: clip;
+#view-home.arena-lobby:not(.hidden) {
+    display: block; max-width: 100%; overflow-x: clip;
 }
 #view-home.arena-lobby .al-stage {
     position: relative; overflow: hidden; border-radius: 20px;
@@ -5546,3 +5505,13 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
     box-shadow: 0 0 7px color-mix(in srgb, var(--gold) 85%, transparent);
 }
 .phase-strip li.has-stop { color: var(--text-heading); }
+
+/* ===== In-Match Desktop Performance Pass (2026-12-22): zero backdrop-filter blur & card tilt/glow/mist anims during play ===== */
+#game *, #game *::before, #game *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+#game .hand .hc.playable img, #game .hand .hc.playable > img { animation: none !important; }
+#game .perm.sick-card::after { animation: none !important; }
+.arena-tilting > img { transform: none !important; }
+.arena-tilting::after { display: none !important; }
