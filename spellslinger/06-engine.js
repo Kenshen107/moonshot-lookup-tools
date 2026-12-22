@@ -2159,7 +2159,7 @@ async function resolveTop() {
                 const haste = item.P.isAI ? (MAIN.includes(G.phase) && G.active === item.P.i && G.phase !== 'main2') : await askYes(item.P, `${o.card.name} has riot: give it haste? (Cancel = a +1/+1 counter instead)`, { card: o.card, yes: 'Haste', no: '+1/+1 counter' });
                 if (haste) { o.tkw.push('haste'); o.riotHaste = true; log(`${o.card.name} gains haste (riot).`); } else { putCounters(o, 1); log(`${o.card.name} enters with a +1/+1 counter (riot).`); }
             }
-            if (Rx(o).kind === 'planeswalker' && !o.ctr.loyalty) { o.ctr.loyalty = Number(o.card.loyalty) || 0; o.pwReady = true; }
+            if (Rx(o).kind === 'planeswalker' && !o.ctr.loyalty) { o.ctr.loyalty = o.card.loyalty === 'X' ? (item.x || o.xVal || 0) : (Number(o.card.loyalty) || 0); o.pwReady = true; } // Nissa, Steward of Elements enters with X loyalty
             if (Rx(o).ecCompleated && o.phyLifePaid > 0) { o.ctr.loyalty = Math.max(0, (o.ctr.loyalty || 0) - 2); log(`${o.card.name} enters with two fewer loyalty counters (life was paid).`); }
             if (r.entersTapped && r.kind !== 'land') o.tapped = true; // "This artifact enters tapped." also when cast (Command Chair: player report 2026-12-10; putOntoBattlefield already did it for cards put onto the battlefield)
             log(`${o.card.name} enters the battlefield${o.tapped ? ' tapped' : ''}${o.counters > 0 ? ` with ${o.counters} +1/+1 counter${o.counters === 1 ? '' : 's'}` : ''}.`);

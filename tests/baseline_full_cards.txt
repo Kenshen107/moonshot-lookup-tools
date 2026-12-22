@@ -228,6 +228,7 @@ Agents of HYDRA
 Agents of S.H.I.E.L.D.
 Agents of S.H.I.E.L.D.
 Aggravated Assault
+Aggressive Biomancy
 Aggressive Instinct
 Aggressive Mammoth
 Aggressive Urge
@@ -1209,6 +1210,7 @@ Basilica Guards
 Basilica Screecher
 Basilica Skullbomb
 Basilisk Collar
+Basilisk Gate
 Basim Ibn Ishaq
 Basking Broodscale
 Basking Rootwalla
@@ -2222,6 +2224,7 @@ Campus Guide
 Campus Renovation
 Canal Monitor
 Cancel
+Candelabra of Tawnos
 Candlelight Vigil
 Candlestick
 Candy Trail
@@ -2410,6 +2413,7 @@ Cave People
 Cave Sense
 Cave Tiger
 Cave of Temptation
+Cave of the Frost Dragon
 Cave-In
 Cavern Crawler
 Cavern Harpy
@@ -3450,6 +3454,7 @@ Dark Betrayal
 Dark Confidant
 Dark Deal
 Dark Deed
+Dark Depths
 Dark Endurance
 Dark Favor
 Dark Fortress
@@ -3796,6 +3801,7 @@ Desert Cerodon
 Desert Drake
 Desert Sandstorm
 Desert Twister
+Desert Warfare
 Desert of the Fervent
 Desert of the Glorified
 Desert of the Indomitable
@@ -5347,6 +5353,7 @@ Final Vengeance
 Finale of Devastation
 Finale of Eternity
 Finale of Glory
+Finale of Revelation
 Finch Formation
 Find // Finality
 Finishing Blow
@@ -8078,6 +8085,7 @@ Jwar Isle Avenger
 Jwar Isle Refuge
 Jwari Disruption // Jwari Ruins
 Jwari Scuttler
+Jyoti, Moag Ancient
 K'Vort-Class Raider
 K'rrik, Son of Yawgmoth
 K't'inga-Class Battle Cruiser
@@ -8554,6 +8562,7 @@ Laelia, the Blade Reforged
 Lagac Lizard
 Lagonna-Band Elder
 Lagonna-Band Trailblazer
+Lair of the Hydra
 Lake-town
 Lake-town Lookout
 Lake-town Mariners // Gone Fishing
@@ -9157,6 +9166,7 @@ Magnigoth Sentry
 Magnivore
 Magus of the Balance
 Magus of the Bazaar
+Magus of the Candelabra
 Magus of the Coffers
 Magus of the Disk
 Magus of the Future
@@ -9221,6 +9231,7 @@ Mana Geyser
 Mana Leak
 Mana Leech
 Mana Prism
+Mana Reflection
 Mana Tithe
 Mana Vault
 Manabarbs
@@ -9269,6 +9280,7 @@ Marauding Raptor
 Marble Chalice
 Marble Diamond
 Marble Gargoyle
+March from Velis Vel
 March of Progress
 March of Swirling Mist
 March of the Canonized
@@ -10373,6 +10385,7 @@ Nissa's Expedition
 Nissa's Renewal
 Nissa, Leyline Tamer
 Nissa, Resurgent Animist
+Nissa, Steward of Elements
 Nissa, Who Shakes the World
 Nissa, Worldsoul Speaker
 Niv-Mizzet Reborn
@@ -10625,6 +10638,7 @@ Omnath, Locus of the Void
 Omni-Changeling
 Omni-Cheese Pizza
 Omniscience
+Omo, Queen of Vesuva
 On Wings of Gold
 On the Job
 On the Shoulders of Giants
@@ -12659,6 +12673,7 @@ Sage of Mysteries
 Sage of Shaila's Claim
 Sage of the Beyond
 Sage of the Inward Eye
+Sage of the Maze
 Sage's Dousing
 Sage's Knowledge
 Sage's Nouliths
@@ -14787,6 +14802,7 @@ Sulu, Heroic Helmsman
 Sulu, Space Swashbuckler
 Sumala Rumblers
 Sumala Woodshaper
+Summary Dismissal
 Summer Bloom
 Summit Apes
 Summit Intimidator
@@ -14860,6 +14876,7 @@ Sunhome, Fortress of the Legion
 Sunken City
 Sunken Field
 Sunken Hollow
+Sunken Palace
 Sunken Ruins
 Sunlance
 Sunlit Hoplite
@@ -16115,6 +16132,7 @@ Tremor
 Trench Stalker
 Trench Wurm
 Trenching Steed
+Trenchpost
 Treno, Dark City
 Trepanation Blade
 Trespasser il-Vec
@@ -16561,6 +16579,7 @@ Ureni, the Song Unending
 Urianger Augurelt
 Uril, the Miststalker
 Urn of Godfire
+Uro, Titan of Nature's Wrath
 Ursapine
 Ursine Champion
 Ursine Monstrosity
@@ -16954,6 +16973,7 @@ Vivid Flying Fish
 Vivid Grove
 Vivid Marsh
 Vivid Meadow
+Vivien Reid
 Vivien of the Arkbow
 Vivien's Crocodile
 Vivien's Jaguar
