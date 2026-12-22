@@ -378,6 +378,7 @@ Altar of Bone
 Altar of Dementia
 Altar of Shadows
 Altar of the Brood
+Altar of the Goyf
 Altar's Light
 Altar's Reap
 Altered Ego
@@ -1186,6 +1187,7 @@ Barrier Breach
 Barrier of Bones
 Barrow Naughty
 Barrow Witches
+Barrowgoyf
 Barry's Land
 Barter in Blood
 Bartizan Bats
@@ -1629,6 +1631,7 @@ Blood-Sport Champion
 Blood-Toll Harpy
 Bloodbond Vampire
 Bloodborn Scoundrels
+Bloodbraid Challenger
 Bloodbraid Elf
 Bloodbraid Marauder
 Bloodchief Ascension
@@ -3050,6 +3053,7 @@ Coral Eel
 Coral Merfolk
 Coral Sword
 Coralhelm Guide
+Coram, the Undertaker
 Core Prowler
 Coretapper
 Cori Mountain Monastery
@@ -3913,6 +3917,7 @@ Dirgur Island Dragon // Skimming Strike
 Dirgur Nemesis
 Dirtcowl Wurm
 Dirtwater Wraith
+Disa the Restless
 Disallow
 Disarm
 Discarding
@@ -4968,6 +4973,7 @@ Exquisite Huntmaster
 Exsanguinate
 Exsanguinator Cavalry
 Extended Absence
+Exterminator Magmarch
 Extinguish
 Extinguish the Light
 Extinguisher Battleship
@@ -5915,6 +5921,7 @@ Garruk's Horde
 Garruk's Packleader
 Garruk's Uprising
 Garruk's Warsteed
+Garruk, Apex Predator
 Garruk, Cursed Huntsman
 Garruk, Primal Hunter
 Garruk, Veiled Butcher
@@ -6253,6 +6260,7 @@ Glowing Anemone
 Glowrider
 Gluntch, the Bestower
 Gluttonous Cyclops
+Gluttonous Hellkite
 Gluttonous Slime
 Gluttonous Slug
 Gluttonous Troll
@@ -11577,6 +11585,7 @@ Pyroclasm
 Pyroclastic Elemental
 Pyroclastic Hellion
 Pyroconvergence
+Pyrogoyf
 Pyromantic Pilgrim
 Pyrotechnics
 Pyrrhic Blast
@@ -12816,6 +12825,7 @@ Savvy Hunter
 Savvy Profiteer
 Saw It Coming
 Saw in Half
+Sawhorn Nemesis
 Sazh Katzroy
 Sazh's Chocobo
 Scab-Clan Charger
@@ -13512,6 +13522,7 @@ Siege Smash
 Siege Veteran
 Siege Wurm
 Siege-Gang Commander
+Siege-Gang Lieutenant
 Siegebreaker Giant
 Siegecraft
 Siegehorn Ceratops
@@ -15147,6 +15158,7 @@ Target Minotaur
 Tariel, Reckoner of Souls
 Tarkir Duneshaper // Burnished Dunestomper
 Tarmogoyf
+Tarmogoyf Nest
 Tarnished Citadel
 Tarpan
 Tarrian's Journal // The Tomb of Aclazotz
@@ -15283,6 +15295,7 @@ Tempt with Bunnies
 Tempt with Discovery
 Tempt with Glory
 Tempt with Immortality
+Tempt with Mayhem
 Tempt with Reflections
 Tempt with Vengeance
 Tempting Witch

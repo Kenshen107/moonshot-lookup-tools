@@ -34,7 +34,7 @@ clx('When ~ enters, gain control of all Rat tokens.', R => { R.etb.push(cmd('pr_
 // Plague of Vermin
 clx('Starting with you, each player may pay any amount of life. Repeat this process until no one pays life. Each player creates a 1/1 black Rat creature token for each 1 life they paid this way.', R => { R.spell = [cmd('pr_plague')]; });
 // Stuffy Doll
-clx('As ~ enters, choose a player.', R => { R.prDoll = true; R.etb.push(cmd('pr_dollChoose')); });
+clx('As ~ enters, choose a player.', (R, m, ctx) => { if (ctx.card.name !== 'Stuffy Doll') return false; R.prDoll = true; R.etb.push(cmd('pr_dollChoose')); });
 clx('Whenever ~ is dealt damage, it deals that much damage to the chosen player.', R => { R.prDoll = true; });
 clx('{T}: ~ deals 1 damage to itself.', (R, m, ctx) => { act(R, ctx.line, '{T}', [cmd('pr_dollSelf')]); });
 // The Queen of Dale

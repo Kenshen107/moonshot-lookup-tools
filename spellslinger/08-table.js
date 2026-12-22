@@ -951,7 +951,7 @@ function showGraveyard(i, filter = 'all') {
     const P = G.players[i];
     if (!P.gy.length) { toast('The graveyard is empty.'); return; }
     const mineZ = you(P) || (G.hotseat && P.i === seatNow()); // your own zone, also in live and pass-and-play games (there `you()` is never true)
-    const isCastable = o => mineZ && (Rx(o).flashback || (typeof gyCastOk === 'function' && gyCastOk(P, o)) || (typeof castAsOk === 'function' && ['escape', 'disturb', 'retrace', 'blitz', 'beam'].some(m => castAsOk(P, o, m))));
+    const isCastable = o => (typeof castAsOk === 'function' && castAsOk(me(), o, 'goCoram')) || (typeof extraLandZones === 'function' && !mineZ && extraLandZones(me()).includes(o)) || mineZ && (Rx(o).flashback || (typeof gyCastOk === 'function' && gyCastOk(P, o)) || (typeof castAsOk === 'function' && ['escape', 'disturb', 'retrace', 'blitz', 'beam'].some(m => castAsOk(P, o, m))));
     const items = P.gy.map((o, k) => ({ o, k, cast: isCastable(o), kind: Rx(o).kind }))
         .sort((a, b) => (b.cast - a.cast) || (b.k - a.k));
     const shown = items.filter(x => filter === 'all' ? true : filter === 'cast' ? x.cast : filter === 'creature' ? x.kind === 'creature' : ['instant', 'sorcery'].includes(x.kind));
