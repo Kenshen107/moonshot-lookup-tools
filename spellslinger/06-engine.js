@@ -1415,7 +1415,7 @@ function canCastNow(P, o) {
     if (o.castAs === 'sneak') return G.active === P.i && G.phase === 'afterBlocks' && !G.stack.length && G.priority === null;
     if (o.plotTurn && o.plotTurn >= G.turn && P.exile.includes(o)) return false; // plot: a later turn
     const otherZone = (['blitz', 'disturb', 'retrace', 'beam'].includes(o.castAs) && P.gy.includes(o)) || o.castAs === 'goCoram' || o.castAs === 'escape' || (P.exile.includes(o) && o.warpedTurn && o.warpedTurn < G.turn);
-    if (!fromTop && !emry && !otherZone && !P.hand.includes(o) && !P.command.includes(o) && !(P.gy.includes(o) && (r.flashback || mayhemOk(P, o) || gyCastOk(P, o) || (r.gyCast && P.life > r.gyCast.life && P.hand.length >= r.gyCast.discard))) && !(P.exile.includes(o) && (o.playUntil >= G.turn || (o.advReady && o.card === o.front) || (o.foretoldTurn && o.foretoldTurn < G.turn && r.foretell)))) return false;
+    if (!fromTop && !emry && !otherZone && !P.hand.includes(o) && !P.command.includes(o) && !(P.gy.includes(o) && (r.flashback || mayhemOk(P, o) || gyCastOk(P, o) || (gyCastOf(o) && P.life > gyCastOf(o).life && P.hand.length >= gyCastOf(o).discard))) && !(P.exile.includes(o) && (o.playUntil >= G.turn || (o.advReady && o.card === o.front) || (o.foretoldTurn && o.foretoldTurn < G.turn && r.foretell)))) return false;
     // While something is on the stack, only the player holding priority can
     // cast, and only instant-speed spells (CR 117.1a, 307.1).
     if (G.stack.length || G.priority !== null) return (r.kind === 'instant' || flash) && G.priority === P.i;
@@ -1679,7 +1679,7 @@ async function castSpell(P, o, presetTarget) {
     if (fromExile) fire('playedFromExile', { P, o });
     const paragon = P.gy.includes(o) && serraOk(P, o) && !Rx(o).flashback && !(Rx(o).gyCastIf && P.bf.some(x => hasType(x, Rx(o).gyCastIf)));
     if (paragon) P.paragonTurn = G.turn;
-    const gyCast = P.gy.includes(o) && !!Rx(o).gyCast && !Rx(o).flashback;
+    const gyCast = P.gy.includes(o) && !!gyCastOf(o) && !Rx(o).flashback;
     const flashback = P.gy.includes(o) && !gyCast && !(Rx(o).gyCastIf && !Rx(o).flashback);
     if (o.webSlinging && !webSlingFodder(P)) o.webSlinging = false;
     const castAs = o.castAs && castAsOk(P, o, o.castAs) ? o.castAs : null;
@@ -1734,7 +1734,7 @@ async function castSpell(P, o, presetTarget) {
     if (o.webSlinging) { const f = webSlingFodder(P); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${f.card.name} to hand (web-slinging).`); leaveBattlefield(f, 'hand'); o.webSlinging = false; }
     await payAddCost(P, o);
     if (gyCast) {
-        const gc = Rx(o).gyCast;
+        const gc = gyCastOf(o);
         P.life -= gc.life;
         const d = P.hand.length ? await chooseDiscard(P, o.card.name) : null; // the player chooses; the computer discards its least useful card
         if (d) { pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; noteDiscard(P, 1); }
@@ -1793,7 +1793,7 @@ async function castSpell(P, o, presetTarget) {
     // Cascade (702.85): exile until a cheaper nonland card, cast it free
     if (Rx(o).kw.has('cascade')) await cascade(P, o);
     // Demonstrate (702.144): you may copy it; then an opponent copies it too
-    if (Rx(o).demonstrate) {
+    if (Rx(o).demonstrate || (typeof ceDemoGrant === 'function' && ceDemoGrant(P, o))) {
         const Q = opp(P), best = X => Math.max(0, ...X.gy.map(x => x.card.cmc || 0));
         const yes = P.isAI ? best(P) >= best(Q) : await askYes(P, `Demonstrate: copy ${o.card.name}? (If you do, ${Q.name} copies it too.)`, { card: o.card, yes: 'Copy it', no: 'No copy' });
         if (yes) {
@@ -5302,7 +5302,7 @@ function showGameCard(uid) {
     const r = Rx(o);
     let actions = '';
     const peekNote = P.library[P.library.length - 1] === o && !P.hand.includes(o) ? `<p class="note">The top card of your library. Only you can see it.</p>` : '';
-    if (P.hand.includes(o) || P.command.includes(o) || (P.gy.includes(o) && (r.flashback || gyCastOk(P, o) || castAsOk(P, o, 'beam'))) || castAsOk(P, o, 'goCoram') || (P.exile.includes(o) && (o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn))) || extraLandZones(P).includes(o) || pitTop(P) === o || (P.library[P.library.length - 1] === o && Rx(o).kind !== 'land' && (topCastOk(P, o) || (typeof svForgeOk === 'function' && svForgeOk(P, o))))) {
+    if (P.hand.includes(o) || P.command.includes(o) || (P.gy.includes(o) && (r.flashback || gyCastOk(P, o) || castAsOk(P, o, 'beam') || (typeof gyCastOf === 'function' && gyCastOf(o)))) || castAsOk(P, o, 'goCoram') || (P.exile.includes(o) && (o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn))) || extraLandZones(P).includes(o) || pitTop(P) === o || (P.library[P.library.length - 1] === o && Rx(o).kind !== 'land' && (topCastOk(P, o) || (typeof svForgeOk === 'function' && svForgeOk(P, o))))) {
         if (r.kind === 'land') actions = `<button class="btn primary" ${canPlayLand(P, o) ? '' : 'disabled'} onclick="humanPlayLand(${uid})">Play land</button>`;
         else {
             const ok = canCastNow(P, o) && canPay(P, o);

@@ -170,6 +170,7 @@ Aether Hub
 Aether Inspector
 Aether Meltdown
 Aether Poisoner
+Aether Refinery
 Aether Spellbomb
 Aether Sting
 Aether Swooper
@@ -179,12 +180,14 @@ Aether Tunnel
 Aetherblade Agent // Gitaxian Mindstinger
 Aetherflux Conduit
 Aetherflux Reservoir
+Aethergeode Miner
 Aetheric Amplifier
 Aetherize
 Aethersnipe
 Aethersphere Harvester
 Aetherspouts
 Aethersquall Ancient
+Aetherstorm Roc
 Aethertide Whale
 Aethertorch Renegade
 Aetherwind Basker
@@ -415,6 +418,7 @@ Aminatou, Veil Piercer
 Amoeboid Changeling
 Amok Time
 Amonkhet Raceway
+Amped Raptor
 Amphibian Downpour
 Amphin Cutthroat
 Amphin Mutineer
@@ -948,6 +952,7 @@ Auriok Transfixer
 Auron's Inspiration
 Auron, Venerated Guardian
 Aurora Eidolon
+Aurora Shifter
 Auroral Procession
 Auspicious Ancestor
 Auspicious Arrival
@@ -1508,6 +1513,7 @@ Blasphemous Edict
 Blast Zone
 Blast-Furnace Hellkite
 Blasted Landscape
+Blaster Hulk
 Blaster Mage
 Blastfire Bolt
 Blasting Station
@@ -5322,6 +5328,7 @@ Filigree Angel
 Filigree Attendant
 Filigree Crawler
 Filigree Familiar
+Filigree Racer
 Filigree Sages
 Fill with Fright
 Filth
@@ -7313,6 +7320,7 @@ Hour of Defeat
 Hour of Promise
 Hour of Reckoning
 Hour of Victory
+Hourglass of the Lost
 House Dimir
 House Guildmage
 Hover Barrier
@@ -7872,6 +7880,7 @@ Izzet Boilerworks
 Izzet Charm
 Izzet Chronarch
 Izzet Cluestone
+Izzet Generatorium
 Izzet Guildgate
 Izzet Keyrune
 Izzet League
@@ -8000,6 +8009,7 @@ Jolrael's Centaur
 Jolrael's Favor
 Jolrael, Mwonvuli Recluse
 Jolt
+Jolted Awake
 Joo Dee, One of Many
 Jor Kadeen, First Goldwarden
 Jor Kadeen, the Prevailer
@@ -8890,6 +8900,7 @@ Loamdragger Giant
 Loaming Shaman
 Loan Shark
 Lobber Crew
+Localized Destruction
 Loch Dragon
 Loch Korrigan
 Locke Cole
@@ -10780,6 +10791,7 @@ Ovalchase Daredevil
 Ovalchase Dragster
 Overachiever
 Overbeing of Myth
+Overclocked Electromancer
 Overcome
 Overeager Apprentice
 Overflow Submatrix
@@ -11909,6 +11921,7 @@ Razor Hippogriff
 Razor Swine
 Razorclaw Bear
 Razorfield Rhino
+Razorfield Ripper
 Razorfield Thresher
 Razorfin Hunter
 Razorfoot Griffin
@@ -12783,6 +12796,7 @@ Saruli Caretaker
 Saruli Gatekeepers
 Saruman the White
 Saruman's Trickery
+Satya, Aetherflux Genius
 Satyr Enchanter
 Satyr Grovedancer
 Satyr Hedonist
@@ -12987,6 +13001,7 @@ Sculpting Steel
 Scurrid Colony
 Scurrilous Sentry
 Scurry Oak
+Scurry of Gremlins
 Scurry of Squirrels
 Scute Mob
 Scute Swarm
@@ -13604,6 +13619,7 @@ Silverquill Apprentice
 Silverquill Campus
 Silverquill Charm
 Silverquill Command
+Silverquill Lecturer
 Silverquill Pledgemage
 Silversmote Ghoul
 Silverstorm Samurai
@@ -16491,6 +16507,7 @@ Unscrupulous Contractor
 Unseen Walker
 Unsettling Twins
 Unspeakable Symbol
+Unstable Amulet
 Unstable Experiment
 Unstable Molecule Suit
 Unstable Obelisk
