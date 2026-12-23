@@ -187,7 +187,7 @@ const tou = o => basePT(o, 'q') + o.counters + o.tq + buffsOn(o).q + ptTimed(o, 
 const hasBase = (o, k) => ((k === 'indestructible' && o.tkw.includes('-indestructible')) || (k === 'flying' && !!G && allPerms().some(a => a.attachedTo === o.uid && Rx(a).buff && Rx(a).buff.kw.includes('-flying')))) ? false : (!!G && o.uid !== undefined && G.players[o.owner] && G.players[o.owner].bf.some(a => a !== o && Rx(a).permKw && Rx(a).permKw.includes(k) && !lostAbilities(a))) || (k === 'indestructible' && o.aegisBy && (() => { const a = onBf(o.aegisBy); return a && a.owner === o.owner; })()) || (Rx(o).kw.has(k) && !lostAbilities(o)) || o.tkw.includes(k) || (k === 'indestructible' && !!o.ctr && o.ctr.indestructible > 0) || (!!o.animated && !!G && o.animated.turn === G.turn && o.animated.kw.includes(k)) || buffsOn(o).kw.includes(k);
 const has = (o, k) => (k === 'defender' && !!G && (o.dcNoDefTurn === G.turn || (o.counters >= 3 && Rx(o).mkPhantasm && !lostAbilities(o)))) ? false : ((k === 'hexproof' && typeof tkHexproof === 'function' && tkHexproof(o)) || (k === 'hexproof' && o.card && !o.slDealt && Rx(o).slHexNoDmg)) ? true : (k === 'indestructible' && !!G && o.owner !== undefined && !!G.players[o.owner] && (G.players[o.owner].emblems || []).includes('indestructAll') && /Artifact|Creature|Enchantment|Land/.test(o.card.type)) ? true : (k === 'indestructible' && !!G && !!o.indUntil && G.turn <= o.indUntil) ? true : (!!o.ctr && o.ctr[k] > 0 && KW_COUNTERS.has(k)) ? true : (!!G && !!G.noHexproof && (k === 'hexproof' || k === 'shroud') && G.noHexproof.turn === G.turn && o.owner !== G.noHexproof.by) ? false : (!!G && typeof svHasOv === 'function' && svHasOv(o, k) !== null) ? svHasOv(o, k) : hasBase(o, k); // Arcane Lighthouse
 const lockedOut = o => !!o.lockedBy && (() => { const a = onBf(o.lockedBy); return !!a && a.owner === o.owner; })();
-const canAttackWith = o => isCreature(o) && !o.tapped && !preconCantAttack(o) && !(Rx(o).attackCond && !condOk(Rx(o).attackCond, ctrl(o), o)) && !(typeof cmdCantAttack === 'function' && cmdCantAttack(o)) && !(Rx(o).attackNeedsLand && !opp(ctrl(o)).bf.some(l => hasType(l, Rx(o).attackNeedsLand))) && (!o.sick || has(o, 'haste')) && !(has(o, 'defender') && !(typeof sxDefAttack === 'function' && sxDefAttack(o))) && !has(o, 'cantattack') && !(o.detainedUntil > G.turn) && !lockedOut(o) && !(Rx(o).attackCond && !lostAbilities(o) && !condOk(Rx(o).attackCond, ctrl(o), o));
+const canAttackWith = o => isCreature(o) && !o.tapped && !(G && G.players[o.owner] && G.players[o.owner].pipNoAtk === G.turn + ':' + (G.extraCombatOn || 0)) && !preconCantAttack(o) && !(Rx(o).attackCond && !condOk(Rx(o).attackCond, ctrl(o), o)) && !(typeof cmdCantAttack === 'function' && cmdCantAttack(o)) && !(Rx(o).attackNeedsLand && !opp(ctrl(o)).bf.some(l => hasType(l, Rx(o).attackNeedsLand))) && (!o.sick || has(o, 'haste')) && !(has(o, 'defender') && !(typeof sxDefAttack === 'function' && sxDefAttack(o))) && !has(o, 'cantattack') && !(o.detainedUntil > G.turn) && !lockedOut(o) && !(Rx(o).attackCond && !lostAbilities(o) && !condOk(Rx(o).attackCond, ctrl(o), o));
 
 function logLineClass(l) {
     if (/^— |'s turn —|^Your turn —/.test(l)) return 'log-turn';
@@ -1537,6 +1537,7 @@ function cancelTarget() {
 // "You may have ~ enter as a copy of ..." (707.2, 707.9b-c: the exceptions are part of the copy)
 function cloneMatches(x, what, P) {
     const art = /\bArtifact\b/.test(x.card.type), cre = isCreature(x);
+    if (what === 'equipment') return /\bEquipment\b/.test(x.card.type); // Masterwork of Ingenuity
     if (what === 'artifact or creature') return art || cre;
     if (what === 'artifact') return art;
     if (what === 'creature') return cre;
@@ -3169,7 +3170,7 @@ async function applyEffect(P, e, t, src) {
         case 'evolve': {
             const x = G.ctxObj;
             if (!x || !onBf(src.uid) || x === src) break;
-            if (pow(x) > pow(src) || tou(x) > tou(src)) { addEtbCounters(src, 1); log(`${name} evolves (+1/+1 counter).`); }
+            if (pow(x) > pow(src) || tou(x) > tou(src)) { addEtbCounters(src, 1); log(`${name} evolves (+1/+1 counter).`); fire('evolved', { o: src }); }
             break;
         }
         case 'returnSelfGy': {
@@ -4526,7 +4527,7 @@ function equipCost(P, eq, creature) {
     const cheap = Rx(eq).equipCheap;
     // Puresteel Paladin: equip {0} with metalcraft
     if (P.bf.some(x => Rx(x).equipZeroIf && !lostAbilities(x) && condOk(Rx(x).equipZeroIf, P, x))) return parseCost('{0}');
-    const c = cheap && creature && equipFits(creature, cheap.type) && planPayment(P, cheap.cost, 0, null, { forType: eq.card.type }) ? cheap.cost : Rx(eq).equip;
+    const c = cheap && creature && equipFits(creature, cheap.type) && planPayment(P, cheap.cost, 0, null, { forType: eq.card.type.replace(/\bEquipment\b/, 'Equip') }) ? cheap.cost : Rx(eq).equip;
     const cut = P.bf.reduce((a, x) => a + (Rx(x).equipLess || 0), 0) + (creature ? Rx(creature).equipLessSelf || 0 : 0);
     return cut ? { ...c, generic: Math.max(0, c.generic - cut) } : c;
 }
@@ -4534,7 +4535,7 @@ async function equip(P, eq, creature) {
     if (!equipOk(eq, creature)) return false;
     if (Rx(eq).equipLife) { if (P.life <= Rx(eq).equipLife) return false; P.life -= Rx(eq).equipLife; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${Rx(eq).equipLife} life to equip ${eq.card.name}.`); }
     const cost = equipCost(P, eq, creature);
-    const plan = planPayment(P, cost, 0, null, { forType: eq.card.type });
+    const plan = planPayment(P, cost, 0, null, { forType: eq.card.type.replace(/\bEquipment\b/, 'Equip') });
     if (!plan) return false;
     plan.forEach(s => tapSource(P, s));
     eq.attachedTo = creature.uid;
@@ -4897,7 +4898,7 @@ async function endTurn(P) {
     allPerms().filter(o => o.warpExile === G.turn).forEach(o => { log(`${o.card.name} is exiled (warp); it can be cast from exile on a later turn.`); leaveBattlefield(o, 'exile'); if (G.players[o.owner].exile.includes(o)) o.warpedTurn = G.turn; });
     allPerms().filter(o => o.copyOf && o.copyTurn === G.turn).forEach(o => { o.card = o.copyOf; delete o.copyOf; delete o.copyTurn; log(`${o.card.name} is itself again.`); });
     allPerms().filter(o => o.ttOrig && o.ttTurn === G.turn).forEach(o => { o.card = o.ttOrig; o.ttOrig = null; }); // "until end of turn" animations end at cleanup (Hostile Desert, Tangletrove Kelp, Nissa)
-    while (P.hand.length > (typeof maxHandSize === 'function' ? maxHandSize(P) : 7) && !P.noMaxHand && !P.bf.some(x => Rx(x).noMaxHand)) {
+    while (P.hand.length > (typeof maxHandSize === 'function' ? maxHandSize(P) : 7) && !P.noMaxHand && !P.bf.some(x => Rx(x).noMaxHand) && !(typeof pipNoMax === 'function' && pipNoMax(P))) {
         // 514.1: the player chooses what to discard down to seven (the computer throws away its most expensive card)
         const over = P.hand.length - 7;
         // a person with two or more to throw away gets one panel (spellslinger/15zk-discard-many.js), not one question per card
@@ -5093,11 +5094,11 @@ async function humanEquip(uid) {
     if (!eq || G.active !== seat0 || !MAIN.includes(G.phase)) { toast('Equip at sorcery speed: in your main phase.'); return; }
     const mine = P.bf.filter(c => isCreature(c) && equipOk(eq, c));
     if (!mine.length) { toast(Rx(eq).equipOnly ? `${eq.card.name} can only equip a ${Rx(eq).equipOnly}.` : 'You have no creature to equip.'); return; }
-    if (!planPayment(P, equipCost(P, eq, null), 0, null, { forType: eq.card.type }) && !mine.some(c => planPayment(P, equipCost(P, eq, c), 0, null, { forType: eq.card.type }))) { toast('Not enough mana to equip.'); return; }
+    if (!planPayment(P, equipCost(P, eq, null), 0, null, { forType: eq.card.type.replace(/\bEquipment\b/, 'Equip') }) && !mine.some(c => planPayment(P, equipCost(P, eq, c), 0, null, { forType: eq.card.type.replace(/\bEquipment\b/, 'Equip') }))) { toast('Not enough mana to equip.'); return; }
     const t = await chooseTarget(P, { target: 'creature', ...(Rx(eq).equipOnly === 'legendary creature' ? { only: 'legendary creature' } : {}) }, eq, true);
     if (!t || !t.o || t.o.owner !== seat0) { if (t) toast('Equip your own creature.'); renderGame(); return; }
     if (!equipOk(eq, t.o)) { toast(`${eq.card.name} can only equip a ${Rx(eq).equipOnly}.`); renderGame(); return; }
-    if (!(await humanPay(P, equipCost(P, eq, t.o), 0, { forType: eq.card.type }, `Equip ${eq.card.name}`))) return;
+    if (!(await humanPay(P, equipCost(P, eq, t.o), 0, { forType: eq.card.type.replace(/\bEquipment\b/, 'Equip') }, `Equip ${eq.card.name}`))) return;
     await equip(P, eq, t.o);
 }
 // Creatures that must attack if able: "attacks each combat", a one-turn order, or Goblin Rabblemaster's Goblins

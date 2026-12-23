@@ -772,6 +772,8 @@ function rulesRead(card, norm) {
                     if (prevMana) p.colors = [...new Set([...prevMana.colors, ...p.colors])];
                 }
                 else if (m[5] && (lm = m[5].match(/^ Spend this mana only to cast an? ([A-Za-z]+) spells?(?: or activate abilities of [A-Z][a-z]+s)?\.$/))) p.onlyType = lm[1][0].toUpperCase() + lm[1].slice(1); // Giada, Orb of Dragonkind (2026-10-15)
+                else if (m[5] && /^ Spend this mana only to activate abilities\.$/.test(m[5])) p.onlyType = 'AbilityPay';
+                else if (m[5] && /^ Spend this mana only to cast Aura and\/or Equipment spells\.$/.test(m[5])) p.onlyType = 'Aura|Equipment'; // Codsworth, Handy Helper // James, Wandering Dad (2026-12-23)
                 else if (m[5]) R.approx = 'The "spend this mana only" limit isn\'t checked.';
                 continue;
             }

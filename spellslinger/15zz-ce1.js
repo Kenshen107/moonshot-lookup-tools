@@ -15,6 +15,7 @@ function ceInstall(P) {
                 const own = P.bf.filter(x => !lostAbilities(x));
                 const gen = own.filter(x => Rx(x).ceGenerator).length, ref = own.filter(x => Rx(x).ceRefinery).length;
                 e += (d + gen) * Math.pow(2, ref); // the best order for the controller: plus one first, then doubled
+                if (G.turn !== undefined && G.active === P.i) fire('gotEnergy', { P }); // Brotherhood Scribe
             } else {
                 if (d < 0) { P.cePaid = P.cePaid && P.cePaid.turn === G.turn ? P.cePaid : { turn: G.turn, n: 0 }; P.cePaid.n += -d; }
                 e = v;

@@ -203,7 +203,7 @@ async function preconEffect(P, e, t, src, O, name) {
             const ok = P.bf.filter(x => isCreature(x) && x !== src && !x.tapped && !x.sick && !(G.attackers || []).includes(x.uid));
             if (!ok.length) break;
             const pick = P.isAI ? ok.slice().sort((a, b) => pow(b) - pow(a))[0] : await pickCard(P, ok, `${name}: enlist - tap a creature that isn't attacking to add its power`);
-            if (pick && (!P.isAI || pow(pick) >= 1)) { pick.tapped = true; src.tp += pow(pick); log(`${src.card.name} enlists ${pick.card.name} (+${pow(pick)}/+0).`); }
+            if (pick && (!P.isAI || pow(pick) >= 1)) { pick.tapped = true; src.enlistedTurn = G.turn; src.tp += pow(pick); log(`${src.card.name} enlists ${pick.card.name} (+${pow(pick)}/+0).`); }
             break;
         }
         case 'payCounter': {

@@ -707,6 +707,8 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.sacPerm && !sacFodder(P, o, a.cost.sacPerm)) return null;
     if (a.cost.sacN && P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)).length < a.cost.sacN.n) return null;
     if (a.cost.exileGy && P.gy.length < a.cost.exileGy) return null;
+    if (a.cost.pipExileArt && !P.bf.some(x => x !== o && !x.token && isCreature(x) && /\bArtifact\b/.test(x.card.type))) return null; // Curie: exile another nontoken artifact creature
+    if (a.cost.pipTreasures && P.bf.filter(x => /\bTreasure\b/.test(x.card.type)).length < a.cost.pipTreasures) return null; // Kellogg: sacrifice five Treasures
     if (a.cost.mkGy && !P.gy.some(c => new RegExp(`\\b${a.cost.mkGy}\\b`).test(c.card.type))) return null; // Hostile Desert, Ongoing Investigation: exile a land or creature card from your graveyard
     if (a.cost.otcExileToGy && !(typeof otcVoidPool === 'function' && otcVoidPool(P).length)) return null; // Void Attendant: a card an opponent owns in exile
     if (a.cost.xImprint && !o.imprinted) return null;
@@ -714,7 +716,7 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.returnLands && P.bf.filter(x => /\bLand\b/.test(x.card.type)).length < a.cost.returnLands) return null;
     // Pay with other sources first so the permanent itself stays untapped when it can
     const mana = actCost(o, a);
-    return planPayment(P, mana, xExtra, o, { forType: o.card.type + ' NotHand' + (a.cost.mana.x ? ' XCOST' : '') }) || (a.cost.tap ? null : planPayment(P, mana, xExtra, null, { forType: o.card.type + ' NotHand' + (a.cost.mana.x ? ' XCOST' : '') }));
+    return planPayment(P, mana, xExtra, o, { forType: o.card.type + ' NotHand AbilityPay' + (a.cost.mana.x ? ' XCOST' : '') }) || (a.cost.tap ? null : planPayment(P, mana, xExtra, null, { forType: o.card.type + ' NotHand AbilityPay' + (a.cost.mana.x ? ' XCOST' : '') }));
 }
 function actTimingOk(P, a) {
     if (a.upkeepOnly) return G.active === P.i && G.phase === 'upkeep' && !G.stack.length;
@@ -811,7 +813,7 @@ async function chooseCrew(P, v, n, what) {
     return chosen;
 }
 // The most X an activated ability with {X} in its cost can be paid for
-function maxActX(P, o, a) { const xn = a.cost.mana.xn || 1; let x = 0; while (x < 30 && planPayment(P, actCost(o, a), (x + 1) * xn, a.cost.tap ? o : null, { forType: o.card.type + ' NotHand' })) x++; return x; }
+function maxActX(P, o, a) { const xn = a.cost.mana.xn || 1; let x = 0; while (x < 30 && planPayment(P, actCost(o, a), (x + 1) * xn, a.cost.tap ? o : null, { forType: o.card.type + ' NotHand AbilityPay' })) x++; return x; }
 function sacXPool(P, o, a) { const re = new RegExp(`\\b${a.cost.sacXKind}\\b`); return P.bf.filter(x => re.test(x.card.type) && onBf(x.uid)); }
 async function activate(P, o, a, presetTarget, presetX) {
     if (!canActivate(P, o, a)) return false;
@@ -869,7 +871,7 @@ async function activate(P, o, a, presetTarget, presetX) {
     let preMulti = null; if (typeof preChoose === 'function') { preMulti = await preChoose(P, o, a.effects); if (preMulti === false) { renderGame(); return false; } } // targets chosen with the activation (15x-casting.js)
     if (a.loyalty !== undefined) { o.ctr.loyalty = (o.ctr.loyalty || 0) + a.loyalty; o.loyaltyTurn = G.turn; }
     else {
-        if (manual(P) && !(await humanPay(P, actCost(o, a), xExtra, { forType: o.card.type + ' NotHand', exclude: a.cost && a.cost.tap ? o : null }, o.card.name))) { renderGame(); return false; }
+        if (manual(P) && !(await humanPay(P, actCost(o, a), xExtra, { forType: o.card.type + ' NotHand AbilityPay', exclude: a.cost && a.cost.tap ? o : null }, o.card.name))) { renderGame(); return false; }
         // The creature tapped for "Tap an untapped creature you control" is chosen first, so mana sources can't use it up
         const tapFor = a.cost.tapOther ? tapFodder(P, o, a.cost.tapOther) : null;
         if (tapFor) tapFor.tapped = true;
@@ -903,6 +905,8 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.ecAmong) await ecRemoveAmong(P, o, a.cost.ecAmong);
         if (a.cost.ekRemoveMinus) { o.counters += a.cost.ekRemoveMinus; log(`A -1/-1 counter is removed from ${o.card.name}.`); }
         if (a.cost.ecDiscardLand) await ecDiscardLandCost(P, o);
+        if (a.cost.pipExileArt) { const arts = P.bf.filter(x => x !== o && !x.token && isCreature(x) && /\bArtifact\b/.test(x.card.type)); const pk = (!P.isAI && !AUTOPLAY && arts.length > 1) ? await pickCard(P, arts, `${o.card.name}: exile another nontoken artifact creature you control`, { required: true }) : arts.sort((a2, b2) => permValue(a2) - permValue(b2))[0]; if (pk) { o.pipExiled = pk; leaveBattlefield(pk, 'exile'); } }
+        if (a.cost.pipTreasures) { const trs = P.bf.filter(x => /\bTreasure\b/.test(x.card.type)); const picked = (!P.isAI && !AUTOPLAY && trs.length > a.cost.pipTreasures) ? await chooseSacN(P, trs, a.cost.pipTreasures, o.card.name) : trs.slice(0, a.cost.pipTreasures); picked.forEach(x => { fire('sacrificed', { o: x }); dieOrLeave(x, 'gy'); }); }
         if (a.cost.mkGy) { const rx = new RegExp(`\\b${a.cost.mkGy}\\b`), ls = P.gy.filter(c => rx.test(c.card.type)); const pk = (!P.isAI && !AUTOPLAY && ls.length > 1) ? await pickCard(P, ls, `${o.card.name}: exile a ${a.cost.mkGy.toLowerCase()} card from your graveyard`, { required: true }) : ls[0]; if (pk) { pull(P.gy, pk); P.exile.push(pk); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${pk.card.name} from ${you(P) ? 'your' : 'their'} graveyard.`); } }
         if (a.cost.otcExileToGy) await otcVoidCost(P, o);
         if (a.cost.exileGy) { const ex = ((!P.isAI && !AUTOPLAY && P.gy.length > a.cost.exileGy) ? await chooseSacN(P, P.gy.slice(), a.cost.exileGy, `${o.card.name}: exile ${a.cost.exileGy} card${a.cost.exileGy === 1 ? '' : 's'} from your graveyard`) : null) || P.gy.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0)).slice(0, a.cost.exileGy); ex.forEach(x => { pull(P.gy, x); P.exile.push(x); }); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${ex.map(x => x.card.name).join(', ')} from ${you(P) ? 'your' : 'their'} graveyard.`); }

@@ -965,7 +965,7 @@ CMD.sx_enchantChoose = async function (P, e, t, src) {
     };
 }
 // ---- Molten Disaster: kicked, it has split second ----
-const sxSplitSecond = () => !!G && G.stack.some(it => it.kind === 'spell' && Rx(it.o).sx_splitKicked && (it.kicked || it.o.kicked));
+const sxSplitSecond = () => !!G && G.stack.some(it => it.kind === 'spell' && ((Rx(it.o).sx_splitKicked && (it.kicked || it.o.kicked)) || Rx(it.o).pipSplit));
 {
     const bC = canCastNow, bAct = canActivate;
     canCastNow = function () { return sxSplitSecond() ? false : bC.apply(this, arguments); };
