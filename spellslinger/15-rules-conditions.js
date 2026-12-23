@@ -707,6 +707,10 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.sacPerm && !sacFodder(P, o, a.cost.sacPerm)) return null;
     if (a.cost.sacN && P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)).length < a.cost.sacN.n) return null;
     if (a.cost.exileGy && P.gy.length < a.cost.exileGy) return null;
+    if (a.cost.lcTapMerfolk && P.bf.filter(x => hasType(x, 'Merfolk') && isCreature(x) && !x.tapped && !(a.cost.lcTapMerfolk === 1 && x === o)).length < a.cost.lcTapMerfolk) return null; // Kumena
+    if (a.cost.lcSacTok && P.bf.filter(x => x.token && new RegExp('\\b' + a.cost.lcSacTok.re + '\\b').test(x.card.type)).length < a.cost.lcSacTok.n) return null; // Glass-Cast Heart
+    if (a.cost.lcRemoveCounter && !P.bf.some(x => isCreature(x) && x.counters > 0)) return null; // Sage of Fables
+    if (a.lcBlessing && !P.cityBlessing) return null; // Timestream Navigator
     if (a.cost.pipExileArt && !P.bf.some(x => x !== o && !x.token && isCreature(x) && /\bArtifact\b/.test(x.card.type))) return null; // Curie: exile another nontoken artifact creature
     if (a.cost.pipTreasures && P.bf.filter(x => /\bTreasure\b/.test(x.card.type)).length < a.cost.pipTreasures) return null; // Kellogg: sacrifice five Treasures
     if (a.cost.mkGy && !P.gy.some(c => new RegExp(`\\b${a.cost.mkGy}\\b`).test(c.card.type))) return null; // Hostile Desert, Ongoing Investigation: exile a land or creature card from your graveyard
@@ -868,6 +872,7 @@ async function activate(P, o, a, presetTarget, presetX) {
         G.mode = saved && saved.type === 'respond' ? null : saved;
         if (!target) { renderGame(); return false; }
     }
+    G.actTarget = target;
     let preMulti = null; if (typeof preChoose === 'function') { preMulti = await preChoose(P, o, a.effects); if (preMulti === false) { renderGame(); return false; } } // targets chosen with the activation (15x-casting.js)
     if (a.loyalty !== undefined) { o.ctr.loyalty = (o.ctr.loyalty || 0) + a.loyalty; o.loyaltyTurn = G.turn; }
     else {
@@ -905,6 +910,10 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.ecAmong) await ecRemoveAmong(P, o, a.cost.ecAmong);
         if (a.cost.ekRemoveMinus) { o.counters += a.cost.ekRemoveMinus; log(`A -1/-1 counter is removed from ${o.card.name}.`); }
         if (a.cost.ecDiscardLand) await ecDiscardLandCost(P, o);
+        if (a.cost.lcTapMerfolk) { const pool = P.bf.filter(x => hasType(x, 'Merfolk') && isCreature(x) && !x.tapped && !(a.cost.lcTapMerfolk === 1 && x === o)); const pick = (!P.isAI && !AUTOPLAY && pool.length > a.cost.lcTapMerfolk) ? await chooseSacN(P, pool, a.cost.lcTapMerfolk, o.card.name + ' (tap)') : pool.slice(0, a.cost.lcTapMerfolk); pick.forEach(x => { x.tapped = true; fire('tapped', { o: x }); }); }
+        if (a.cost.lcSacTok) { const rx = new RegExp('\\b' + a.cost.lcSacTok.re + '\\b'); P.bf.filter(x => x.token && rx.test(x.card.type)).slice(0, a.cost.lcSacTok.n).forEach(x => { fire('sacrificed', { o: x }); dieOrLeave(x, 'gy'); }); }
+        if (a.cost.lcRemoveCounter) { const hs = P.bf.filter(x => isCreature(x) && x.counters > 0); const pk = (!P.isAI && !AUTOPLAY && hs.length > 1) ? await pickCard(P, hs, `${o.card.name}: remove a +1/+1 counter from a creature you control`, { required: true }) : hs.sort((a2, b2) => b2.counters - a2.counters)[0]; if (pk) { pk.counters -= 1; log(`${pk.card.name} loses a +1/+1 counter.`); } }
+        if (a.cost.lcBottomSelf) { pull(P.bf, o); permVer++; G.players[o.realOwner !== undefined ? o.realOwner : o.owner].library.unshift(o); log(`${o.card.name} is put on the bottom of its owner's library.`); }
         if (a.cost.pipExileArt) { const arts = P.bf.filter(x => x !== o && !x.token && isCreature(x) && /\bArtifact\b/.test(x.card.type)); const pk = (!P.isAI && !AUTOPLAY && arts.length > 1) ? await pickCard(P, arts, `${o.card.name}: exile another nontoken artifact creature you control`, { required: true }) : arts.sort((a2, b2) => permValue(a2) - permValue(b2))[0]; if (pk) { o.pipExiled = pk; leaveBattlefield(pk, 'exile'); } }
         if (a.cost.pipTreasures) { const trs = P.bf.filter(x => /\bTreasure\b/.test(x.card.type)); const picked = (!P.isAI && !AUTOPLAY && trs.length > a.cost.pipTreasures) ? await chooseSacN(P, trs, a.cost.pipTreasures, o.card.name) : trs.slice(0, a.cost.pipTreasures); picked.forEach(x => { fire('sacrificed', { o: x }); dieOrLeave(x, 'gy'); }); }
         if (a.cost.mkGy) { const rx = new RegExp(`\\b${a.cost.mkGy}\\b`), ls = P.gy.filter(c => rx.test(c.card.type)); const pk = (!P.isAI && !AUTOPLAY && ls.length > 1) ? await pickCard(P, ls, `${o.card.name}: exile a ${a.cost.mkGy.toLowerCase()} card from your graveyard`, { required: true }) : ls[0]; if (pk) { pull(P.gy, pk); P.exile.push(pk); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${pk.card.name} from ${you(P) ? 'your' : 'their'} graveyard.`); } }

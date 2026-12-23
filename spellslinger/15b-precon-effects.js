@@ -280,9 +280,11 @@ async function preconEffect(P, e, t, src, O, name) {
         case 'explore': case 'exploreSelf': {
             // Explore (701.44): reveal the top card; a land goes to hand, otherwise +1/+1 counter and you may put the card in the graveyard
             const o = e.target && t && t.o ? t.o : src;
-            for (let i = 0; i < (e.n || 1); i++) {
+            const lcTimes = (e.n || 1) * (o && permsBy('lcTracker', x => !!Rx(x).lcTracker && !lostAbilities(x)).some(x => x.owner === o.owner) ? 2 : 1); // Topography Tracker
+            for (let i = 0; i < lcTimes; i++) {
                 if (!o || !onBf(o.uid)) break;
                 const top = P.library[P.library.length - 1];
+                const lcLand = !!top && Rx(top).kind === 'land';
                 if (!top) { putCounters(o, 1, P); log(`${o.card.name} explores: no card, +1/+1 counter.`); }
                 else if (Rx(top).kind === 'land') { P.library.pop(); P.hand.push(top); log(`${o.card.name} explores: ${top.card.name} is a land and goes to hand.`); }
                 else {
@@ -290,7 +292,7 @@ async function preconEffect(P, e, t, src, O, name) {
                     const keep = P.isAI ? (top.card.cmc || 0) <= 2 : await askYes(P, `${o.card.name} explores: ${top.card.name} is not a land (+1/+1 counter). Keep it on top?`, { card: top.card, yes: 'Keep on top', no: 'Put in graveyard' });
                     if (!keep) { P.library.pop(); P.gy.push(top); log(`${top.card.name} goes to the graveyard.`); } else log(`${o.card.name} explores: ${top.card.name} stays on top, +1/+1 counter.`);
                 }
-                fire('explores', { o, P });
+                fire('explores', { o, P, land: lcLand });
             }
             break;
         }
