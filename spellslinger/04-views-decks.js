@@ -12,6 +12,9 @@ function showView(v) {
         const tab = $(`tab-${k}`);
         if (tab) tab.setAttribute('aria-selected', String(k === v || (k === 'play' && PLAY_SUBVIEWS.includes(v))));
     });
+    const homeVid = document.querySelector('#view-home .al-hero-video');
+    if (homeVid) { try { if (v === 'home') homeVid.play().catch(() => {}); else homeVid.pause(); } catch (e) {} }
+    if (v === 'home' && typeof window.__wakeLobbyMotes === 'function') window.__wakeLobbyMotes();
     document.querySelectorAll('.bottom-nav [data-v]').forEach(b => { const on = b.dataset.v === v || (b.dataset.v === 'play' && PLAY_SUBVIEWS.includes(v)) || (b.dataset.v === 'more' && MORE_VIEWS.some(([k]) => k === v)); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'welcome') renderWelcomeView();
     if (v === 'precons') renderPreconLibrary();
@@ -525,7 +528,7 @@ function showCardSheet(id, actionsHTML = '') {
             <div class="sheet card-sheet" role="dialog" aria-label="${esc(card.name)}">
                 <span class="sheet-handle phone-only" aria-hidden="true"></span>
                 <button type="button" class="sheet-x" onclick="closeSheet()" aria-label="Close">✕</button>
-                <div class="cs-art">${card.img ? `<img src="${card.img}" alt="${esc(card.name)}" onclick="this.classList.toggle('zoomed')" title="Tap to zoom card art">` : `<div class="noimg">${esc(card.name)}</div>`}</div>
+                <div class="cs-art">${(card.img || (typeof aetherTokenImg === 'function' && aetherTokenImg(card))) ? `<img src="${card.img || aetherTokenImg(card)}" alt="${esc(card.name)}" onclick="this.classList.toggle('zoomed')" title="Tap to zoom card art">` : `<div class="noimg">${esc(card.name)}</div>`}</div>
                 <div class="cs-body">
                     <div class="cs-head"><h3>${esc(card.fullName)}</h3>${cost}</div>
                     ${meta ? `<div class="cs-meta">${meta}</div>` : ''}
