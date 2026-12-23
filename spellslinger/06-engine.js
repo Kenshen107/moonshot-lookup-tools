@@ -4766,13 +4766,18 @@ async function beginTurn() {
     politicsTick(P);
     P.landsPlayed = 0;
     P.turnsTaken = (P.turnsTaken || 0) + 1;
+    // Stasis (lea1): the whole untap step is skipped. Meekstone, Winter Orb, Smoke: `held` stays tapped (15zz-lea1.js)
+    P.handAtStart = P.hand.length;
+    const wasTapped = P.bf.filter(o => o.tapped);
+    if (!(typeof lea1Stasis === 'function' && lea1Stasis())) {
+    const held = typeof lea1UntapLocks === 'function' ? await lea1UntapLocks(P) : new Set();
     if (typeof phaseInAll === 'function') phaseInAll(P);
     foes(P).flatMap(F => F.bf).forEach(o => { if (o.tapped && grantsOn(o).some(g => g.untapEach)) { o.tapped = false; } });
     // Seedborn Muse, Unwinding Clock: untap during each other player's untap step
     foes(P).flatMap(F => F.bf).filter(a => Rx(a).untapOthers && !lostAbilities(a)).forEach(a => { const w = Rx(a).untapOthers; foes(P).flatMap(F => F.bf).forEach(o => { if (o.owner === a.owner && (w === '~' ? o === a : w === 'all artifacts' ? /Artifact/.test(o.card.type) : w === 'creatures' ? isCreature(o) : true)) o.tapped = false; }); });
-    P.handAtStart = P.hand.length;
-    const wasTapped = P.bf.filter(o => o.tapped);
-    P.bf.forEach(o => { if (o.skipUntap) { o.skipUntap = false; } else if (o.tapped && (o.ctr.stun || 0) > 0) { if (!(typeof dsStunLocked === 'function' && dsStunLocked(o))) o.ctr.stun--; log(`${o.card.name} stays tapped${(typeof dsStunLocked === 'function' && dsStunLocked(o)) ? ' (its stun counter can\'t be removed)' : ' (a stun counter is removed)'}.`); } else if (!has(o, 'nountap') && !cmdNoUntap(o) && !(o.lockedBy && onBf(o.lockedBy) && onBf(o.lockedBy).tapped) && !(Rx(o).mayNotUntap && o.tapped && allPerms().some(l => l.lockedBy === o.uid))) o.tapped = false; o.sick = false; });
+    P.bf.forEach(o => { if (held.has(o)) { /* a "can't untap" effect */ } else if (o.skipUntap) { o.skipUntap = false; } else if (o.tapped && (o.ctr.stun || 0) > 0) { if (!(typeof dsStunLocked === 'function' && dsStunLocked(o))) o.ctr.stun--; log(`${o.card.name} stays tapped${(typeof dsStunLocked === 'function' && dsStunLocked(o)) ? ' (its stun counter can\'t be removed)' : ' (a stun counter is removed)'}.`); } else if (!has(o, 'nountap') && !cmdNoUntap(o) && !(o.lockedBy && onBf(o.lockedBy) && onBf(o.lockedBy).tapped) && !(Rx(o).mayNotUntap && o.tapped && allPerms().some(l => l.lockedBy === o.uid))) o.tapped = false; });
+    }
+    P.bf.forEach(o => { o.sick = false; });
     mesmeric(P, wasTapped.filter(o => !o.tapped).length);
     // Mindslaver: this turn is played by its controller (the computer plays it against this player's interest)
     if (P.slavedTurn && P.slavedTurn.from < G.turn) { P.slaved = P.slavedTurn; delete P.slavedTurn; log(`${G.players[P.slaved.by].name} ${you(G.players[P.slaved.by]) ? 'control' : 'controls'} ${P.name}'s turn (Mindslaver).`); }

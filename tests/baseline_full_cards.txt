@@ -1785,7 +1785,9 @@ Boggart Sprite-Chaser
 Boggart Trawler // Boggart Bog
 Bogstomper
 Bogwater Lumaret
+Boil
 Boiling Rock Prison
+Boiling Seas
 Bojuka Bog
 Bojuka Brigand
 Bola Slinger
@@ -2873,6 +2875,7 @@ Cobalt Golem
 Cobblebrute
 Cobbled Wings
 Cobra Trap
+Cockatrice
 Codex Shredder
 Codsworth, Handy Helper
 Coercion
@@ -3410,6 +3413,7 @@ Curse of the Swine
 Cursebreak
 Cursecatcher
 Cursed Flesh
+Cursed Land
 Cursed Minotaur
 Cursed Mirror
 Cursed Ronin
@@ -3827,6 +3831,7 @@ Demonic Covenant
 Demonic Dread
 Demonic Embrace
 Demonic Gifts
+Demonic Hordes
 Demonic Junker
 Demonic Pact
 Demonic Ruckus
@@ -5316,6 +5321,7 @@ Feed the Flames
 Feed the Pack
 Feed the Serpent
 Feed the Swarm
+Feedback
 Feeling of Dread
 Feisty Spikeling
 Feiyi Snake
@@ -5595,6 +5601,7 @@ Flare of Malice
 Flaring Pain
 Flash Counter
 Flash Photography
+Flashfires
 Flashfreeze
 Flatten
 Flawless Maneuver
@@ -5737,6 +5744,7 @@ Forbidding Watchtower
 Force Away
 Force Spike
 Force Void
+Force of Nature
 Force of Negation
 Force of Rowan
 Force of Savagery
@@ -8286,6 +8294,7 @@ Kargan Warleader
 Kari Zev, Skyship Raider
 Karlach, Fury of Avernus
 Karlov of the Ghost Council
+Karma
 Karmic Guide
 Karmic Justice
 Karn's Bastion
@@ -8358,6 +8367,7 @@ Keldon Necropolis
 Keldon Overseer
 Keldon Raider
 Keldon Vandals
+Keldon Warlord
 Keleth, Sunmane Familiar
 Kelinore Bat
 Kellan, Inquisitive Prodigy // Tail the Suspect
@@ -8908,6 +8918,7 @@ Library
 Library Larcenist
 Lich's Caress
 Liege of the Axe
+Liege of the Pit
 Lier, Disciple of the Drowned
 Liesa, Forgotten Archangel
 Lieutenant Commander Data
@@ -8929,6 +8940,7 @@ Lifesmith
 Lifespark Spellbomb
 Lifespring Druid
 Lifestream's Blessing
+Lifetap
 Light 'Em Up
 Light Up the Stage
 Light of Hope
@@ -9113,6 +9125,7 @@ Lord of Change
 Lord of Extinction
 Lord of the Accursed
 Lord of the Forsaken
+Lord of the Pit
 Lord of the Undead
 Lord of the Unreal
 Lore Broker
@@ -9433,6 +9446,7 @@ Marauding Raptor
 Marble Chalice
 Marble Diamond
 Marble Gargoyle
+Marble Titan
 March from Velis Vel
 March of Progress
 March of Swirling Mist
@@ -9610,6 +9624,7 @@ Medicine Bag
 Meditation Pools
 Meditation Puzzle
 Medusa, Inhuman Queen
+Meekstone
 Meeting of Minds
 Megantic Sliver
 Megatog
@@ -11242,6 +11257,7 @@ Pest Rescuer
 Pest Summoning
 Pestbrood Sloth
 Pestered Wellguard
+Pestilence
 Pestilence Demon
 Pestilence Rats
 Pestilent Kathari
@@ -11423,6 +11439,7 @@ Plague Belcher
 Plague Dogs
 Plague Mare
 Plague Myr
+Plague Rats
 Plague Spitter
 Plague Stinger
 Plague Wind
@@ -11744,6 +11761,7 @@ Psychic Membrane
 Psychic Spear
 Psychic Strike
 Psychic Symbiont
+Psychic Venom
 Psychic Whorl
 Psychogenic Probe
 Psychosis Crawler
@@ -11819,6 +11837,7 @@ Pyroclastic Elemental
 Pyroclastic Hellion
 Pyroconvergence
 Pyrogoyf
+Pyrohemia
 Pyromantic Pilgrim
 Pyrotechnics
 Pyrrhic Blast
@@ -12645,6 +12664,7 @@ Roc Hunter
 Roc of Kher Ridges
 Rocco, Cabaretti Caterer
 Rock Badger
+Rock Basilisk
 Rock Soldiers
 Rockcaster Platoon
 Rockfall Vale
@@ -14153,6 +14173,7 @@ Smite the Monstrous
 Smiting Helix
 Smitten Swordmaster // Curry Favor
 Smog Elemental
+Smoke
 Smoke Bomb
 Smokebraider
 Smokespew Invoker
@@ -14729,6 +14750,7 @@ Startle
 Startled Relic Sloth
 Startling Development
 Starved Rusalka
+Stasis
 Stasis Field
 Stasis Snare
 Static Snare
@@ -14820,6 +14842,7 @@ Stitcher's Apprentice
 Stitcher's Supplier
 Stock Up
 Stockman, Mad Fly-entist
+Stoic Angel
 Stoic Builder
 Stoic Grove-Guide
 Stoic Rebuttal
@@ -15893,6 +15916,7 @@ Thespian's Stage
 They Came from the Pipes
 They Went This Way
 Thickest in the Thicket
+Thicket Basilisk
 Thicket Crasher
 Thief of Blood
 Thief of Sanity
@@ -16499,6 +16523,7 @@ Trusty Packbeast
 Trusty Retriever
 Trygon Predator
 Trynn, Champion of Freedom
+Tsunami
 Tuinvale Guide
 Tuinvale Treefolk // Oaken Boon
 Tukatongue Thallid
@@ -17533,6 +17558,7 @@ Warm Welcome
 Warmind Infantry
 Warmonger Hellkite
 Warmth
+Warp Artifact
 Warp Core
 Warp Speed
 Warp World
@@ -17868,6 +17894,7 @@ Wingshield Agent
 Wingspan Stride
 Wingsteed Rider
 Winota, Joiner of Forces
+Winter Orb
 Winter Soldier, Bucky Barnes
 Winter Soldier, Reborn Avenger
 Winter's Grasp

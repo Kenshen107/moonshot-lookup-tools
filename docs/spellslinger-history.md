@@ -198,3 +198,7 @@ Owner's request: pull Scryfall-tagged cards in EDHREC order, many more deck them
 ## Jenova, Ancient Calamity deck (2026-10-21)
 
 The owner pasted a Golgari Commander list (9 Forest, 9 Swamp, 84 different cards). 39 of the cards weren't fully Automated; all 84 are now (14,606 to 14,685 overall; the extra cards come from wordings that several cards share). Wordings are in `spellslinger/rules/jenova.js`, the engine pieces in `spellslinger/15i-jenova.js`, tests in `tests/suites/jenova.js`. Details of the new pieces and the approximations are in CLAUDE.md under the same heading. Fixed on the way: "you may sacrifice another creature" could sacrifice the creature itself.
+
+## Limited Edition Alpha, batch 1 (2026-12-23, owner: "start building cards from alpha")
+
+20 of the 94 Alpha cards that weren't Automated: Flashfires, Tsunami, Plague Rats, Keldon Warlord, Cursed Land, Warp Artifact, Feedback, Karma, Psychic Venom, Lifetap, Cockatrice, Thicket Basilisk, Force of Nature, Lord of the Pit, Demonic Hordes, Meekstone, Winter Orb, Smoke, Stasis, Pestilence. Wordings: `spellslinger/rules/lea1.js`; engine: `spellslinger/15zz-lea1.js`; test: `tests/suites/lea1.js`. New: the untap step in `06-engine.js` asks `lea1Stasis` / `lea1UntapLocks` which permanents stay tapped.
