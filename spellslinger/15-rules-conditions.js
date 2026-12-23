@@ -707,6 +707,7 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.sacPerm && !sacFodder(P, o, a.cost.sacPerm)) return null;
     if (a.cost.sacN && P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)).length < a.cost.sacN.n) return null;
     if (a.cost.exileGy && P.gy.length < a.cost.exileGy) return null;
+    if (a.cost.otcExileToGy && !(typeof otcVoidPool === 'function' && otcVoidPool(P).length)) return null; // Void Attendant: a card an opponent owns in exile
     if (a.cost.xImprint && !o.imprinted) return null;
     if (a.cost.returnArt && !P.bf.some(x => /\bArtifact\b/.test(x.card.type) && x !== o)) return null;
     if (a.cost.returnLands && P.bf.filter(x => /\bLand\b/.test(x.card.type)).length < a.cost.returnLands) return null;
@@ -901,7 +902,8 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.ecAmong) await ecRemoveAmong(P, o, a.cost.ecAmong);
         if (a.cost.ekRemoveMinus) { o.counters += a.cost.ekRemoveMinus; log(`A -1/-1 counter is removed from ${o.card.name}.`); }
         if (a.cost.ecDiscardLand) await ecDiscardLandCost(P, o);
-        if (a.cost.exileGy) { const ex = P.gy.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0)).slice(0, a.cost.exileGy); ex.forEach(x => { pull(P.gy, x); P.exile.push(x); }); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${ex.map(x => x.card.name).join(', ')} from ${you(P) ? 'your' : 'their'} graveyard.`); }
+        if (a.cost.otcExileToGy) await otcVoidCost(P, o);
+        if (a.cost.exileGy) { const ex = ((!P.isAI && !AUTOPLAY && P.gy.length > a.cost.exileGy) ? await chooseSacN(P, P.gy.slice(), a.cost.exileGy, `${o.card.name}: exile ${a.cost.exileGy} card${a.cost.exileGy === 1 ? '' : 's'} from your graveyard`) : null) || P.gy.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0)).slice(0, a.cost.exileGy); ex.forEach(x => { pull(P.gy, x); P.exile.push(x); }); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${ex.map(x => x.card.name).join(', ')} from ${you(P) ? 'your' : 'their'} graveyard.`); }
         if (a.cost.exileSelfGy) { pull(P.gy, o); P.exile.push(o); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${o.card.name} from the graveyard.`); }
         if (a.cost.returnArt) { const ar = P.bf.filter(x => /\bArtifact\b/.test(x.card.type) && x !== o).sort((x, y) => (Rx(y).etb.length - Rx(x).etb.length) || (permValue(x) - permValue(y)))[0]; leaveBattlefield(ar, 'hand'); if (ar.token) pull(P.hand, ar); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${ar.card.name} to hand.`); }
         if (a.cost.returnLands) { const ls = P.bf.filter(x => /\bLand\b/.test(x.card.type)).sort((x, y) => (y.tapped - x.tapped) || (permValue(x) - permValue(y))).slice(0, a.cost.returnLands); ls.forEach(l => leaveBattlefield(l, 'hand')); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${ls.map(l => l.card.name).join(' and ')} to hand.`); }

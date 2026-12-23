@@ -1069,7 +1069,7 @@ function spellFits(o, rd, from) {
     if (rd.what === 'Artifact' || rd.what === 'Enchantment') return new RegExp(rd.what).test(t);
     return new RegExp(`\\b${rd.what}\\b`).test(t);
 }
-const payOpts = o => ({ improvise: Rx(o).kw.has('improvise') || (!/Artifact/.test(o.card.type) && !!G && G.players[o.owner].bf.some(a => Rx(a).improviseAll)), convoke: hasConvoke(o), spellKind: Rx(o).kind, forType: o.card.type + ((o.card.colors || []).length === 1 ? ` Mono${o.card.colors[0]}` : '') + ((o.card.colors || []).length === 0 ? ' Colorless' + (/\bEldrazi\b/.test(o.card.type) ? ' ColorlessEldrazi' : '') : '') + (Rx(o).kw && Rx(o).kw.has('devoid') ? ' Devoid' : '') + (Rx(o).cost.x ? ' XCOST' : '') + ((o.card.cmc || 0) >= 5 ? ' MV5PLUS' : '') + (G && G.players[o.owner] && G.players[o.owner].exile.includes(o) ? ' FromExile' : '') + (G && G.players[o.owner] && !G.players[o.owner].hand.includes(o) ? ' NotHand' : '') + (G && G.players[o.owner] && G.players[o.owner].gy.includes(o) ? ' FromGraveyard' : ''), sxCAny: !!o.sx_colorlessAny });
+const payOpts = o => ({ improvise: Rx(o).kw.has('improvise') || (!/Artifact/.test(o.card.type) && !!G && G.players[o.owner].bf.some(a => Rx(a).improviseAll)), convoke: hasConvoke(o), spellKind: Rx(o).kind, forType: o.card.type + ((o.card.colors || []).length === 1 ? ` Mono${o.card.colors[0]}` : '') + ((o.card.colors || []).length === 0 ? ' Colorless' + (/\bEldrazi\b/.test(o.card.type) ? ' ColorlessEldrazi' : '') : '') + (Rx(o).kw && Rx(o).kw.has('devoid') ? ' Devoid' : '') + (Rx(o).cost.x ? ' XCOST' : '') + ((o.card.cmc || 0) >= 5 ? ' MV5PLUS' : '') + (G && G.players[o.owner] && G.players[o.owner].exile.includes(o) ? ' FromExile' : '') + (G && G.players[o.owner] && !G.players[o.owner].hand.includes(o) ? ' NotHand' : '') + (G && G.players[o.owner] && G.players[o.owner].gy.includes(o) ? ' FromGraveyard' : '') + (o.realOwner !== undefined && o.realOwner !== o.owner ? ' NotOwn' : ''), sxCAny: !!o.sx_colorlessAny });
 function altExileCard(P, o) { const a = Rx(o).alt; return a && a.exile ? P.hand.filter(x => x !== o && (x.card.colors || []).includes(a.exile)).sort((x, y) => aiKeepValue(P, x) - aiKeepValue(P, y))[0] || null : null; }
 function altOk(P, o) {
     const a = Rx(o).alt;
@@ -1774,7 +1774,7 @@ async function castSpell(P, o, presetTarget) {
         if (sac && (!P.isAI || creatureValue(sac) <= 2 || sac.token)) { const casX = pow(sac); fire('sacrificed', { o: sac }); dieOrLeave(sac, 'gy'); G.stack.push({ id: stackSeq++, kind: 'trigger', o, P, target: null, effects: Rx(o).prCasX ? [{ t: 'cmd', id: 'pr_obCopy', x: casX }] : withX(spellEffects(o), item.x), name: `${o.card.name} (casualty copy)`, copy: true }); log(`Casualty: ${sac.card.name} is sacrificed and ${o.card.name} is copied.`); }
     }
     // Storm (702.40): a copy for each spell cast before it this turn
-    if (Rx(o).kw.has('storm') && G.castThisTurn > 1) {
+    if ((Rx(o).kw.has('storm') || o.otcStormGrant) && G.castThisTurn > 1) {
         const n = G.castThisTurn - 1;
         for (let k = 0; k < n; k++) G.stack.push({ id: stackSeq++, kind: 'trigger', o, P, target: null, effects: withX(spellEffects(o), item.x), name: `${o.card.name} (storm copy)`, copy: true });
         log(`Storm: ${n} cop${n === 1 ? 'y' : 'ies'} of ${o.card.name}.`);
@@ -1791,7 +1791,7 @@ async function castSpell(P, o, presetTarget) {
     }
     o.repN = 0;
     // Cascade (702.85): exile until a cheaper nonland card, cast it free
-    if (Rx(o).kw.has('cascade')) await cascade(P, o);
+    if (Rx(o).kw.has('cascade') || o.otcCascadeGrant) await cascade(P, o);
     // Demonstrate (702.144): you may copy it; then an opponent copies it too
     if (Rx(o).demonstrate || (typeof ceDemoGrant === 'function' && ceDemoGrant(P, o))) {
         const Q = opp(P), best = X => Math.max(0, ...X.gy.map(x => x.card.cmc || 0));
@@ -2120,6 +2120,7 @@ async function resolveTop() {
             if (r.kind === 'battle') { const d = Number(o.card.defense); o.ctr.defense = d >= 0 && !isNaN(d) ? d : 4; }
             if (r.alsoLand && !/\bLand\b/.test(o.card.type)) o.card = { ...o.card, type: `Land ${o.card.type}` };
             { const et = foes(item.P).flatMap(F => F.bf).find(x => Rx(x).oppEnterTapped && !lostAbilities(x)); if (et && (r.kind === 'creature' || (Rx(et).oppEnterTapped !== 'creature' && /Artifact/.test(o.card.type)))) { o.tapped = true; log(`${o.card.name} enters tapped (${et.card.name}).`); } }
+            o.ttEscaped = item.castAs === 'escape' ? G.turn : 0; if (r.otcEscCounter && item.castAs === 'escape') addEtbCounters(o, 1); // Uro (unless it escaped), Charred Graverobber
             if (r.etbCounters) addEtbCounters(o, r.etbCounters === 'X' ? (item.x || 0) : r.etbCounters === 'X2' ? 2 * (item.x || 0) : r.etbCounters === 'spent' ? costTotal(r.cost) + (item.x || 0) * (r.cost.xn || 1) : r.etbCounters === 'colors' ? (o.colorsSpent || []).length : r.etbCounters);
             if (r.etbNamedX && !r.sunburst) { o.ctr[r.etbNamedX] = 0; addNamedCounter(o, r.etbNamedX, (item.x || 0)); }
             { const sb = (r.sunburst ? 1 : 0) + (o.sbN || 0); if (sb) { const n = (o.colorsSpent || []).length * sb; if (r.kind === 'creature') addEtbCounters(o, n); else { o.ctr.charge = o.ctr.charge || 0; addNamedCounter(o, 'charge', n); } if (n) log(`${o.card.name} enters with ${n} ${r.kind === 'creature' ? '+1/+1' : 'charge'} counter${n === 1 ? '' : 's'} (sunburst).`); } o.sbN = 0; } // counters it enters with go through Doc Samson / Doubling Season too
@@ -3502,7 +3503,7 @@ async function applyEffect(P, e, t, src) {
                 }
                 cols = Array(n).fill(pick);
             } else {
-                const n = e.anyPow ? Math.max(0, pow(src)) : e.anyN ? Math.max(0, e.n || 0) : (e.any || 0);
+                const n = e.anyCtr ? Math.max(0, (src.otcCtrSnap !== undefined ? src.otcCtrSnap : ((src.ctr || {})[e.anyCtr])) || 0) : e.anyPow ? Math.max(0, pow(src)) : e.anyN ? Math.max(0, e.n || 0) : (e.any || 0);
                 const poolCols = e.identity && cmdrIdentity(P).filter(c => COLORS.includes(c)).length ? cmdrIdentity(P).filter(c => COLORS.includes(c)) : COLORS;
                 let pick = bestPoolColor(P, poolCols);
                 if (askCol && n > 0 && poolCols.length > 1) {
