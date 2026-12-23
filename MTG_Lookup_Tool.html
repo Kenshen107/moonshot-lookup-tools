@@ -8957,9 +8957,9 @@
             <!-- Buy from a TCGplayer Quicklist printout (2026-11-14, owner's request) -->
             <section class="qlb" id="qlBuy">
                 <h2>📄 Buy from a TCGplayer Quicklist</h2>
-                <p class="qlb-note"><b>1.</b> Load a TCGplayer Quicklist <b>PDF</b> or <b>CSV</b> (uploading a Quicklist CSV also preserves TCGplayer SKU IDs so you can export straight to <b>tcg.moonshotbackend.com</b>). <b>2.</b> Each card is valued at the <b>lower of Market and Low Price</b> × quantity and offered at the cash payout % unless overridden or checked on the <b>Hotlist checklist</b>. Cards you're unsure about can go in the <b>Maybe pile</b>. <b>3.</b> Add the seller's and your name, tick payment, print the buy slip, or export the backend CSV.</p>
+                <p class="qlb-note"><b>1.</b> Load the TCGplayer Quicklist <b>PDF</b> (and optionally select the matching 3-column <b>TCGplayer Import Log .csv</b> at the same time — or load a full Quicklist CSV — to attach TCGplayer SKU IDs for <b>tcg.moonshotbackend.com</b> export). <b>2.</b> Each card is valued at the <b>lower of Market and Low Price</b> × quantity and offered at the cash payout % unless overridden or checked on the <b>Hotlist checklist</b>. <b>3.</b> Move unsure cards to <b>Maybe</b>, print the buy slip, and click <b>Export Backend CSV</b> to download only the bought cards.</p>
                 <div class="qlb-load">
-                    <label class="qlb-file">📂 Choose Quicklist PDF or CSV<input type="file" id="qlbFile" accept=".pdf,.csv,application/pdf,text/csv" onchange="qlbLoadFile(this.files[0]); this.value='';"></label>
+                    <label class="qlb-file">📂 Choose Quicklist PDF &amp;/or CSV<input type="file" id="qlbFile" accept=".pdf,.csv,application/pdf,text/csv" multiple onchange="qlbLoadFiles(this.files); this.value='';"></label>
                     <details id="qlbPasteBox"><summary>…or paste the printout's text</summary>
                         <textarea id="qlbPaste" placeholder="Open the PDF, select all (Ctrl+A), copy and paste here"></textarea>
                         <button type="button" style="width:auto;margin-top:6px;" onclick="qlbLoadText(document.getElementById('qlbPaste').value, 'pasted text')">Read pasted text</button>
@@ -24875,6 +24875,43 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         }
         return { rows, meta: { source: 'csv' } };
     }
+    function qlbParseImportLog(text) {
+        const rawLines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+        if (!rawLines.length) return null;
+        const out = [];
+        for (const l of rawLines) {
+            const m = l.match(/^\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*$/);
+            if (!m) return null;
+            out.push({ categoryId: Number(m[1]), sku: m[2], qty: Math.max(1, parseInt(m[3], 10) || 1) });
+        }
+        return out.length ? out : null;
+    }
+    let qlbPendingLog = null;
+    function qlbAttachImportLog(log, label) {
+        const qlRows = QLB.rows.filter(r => !r.custom);
+        if (!qlRows.length) {
+            qlbPendingLog = { log, label };
+            qlbStatus(`Loaded ${log.length} SKU${log.length === 1 ? '' : 's'} from ${label}. Now choose the matching Quicklist PDF to pair them with card names & prices.`);
+            return;
+        }
+        const n = Math.min(qlRows.length, log.length);
+        for (let i = 0; i < n; i++) {
+            qlRows[i].categoryId = log[i].categoryId;
+            qlRows[i].sku = log[i].sku;
+        }
+        QLB.meta = Object.assign({}, QLB.meta, { logFile: label });
+        qlbSave();
+        qlbRender();
+        const warn = qlRows.length !== log.length ? ` (PDF had ${qlRows.length} rows, CSV had ${log.length} — paired first ${n})` : '';
+        qlbStatus(`Paired ${n} TCGplayer SKU${n === 1 ? '' : 's'} from ${label}${warn} — ready to export for tcg.moonshotbackend.com.`);
+    }
+    async function qlbLoadFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        // Load PDF(s) before 3-column Import Log CSV(s) when both are selected together
+        files.sort((a, b) => (/\.pdf$/i.test(a.name) ? 0 : 1) - (/\.pdf$/i.test(b.name) ? 0 : 1));
+        for (const f of files) await qlbLoadFile(f);
+    }
     async function qlbLoadFile(file) {
         if (!file) return;
         qlbStatus('Reading ' + file.name + '…');
@@ -24882,6 +24919,8 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') qlbApply(qlbParseLines(await qlbPdfLines(file)), file.name);
             else if (/\.csv$/i.test(file.name) || file.type === 'text/csv') {
                 const txt = await file.text();
+                const impLog = qlbParseImportLog(txt);
+                if (impLog) { qlbAttachImportLog(impLog, file.name); return; }
                 const parsed = qlbParseCSV(txt);
                 if (parsed.rows.length) qlbApply(parsed, file.name);
                 else qlbApply(qlbParseLines(qlbTextToLines(txt)), file.name);
@@ -24903,6 +24942,11 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             ? { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistPct: QLB.hotlistPct, employee: QLB.employee, cart: QLB.cart }
             : { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistPct: QLB.hotlistPct, employee: QLB.employee, cart: QLB.cart, seller: QLB.seller, pay: QLB.pay, payDetail: QLB.payDetail, splitCash: QLB.splitCash, splitHow: QLB.splitHow };
         QLB = Object.assign(qlbDefaults(), keep, { rows: res.rows.concat(customs), meta: Object.assign({ file: label, loaded: new Date().toISOString() }, res.meta) });
+        if (qlbPendingLog && !res.rows.some(r => r.sku)) {
+            const pend = qlbPendingLog; qlbPendingLog = null;
+            qlbAttachImportLog(pend.log, pend.label);
+            return;
+        }
         qlbSave();
         const skipped = res.leftover && res.leftover.length > 3 ? ' Some text at the end could not be read as a line: "' + res.leftover.slice(0, 80) + '".' : '';
         qlbStatus('Read ' + res.rows.length + ' lines from ' + label + '.' + skipped, !!skipped);
