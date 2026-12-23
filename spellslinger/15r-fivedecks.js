@@ -1220,3 +1220,6 @@ TRIG_FN.fr_lilianaEnter = (o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o.ow
     const c = canCastNow;
     canCastNow = function (P, o) { if (P && o && P.noCastMV && P.noCastMV.some(x => G.turn < x.until && x.mv === (o.card.cmc || 0)) && Rx(o).kind !== 'land') return false; return c.apply(this, arguments); };
 })();
+
+// Necrodominance ('At the beginning of your end step ...') named this filter in rules/fivedecks.js but it was never defined; a game that reached its end step threw (found 2026-12-23)
+TRIG_FN.myEnd = (o, ctx) => !!G && G.active === o.owner;

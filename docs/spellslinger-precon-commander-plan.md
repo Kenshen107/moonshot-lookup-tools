@@ -214,3 +214,5 @@ Columns: n = order, New = cards this deck adds that earlier decks did not, Tot =
 | LTC (Lord of the Rings, 2023) | Elven Council 18, Food and Fellowship 14, Riders of Rohan 18, The Hosts of Mordor 17 | 67 |
 
 Total about 416 cards, so one set per round. Rad counters (`addRad`, `P.rad`) and Junk tokens (`ART_TOKENS.junk`) already exist for the Fallout decks.
+
+**Done 2026-12-23:** Murders at Karlov Manor (all four decks). Next in line: Fallout, Lost Caverns of Ixalan, March of the Machine, Lord of the Rings.

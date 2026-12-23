@@ -707,6 +707,7 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.sacPerm && !sacFodder(P, o, a.cost.sacPerm)) return null;
     if (a.cost.sacN && P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)).length < a.cost.sacN.n) return null;
     if (a.cost.exileGy && P.gy.length < a.cost.exileGy) return null;
+    if (a.cost.mkGy && !P.gy.some(c => new RegExp(`\\b${a.cost.mkGy}\\b`).test(c.card.type))) return null; // Hostile Desert, Ongoing Investigation: exile a land or creature card from your graveyard
     if (a.cost.otcExileToGy && !(typeof otcVoidPool === 'function' && otcVoidPool(P).length)) return null; // Void Attendant: a card an opponent owns in exile
     if (a.cost.xImprint && !o.imprinted) return null;
     if (a.cost.returnArt && !P.bf.some(x => /\bArtifact\b/.test(x.card.type) && x !== o)) return null;
@@ -902,6 +903,7 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.ecAmong) await ecRemoveAmong(P, o, a.cost.ecAmong);
         if (a.cost.ekRemoveMinus) { o.counters += a.cost.ekRemoveMinus; log(`A -1/-1 counter is removed from ${o.card.name}.`); }
         if (a.cost.ecDiscardLand) await ecDiscardLandCost(P, o);
+        if (a.cost.mkGy) { const rx = new RegExp(`\\b${a.cost.mkGy}\\b`), ls = P.gy.filter(c => rx.test(c.card.type)); const pk = (!P.isAI && !AUTOPLAY && ls.length > 1) ? await pickCard(P, ls, `${o.card.name}: exile a ${a.cost.mkGy.toLowerCase()} card from your graveyard`, { required: true }) : ls[0]; if (pk) { pull(P.gy, pk); P.exile.push(pk); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${pk.card.name} from ${you(P) ? 'your' : 'their'} graveyard.`); } }
         if (a.cost.otcExileToGy) await otcVoidCost(P, o);
         if (a.cost.exileGy) { const ex = ((!P.isAI && !AUTOPLAY && P.gy.length > a.cost.exileGy) ? await chooseSacN(P, P.gy.slice(), a.cost.exileGy, `${o.card.name}: exile ${a.cost.exileGy} card${a.cost.exileGy === 1 ? '' : 's'} from your graveyard`) : null) || P.gy.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0)).slice(0, a.cost.exileGy); ex.forEach(x => { pull(P.gy, x); P.exile.push(x); }); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${ex.map(x => x.card.name).join(', ')} from ${you(P) ? 'your' : 'their'} graveyard.`); }
         if (a.cost.exileSelfGy) { pull(P.gy, o); P.exile.push(o); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${o.card.name} from the graveyard.`); }

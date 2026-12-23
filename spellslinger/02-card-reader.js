@@ -106,7 +106,7 @@ const EFFECTS = [
     [/^return (?:up to one )?target (creature|instant or sorcery|instant|sorcery|artifact|enchantment|permanent|land|nonland permanent|artifact or enchantment|creature or planeswalker)? ?card from your graveyard to (your hand|the battlefield(?: under your control)?|the battlefield tapped)$/, m => ({ t: 'regrow', what: m[1] || 'card', bf: !m[2].includes('hand') })],
     // Artifact tokens (each comes with its real rules text, read by rulesFor)
     [/^create (\w+) (treasure|food|clue|blood|map|powerstone|gold|vibranium) tokens?$/, m => ({ t: 'artToken', n: num(m[1]), kind: m[2] })],
-    [/^investigate$/, () => ({ t: 'artToken', n: 1, kind: 'clue' })],
+    [/^investigate$/, () => ({ t: 'artToken', n: 1, kind: 'clue', inv: true })],
     [/^create (\w+) (\d+)\/(\d+) ([a-z ]+?) (artifact )?creature tokens? (?:with|that (?:have|has)) ([a-z ,]+)$/, m => ({ t: 'token', n: num(m[1]), p: +m[2], q: +m[3], name: m[4], kw: splitKw(m[6]), artifact: !!m[5] })],
     [/^create (\w+) (\d+)\/(\d+) ([a-z ]+?) artifact creature tokens?$/, m => ({ t: 'token', n: num(m[1]), p: +m[2], q: +m[3], name: m[4], kw: [], artifact: true })],
     [/^target creature(?: an opponent controls| you don't control)? gets ([+-]\d+)\/([+-]\d+) until end of turn$/, m => ({ t: 'pump', p: +m[1], q: +m[2], kw: [], target: 'creature', good: +m[1] + +m[2] >= 0 })],

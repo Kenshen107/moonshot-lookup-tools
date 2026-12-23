@@ -211,6 +211,6 @@ async function ecClash(P, F, src) {
         const keep = (X.isAI || AUTOPLAY) ? (Rx(c).kind !== 'land' && (c.card.cmc || 0) >= 2) || (X.bf.filter(ecIsLand).length < 4 && Rx(c).kind === 'land') : await askYes(X, `Clash: ${c.card.name} (mana value ${c.card.cmc || 0}). Keep it on top? (Cancel = bottom)`, { card: c.card, yes: 'Keep on top', no: 'Put on the bottom' });
         if (!keep) { X.library.pop(); X.library.unshift(c); log(`${X.name} puts it on the bottom of the library.`); }
     }
-    const win = mv[P.i] > mv[F.i]; log(`${P.name} ${win ? 'wins' : 'does not win'} the clash.`); fire('clash', { P, F, win });
+    const win = mv[P.i] > mv[F.i]; log(`${P.name} ${win ? 'wins' : 'does not win'} the clash.`); fire('clash', { P, F, win, winner: win ? P : (mv[F.i] > mv[P.i] ? F : null) });
     return win;
 }
