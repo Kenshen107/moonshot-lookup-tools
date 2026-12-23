@@ -836,6 +836,7 @@ function rulesRead(card, norm) {
     if (R.cost.x) xMarkRules(R);
     if ((R.spell || []).some(e => e.t === 'detonate')) R.xFromTarget = true; // Detonate: X is the artifact's mana value
     if (R._kwBefore) { R.backupKw = [...R.kw].filter(k => !R._kwBefore.has(k)); delete R._kwBefore; }
+    if (R._trigBefore !== undefined) { R.backupTrig = R.trig.slice(R._trigBefore); delete R._trigBefore; } // Backup also grants the triggered abilities that follow it (Mirror-Style Master, Conclave Sledge-Captain)
     if (R.cloneX && R.cost.x) R.etbCounters = R.etbCounters || 0;
     // Basic land types tap for their color (the reminder text was stripped)
     if (R.kind === 'land' || /\bLand\b/.test(t)) {

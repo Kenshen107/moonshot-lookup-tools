@@ -215,4 +215,4 @@ Columns: n = order, New = cards this deck adds that earlier decks did not, Tot =
 
 Total about 416 cards, so one set per round. Rad counters (`addRad`, `P.rad`) and Junk tokens (`ART_TOKENS.junk`) already exist for the Fallout decks.
 
-**Done 2026-12-23:** Murders at Karlov Manor, Fallout and Lost Caverns of Ixalan (all twelve decks). Next in line: March of the Machine, Lord of the Rings.
+**Done 2026-12-23:** Murders at Karlov Manor, Fallout, Lost Caverns of Ixalan and March of the Machine (all seventeen decks). Next in line: Lord of the Rings.
