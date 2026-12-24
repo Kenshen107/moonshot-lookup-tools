@@ -3139,6 +3139,7 @@ Contingency Plan
 Continue?
 Contraband Kingpin
 Contract Killing
+Contract from Below
 Contradict
 Contraption Cannon
 Control Magic
@@ -3609,6 +3610,7 @@ Darkling Stalker
 Darklit Gargoyle
 Darkmoss Bridge
 Darkness
+Darkpact
 Darkslick Drake
 Darkslick Shores
 Darkstar Augur
@@ -3899,6 +3901,7 @@ Demon's Horn
 Demon's Jester
 Demonfire
 Demonic Appetite
+Demonic Attorney
 Demonic Consultation
 Demonic Covenant
 Demonic Dread

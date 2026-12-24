@@ -352,6 +352,7 @@ async function newGame(myDeck, oppDeck, friend, more = []) {
         document.body.style.overflow = 'hidden';
     }
     log(`${FORMATS[G.format].name} game: ${myDeck.name} vs ${oppDeck.name}${oppDeck.source ? ` (${oppDeck.source})` : ''}.`);
+    if (typeof anteStart === 'function') anteStart(); // playing for ante: one random card from each deck goes into the ante zone before anyone draws (rule 407.2)
     G.players.forEach(P => drawCards(P, 7, true));
     renderGame();
     await handTo(G.players[0]); await mulligan(G.players[0]);
