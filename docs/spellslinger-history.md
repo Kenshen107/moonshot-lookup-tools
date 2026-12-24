@@ -214,3 +214,7 @@ The owner pasted a Golgari Commander list (9 Forest, 9 Swamp, 84 different cards
 ## Limited Edition Alpha, batch 4 (2026-12-24)
 
 14 more: Animate Artifact, Balance, Berserk, Clockwork Beast, Conversion, Fork, Gaea's Liege, Island Sanctuary, Sunglasses of Urza, Veteran Bodyguard, Time Vault, Rock Hydra, Reverse Damage, Jade Monolith. Wordings: `spellslinger/rules/lea4.js`; engine: `spellslinger/15zz-lea4.js`; test: `tests/suites/lea4.js`. Hooks in `06-engine.js`: `leaWhiteAsRed` (planPayment), `leaSanctuary` / `leaSanctuaryFilter` (draw step, attackers), `leaTimeVault` (beginTurn; the end of `endTurn` is now `passTurn`), `leaEndCombat`, `leaAnimPT`. Black Vise still waits: its opponent is chosen as it enters, not by a trigger.
+
+## Limited Edition Alpha, batch 8 (2026-12-24)
+
+3 more: Cyclopean Tomb, Personal Incarnation, Vesuvan Doppelganger. Wordings: `spellslinger/rules/lea8.js`; engine: `spellslinger/15zz-lea8.js`; test: `tests/suites/lea8.js`. `enterAsCopy` takes `keepColor`. Also: the land and artifact creature checks (Living Lands, Kormus Bell, Animate Artifact) search the board once per change (`leaLandMakers`). Noticed, not changed: The Rack (`np_rackUpkeep`) asks for `ctx.P`, which the upkeep event does not carry, so it deals no damage.

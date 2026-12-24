@@ -3505,6 +3505,7 @@ Cyclone Summoner
 Cyclonic Rift
 Cyclopean Mummy
 Cyclopean Snare
+Cyclopean Tomb
 Cyclops Gladiator
 Cyclops of Eternal Fury
 Cyclops of One-Eyed Pass
@@ -11488,6 +11489,7 @@ Persist
 Persistent Constrictor
 Persistent Specimen
 Person of Interest
+Personal Incarnation
 Personal Tutor
 Personify
 Persuasion
@@ -17491,6 +17493,7 @@ Vessel of Paramnesia
 Vessel of Volatility
 Vestige of Emrakul
 Vesuva
+Vesuvan Doppelganger
 Veteran Armorer
 Veteran Armorsmith
 Veteran Bodyguard

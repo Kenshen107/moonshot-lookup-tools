@@ -13,12 +13,21 @@ const lea3Dearer = (cost, k) => ({ ...cost, generic: (cost.generic || 0) + 3 * k
 }
 
 // ---- Living Lands, Kormus Bell (read by isCreature and basePT in 06-engine.js) ----
+// isCreature runs constantly, so the board is searched for these two once per change to it, not once per land per call
+const lea3Makers = new WeakMap(); // allPerms() gives a new list whenever the board changes
+function leaLandMakers() {
+    const list = allPerms();
+    let v = lea3Makers.get(list);
+    if (!v) lea3Makers.set(list, v = list.filter(a => Rx(a).leaLivingLands || Rx(a).leaKormus || Rx(a).leaAnimate));
+    return v;
+}
 function leaLandCreature(o) {
     if (!G || !o.uid || !/\bLand\b/.test(o.card.type)) return false;
-    return allPerms().some(a => ((Rx(a).leaLivingLands && hasType(o, 'Forest')) || (Rx(a).leaKormus && hasType(o, 'Swamp'))) && lea1Active(a));
+    const makers = leaLandMakers();
+    return makers.length > 0 && makers.some(a => ((Rx(a).leaLivingLands && hasType(o, 'Forest')) || (Rx(a).leaKormus && hasType(o, 'Swamp'))) && lea1Active(a));
 }
 function lea3BellColor(o) {
-    const black = !!onBf(o.uid) && lea1Land(o) && hasType(o, 'Swamp') && allPerms().some(a => Rx(a).leaKormus && lea1Active(a));
+    const black = lea1Land(o) && leaLandMakers().some(a => Rx(a).leaKormus && lea1Active(a)) && hasType(o, 'Swamp') && !!onBf(o.uid);
     if (black && !o.leaBellWas) { o.leaBellWas = o.card; o.card = { ...o.card, colors: ['B'] }; }
     else if (!black && o.leaBellWas) { o.card = o.leaBellWas; delete o.leaBellWas; }
 }

@@ -1,106 +1,87 @@
-// Spellslinger Duels - Limited Edition Alpha / Beta, batch 8: ante (2026-12-24, rule 407). Rules pack: rules/lea8.js. Test: tests/suites/lea8.js.
-// Playing for ante is an option (the checkbox on the Play tab, saved as `playAnte`). When it is on, each player puts one random card of their deck into the ante zone
-// before drawing (407.2); at the end of the game the winner becomes the owner of every card in the ante zone, which moves the cards between players' collections here.
-// The three ante cards can only be in a deck or cast when playing for ante (407.3). The computer never casts them.
-const lea8Setting = () => { try { return window.__ANTE !== undefined ? !!window.__ANTE : !!store.get('playAnte', false); } catch (e) { return false; } };
-function setPlayAnte(v) { store.set('playAnte', !!v); }
-const lea8Live = () => typeof liveIsLive === 'function' && liveIsLive();
-// ---- the ante zone: G.ante holds the card objects, G.anteLedger[uid] = { id, orig, now } (the player who owned it when it came in, and who owns it now) ----
-function anteAdd(P, o) {
-    if (!o) return;
-    pull(P.library, o); pull(P.hand, o); pull(P.gy, o);
-    (G.ante = G.ante || []).push(o);
-    (G.anteLedger = G.anteLedger || {})[o.uid] = G.anteLedger[o.uid] || { id: o.card.id, name: o.card.name, orig: o.owner, now: o.owner };
-    log(`${P.name} antes ${o.card.name}.`);
-}
-const anteTop = P => P.library[P.library.length - 1];
-function anteStart() {
-    G.ante = []; G.anteLedger = {};
-    G.playAnte = (!AUTOPLAY || window.__ANTE !== undefined) && !lea8Live() && lea8Setting();
-    if (!G.playAnte) return;
-    G.players.forEach(P => { if (P.library.length) anteAdd(P, P.library[rand(P.library.length)]); }); // 407.2: one random card from each deck, before anyone draws
-}
-// the cards of a seat that belong to a profile (the person on this device, or each account of a game on one device)
-function anteProfileOf(seat) {
-    if (G.hotseat && G.hotseat.accounts) { const name = G.hotseat.accounts[seat]; if (!name) return null; return { name, prof: name === accounts.current ? profile : store.get(`profile:${name}`, null) }; }
-    if (seat === 0 && (!AUTOPLAY || window.__ANTE_PROFILE)) return { name: accounts.current, prof: profile };
-    return null;
-}
-function anteSettle(winner) {
-    if (!G.playAnte || G.anteDone) return [];
-    G.anteDone = true;
-    const lines = [];
-    if (winner !== null && winner !== undefined) (G.ante || []).forEach(o => { const l = G.anteLedger[o.uid]; if (l) l.now = winner; }); // 407.2: the winner owns everything left in the ante
-    Object.values(G.anteLedger || {}).forEach(l => {
-        if (l.orig === l.now) return;
-        const to = G.players[l.now], from = G.players[l.orig];
-        lines.push(`${l.name}: ${from ? from.name : '?'} → ${to ? to.name : '?'}`);
-        const keep = profile;
-        try {
-            const a = anteProfileOf(l.orig);
-            if (a && a.prof) { profile = a.prof; const own = ownedCopies(l.id); if (own.length) takeCopy(l.id, own[0]); if (a.prof === keep) saveProfile(); else store.set(`profile:${a.name}`, a.prof); }
-            const b = anteProfileOf(l.now);
-            if (b && b.prof && !isBasic(CARDS.get(l.id) || { type: '' })) { profile = b.prof; addCopy(l.id, { c: 'M' }); if (b.prof === keep) saveProfile(); else store.set(`profile:${b.name}`, b.prof); }
-        } finally { profile = keep; }
-    });
-    if (lines.length) log(`Ante: ${lines.join('; ')}.`);
-    return lines;
-}
+// Spellslinger Duels - Limited Edition Alpha, batch 8 (2026-12-24). Rules pack: rules/lea8.js. Test: tests/suites/lea8.js.
+// Cards: Cyclopean Tomb, Personal Incarnation, Vesuvan Doppelganger.
+// Uses helpers from 15zz-lea1.js and 15zz-lea4.js.
+
 {
-    const e0 = endGame;
-    endGame = function (winner, reason) { if (G && !G.over && G.playAnte) { try { anteSettle(winner); } catch (e) { console.warn('ante', e); } } return e0.apply(this, arguments); };
-    const c0 = canCastNow;
-    canCastNow = function (P, o) {
-        const r = c0.apply(this, arguments);
-        if (!r || !o || !o.card) return r;
-        const R = Rx(o);
-        if (R.lea8Ante && !(G && G.playAnte)) return false; // 407.3: only when playing for ante
-        if (R.lea8Tgt === 'ante' && !(G && G.ante && G.ante.length)) return false;
-        return r;
+    const lb = leaveBattlefield;
+    leaveBattlefield = function (o) { const r = lb.apply(this, arguments); if (o) { delete o.leaPI; if (o.ctr) delete o.ctr.mire; } return r; };
+
+    const pm = permMatches;
+    permMatches = function (o, f, P) { return f === 'lea_nonswamp' ? /\bLand\b/.test(o.card.type) && !hasType(o, 'Swamp') : pm.apply(this, arguments); };
+
+    // ---- Personal Incarnation: only the owner, whoever controls it ----
+    const ca = canActivate;
+    canActivate = function (P, o, a) {
+        if (a.leaOwner) { const owner = o.realOwner ?? o.owner; if (owner !== P.i || (a.leaOwner === 'away') !== (o.owner !== P.i)) return false; }
+        return ca.apply(this, arguments);
     };
-    const d0 = deckProblems;
-    deckProblems = function (deck) {
-        const out = d0.apply(this, arguments);
-        if (!lea8Setting()) Object.keys(deck.cards || {}).forEach(id => { const c = CARDS.get(id); if (c && rulesFor(c).lea8Ante) out.push(`${c.name} can only be in a deck when playing for ante (turn on "Play for ante" on the Play tab).`); });
-        return out;
+    const dmg = damage;
+    damage = function (target, n, src) {
+        if (!G || n <= 0) return dmg.apply(this, arguments);
+        if (target.life === undefined && target.leaPI && target.leaPI.turn === G.turn && target.leaPI.n > 0) {
+            target.leaPI.n--;
+            const owner = G.players[target.realOwner ?? target.owner];
+            log(`1 damage to ${target.card.name} is dealt to ${you(owner) ? 'you' : owner.name} instead.`);
+            damage(owner, 1, src);
+            return n > 1 ? damage(target, n - 1, src) : undefined;
+        }
+        return dmg.apply(this, arguments);
     };
 }
-function showAnte() {
-    const list = G.ante || [];
-    if (!list.length) { toast('The ante zone is empty.'); return; }
-    window.__anteCard = k => { const o = list[k]; if (o) { closeModal(); showGameCard(o.uid); } };
-    showModal(`<h2>🎲 The ante (${list.length})</h2><p class="note">Playing for ante: the winner of the game owns every card here when it ends (rule 407.2).</p>
-        <div class="pick-grid">${list.map((o, k) => `<button type="button" class="pick-card" title="${esc(o.card.name)}" onclick="__anteCard(${k})">${o.card.imgS || o.card.img ? `<img src="${o.card.imgS || o.card.img}" alt="${esc(o.card.name)}">` : `<span class="noimg">${esc(o.card.name)}</span>`}<small>${esc(G.players[(G.anteLedger[o.uid] || {}).now]?.name || '')}</small></button>`).join('')}</div>
-        <div class="row" style="justify-content:center; margin-top:10px;"><button class="btn" onclick="closeModal()">Close</button></div>`);
-}
-Object.assign(PRE_CMD, {
-    async lea8_darkpact(P, src) { const l = (G.ante || []).slice(); return l.length === 1 ? l[0] : pickCard(P, l, `${src.card.name}: choose a card in the ante`, { required: true }); }
-});
-Object.assign(AI_PRE, { lea8_darkpact: () => (G.ante || [])[0] || null });
+
 Object.assign(CMD, {
-    lea8_contract(P, e, t, src) {
-        const hand = P.hand.slice();
-        hand.forEach(o => { pull(P.hand, o); P.gy.push(o); discardMark([o]); fire('discarded', { o, P }); });
-        if (hand.length) log(`${P.name} discards ${hand.length} card${hand.length === 1 ? '' : 's'} (${src.card.name}).`);
-        const top = anteTop(P); if (top) anteAdd(P, top);
-        drawCards(P, 7);
+    lea_mire(P, e, t, src) {
+        const l = t && t.o;
+        if (!l || !onBf(l.uid)) return;
+        l.ctr.mire = (l.ctr.mire || 0) + 1;
+        (src.leaMired = src.leaMired || []).push(l.uid);
+        log(`${l.card.name} gets a mire counter and is a Swamp.`);
+        sba();
     },
-    lea8_attorney(P, e, t, src) { G.players.filter(X => !X.out).forEach(X => { const top = anteTop(X); if (top) anteAdd(X, top); }); },
-    lea8_darkpact(P, e, t, src) {
-        const s = slPre('lea8_darkpact'), c = s && s.v;
-        if (!c || !(G.ante || []).includes(c)) { log(`${src.card.name} has no legal target and does nothing.`); return; }
-        const l = G.anteLedger[c.uid]; // you own the target card; the top card of your library goes into the ante in its place, and you own that one too
-        log(`${P.name} now owns ${c.card.name} (${src.card.name}).`);
-        if (l) l.now = P.i;
-        const top = anteTop(P);
-        if (!top) return;
-        pull(P.library, top); G.ante[G.ante.indexOf(c)] = top;
-        G.anteLedger[top.uid] = { id: top.card.id, name: top.card.name, orig: top.owner, now: top.owner };
-        c.inAnte = false; c.owner = P.i; P.library.push(c); // the old ante card goes on top of your library
-        log(`${top.card.name} goes into the ante in place of ${c.card.name}, which goes on top of ${P.name}'s library.`);
+    // The Tomb is gone: at each of your upkeeps from now on, one land it mired is cleaned
+    lea_tombGone(P, e, t, src) {
+        const owner = G.players[src.realOwner ?? src.owner] || P;
+        if ((src.leaMired || []).length) (G.leaTombs = G.leaTombs || []).push({ P: owner.i, src, lands: [...new Set(src.leaMired)] });
+    },
+    async lea_tombClean(P, e, t, src) {
+        const q = e.tomb, lands = q.lands.map(onBf).filter(Boolean);
+        if (!lands.length) return;
+        const best = lands.slice().sort((a, b) => (b.owner === P.i) - (a.owner === P.i))[0];
+        const l = (lea1Human(P) && lands.length > 1 ? await pickCard(P, lands, `${src.card.name}: remove the mire counters from which land?`, { required: true }) : null) || best;
+        q.lands = q.lands.filter(u => u !== l.uid);
+        delete l.ctr.mire;
+        log(`${src.card.name}: the mire counters leave ${l.card.name}.`);
+        sba();
+    },
+    lea_incarnate(P, e, t, src) {
+        if (!onBf(src.uid)) return;
+        src.leaPI = { turn: G.turn, n: (src.leaPI && src.leaPI.turn === G.turn ? src.leaPI.n : 0) + 1 };
+    },
+    lea_incarnateDies(P, e, t, src) {
+        const owner = G.players[src.realOwner ?? src.owner];
+        if (!owner || owner.life <= 0) return;
+        const n = Math.ceil(owner.life / 2);
+        owner.life -= n; owner.lostTurn = G.turn;
+        log(`${owner.name} ${you(owner) ? 'lose' : 'loses'} ${n} life (${src.card.name}).`);
+    },
+    async lea_vesuvan(P, e, t, src) {
+        const x = t && t.o;
+        if (!x || !onBf(src.uid) || !onBf(x.uid) || x === src) return;
+        if (lea1Human(P) && !(await askYes(P, `${src.card.name}: become a copy of ${x.card.name}?`, { card: x.card }))) return;
+        if (!src.copyOf) src.copyOf = src.card;
+        const ability = 'At the beginning of your upkeep, you may have this creature become a copy of target creature, except it doesn\'t copy that creature\'s color and it has this ability.';
+        const text = (x.card.text || '').split('\n').filter(l => l !== ability).concat(ability).join('\n').trim();
+        src.card = { ...x.card, id: `${x.card.id}-copy${uidSeq}-${G.turn}`, colors: src.copyOf.colors, text };
+        bumpCaches(); attVer++;
+        log(`The Doppelganger is now a copy of ${x.card.name}.`);
     }
 });
+
+// The mire counters come off one land at each of the Tomb owner's upkeeps
 {
-    const r0 = renderPlayView;
-    renderPlayView = function () { const r = r0.apply(this, arguments); const b = document.getElementById('playAnteBox'); if (b) b.checked = lea8Setting(); return r; };
+    const f = fire;
+    fire = function (ev) {
+        if (ev === 'upkeep' && G && G.leaTombs) G.leaTombs.filter(q => q.P === G.active).forEach(q => (G.trigQ = G.trigQ || []).push({ P: G.players[q.P], o: q.src, effects: [cmd('lea_tombClean', { tomb: q })] }));
+        return f.apply(this, arguments);
+    };
 }

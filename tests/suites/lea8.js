@@ -1,8 +1,10 @@
-// Ante cards (2026-12-24): in-play checks for 15zz-lea8.js.
+// Limited Edition Alpha, batch 8 (2026-12-24): in-play checks for rules/lea8.js and 15zz-lea8.js.
 'use strict';
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut } = require('../lib/harness');
-const CARDS = ['Contract from Below', 'Darkpact', 'Demonic Attorney'];
-const EXTRA = ['Grizzly Bears', 'Hill Giant', 'Serra Angel', 'Forest'];
+
+const CARDS20 = ['Cyclopean Tomb', 'Personal Incarnation', 'Vesuvan Doppelganger'];
+const EXTRA = ['Grizzly Bears', 'Hill Giant', 'Serra Angel', 'Swamp', 'Forest', 'Mountain', 'Plains', 'Island'];
+
 (async () => {
     const h = await launch({ profileDir: undefined });
     const { page, errors } = await openTestPage(h.ctx, h.server);
@@ -15,55 +17,40 @@ const EXTRA = ['Grizzly Bears', 'Hill Giant', 'Serra Angel', 'Forest'];
             const C = {}; res.forEach(x => { C[x.card.name] = x.card; });
             cards.forEach(n => ok(n + ' reads as fully Automated', C[n] && rulesFor(C[n]).support === 'full', C[n] && rulesFor(C[n]).unhandled));
             const deck = () => ({ name: 'T', format: 'casual', entries: [{ card: C['Forest'], n: 60 }], source: 'test' });
-            // not playing for ante: the cards can't be cast and decks with them have a problem
-            window.__ANTE = false;
             await newGame(deck(), deck());
-            let [A, B] = G.players;
-            const setup = () => { T.clear(); G.active = 0; G.turn = 8; G.phase = 'main1'; G.busy = false; G.over = false; G.stack.length = 0;
-                G.players.forEach(P => { P.isAI = true; P.hand.length = 0; P.gy.length = 0; P.library = []; for (let i = 0; i < 20; i++) { const o = makeObj(C[i % 2 ? 'Grizzly Bears' : 'Hill Giant'], P.i); P.library.push(o); } }); };
-            setup();
-            const mk = (P, n) => { const o = makeObj(C[n], P.i); P.hand.push(o); return o; };
-            const co = mk(A, 'Contract from Below');
-            ok('not playing for ante: Contract from Below can\'t be cast', !canCastNow(A, co));
-            ok('not playing for ante: a deck with it has a problem', deckProblems({ format: 'casual', cards: { [C['Darkpact'].id]: 1 }, name: 'x' }).some(s => /ante/.test(s)));
-            // playing for ante
-            window.__ANTE = true;
-            await newGame(deck(), deck());
-            [A, B] = G.players;
-            ok('ante game: each player put one card in the ante before drawing', G.playAnte && G.ante.length === 2 && A.hand.length + A.library.length === 59 && B.hand.length + B.library.length === 59, [G.ante.length, A.hand.length, A.library.length]);
-            setup(); G.ante = []; G.anteLedger = {}; G.playAnte = true; G.over = false;
-            const c2 = mk(A, 'Contract from Below'); const d2 = mk(A, 'Darkpact'); const a2 = mk(A, 'Demonic Attorney');
-            ok('ante game: Contract and Attorney can be cast, Darkpact needs a card in the ante', canCastNow(A, c2) && canCastNow(A, a2) && !canCastNow(A, d2));
-            const topA = anteTop(A);
-            CMD.lea8_contract(A, {}, null, c2);
-            ok('Contract from Below: hand discarded (3 cards), top card anted, seven drawn', G.ante.length === 1 && G.ante[0] === topA && A.hand.length === 7 && A.gy.length === 0 || A.gy.length === 3, [G.ante.length, A.hand.length, A.gy.length]);
-            const tb = anteTop(B), ta = anteTop(A);
-            CMD.lea8_attorney(A, {}, null, a2);
-            ok('Demonic Attorney: each player antes the top card of their library', G.ante.length === 3 && G.ante.includes(tb) && G.ante.includes(ta));
-            const d3 = mk(A, 'Darkpact'); ok('Darkpact can now be cast', canCastNow(A, d3));
-            const target = G.ante.find(o => o.owner === B.i), top = anteTop(A);
-            G.curMulti = { cmd: { lea8_darkpact: target } };
-            CMD.lea8_darkpact(A, {}, null, d3);
-            ok('Darkpact: the chosen card went to the top of your library and you own it', anteTop(A) === target && target.owner === A.i && G.anteLedger[target.uid].now === A.i);
-            ok('Darkpact: your old top card is in the ante in its place', G.ante.includes(top) && !G.ante.includes(target) && G.ante.length === 3);
-            // end of game: the winner owns what is in the ante
-            const keepProfile = profile; profile = JSON.parse(JSON.stringify(profile)); profile.collection = {}; profile.copies = {};
-            const mine = G.ante.find(o => o.owner === A.i);
-            profile.collection[mine.card.id] = 1; profile.copies[mine.card.id] = [{ c: 'M' }];
-            window.__ANTE_PROFILE = true;
-            const lines = anteSettle(1); // the opponent wins: they get everything left in the ante
-            ok('the winner owns every card left in the ante', G.ante.every(o => G.anteLedger[o.uid].now === 1), lines);
-            const led = Object.values(G.anteLedger).filter(l => l.id === mine.card.id); const exp = Math.max(0, 1 - led.filter(l => l.orig === 0 && l.now !== 0).length) + led.filter(l => l.orig !== 0 && l.now === 0).length;
-            ok('collections follow the ledger (a card you owned and lost leaves, a card you won arrives)', (profile.collection[mine.card.id] || 0) === exp, [JSON.stringify(profile.collection), exp]);
-            profile = keepProfile;
-            window.__ANTE = undefined;
-        } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
+            const [A, B] = G.players;
+            const reset = () => {
+                T.clear(); G.active = 0; G.turn = 8; G.phase = 'main1'; G.busy = false; G.over = false; G.stack.length = 0; G.attackers = []; G.blocks = {}; G.trigQ = []; G.eocQ = [];
+                G.players.forEach(P => { P.isAI = true; P.life = 20; P.hand.length = 0; P.pool = []; P.library = []; for (let i = 0; i < 20; i++) P.library.push(makeObj(C['Forest'], P.i)); });
+            };
+            const put = (P, n) => { const o = T.put(P, C[n]); o.sick = false; o.enteredTurn = G.turn - 1; return o; };
+            const flush = async () => { sba(); await settle(); sba(); await settle(); };
+            const spell = async (P, n) => { const c = makeObj(C[n], P.i); await resolveEffects(P, rulesFor(c.card).spell, null, c); await flush(); };
+            const upkeep = async P => { G.active = P.i; G.phase = 'upkeep'; fire('upkeep'); await flush(); };
+
+            const run = async (P, n, tgt) => { const c = makeObj(C[n], P.i); await resolveEffects(P, rulesFor(c.card).spell, tgt || null, c); await flush(); return c; };
+            const hand = (P, n) => { for (let i = 0; i < n; i++) P.hand.push(makeObj(C['Forest'], P.i)); };
+
+            reset();
+            { const tomb = put(A, 'Cyclopean Tomb'), l = put(B, 'Forest'), l2 = put(B, 'Mountain'), a = actsOf(tomb)[0]; G.active = 0; G.phase = 'main1'; ok('Cyclopean Tomb: only in upkeep', !actTimingOk(A, a));
+              await resolveEffects(A, a.effects, { o: l }, tomb); await resolveEffects(A, a.effects, { o: l2 }, tomb); ok('mired lands are Swamps', hasType(l, 'Swamp') && !hasType(l, 'Forest') && manaOf(l).colors.join('') === 'B', l.card.type);
+              destroy(tomb); await flush(); await upkeep(A); ok('one land is cleaned at your upkeep', [l, l2].filter(x => hasType(x, 'Swamp')).length === 1, [l.card.type, l2.card.type]); await upkeep(A); ok('then the other', hasType(l, 'Forest') && hasType(l2, 'Mountain'), [l.card.type, l2.card.type]); }
+            reset();
+            { const pi = put(A, 'Personal Incarnation'), g = put(B, 'Hill Giant'); const mine = actsOf(pi).filter(a => canActivate(A, pi, a)); ok('Personal Incarnation: one ability for its owner', mine.length === 1, mine.length);
+              await resolveEffects(A, mine[0].effects, null, pi); damage(pi, 3, g); ok('1 goes to the owner, the rest stays', A.life === 19 && pi.dmg === 2, [A.life, pi.dmg]);
+              pull(A.bf, pi); pi.realOwner = 0; pi.owner = 1; B.bf.push(pi); G.priority = 0; ok('stolen: the owner may still activate it', actsOf(pi).filter(a => canActivate(A, pi, a)).length === 1); ok('the new controller may not', actsOf(pi).filter(a => canActivate(B, pi, a)).length === 0); G.priority = null;
+              A.life = 19; destroy(pi); await flush(); ok('dying costs the owner half, rounded up', A.life === 9 && B.life === 20, [A.life, B.life]); }
+            reset();
+            { const angel = put(B, 'Serra Angel'), bear = put(B, 'Grizzly Bears'), d = makeObj(C['Vesuvan Doppelganger'], 0); A.hand.push(d); for (let i = 0; i < 5; i++) put(A, 'Island'); G.priority = null; await castSpell(A, d); for (let k = 0; G.stack.length && k < 5; k++) await resolveTop(); await flush();
+              ok('Doppelganger enters as a copy, still blue', onBf(d.uid) && pow(d) === 4 && has(d, 'flying') && d.card.colors.join('') === 'U', [d.card.name, d.card.colors]);
+              G.active = 0; await resolveEffects(A, rulesFor(d.card).trig.find(x => x.effects.some(e => e.id === 'lea_vesuvan')).effects, { o: bear }, d); ok('it can become another copy later', pow(d) === 2 && !has(d, 'flying') && d.card.colors.join('') === 'U', [d.card.name, pow(d)]); ok('and keeps the ability', rulesFor(d.card).trig.some(x => x.effects.some(e => e.id === 'lea_vesuvan')));
+              destroy(d); await flush(); ok('it goes back to being the Doppelganger', A.gy.some(x => x.card.name === 'Vesuvan Doppelganger'), A.gy.map(x => x.card.name)); }
+        } catch (e) { out.push(['no crash', false, String(e && e.stack || e)]); }
         return out;
-    }, [CARDS, EXTRA]);
-    const results = formatChecks(r);
-    results.push(...formatChecks([['no page errors', errors.length === 0, errors.slice(0, 3)]]));
-    printResults('lea8', results, []);
-    writeOut('lea8', results);
+    }, [CARDS20, EXTRA]);
+    const checks = formatChecks(r);
+    writeOut('lea8', checks);
+    const good = printResults('lea8', checks, errors);
     await h.close();
-    process.exit(results.every(x => x.ok) ? 0 : 1);
+    process.exit(good ? 0 : 1);
 })();
