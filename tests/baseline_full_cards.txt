@@ -548,6 +548,7 @@ Animal Friend
 Animar, Soul of Elements
 Animate Dead
 Animate Land
+Animate Wall
 Animating Faerie // Bring to Life
 Animist's Awakening
 Animist's Might
@@ -863,6 +864,7 @@ Aspect of Gorgon
 Aspect of Lamprey
 Aspect of Manticore
 Aspect of Mongoose
+Aspect of Wolf
 Asphodel Wanderer
 Asphyxiate
 Aspiring Aeronaut
@@ -2589,6 +2591,7 @@ Chaos Maw
 Chaos Terminator Lord
 Chaos Wand
 Chaos Warp
+Chaoslace
 Chaotic Transformation
 Chapel Geist
 Chaplain of Alms // Chapel Shieldgeist
@@ -3245,6 +3248,7 @@ Creakwood Liege
 Cream of the Crop
 Creative Outburst
 Creative Technique
+Creature Bond
 Creeping Bloodsucker
 Creeping Corrosion
 Creeping Crystal Coating
@@ -3701,6 +3705,7 @@ Deathgaze Cockatrice
 Deathgazer
 Deathgreeter
 Deathgrip
+Deathlace
 Deathleaper, Terror Weapon
 Deathless Angel
 Deathmark
@@ -3974,6 +3979,7 @@ Dimir Spybug
 Dina's Guidance
 Dina, Essence Brewer
 Dina, Soul Steeper
+Dingus Egg
 Dingus Staff
 Dining Room
 Dinner
@@ -5252,6 +5258,7 @@ Farsight Mask
 Fascination
 Fast // Furious
 Fast Forward
+Fastbond
 Fatal Fumes
 Fate Foretold
 Fate Forgotten
@@ -6077,6 +6084,7 @@ Gatstaf Arsonists // Gatstaf Ravagers
 Gatstaf Shepherd // Gatstaf Howler
 Gatta and Luzzu
 Gau, Feral Youth
+Gauntlet of Might
 Gavel of the Righteous
 Gavony Ironwright
 Gavony Silversmith
@@ -7852,6 +7860,7 @@ Inspirit, Flagship Vessel
 Instant Ramen
 Instigator
 Instigator Gang // Wildblood Pack
+Instill Energy
 Instill Infection
 Instruments of War
 Insurgent
@@ -7920,6 +7929,7 @@ Inventors' Fair
 Inventory Management
 Inversion Behemoth
 Invigorating Hot Spring
+Invisibility
 Invisible Force Field
 Invisible Stalker
 Invisible Woman
@@ -8935,6 +8945,7 @@ Lifecrafter's Bestiary
 Lifecrafter's Gift
 Lifecreed Duo
 Lifeforce
+Lifelace
 Lifelink
 Lifesmith
 Lifespark Spellbomb
@@ -9397,6 +9408,7 @@ Mana Leak
 Mana Leech
 Mana Prism
 Mana Reflection
+Mana Short
 Mana Tithe
 Mana Vault
 Manabarbs
@@ -11120,6 +11132,7 @@ Paradox Engine
 Paradox Gardens
 Paradox Shaper // Omit Variables
 Parallel Lives
+Paralyze
 Paralyzing Grasp
 Paramecia Coloniex
 Paranoid Delusions
@@ -11551,9 +11564,11 @@ Powder Ganger
 Power Boost
 Power Conduit
 Power Fist
+Power Leak
 Power Matrix
 Power Pack
 Power Sink
+Power Surge
 Power of Fire
 Powerful
 Powerstone Fracture
@@ -11792,6 +11807,7 @@ Puppet Strings
 Puppeteer
 Puppeteer Clique
 Pure Energy
+Purelace
 Puresteel Paladin
 Purestrain Genestealer
 Purge
@@ -13139,6 +13155,7 @@ Scavenged Weaponry
 Scavenger Drake
 Scavenger Folk
 Scavenger Grounds
+Scavenging Ghoul
 Scavenging Harpy
 Scavenging Ooze
 Scavenging Scarab
@@ -14769,6 +14786,7 @@ Steadfast Unicorn
 Steadfastness
 Steady Aim
 Steady Progress
+Steal Artifact
 Steal Strength
 Stealer of Secrets
 Stealth Mission
@@ -15793,6 +15811,7 @@ The Great Mound
 The Grim Captain's Locker
 The Guardian of Forever
 The Harvester
+The Hive
 The Holodeck
 The Hunter
 The Hunter Maze
@@ -15984,6 +16003,7 @@ Thought Vessel
 Thoughtbound Phantasm
 Thoughtcast
 Thoughtflare
+Thoughtlace
 Thoughtrender Lamia
 Thoughtseize
 Thousand Moons Crackshot
