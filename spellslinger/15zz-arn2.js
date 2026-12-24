@@ -15,6 +15,14 @@ function arnHeldOk(x) {
     if (!s || s.owner !== h.by) return false;
     return h.how !== 'oldman' || (s.tapped && pow(x) <= pow(s));
 }
+// buffsOn runs constantly: the board is searched for Magnetic Mountain and Jihad once per change to it, not once per creature per call
+const arnStatics = new WeakMap(); // allPerms() gives a new list whenever the board changes
+function arnBoard() {
+    const list = allPerms();
+    let v = arnStatics.get(list);
+    if (!v) arnStatics.set(list, v = { mountain: list.filter(a => Rx(a).arnMountain), jihad: list.filter(a => Rx(a).arnJihad) });
+    return v;
+}
 {
     const f0 = fire;
     fire = function (ev, ctx) {
@@ -39,10 +47,10 @@ function arnHeldOk(x) {
     buffsOn = function (o) {
         const b = bo.apply(this, arguments);
         if (!G || !o.uid) return b;
-        const all = allPerms();
+        const all = arnBoard();
         if (o.arnWalk) b.kw = [...(b.kw || []), 'forestwalk'];
-        if ((o.card.colors || []).includes('U') && all.some(a => Rx(a).arnMountain && !lostAbilities(a)) && isCreature(o)) b.kw = [...(b.kw || []), 'nountap'];
-        if ((o.card.colors || []).includes('W') && /\bCreature\b/.test(o.card.type)) all.filter(a => Rx(a).arnJihad && !lostAbilities(a) && arnJihadOn(a)).forEach(() => { b.p += 2; b.q += 1; });
+        if (all.mountain.length && (o.card.colors || []).includes('U') && all.mountain.some(a => !lostAbilities(a)) && isCreature(o)) b.kw = [...(b.kw || []), 'nountap'];
+        if (all.jihad.length && (o.card.colors || []).includes('W') && /\bCreature\b/.test(o.card.type)) all.jihad.filter(a => !lostAbilities(a) && arnJihadOn(a)).forEach(() => { b.p += 2; b.q += 1; });
         return b;
     };
     const dmg = damage;
