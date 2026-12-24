@@ -29,7 +29,7 @@ Object.assign(AI_PRE, {
 Object.assign(CMD, {
     async lea5_viseChoose(P, e, t, src) {
         const foes_ = foes(P); if (!foes_.length) return;
-        const F = foes_.length === 1 ? foes_[0] : (otcHuman(P) ? await chooseFoeTarget(P, `${src.card.name}: choose an opponent`) : foes_.slice().sort((a, b) => b.hand.length - a.hand.length)[0]);
+        const F = foes_.length === 1 ? foes_[0] : (otcHuman(P) ? await chooseFoeTarget(P, `${src.card.name}: choose an opponent`) : foes_.slice().sort((a, b) => (Rx(src).trig || []).some(x => x.fn === 'np_rackUpkeep') ? a.hand.length - b.hand.length : b.hand.length - a.hand.length)[0]); // The Rack wants the emptiest hand, Black Vise the fullest
         if (F) { src.lea5Vise = F.i; log(`${F.name} is chosen for ${src.card.name}.`); }
     },
     lea5_vise(P, e, t, src) { const X = G.players[G.active], n = Math.max(0, X.hand.length - 4); if (n) { log(`${src.card.name} deals ${n} damage to ${X.name}.`); damage(X, n, src); } },

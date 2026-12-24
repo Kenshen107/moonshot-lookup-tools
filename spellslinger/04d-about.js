@@ -11,6 +11,7 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 24 (The Rack)', ['The Rack now deals its damage. It was doing nothing on the chosen player\'s upkeep.']],
     ['Dec 24 (more Alpha)', ['Three more Alpha cards now work: Cyclopean Tomb, Personal Incarnation and Vesuvan Doppelganger. Big boards with many lands and tokens also run a little faster.']],
     ['Dec 24 (combat tricks)', ['Five old combat cards now work: Blaze of Glory, Camouflage, False Orders, Raging River and Forcefield. They only cast in the right step of combat (before blockers, your declare attackers step, or after blocks). Camouflage deals the defender\'s creatures into random piles instead of normal blocks, and Raging River has the defender split creatures into left and right piles.']],
     ['Dec 24 (Banding)', ['Banding now works the way the rules say: attackers form bands (any number with banding plus one without), a band is blocked as a group, and whoever the rules name divides the combat damage. Benalish Hero, Mesa Pegasus, Timber Wolves and Helm of Chatzuk are done, and about 18 other cards with banding read too.']],

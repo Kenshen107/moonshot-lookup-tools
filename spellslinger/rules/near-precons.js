@@ -8,7 +8,6 @@ clx('Whenever ~ attacks, you may pay {X}{R}. If you do, it deals X damage to any
 clx('{T}, Remove a +1/+1 counter from a creature you control: ~ deals 2 damage to any target.', (R, m, ctx) => { act(R, ctx.line, '{T}', [cmd('np_bolrac', { target: 'any' })]); });
 clx('~ deals 4 damage to target player or planeswalker.', R => { R.spell = [cmd('np_concussive')]; });
 clx('If you control three or more artifacts, creatures controlled by that player or by that planeswalker\'s controller can\'t block this turn.', R => { R.npConcussiveMetal = true; });
-clx('As ~ enters, choose an opponent.', R => { R.etb.push(cmd('np_rackChoose')); });
 clx('At the beginning of the chosen player\'s upkeep, ~ deals X damage to that player, where X is 3 minus the number of cards in their hand.', R => { R.trig.push({ ev: 'upkeep', fn: 'np_rackUpkeep', effects: [cmd('np_rackDmg')] }); });
 clx('At the beginning of your upkeep, look at the top card of your library. If it\'s a land card, you may put it onto the battlefield.', R => { R.trig.push({ ev: 'upkeep', fn: 'myUpkeep', effects: [cmd('np_wilds')] }); });
 clx('Untap target creature an opponent controls and gain control of it until end of turn. That creature gains haste until end of turn. When you lose control of the creature, tap it.', R => { R.spell = [cmd('np_rayOfCommand', { target: 'oppCreature' })]; });
