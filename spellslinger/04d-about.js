@@ -11,6 +11,7 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 24 (Arabian Nights)', ['The first Arabian Nights batch: 23 cards now work, including King Suleiman, Library of Alexandria, Diamond Valley, Sorceress Queen, Singing Tree, Camel, Sindbad, Abu Ja\'far and Ghazbán Ogre.']],
     ['Dec 24 (The Rack)', ['The Rack now deals its damage. It was doing nothing on the chosen player\'s upkeep.']],
     ['Dec 24 (ante)', ['Playing for ante is now a game option (a checkbox on the Play tab). Each player puts a random card from their deck into the ante, and the winner keeps every card there, which really moves cards between collections. Contract from Below, Darkpact and Demonic Attorney work, and can only be cast or put in a deck when playing for ante.']],
     ['Dec 24 (more Alpha)', ['Three more Alpha cards now work: Cyclopean Tomb, Personal Incarnation and Vesuvan Doppelganger. Big boards with many lands and tokens also run a little faster.']],
