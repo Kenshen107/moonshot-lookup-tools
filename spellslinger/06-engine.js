@@ -1564,7 +1564,7 @@ async function enterAsCopy(P, o, cl) {
     if (cl.addText) { const add = cl.addText(pick.card.name, pick.card); if (add) text = `${text || ''}\n${add}`.trim(); }
     if (cl.vanishing && !/\bVanishing\b/i.test(pick.card.text || '')) { text = `${text || ''}\nVanishing 3`.trim(); o.ctr.time = 3; }
     o.copyOf = o.card;
-    o.card = { ...(pick.copyOf ? pick.card : pick.card), id: `${pick.card.id}-copy${uidSeq}`, type, text };
+    o.card = { ...(pick.copyOf ? pick.card : pick.card), id: `${pick.card.id}-copy${uidSeq}`, type, text, ...(cl.keepColor ? { colors: o.copyOf.colors } : {}) }; // Vesuvan Doppelganger keeps its own color
     if (typeof banterCopy === 'function') banterCopy(P, pick);
     if (cl.plusOne && isCreature(o)) addEtbCounters(o, 1);
     if (cl.copyCounters) { o.counters += Math.max(0, pick.counters); Object.keys(pick.ctr || {}).forEach(k => { if (k !== 'loyalty' && pick.ctr[k] > 0) o.ctr[k] = (o.ctr[k] || 0) + pick.ctr[k]; }); } // Dominion Saboteur

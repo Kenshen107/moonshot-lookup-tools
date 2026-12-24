@@ -4,7 +4,7 @@
 
 // ---- Animate Artifact (read by isCreature through leaLandCreature, and by basePT through leaAnimPT) ----
 const lea4Animated = o => !!G && !!o.uid && !/\bCreature\b/.test(o.card.type) && !(o.crewed === G.turn) && !(o.animated && o.animated.turn === G.turn) && !o.permAnimated
-    && attachmentsOf(o.uid).some(a => Rx(a).leaAnimate && !lostAbilities(a));
+    && leaLandMakers().some(a => Rx(a).leaAnimate) && attachmentsOf(o.uid).some(a => Rx(a).leaAnimate && !lostAbilities(a));
 {
     const land = leaLandCreature;
     leaLandCreature = function (o) { return lea4Animated(o) || land.apply(this, arguments); };
@@ -12,11 +12,12 @@ const lea4Animated = o => !!G && !!o.uid && !/\bCreature\b/.test(o.card.type) &&
 function leaAnimPT(o) { return lea4Animated(o) ? o.card.cmc || 0 : 1; }
 
 // ---- Conversion, Gaea's Liege: a land's type is replaced (305.7: it loses its other land types and its abilities) ----
-const LEA4_MANA = { Plains: 'W', Forest: 'G' };
+const LEA4_MANA = { Plains: 'W', Forest: 'G', Swamp: 'B' };
 function lea4WantType(o) {
     if (!/\bLand\b/.test(o.card.type) && !o.leaTypeWas) return null;
     const src = o.leaForestBy && onBf(o.leaForestBy.uid);
     if (src && (src.leaLeft || 0) === o.leaForestBy.left) return 'Forest';
+    if (o.ctr && o.ctr.mire > 0) return 'Swamp'; // Cyclopean Tomb (lea8)
     const printed = (o.leaTypeWas || o.leaBellWas || o.card).type;
     return /\bMountain\b/.test(printed) && allPerms().some(a => Rx(a).leaConversion && lea1Active(a)) ? 'Plains' : null;
 }
