@@ -1576,6 +1576,7 @@ Blasting Station
 Blastoderm
 Blastoneuron
 Blaze
+Blaze of Glory
 Blazemire Verge
 Blazethorn Scarecrow
 Blazing Bomb
@@ -2300,6 +2301,7 @@ Callous Inspector
 Calmwater Mentor
 Camaraderie
 Camera Launcher
+Camouflage
 Campfire
 Campus Composer // Aqueous Aria
 Campus Crier
@@ -5300,6 +5302,7 @@ Fallen Shinobi
 Fallowsage
 False Defeat
 False Demise
+False Orders
 False Peace
 False Prophet
 False Summoning
@@ -5862,6 +5865,7 @@ Force of Virtue
 Force of Will
 Forced March
 Forced Retreat
+Forcefield
 Forceful Denial
 Forebear's Blade
 Foreboding Landscape
@@ -11334,6 +11338,7 @@ Palladium Myr
 Panacea
 Pang Tong, "Young Phoenix"
 Panharmonicon
+Panic
 Panic Attack
 Panic Spellbomb
 Panicked Altisaur
@@ -12222,6 +12227,7 @@ Raging Poltergeist
 Raging Ravine
 Raging Redcap
 Raging Regisaur
+Raging River
 Raging Swordtooth
 Ragnar
 Rags // Riches
