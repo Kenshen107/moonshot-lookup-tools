@@ -388,6 +388,7 @@ function barMenu(i) {
     const P = G.players[i];
     menuSheet(you(P) ? 'You' : esc(P.name), `<div class="menu-list">
         <button class="btn" onclick="closeSheet(); playerSheet(${i})">🧮 Life, poison, energy and experience</button>
+        ${G.ante && G.ante.length ? '<button class="btn" onclick="closeSheet(); showAnte()">🎲 The ante</button>' : ''}
         ${you(P) ? `<button class="btn danger" onclick="closeSheet(); concede()">${uiIco('act-concede', '🏳️', 18)} Concede</button><button class="btn" onclick="forceExitGame()">🚪 Exit to menu (failsafe)</button>` : `<p class="note">${esc(P.deckName)}${P.source ? ` · ${esc(P.source)}` : ''}</p>`}</div>`);
 }
 // Phones: the game menu (log, trackers, paying mana, concede) and the full log
@@ -395,6 +396,7 @@ function gameMenu() {
     const myI = me() ? me().i : 0, foeI = foe() ? foe().i : 1;
     menuSheet('Game', `<div class="menu-list">
         <button class="btn" onclick="logSheet()">📜 Game log</button>
+        ${G.ante && G.ante.length ? '<button class="btn" onclick="closeSheet(); showAnte()">🎲 The ante</button>' : ''}
         <button class="btn" onclick="closeSheet(); boardOverview(${myI})">👁 Board: every creature</button>
         <button class="btn" onclick="closeSheet(); playerSheet(${myI})">🧮 Your life & counters</button>
         <button class="btn" onclick="closeSheet(); tapAllLands()">💧 Tap all my lands (float the mana)</button>
