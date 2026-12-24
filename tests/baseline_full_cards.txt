@@ -557,6 +557,7 @@ Anim Pakal, Thousandth Moon
 Animal
 Animal Friend
 Animar, Soul of Elements
+Animate Artifact
 Animate Dead
 Animate Land
 Animate Wall
@@ -1128,6 +1129,7 @@ Bala Ged Recovery // Bala Ged Sanctuary
 Bala Ged Scorpion
 Balamb Garden, SeeD Academy // Balamb Garden, Airborne
 Balamb T-Rexaur
+Balance
 Balance of Terror
 Baldin, Century Herdmaster
 Baldur's Gate
@@ -1427,6 +1429,7 @@ Beorn's Hospitality
 Beorn, Reluctant Host // Till and Tend
 Bequeathal
 Beregond of the Guard
+Berserk
 Berserkers of Blood Ridge
 Berserkers' Onslaught
 Berta, Wise Extrapolator
@@ -2852,6 +2855,7 @@ Cloak of Mists
 Cloak of the Bat
 Cloaked Siren
 Clock of Omens
+Clockwork Beast
 Clockwork Beetle
 Clockwork Condor
 Clockwork Dragon
@@ -3134,6 +3138,7 @@ Control Magic
 Conundrum Sphinx
 Convalescence
 Convalescent Care
+Conversion
 Conversion Apparatus
 Convert to Slime
 Converter Beast
@@ -5874,6 +5879,7 @@ Forgotten Creation
 Forgotten Sentinel
 Foriysian Brigade
 Foriysian Interceptor
+Fork
 Forked Bolt
 Forlorn Flats
 Form a Posse
@@ -6071,6 +6077,7 @@ Gaea's Courser
 Gaea's Cradle
 Gaea's Embrace
 Gaea's Gift
+Gaea's Liege
 Gaea's Protector
 Gaea's Revenge
 Gaea's Skyfolk
@@ -6416,6 +6423,7 @@ Glacial Grasp
 Glacial Stalker
 Glacial Wall
 Glacier Godmaw
+Glaciers
 Glade Gnarr
 Glade of the Pump Spells
 Gladecover Scout
@@ -8134,6 +8142,7 @@ Ishgard, the Holy See // Faith & Grief
 Ishkanah, Grafwidow
 Island
 Island Fish Jasconius
+Island Sanctuary
 Isleback Spawn
 Isochron Scepter
 Isolate
@@ -8195,6 +8204,7 @@ Jade Avenger
 Jade Guardian
 Jade Leech
 Jade Mage
+Jade Monolith
 Jade Statue
 Jadecraft Artisan
 Jadelight Ranger
@@ -12697,6 +12707,7 @@ Reverberate
 Reverberating Summons
 Revered Dead
 Reverent Howl
+Reverse Damage
 Reverse Engineer
 Revitalize
 Revitalizing Repast // Old-Growth Grove
@@ -12894,6 +12905,7 @@ Roc of Kher Ridges
 Rocco, Cabaretti Caterer
 Rock Badger
 Rock Basilisk
+Rock Hydra
 Rock Soldiers
 Rockcaster Platoon
 Rockfall Vale
@@ -15416,6 +15428,7 @@ Sundown Pass
 Sunfall
 Sunfire Torch
 Sunfrill Imitator
+Sunglasses of Urza
 Sungold Barrage
 Sungrace Pegasus
 Sungrass Egg
@@ -16433,6 +16446,7 @@ Timbermaw Larva
 Time Ebb
 Time Reversal
 Time Stop
+Time Vault
 Time Walk
 Time Warp
 Time Wipe
@@ -17447,6 +17461,7 @@ Vestige of Emrakul
 Vesuva
 Veteran Armorer
 Veteran Armorsmith
+Veteran Bodyguard
 Veteran Cavalier
 Veteran Swordsmith
 Veteran of the Depths

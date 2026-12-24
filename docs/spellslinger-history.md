@@ -210,3 +210,7 @@ The owner pasted a Golgari Commander list (9 Forest, 9 Swamp, 84 different cards
 ## Limited Edition Alpha, batch 3 (2026-12-24)
 
 14 more: Gloom, Jade Statue, Living Lands, Kormus Bell, Nether Shadow, Simulacrum, Living Artifact, Kudzu, Consecrate Land, Earthbind, Siren's Call, Nettling Imp, Drain Life, Sacrifice. Wordings: `spellslinger/rules/lea3.js`; engine: `spellslinger/15zz-lea3.js`; test: `tests/suites/lea3.js`. `isCreature` and `basePT` ask `leaLandCreature`; with a Jade Statue ready, combat is offered without other attackers and clicking it in the attack step activates it (`leaStatueReady` / `leaStatueWake`).
+
+## Limited Edition Alpha, batch 4 (2026-12-24)
+
+14 more: Animate Artifact, Balance, Berserk, Clockwork Beast, Conversion, Fork, Gaea's Liege, Island Sanctuary, Sunglasses of Urza, Veteran Bodyguard, Time Vault, Rock Hydra, Reverse Damage, Jade Monolith. Wordings: `spellslinger/rules/lea4.js`; engine: `spellslinger/15zz-lea4.js`; test: `tests/suites/lea4.js`. Hooks in `06-engine.js`: `leaWhiteAsRed` (planPayment), `leaSanctuary` / `leaSanctuaryFilter` (draw step, attackers), `leaTimeVault` (beginTurn; the end of `endTurn` is now `passTurn`), `leaEndCombat`, `leaAnimPT`. Black Vise still waits: its opponent is chosen as it enters, not by a trigger.
