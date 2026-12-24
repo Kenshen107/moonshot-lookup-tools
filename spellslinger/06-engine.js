@@ -168,7 +168,7 @@ function basePT(o, which) {
     if (G && isCreature(o)) { const lb = allPerms().find(a => a.owner === o.owner && a !== o && Rx(a).lordBase && !lostAbilities(a)); if (lb) return Rx(lb).lordBase[which]; } // Graaz: other creatures you control have base power and toughness 5/3
     if (R.duplicant && o.imprinted && /Creature/.test(o.imprinted.card.type)) return Number(which === 'p' ? o.imprinted.card.power : o.imprinted.card.toughness) || 0;
     if (G) { const st = allPerms().find(a => a.attachedTo === o.uid && Rx(a).buffBase); if (st) return Rx(st).buffBase[which]; }
-    if (typeof leaLandCreature === 'function' && leaLandCreature(o)) return 1; // Living Lands, Kormus Bell
+    if (typeof leaLandCreature === 'function' && leaLandCreature(o)) return leaAnimPT(o); // Living Lands, Kormus Bell, Animate Artifact
     if (o.animated && G && o.animated.turn === G.turn) return o.animated[which];
     if (o.baseSet && G && o.baseSet.turn === G.turn) return o.baseSet[which];
     if (o.permAnimated && G) return countFn(o.permAnimated.what)(o);
@@ -901,6 +901,7 @@ function planPayment(P, cost, extra = 0, exclude = null, opts = {}) {
         ...(opts.improvise && !opts.poolOnly ? P.bf.filter(a => /Artifact/.test(a.card.type) && !a.tapped && !real.includes(a)).map(a => ({ o: a, colors: [], n: 1, rank: 2 })) : []),
         ...(opts.convoke && !opts.poolOnly ? P.bf.filter(c => isCreature(c) && !c.tapped && !real.includes(c)).map(c => ({ o: c, colors: (c.card.colors || []).filter(x => COLORS.includes(x)), n: 1, rank: 2 })) : [])
     ];
+    if (typeof leaWhiteAsRed === 'function' && leaWhiteAsRed(P)) srcs.forEach(s => { if (s.colors.includes('W') && !s.colors.includes('R')) { if (new Set(s.colors).size === 1) s.fixed = false; /* {W}{W} may now pay {R}{R} or {W}{R}; a {W}{U} source stays one of each */ s.colors = [...s.colors, 'R']; } }); // Sunglasses of Urza
     const need = [];
     ['W', 'U', 'B', 'R', 'G', 'C'].forEach(c => { for (let i = 0; i < cost[c]; i++) need.push(c); });
     need.sort((a, b) => srcs.filter(s => s.colors.includes(a)).length - srcs.filter(s => s.colors.includes(b)).length);
@@ -4594,6 +4595,7 @@ function declareAttackers(P, list) {
     if (G.players.length > 2 && (G.defender == null || G.players[G.defender].out)) G.defender = (aiPickDefender(P) || foes(P)[0]).i; // the player this attack goes at
     if (G.players.length > 2) list.forEach(o => { if (o.atkTo == null || !G.players[o.atkTo] || G.players[o.atkTo].out || o.atkTo === P.i) o.atkTo = G.defender; }); // each attacker has its own target player
     if (typeof cmdAttackFilter === 'function') list = cmdAttackFilter(P, list);
+    if (typeof leaSanctuaryFilter === 'function') list = leaSanctuaryFilter(P, list);
     if (list.length === 1 && has(list[0], 'notalone')) { log(`${list[0].card.name} can't attack alone.`); list = []; }
     const taxFor = o => { if (G.players.length === 2 || o.atkTo == null || o.atkTo === G.defender) return attackTax(P); const old = G.defender; G.defender = o.atkTo; try { return attackTax(P); } finally { G.defender = old; } }; // Propaganda and friends belong to the player an attacker goes at
     const taxOf = l => l.reduce((a, o) => a + taxFor(o), 0);
@@ -4750,6 +4752,7 @@ function combatDamage(A) {
         if (G.over) return;
     }
     atks.forEach(a => { delete a.attackPW; delete a.atkTo; });
+    if (typeof leaEndCombat === 'function') leaEndCombat(); // Clockwork Beast
     [...new Set([...G.attackers, ...Object.values(G.blocks || {}).flat()])].map(onBf).filter(x => x && Rx(x).clockwork && x.counters > 0 && !lostAbilities(x)).forEach(x => { x.counters--; log(`${x.card.name} loses a +1/+1 counter (end of combat).`); });
     allPerms().filter(o => o.sacEndCombat).forEach(o => { log(`${o.card.name} is sacrificed at end of combat.`); dieOrLeave(o, 'gy'); });
     if (G.eocQ && G.eocQ.length) G.eocQ.splice(0).forEach(fn => { try { fn(); } catch (er) { /* a late effect must never stop combat */ } }); // "until end of combat" / "exile at end of combat" (Tahngarth, Flamerush Rider)
@@ -4763,6 +4766,7 @@ async function beginTurn() {
     // A lock nobody can break (for example The Mindskinner against Shared Fate with an empty library) would never end: call it a draw
     if (G.turn >= STALEMATE_TURN) { endGame(null, `Stalemate: nobody has been able to win in ${STALEMATE_TURN} turns.`); return; }
     const P = G.players[G.active];
+    if (typeof leaTimeVault === 'function' && await leaTimeVault(P)) { await passTurn(P); return; }
     G.phase = 'beginning';
     G.focusPick = null; // the pod view follows whoever's turn it is
     politicsTick(P);
@@ -4820,7 +4824,7 @@ async function beginTurn() {
     await upkeepWindow(P);
     if (G.over) return;
     const skipDraw = (P.skip && P.skip.turn === G.turn && P.skip.what === 'draw') || P.bf.some(x => Rx(x).skipDraw && !lostAbilities(x));
-    if ((!G.firstTurn || G.players.length > 2) && !skipDraw) { G.inDrawStep = true; const dleft = (!P.isAI && typeof ecDredgePrompt === 'function') ? await ecDredgePrompt(P, 1) : 1; if (dleft > 0) drawCards(P, dleft, P.i !== 0); G.inDrawStep = false; }
+    if ((!G.firstTurn || G.players.length > 2) && !skipDraw && !(typeof leaSanctuary === 'function' && await leaSanctuary(P))) { G.inDrawStep = true; const dleft = (!P.isAI && typeof ecDredgePrompt === 'function') ? await ecDredgePrompt(P, 1) : 1; if (dleft > 0) drawCards(P, dleft, P.i !== 0); G.inDrawStep = false; }
     if (typeof slLibraryDrawStep === 'function') await slLibraryDrawStep(P); // Sylvan Library (15w-sixlists.js)
     G.firstTurn = false;
     // Sagas get a lore counter at the start of the precombat main phase (714.3b)
@@ -4931,6 +4935,11 @@ async function endTurn(P) {
         log(`${o.card.name} goes back to ${you(G.players[o.owner]) ? 'you' : G.players[o.owner].name}.`);
     });
     G.defender = null;
+    await passTurn(P);
+}
+
+// The turn passes to whoever takes the next one (also used when a turn is skipped: Time Vault)
+async function passTurn(P) {
     G.extra = G.extra || Z();
     while (G.extra[P.i] > 0 && typeof mkSkipExtra === 'function' && mkSkipExtra(P)) { G.extra[P.i]--; log(`${P.name} ${you(P) ? 'skip' : 'skips'} the extra turn (Trouble in Pairs).`); }
     while (G.extraQ && G.extraQ.length && G.players[G.extraQ[0]] && typeof mkSkipExtra === 'function' && mkSkipExtra(G.players[G.extraQ[0]])) { const sk = G.players[G.extraQ.shift()]; log(`${sk.name} ${you(sk) ? 'skip' : 'skips'} the extra turn (Trouble in Pairs).`); }
