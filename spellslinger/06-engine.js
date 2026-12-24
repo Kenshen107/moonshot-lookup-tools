@@ -4916,12 +4916,12 @@ async function endTurn(P) {
         if (!P.isAI && over >= 2 && !G.hotseat && typeof pickDiscardMany === 'function' && (window.__DISCARD_UI || typeof AUTOPLAY === 'undefined' || !AUTOPLAY)) {
             const chosen = await pickDiscardMany(P, over);
             if (typeof recAdd === 'function') recAdd(`» ${P.name} chose [Hand size panel: discard ${over}]: ${chosen.map(d => d.card.name).join(', ')}`);
-            for (const d of chosen) { if (!P.hand.includes(d)) continue; pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name} (hand size).`); }
+            for (const d of chosen) { if (!P.hand.includes(d)) continue; pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; d.hsDiscard = G.turn; log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name} (hand size).`); }
             if (chosen.length) continue;
         }
         const d = (!P.isAI ? await pickCard(P, P.hand, `Hand size: discard ${over} more card${over === 1 ? '' : 's'} (down to 7)`, { required: true }) : null) || P.hand.slice().sort((a, b) => b.card.cmc - a.card.cmc)[0];
         pull(P.hand, d);
-        P.gy.push(d); d.discardTurn = G.turn;
+        P.gy.push(d); d.discardTurn = G.turn; d.hsDiscard = G.turn;
         log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name} (hand size).`);
     }
     if ((G.trigQ || []).length || P.gy.some(c => c.discardTurn === G.turn && c.discardSeen !== G.turn)) { discardWatch(); await settle(); if (G.over) return; } // Megrim on hand-size discards

@@ -1526,6 +1526,7 @@ Black Panther, Claws of Bast
 Black Panther, Wakandan King
 Black Sun's Zenith
 Black Tom Cassidy
+Black Vise
 Black Waltz No. 3
 Black Ward
 Black Widow, Agile Avenger
@@ -4317,6 +4318,7 @@ Dragonwing Glider
 Dragoon's Lance
 Dragoon's Wyvern
 Drain Life
+Drain Power
 Drain the Well
 Drainpipe Vermin
 Drake Hatchling
@@ -9084,6 +9086,7 @@ Liberty Prime, Recharged
 Librarian
 Library
 Library Larcenist
+Library of Leng
 Lich's Caress
 Lidless Gaze
 Liege of the Axe
@@ -17672,6 +17675,7 @@ Volatile Fjord
 Volatile Wanderglyph
 Volcanic Awakening
 Volcanic Dragon
+Volcanic Eruption
 Volcanic Fallout
 Volcanic Geyser
 Volcanic Hammer
