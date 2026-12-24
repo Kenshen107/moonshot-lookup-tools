@@ -4501,7 +4501,7 @@ async function applyEffect(P, e, t, src) {
                 if (plan) { plan.forEach(x => tapSource(it.P, x)); log(`${it.P.name} ${you(it.P) ? 'pay' : 'pays'} {${unless}}, so ${it.name} isn't countered.`); break; }
             }
             if (it.kind === 'spell' && it.P.dcVeil === G.turn && src && src.card && !onBf(src.uid) && (src.card.colors || []).some(c => c === 'U' || c === 'B')) { log(`${it.name} can't be countered by blue or black spells this turn.`); break; }
-            if (it.kind === 'spell' && (Rx(it.o).uncounterable || it.o.noCounter || it.P.bf.some(x => { const u = Rx(x).spellsUncounterable; return u && !lostAbilities(x) && (u === 'all' || (u === 'creature' && Rx(it.o).kind === 'creature') || (u === 'mv5' && (it.o.card.cmc || 0) >= 5)); }))) { log(`${it.name} can't be countered.`); break; }
+            if (it.kind === 'spell' && (Rx(it.o).uncounterable || it.o.noCounter || it.P.bf.some(x => { const u = Rx(x).spellsUncounterable; return u && !lostAbilities(x) && (u === 'all' || (u === 'creature' && Rx(it.o).kind === 'creature') || (u === 'creatureEnchant' && (Rx(it.o).kind === 'creature' || /\bEnchantment\b/.test(it.o.card.type))) || (u === 'mv5' && (it.o.card.cmc || 0) >= 5)); }))) { log(`${it.name} can't be countered.`); break; }
             if (it.kind === 'spell' && ['instant', 'sorcery'].includes(Rx(it.o).kind) && it.P.bf.some(x => Rx(x).protectSpells)) { log(`${it.name} can't be countered.`); break; }
             G.lastCountered = it; G.lastPower = { P: it.P, n: 0 }; G.lastMv = it.o.card.cmc || 0;
             G.stack.splice(i, 1);
@@ -4694,7 +4694,7 @@ function combatDamage(A) {
                 let dmg = cdmgOf(atk);
                 if (dmg > 0) {
                     const pw = atk.attackPW && onBf(atk.attackPW);
-                    if (!blocked || (((Rx(atk).assignUnblocked && !lostAbilities(atk)) || (!/\bHuman\b/.test(atk.card.type) && G.players[atk.owner].bf.some(z => Rx(z).frZilortha && !lostAbilities(z)))) && assignAsUnblocked(atk, blks, dmg, defOf(atk)))) events.push([atk, pw && (isPlaneswalker(pw) || isBattle(pw)) ? pw : defOf(atk), dmg]);
+                    if (!blocked || (((Rx(atk).assignUnblocked && !lostAbilities(atk)) || (typeof wcAssignUn === 'function' && wcAssignUn(atk)) || (!/\bHuman\b/.test(atk.card.type) && G.players[atk.owner].bf.some(z => Rx(z).frZilortha && !lostAbilities(z)))) && assignAsUnblocked(atk, blks, dmg, defOf(atk)))) events.push([atk, pw && (isPlaneswalker(pw) || isBattle(pw)) ? pw : defOf(atk), dmg]);
                     else {
                         blks.forEach((b, i) => {
                             if (dmg <= 0) return;

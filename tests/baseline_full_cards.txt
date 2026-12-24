@@ -339,6 +339,7 @@ Alchemist's Greeting
 Alchemist's Refuge
 Alchemist's Talent
 Alela, Artful Provocateur
+Alela, Cunning Conqueror
 Alena, Frontline Rush
 Alena, Kessig Trapper
 Alert Shu Infantry
@@ -465,6 +466,7 @@ Ancestor's Chosen
 Ancestors' Aid
 Ancestral Blade
 Ancestral Communion
+Ancestral Mask
 Ancestral Memories
 Ancestral Recall
 Ancestral Reminiscence
@@ -710,6 +712,7 @@ Archivist
 Archivist of Gondor
 Archivist of Oghma
 Archmage Emeritus
+Archmage of Echoes
 Archmage of Runes
 Archnemesis
 Archon of Absolution
@@ -1615,6 +1618,7 @@ Blightspeaker
 Blightsteel Colossus
 Blightstep Pathway // Searstep Pathway
 Blightwidow
+Blightwing Bandit
 Blind Creeper
 Blind Obedience
 Blind Phantasm
@@ -2375,6 +2379,7 @@ Card Draw
 Cardassia Prime
 Careening Mine Cart
 Carefree Swinemaster
+Careful Cultivation
 Careful Study
 Caregiver
 Careless Celebrant
@@ -3665,6 +3670,7 @@ Day of Judgment
 Daybreak Chaplain
 Daybreak Charger
 Daybreak Combatants
+Daybreak Coronet
 Daybreak Ranger // Nightfall Predator
 Daysquad Marshal
 Dazzling Angel
@@ -3941,6 +3947,7 @@ Despondent Killbot
 Despotic Scepter
 Destined // Lead
 Destined Confrontation
+Destiny Spinner
 Destroy Evil
 Destroy the Evidence
 Destructive Force
@@ -4699,6 +4706,7 @@ Elite Vanguard
 Elixir
 Elixir of Immortality
 Elixir of Vitality
+Ellivere of the Wild Court
 Eloise, Nephalia Sleuth
 Elrond of the White Council
 Elsha, Threefold Master
@@ -5202,12 +5210,14 @@ Fading Hope
 Fae Flight
 Faebloom Trick
 Faeburrow Elder
+Faerie Bladecrafter
 Faerie Conclave
 Faerie Dreamthief
 Faerie Duelist
 Faerie Formation
 Faerie Guidemother // Gift of the Fae
 Faerie Harbinger
+Faerie Impostor
 Faerie Invaders
 Faerie Mastermind
 Faerie Mechanist
@@ -6294,6 +6304,7 @@ Giant Crab
 Giant Dustwasp
 Giant Growth
 Giant Harbinger
+Giant Inheritance
 Giant Killer // Chop Down
 Giant Ladybug
 Giant Mantis
@@ -7013,6 +7024,7 @@ Gwen Stacy // Ghost-Spider
 Gwendlyn Di Corci
 Gwyllion Hedge-Mage
 Gwyndala, the Progeny
+Gylwain, Casting Director
 Gyome, Master Chef
 Gyre Engineer
 Gyre Sage
@@ -7057,6 +7069,7 @@ Hallowed Fountain
 Hallowed Healer
 Hallowed Spiritkeeper
 Hallway Heckler // Vicious Verse
+Halo Forager
 Halo Hopper
 Halo Scarab
 Hamato Guardian Stance
@@ -7822,6 +7835,7 @@ Indestructible Aura
 Index
 Indomitable Ancients
 Indomitable Archangel
+Indomitable Might
 Indomitable Will
 Indrik Stomphowler
 Indulgent Aristocrat
@@ -8595,6 +8609,7 @@ Klauth, Unrivaled Ancient
 Klaw, Master of Sound
 Klingon Strike Force
 Klothys, God of Destiny
+Knickknack Ouphe
 Knight Errant
 Knight Exemplar
 Knight Luminary
@@ -9010,6 +9025,7 @@ Lhurgoyf
 Liar's Pendulum
 Liberate
 Liberated Dwarf
+Liberated Livestock
 Liberating Combustion
 Liberator, Urza's Battlethopter
 Liberty Prime, Recharged
@@ -9487,6 +9503,7 @@ Malevolent Hermit // Benevolent Geist
 Malevolent Whispers
 Malfunctioning Holodeck
 Malicious Intent
+Malleable Impostor
 Mammoth Bellow
 Mammoth Growth
 Mammoth Spider
@@ -10577,6 +10594,7 @@ Nettle Sentinel
 Nettle Swine
 Nettlecyst
 Nettletooth Djinn
+Nettling Nuisance
 Network Disruptor
 Neurok Commando
 Neurok Familiar
@@ -10642,6 +10660,7 @@ Nightkin Ambusher
 Nightmare
 Nightmare Lash
 Nightmare Shepherd
+Nightmare Unmaking
 Nightmare Void
 Nightmares
 Nightscape Familiar
@@ -11179,6 +11198,7 @@ Owlin Historian
 Owlin Shieldmage
 Owlin Spiralmancer
 Own the Day
+Ox Drover
 Oxidda Daredevil
 Oxidda Scrapmelter
 Oxidize
@@ -11638,6 +11658,7 @@ Poisoner's Apprentice
 Pol Jamaar, Illusionist
 Pollen-Shield Hare // Hare Raising
 Pollenbright Druid
+Pollenbright Wings
 Polluted Cistern // Dim Oubliette
 Polluted Dead
 Polluted Delta
@@ -12012,6 +12033,7 @@ Queza, Augur of Agonies
 Quick Study
 Quick-Draw Dagger
 Quickbeam, Upstart Ent
+Quickling
 Quicksand
 Quicksand Whirlpool
 Quicksilver Amulet
@@ -12569,6 +12591,7 @@ Restore with Empathy
 Resupply
 Resurgent Belief
 Resurrection
+Retether
 Retraction Helix
 Retreat to Coralhelm
 Retreat to Emeria
@@ -12950,6 +12973,7 @@ Rummaging Goblin
 Rummaging Wizard
 Rumor Gatherer
 Run Amok
+Run Away Together
 Run Behind
 Run Over
 Runaway Boulder
@@ -13691,6 +13715,7 @@ Shade's Form
 Shadow Alley Denizen
 Shadow Glider
 Shadow Lance
+Shadow Puppeteers
 Shadow Rider
 Shadow Rift
 Shadow Slice
@@ -14085,6 +14110,7 @@ Sink into Stupor // Soporific Springs
 Sinkhole
 Sinking Feeling
 Sins of the Father
+Siona, Captain of the Pyleas
 Sip of Hemlock
 Siphon Insight
 Sir Shandlar of Eberyn
@@ -14528,6 +14554,7 @@ Southern Paladin
 Sovereign Okinec Ahau
 Sovereign's Bite
 Sower of Chaos
+Sower of Temptation
 Sowing Mycospawn
 Space Marine Devastator
 Space Marine Scout
@@ -14590,6 +14617,7 @@ Spectral Reserves
 Spectral Rider
 Spectral Sailor
 Spectral Snatcher
+Spectral Steel
 Spectrum Sentinel
 Speed, Young Avenger
 Speedy
@@ -14601,6 +14629,7 @@ Spell Shrivel
 Spell Snare
 Spell Snip
 Spell Snuff
+Spell Stutter
 Spell Swindle
 Spellbook
 Spellbook Seeker // Careful Study
@@ -15520,6 +15549,7 @@ Syphon Life
 Syphon Mind
 Syphon Sliver
 Syr Alin, the Lion's Claw
+Syr Armont, the Redeemer
 Syr Elenora, the Discerning
 Syr Konrad, the Grim
 Syr Vondam, the Lucent
@@ -15627,6 +15657,7 @@ Tangled Florahedron // Tangled Vale
 Tangled Islet
 Tanglepool Bridge
 Tangleroot
+Tanglespan Lookout
 Tangletrap
 Tangletrove Kelp
 Tangleweave Armor
@@ -15714,6 +15745,7 @@ Teferi, Mage of Zhalfir
 Teferi, Time Raveler
 Teferi, Who Slows the Sunset
 Tegan Jovanka
+Tegwyll's Scouring
 Tegwyll, Duke of Splendor
 Tekuthal, Inquiry Dominus
 Tel-Jilad Archers
@@ -16079,6 +16111,7 @@ Theater of Horrors
 Theft of Dreams
 Their Name Is Death
 Thelonite Hermit
+Theoretical Duplication
 Theoretical Necromancer
 Theorix Annex
 Theorix Charm
@@ -16208,6 +16241,7 @@ Thrill of the Hunt
 Thrill-Kill Assassin
 Thrill-Kill Disciple
 Thrilling Discovery
+Thrilling Encore
 Thriss, Nantuko Primus
 Thriving Bluff
 Thriving Grove
@@ -16306,6 +16340,7 @@ Tigereye Cameo
 Tigra, Feline Fury
 Tilonalli's Knight
 Timber Gorge
+Timber Paladin
 Timber Protector
 Timberland Ancient
 Timberland Guide
@@ -16366,6 +16401,7 @@ Titanium Man
 Titanoth Rex
 Titans' Vanguard
 Tithe Drinker
+Tithe Taker
 Tithebearer Giant
 Tithing Blade // Consuming Sepulcher
 Tivash, Gloom Summoner
@@ -16881,6 +16917,7 @@ Ulvenwald Tracker
 Umara Entangler
 Umara Raptor
 Umaro, Raging Yeti
+Umbra Mystic
 Umbral Collar Zealot
 Umbral Expanse
 Umbral Juke
@@ -17726,6 +17763,7 @@ War-Spike Changeling
 War-Torch Goblin
 War-Wing Siren
 Warbreak Trumpeter
+Warbriar Blessing
 Warbringer
 Warchief Giant
 Warclamp Mastiff
