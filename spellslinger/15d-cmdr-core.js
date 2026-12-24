@@ -139,7 +139,7 @@ function phaseInAll(P) {
 }
 // ---- Goad (701.38): attacks each combat if able, and attacks a player other than the goader if able ----
 function goad(o, by, until) { o.goaded = { by, until: until === undefined ? Infinity : until }; log(`${o.card.name} is goaded.`); }
-const isGoaded = o => !!(G && o && ((o.goaded && G.turn < o.goaded.until && G.players[o.goaded.by] && !G.players[o.goaded.by].out) || (hasType(o, 'Tribble') && allPerms().some(a => Rx(a).tribbleGoad && !lostAbilities(a))) || allPerms().some(a => a.attachedTo === o.uid && Rx(a).goadsHost && !lostAbilities(a))));
+let isGoaded = o => !!(G && o && ((o.goaded && G.turn < o.goaded.until && G.players[o.goaded.by] && !G.players[o.goaded.by].out) || (hasType(o, 'Tribble') && allPerms().some(a => Rx(a).tribbleGoad && !lostAbilities(a))) || allPerms().some(a => a.attachedTo === o.uid && Rx(a).goadsHost && !lostAbilities(a))));
 const cmdNoMinus = o => !!G && isCreature(o) && G.players[o.owner].bf.some(a => Rx(a).noMinusCounters && !lostAbilities(a));
 // Jace, Multiverse Architect: creatures that didn't pay can't attack his controller's Jaces this turn
 const jaceNoAttack = (w, A) => !!G && !!G.jaceNoAttack && G.jaceNoAttack.turn === G.turn && G.jaceNoAttack.player === A.i && hasType(w, 'Jace') && w.owner === G.jaceNoAttack.by;
