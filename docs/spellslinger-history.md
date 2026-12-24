@@ -222,3 +222,7 @@ The owner pasted a Golgari Commander list (9 Forest, 9 Swamp, 84 different cards
 ## Arabian Nights, batch 1 (2026-12-24)
 
 23 cards (27 of the set's 78 already played): King Suleiman, Giant Tortoise, Ali Baba, Hurr Jackal, Sorceress Queen, Singing Tree, Island of Wak-Wak, Desert Nomads, Camel, War Elephant, Library of Alexandria, Oasis, Elephant Graveyard, Diamond Valley, Khabál Ghoul, Unstable Mutation, Sindbad, Rukh Egg, Abu Ja'far, Piety, Hasran Ogress, Mijae Djinn, Ghazbán Ogre. Wordings: `spellslinger/rules/arn1.js`; engine: `spellslinger/15zz-arn1.js`; test: `tests/suites/arn1.js`. Still needs new systems: Desert (an end of combat step a player can act in) and Ifh-Bíff Efreet (abilities any player may activate). The computer does not use the new activated abilities yet.
+
+## Arabian Nights, batch 2 (2026-12-24)
+
+15 cards: Serendib Djinn, Erhnam Djinn, Aladdin, Old Man of the Sea, Ali from Cairo, Magnetic Mountain, Ydwen Efreet, Cyclone, Drop of Honey, Bottle of Suleiman, Ebony Horse, Jandor's Ring, Sandals of Abdallah, Jeweled Bird, Jihad. Wordings: `spellslinger/rules/arn2.js`; engine: `spellslinger/15zz-arn2.js`; test: `tests/suites/arn2.js`. 13 of the set's 78 are left, and each needs something the engine lacks.

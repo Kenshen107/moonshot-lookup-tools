@@ -329,6 +329,7 @@ Alaborn Musketeer
 Alaborn Trooper
 Alaborn Veteran
 Alacrian Jaguar
+Aladdin
 Aladdin's Ring
 Alandra, Sky Dreamer
 Alania's Pathmaker
@@ -355,6 +356,7 @@ Algae Gharial
 Alhammarret's Archive
 Alharu, Solemn Ritualist
 Ali Baba
+Ali from Cairo
 Aliban's Tower
 Alibou, Ancient Witness
 Alicia Masters, Skilled Sculptor
@@ -1944,6 +1946,7 @@ Botanical Sanctum
 Bothersome Noisemaker
 Bottle Gnomes
 Bottle Golems
+Bottle of Suleiman
 Bottle-Cap Blast
 Bottomless Pit
 Bottomless Pool // Locker Room
@@ -3504,6 +3507,7 @@ Cybermat
 Cybernetic Specialist
 Cycle of Renewal
 Cycling
+Cyclone
 Cyclone Summoner
 Cyclonic Rift
 Cyclopean Mummy
@@ -4430,6 +4434,7 @@ Dromoka's Gift
 Dromoka, the Eternal
 Dromosaur
 Drooling Groodion
+Drop of Honey
 Dross Crocodile
 Dross Harvester
 Dross Hopper
@@ -4611,6 +4616,7 @@ Eaten by Piranhas
 Ebon Dragon
 Ebon Drake
 Ebon Stronghold
+Ebony Horse
 Ebony Rhino
 Ebony Treefolk
 Eccentric Farmer
@@ -4989,6 +4995,7 @@ Erebos, Bleak-Hearted
 Erebos, God of the Dead
 Erestor of the Council
 Erg Raiders
+Erhnam Djinn
 Erica Ortegas, Plucky Pilot
 Eriette of the Charmed Apple
 Eriette's Lullaby
@@ -5928,6 +5935,7 @@ Fortress Crab
 Fortress Cyclops
 Fortuitous Find
 Fortune Teller's Talent
+Fortune Thief
 Forum Filibuster
 Forum of Amity
 Foul Familiar
@@ -8254,6 +8262,7 @@ Jake Sisko, War Correspondent
 Jalum Tome
 James, Wandering Dad // Follow Him
 Jamuraan Lion
+Jandor's Ring
 Jandor's Saddlebags
 Janice Rand, Essential Aide
 Jarad, Golgari Lich Lord
@@ -8305,6 +8314,7 @@ Jetmir's Garden
 Jett Reno, Problem Solver
 Jewel Thief
 Jewel-Eyed Cobra
+Jeweled Bird
 Jhessian Balmgiver
 Jhessian Infiltrator
 Jhessian Lookout
@@ -8318,6 +8328,7 @@ Jhovall Rider
 Jiang Yanggu, Never Alone
 Jibbirik Omnivore
 Jidoor, Aristocratic Capital // Overture
+Jihad
 Jill, Shiva's Dominant // Shiva, Warden of Ice
 Jin-Gitaxias // The Great Synthesis
 Jin-Gitaxias, Core Augur
@@ -9545,6 +9556,7 @@ Magmatic Chasm
 Magmatic Force
 Magmatic Insight
 Magmatic Sinkhole
+Magnetic Mountain
 Magnificent End
 Magnify
 Magnifying Glass
@@ -11058,6 +11070,7 @@ Old Flitterfang
 Old Ghastbark
 Old Gnawbone
 Old Man Willow
+Old Man of the Sea
 Old One Eye
 Old Rutstein
 Old Stickfingers
@@ -11803,6 +11816,7 @@ Pop Quiz
 Poppet Stitcher // Poppet Factory
 Porcelain Legionnaire
 Pore Over the Pages
+Porphyry Nodes
 Port Razer
 Port Town
 Port of Karfell
@@ -13285,6 +13299,7 @@ Sanctum Weaver
 Sanctum of Fruitful Harvest
 Sanctum of Tranquil Light
 Sand Scout
+Sandals of Abdallah
 Sandbar Merfolk
 Sandbar Serpent
 Sandblast
@@ -13776,6 +13791,7 @@ Seraph of the Scales
 Seraph of the Suns
 Seraph of the Sword
 Seraphic Steed
+Serendib Djinn
 Serendib Efreet
 Serendib Sorcerer
 Serene Sleuth
@@ -15581,6 +15597,7 @@ Suspended Sentence
 Suspicious Bookcase
 Suspicious Shambler
 Sustainer of the Realm
+Sustaining Spirit
 Sustenance
 Susur Secundi, Void Altar
 Susurian Dirgecraft
@@ -18549,6 +18566,7 @@ Yawgmoth's Edict
 Yawgmoth's Vile Offering
 Yawgmoth, Thran Physician
 Yawning Fissure
+Ydwen Efreet
 Year of Hell
 Yedora, Grave Gardener
 Yellow Scarves Cavalry
