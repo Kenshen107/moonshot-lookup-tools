@@ -774,6 +774,7 @@ async function aiCombatRounds(P, attackers) {
         await combatWindow('Blockers declared'); // respond before damage
         if (G.over) return false;
         G.phase = 'combatDamage';
+        if (typeof bandChoices === 'function') await bandChoices();
         combatDamage(P);
         await settle();
         renderGame();

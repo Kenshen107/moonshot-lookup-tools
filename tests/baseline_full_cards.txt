@@ -1271,6 +1271,7 @@ Bat Whisperer
 Bat'leth
 Bathe in Dragonfire
 Baton of Courage
+Baton of Morale
 Batroc the Leaper
 Battalion
 Battalion Foot Soldier
@@ -1344,6 +1345,7 @@ Bearer of Silence
 Bearscape
 Beast Attack
 Beast Territory
+Beast Walkers
 Beast Whisperer
 Beast Within
 Beast in Show
@@ -1404,7 +1406,9 @@ Benalish Cavalry
 Benalish Emissary
 Benalish Faithbonder
 Benalish Heralds
+Benalish Hero
 Benalish Honor Guard
+Benalish Infantry
 Benalish Knight
 Benalish Marshal
 Benalish Sleeper
@@ -3149,6 +3153,7 @@ Convincing Mirage
 Convolute
 Cool but Rude
 Cooped Up
+Cooperation
 Coordinated Assault
 Coordinated Charge
 Coordinated Maneuver
@@ -4063,6 +4068,7 @@ Dire Fleet Interloper
 Dire Fleet Ravager
 Dire Fleet Warmonger
 Dire Wolf Prowler
+Dire Wolves
 Direct Current
 Direct Hit
 Director Nick Fury
@@ -4981,6 +4987,7 @@ Erkenbrand, Lord of Westfold
 Erode
 Eroded Canyon
 Eron the Relentless
+Errand of Duty
 Errand-Rider of Gondor
 Errant Doomsayers
 Errant Ephemeron
@@ -5885,6 +5892,7 @@ Fork
 Forked Bolt
 Forlorn Flats
 Form a Posse
+Formation
 Formation Breaker
 Formidable Commons
 Formidable Speaker
@@ -5894,6 +5902,7 @@ Forsaken Drifters
 Forsaken Monument
 Forsaken Sanctuary
 Forth Eorlingas!
+Fortified Area
 Fortified Beachhead
 Fortified Rampart
 Fortified Village
@@ -7335,6 +7344,7 @@ Hellkite Tyrant
 Hellrider
 Hellspark Elemental
 Helm of Awakening
+Helm of Chatzuk
 Helm of the Gods
 Helm of the Host
 Helmut Zemo, Mastermind
@@ -7717,6 +7727,8 @@ I'm a Doctor, Not a . . .
 I.K.S. Negh'Var, Imperial Flagship
 Ian the Reckless
 Icatian Crier
+Icatian Infantry
+Icatian Phalanx
 Icatian Priest
 Icatian Scout
 Icatian Town
@@ -8654,8 +8666,11 @@ Kithkin Spellduster
 Kitsune Blademaster
 Kitsune Dawnblade
 Kjeldoran Dead
+Kjeldoran Escort
 Kjeldoran Gargoyle
+Kjeldoran Knight
 Kjeldoran Outrider
+Kjeldoran Warrior
 Klauth's Will
 Klauth, Unrivaled Ancient
 Klaw, Master of Sound
@@ -9902,6 +9917,7 @@ Merry, Warden of Isengard
 Mesa Cavalier
 Mesa Enchantress
 Mesa Falcon
+Mesa Pegasus
 Mesa Unicorn
 Mesmeric Orb
 Mesmeric Trance
@@ -10515,6 +10531,7 @@ Nahiri's Machinations
 Nahiri's Stoneblades
 Nakia, Wakandan Operative
 Naktamun Lorespinner // Wheel of Fortune
+Nalathni Dragon
 Nalfeshnee
 Nameless One
 Namor the Sub-Mariner
@@ -13913,6 +13930,7 @@ Shepherd of the Cosmos
 Shepherd of the Flock // Usher to Safety
 Shepherd of the Lost
 Shepherding Spirits
+Shield Bearer
 Shield Broker
 Shield Mate
 Shield Wall
@@ -15948,6 +15966,7 @@ Tenured Tethermage
 Terashi's Cry
 Terashi's Verdict
 Terastodon
+Teremko Griffin
 Tergrid's Shadow
 Tergrid, God of Fright // Tergrid's Lantern
 Terisian Mindbreaker
@@ -16442,6 +16461,7 @@ Tilonalli's Knight
 Timber Gorge
 Timber Paladin
 Timber Protector
+Timber Wolves
 Timberland Ancient
 Timberland Guide
 Timberland Ruins
@@ -17705,6 +17725,7 @@ Voltaic Key
 Voltaic Servant
 Voltaic Whip
 Volunteer Militia
+Volunteer Reserves
 Vona, Butcher of Magan
 Voq, Torchbearer
 Voracious Bibliophile
@@ -17818,6 +17839,7 @@ Wall of Razors
 Wall of Reverence
 Wall of Roots
 Wall of Runes
+Wall of Shields
 Wall of Spears
 Wall of Stone
 Wall of Swords

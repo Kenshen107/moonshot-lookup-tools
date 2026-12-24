@@ -4698,6 +4698,7 @@ function combatDamage(A) {
                 if (dmg > 0) {
                     const pw = atk.attackPW && onBf(atk.attackPW);
                     if (!blocked || (((Rx(atk).assignUnblocked && !lostAbilities(atk)) || (typeof wcAssignUn === 'function' && wcAssignUn(atk)) || (!/\bHuman\b/.test(atk.card.type) && G.players[atk.owner].bf.some(z => Rx(z).frZilortha && !lostAbilities(z)))) && assignAsUnblocked(atk, blks, dmg, defOf(atk)))) events.push([atk, pw && (isPlaneswalker(pw) || isBattle(pw)) ? pw : defOf(atk), dmg]);
+                    else if (typeof bandAssigned === 'function' && bandAssigned(atk, dmg) && bandAssigned(atk, dmg).forEach(([tg, k]) => events.push([atk, tg, k]) ) === undefined) { /* banding: the defending player divided this damage (702.22) */ }
                     else {
                         blks.forEach((b, i) => {
                             if (dmg <= 0) return;
@@ -4712,6 +4713,7 @@ function combatDamage(A) {
             }
             blks.forEach(b => {
                 if (!deals(b) || cdmgOf(b) <= 0) return;
+                if (typeof bandAssigned === 'function' && bandAssigned(b, cdmgOf(b))) { if (!left['b' + b.uid]) { left['b' + b.uid] = 1; bandAssigned(b, cdmgOf(b)).forEach(([tg, k]) => events.push([b, tg, k])); } return; } // banding: the attacking player divided this blocker's damage (702.22)
                 const many = Object.values(G.blocks).filter(bs => bs.includes(b.uid)).length;
                 if (many < 2) { events.push([b, atk, cdmgOf(b)]); return; }
                 // A blocker on two attackers splits its damage: lethal to the first, the rest to the next (510.1c)
@@ -4872,6 +4874,7 @@ async function slavedTurn(P) {
         G.blocks = D.isAI ? aiChooseBlocks(D, P) : {};
         if (!D.isAI && D.bf.some(o => isCreature(o) && !o.tapped)) { G.busy = false; await new Promise(resolve => { G.mode = { type: 'block', who: D.i, picked: null, resolve }; renderGame(); }); G.busy = true; }
         fixMenace(); fireBlocked(); logBlocks(); await settle(); if (G.over) return;
+        if (typeof bandChoices === 'function') await bandChoices();
         await combatDamage(P); await settle(); if (G.over) return;
     }
     log(`${by.name} ${you(by) ? 'end' : 'ends'} ${P.name}'s turn.`);
@@ -5205,6 +5208,7 @@ async function dealDamage() {
     const seat0 = seatNow(); // the acting seat, fixed at the start: an await below must not change who is acting
     if (G.phase !== 'afterBlocks' || G.active !== seat0) return;
     G.busy = true;
+    if (typeof bandChoices === 'function') await bandChoices();
     combatDamage(G.players[seat0]);
     await settle();
     await combatWindow('Combat damage dealt');
