@@ -58,7 +58,7 @@ function lea4SetType(o, want) {
     const put = putOntoBattlefield;
     putOntoBattlefield = function (P, o) {
         const r = put.apply(this, arguments);
-        if (o && onBf(o.uid) && Rx(o).leaClockwork) addNamedCounter(o, '+1/+0', 7);
+        if (o && onBf(o.uid) && Rx(o).leaSeven) addNamedCounter(o, '+1/+0', 7);
         return r;
     };
 }

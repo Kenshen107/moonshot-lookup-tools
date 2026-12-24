@@ -3,7 +3,7 @@ clx('As long as enchanted artifact isn\'t a creature, it\'s an artifact creature
 clx('Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and sacrifice creatures the same way.', R => { R.spell = [cmd('lea_balance')]; });
 clx('Cast ~ only before the combat damage step.', R => { R.leaBeforeDamage = true; });
 clx('Target creature gains trample and gets +X/+0 until end of turn, where X is its power. At the beginning of the next end step, destroy that creature if it attacked this turn.', R => { R.spell = [cmd('lea_berserk', { target: 'creature' })]; });
-clx('~ enters with seven +1/+0 counters on it.', R => { R.leaClockwork = true; });
+clx('~ enters with seven +1/+0 counters on it.', R => { R.leaSeven = true; });
 clx('At end of combat, if ~ attacked or blocked this combat, remove a +1/+0 counter from it.', R => { R.leaClockwork = true; });
 clx('{X}, {T}: Put up to X +1/+0 counters on ~. This ability can\'t cause the total number of +1/+0 counters on ~ to be greater than seven. Activate only during your upkeep.', (R, m, ctx) => {
     const a = parseActivated('{X}, {T}: Draw X cards.', R); a.effects = [cmd('lea_wind', { n: 'X' })]; a.text = ctx.line; a.upkeepOnly = true; R.acts.push(a);
