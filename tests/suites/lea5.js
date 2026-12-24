@@ -1,7 +1,7 @@
 // Limited Edition Alpha / Beta, batch 5 (2026-12-24): in-play checks for rules/lea5.js and 15zz-lea5.js.
 'use strict';
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut } = require('../lib/harness');
-const CARDS = ['Black Vise', 'Library of Leng', 'Volcanic Eruption', 'Drain Power'];
+const CARDS = ['Black Vise', 'Library of Leng', 'Volcanic Eruption', 'Drain Power', 'The Rack'];
 const EXTRA = ['Grizzly Bears', 'Hill Giant', 'Swamp', 'Forest', 'Mountain', 'Plains', 'Island', 'Lightning Bolt'];
 (async () => {
     const h = await launch({ profileDir: undefined });
@@ -27,6 +27,11 @@ const EXTRA = ['Grizzly Bears', 'Hill Giant', 'Swamp', 'Forest', 'Mountain', 'Pl
             { const v = put(A, 'Black Vise'); await resolveEffects(A, Rx(v).etb, null, v); ok('Black Vise: an opponent is chosen', v.lea5Vise === 1, v.lea5Vise);
               for (let i = 0; i < 7; i++) B.hand.push(makeObj(C['Forest'], 1)); B.life = 20; G.active = 1; ok('only the chosen player\'s upkeep triggers it', TRIG_FN.lea5_viseUp(v, {}) ); G.active = 0; ok('not on its controller\'s upkeep', !TRIG_FN.lea5_viseUp(v, {}));
               G.active = 1; await resolveEffects(A, [cmd('lea5_vise')], null, v); await flush(); ok('3 damage for 7 cards in hand', B.life === 17, B.life); B.hand.length = 3; await resolveEffects(A, [cmd('lea5_vise')], null, v); ok('none with 4 or fewer', B.life === 17, B.life); }
+            reset();
+            // The Rack goes through the real upkeep event, which names no player
+            { const k = put(A, 'The Rack'); await resolveEffects(A, Rx(k).etb, null, k); G.active = 1; fire('upkeep'); await flush(); ok('The Rack: 3 damage on the chosen player\'s upkeep with an empty hand', k.lea5Vise === 1 && B.life === 17, [k.lea5Vise, B.life]);
+              G.active = 0; fire('upkeep'); await flush(); ok('The Rack: nothing on its controller\'s upkeep', A.life === 20 && B.life === 17, [A.life, B.life]);
+              for (let i = 0; i < 3; i++) B.hand.push(makeObj(C['Forest'], 1)); G.active = 1; fire('upkeep'); await flush(); ok('The Rack: nothing with 3 cards in hand', B.life === 17, B.life); }
             reset();
             { put(A, 'Library of Leng'); const bolt = makeObj(C['Lightning Bolt'], 0), land = makeObj(C['Forest'], 0), big = makeObj(C['Hill Giant'], 0); [bolt, land, big].forEach(c => A.hand.push(c));
               big.card = { ...big.card, cmc: 4 }; pull(A.hand, big); A.gy.push(big); big.discardTurn = G.turn; fire('discarded', { P: A, o: big }); await flush(); ok('Library of Leng: a discarded good card may go on top of the library', A.library[A.library.length - 1] === big && !A.gy.includes(big));

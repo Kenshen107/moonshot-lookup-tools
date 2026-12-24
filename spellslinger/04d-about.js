@@ -12,6 +12,7 @@ const ABOUT_FEATURES = [
 ];
 const ABOUT_LOG = [
     ['Dec 24 (New Capenna)', ['All five Streets of New Capenna Commander decks now play fully: Bedecked Brokers (counters of every kind), Cabaretti Cacophony, Maestros Massacre, Obscura Operation and Riveteers Rampage, with the new Awaken, Blitz-from-Henzie, copy-a-spell, shield-counter and goad pieces. Find them with the other official precons.']],
+    ['Dec 24 (The Rack)', ['The Rack now deals its damage. It was doing nothing on the chosen player\'s upkeep.']],
     ['Dec 24 (ante)', ['Playing for ante is now a game option (a checkbox on the Play tab). Each player puts a random card from their deck into the ante, and the winner keeps every card there, which really moves cards between collections. Contract from Below, Darkpact and Demonic Attorney work, and can only be cast or put in a deck when playing for ante.']],
     ['Dec 24 (more Alpha)', ['Three more Alpha cards now work: Cyclopean Tomb, Personal Incarnation and Vesuvan Doppelganger. Big boards with many lands and tokens also run a little faster.']],
     ['Dec 24 (combat tricks)', ['Five old combat cards now work: Blaze of Glory, Camouflage, False Orders, Raging River and Forcefield. They only cast in the right step of combat (before blockers, your declare attackers step, or after blocks). Camouflage deals the defender\'s creatures into random piles instead of normal blocks, and Raging River has the defender split creatures into left and right piles.']],

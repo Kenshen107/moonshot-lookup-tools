@@ -1,7 +1,7 @@
 // Spellslinger Duels - engine handlers for high-leverage near-ready precon blockers (2026-12-12).
 // Wordings: rules/near-precons.js. CMD ids start with np_.
 
-TRIG_FN.np_rackUpkeep = (o, ctx) => !!ctx.P && o.npRackTarget !== undefined && ctx.P.i === o.npRackTarget;
+TRIG_FN.np_rackUpkeep = o => o.lea5Vise !== undefined && G.active === o.lea5Vise; // the opponent is chosen by lea5_viseChoose; the upkeep event names no player
 TRIG_FN.np_myNoncreature = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && !!ctx.o && Rx(ctx.o).kind !== 'creature';
 
 (function () {
@@ -98,21 +98,9 @@ Object.assign(CMD, {
         }
     },
 
-    // The Rack: choose an opponent on entry; on their upkeep, deal max(0, 3 - hand.length) damage.
-    async np_rackChoose(P, e, t, src) {
-        const foesList = foes(P);
-        if (!foesList.length) return;
-        let F = foesList[0];
-        if (foesList.length > 1) {
-            F = (P.isAI || AUTOPLAY)
-                ? foesList.slice().sort((a, b) => a.hand.length - b.hand.length)[0]
-                : foesList[await askMode(P, `${src.card.name}: choose an opponent`, foesList.map(x => x.name))] || foesList[0];
-        }
-        src.npRackTarget = F.i;
-        log(`${src.card.name} chooses ${F.name}.`);
-    },
+    // The Rack: on the chosen player's upkeep, deal max(0, 3 - hand.length) damage. The choice on entry is lea5_viseChoose.
     np_rackDmg(P, e, t, src) {
-        const F = G.players[src.npRackTarget];
+        const F = G.players[src.lea5Vise];
         if (!F || F.out) return;
         const dmg = Math.max(0, 3 - F.hand.length);
         if (dmg > 0) {

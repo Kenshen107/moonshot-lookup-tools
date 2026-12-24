@@ -217,4 +217,4 @@ The owner pasted a Golgari Commander list (9 Forest, 9 Swamp, 84 different cards
 
 ## Limited Edition Alpha, batch 8 (2026-12-24)
 
-3 more: Cyclopean Tomb, Personal Incarnation, Vesuvan Doppelganger. Wordings: `spellslinger/rules/lea8.js`; engine: `spellslinger/15zz-lea8.js`; test: `tests/suites/lea8.js`. `enterAsCopy` takes `keepColor`. Also: the land and artifact creature checks (Living Lands, Kormus Bell, Animate Artifact) search the board once per change (`leaLandMakers`). Noticed, not changed: The Rack (`np_rackUpkeep`) asks for `ctx.P`, which the upkeep event does not carry, so it deals no damage.
+3 more: Cyclopean Tomb, Personal Incarnation, Vesuvan Doppelganger. Wordings: `spellslinger/rules/lea8.js`; engine: `spellslinger/15zz-lea8.js`; test: `tests/suites/lea8.js`. `enterAsCopy` takes `keepColor`. Also: the land and artifact creature checks (Living Lands, Kormus Bell, Animate Artifact) search the board once per change (`leaLandMakers`). The Rack dealt no damage (its trigger asked for `ctx.P`, which the upkeep event does not carry, and Black Vise's reader for "choose an opponent" stored the choice where The Rack did not look); fixed the same day.
