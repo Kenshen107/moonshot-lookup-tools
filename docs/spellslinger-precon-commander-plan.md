@@ -215,4 +215,4 @@ Columns: n = order, New = cards this deck adds that earlier decks did not, Tot =
 
 Total about 416 cards, so one set per round. Rad counters (`addRad`, `P.rad`) and Junk tokens (`ART_TOKENS.junk`) already exist for the Fallout decks.
 
-**Done 2026-12-23 and 24:** Murders at Karlov Manor, Fallout, Lost Caverns of Ixalan, March of the Machine and Lord of the Rings and Wilds of Eldraine (all twenty-three decks). Run the audit again to pick the next set (Commander Masters, Phyrexia: Corrupting Influence and the Dominaria United decks are next).
+**Done 2026-12-23 and 24:** Murders at Karlov Manor, Fallout, Lost Caverns of Ixalan, March of the Machine and Lord of the Rings, Wilds of Eldraine and Phyrexia: All Will Be One (all twenty-five decks). Run the audit again to pick the next set (Commander Masters and the Dominaria United decks are next).

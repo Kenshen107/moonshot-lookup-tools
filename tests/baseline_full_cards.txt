@@ -2387,6 +2387,7 @@ Careful Cultivation
 Careful Study
 Caregiver
 Careless Celebrant
+Caress of Phyrexia
 Caretakers
 Cargo Ship
 Carmen, Cruel Skymarcher
@@ -3114,6 +3115,7 @@ Containment Construct
 Containment Membrane
 Containment Priest
 Containment Protocol
+Contaminant Grafter
 Contaminated Aquifer
 Contaminated Bond
 Contaminated Drink
@@ -4725,6 +4727,7 @@ Eloise, Nephalia Sleuth
 Elrond of the White Council
 Elsha, Threefold Master
 Elspeth Resplendent
+Elspeth Tirel
 Elspeth's Devotee
 Elspeth's Smite
 Elspeth, Knight-Errant
@@ -5116,6 +5119,7 @@ Exocrine
 Exorcise
 Exorcist
 Exotic Orchard
+Expand the Sphere
 Expanded Anatomy
 Expansion // Explosion
 Expansion Algorithm
@@ -5406,6 +5410,7 @@ Federation Resupply
 Feebleness
 Feed the Cauldron
 Feed the Flames
+Feed the Infection
 Feed the Pack
 Feed the Serpent
 Feed the Swarm
@@ -6250,6 +6255,7 @@ Get a Leg Up
 Get the Point
 Getaway Glamer
 Geth's Grimoire
+Geth's Summons
 Geth, Lord of the Vault
 Geyser Glider
 Geyserfield Stalker
@@ -6442,6 +6448,7 @@ Glidedive Duo
 Glider Kids
 Gliding
 Glimmer Bairn
+Glimmer Lens
 Glimmer of Genius
 Glimmerbell
 Glimmerburst
@@ -6464,6 +6471,7 @@ Glintwing Invoker
 Glissa Sunseeker
 Glissa Sunslayer
 Glissa's Courier
+Glissa's Retriever
 Glissa's Scorn
 Glissa, Herald of Predation
 Glissa, the Traitor
@@ -6683,6 +6691,7 @@ Goldspan Dragon
 Goldvein Hydra
 Goldvein Pick
 Goldwarden's Helm
+Goldwardens' Gambit
 Golem Foundry
 Golem's Heart
 Golem-Skin Gauntlets
@@ -6750,8 +6759,10 @@ Graceful Cat
 Graf Mole
 Grafdigger's Cage
 Graft Surgeon
+Grafted Exoskeleton
 Grafted Growth
 Grafted Identity
+Grafted Wargear
 Grand Abolisher
 Grand Arbiter Augustin IV
 Grand Ball Guest
@@ -7149,6 +7160,7 @@ Harm's Way
 Harmattan Efreet
 Harmless Offering
 Harmonic Prodigy
+Harmonious Archon
 Harmonious Grovestrider
 Harmonize
 Harmonized Crescendo
@@ -7389,6 +7401,7 @@ Hexdrinker
 Hexgold Halberd
 Hexing Squelcher
 Hexplate Golem
+Hexplate Wallbreaker
 Hidden Blade
 Hidden Cataract
 Hidden Courtyard
@@ -7710,6 +7723,7 @@ Icewind Elemental
 Ich-Tekik, Salvage Splicer
 Ichor Drinker
 Ichor Elixir
+Ichor Rats
 Ichor Slick
 Ichor Wellspring
 Ichorclaw Myr
@@ -8148,6 +8162,7 @@ Ivy Lane Denizen
 Ixalli's Diviner
 Ixalli's Keeper
 Ixalli's Lorekeeper
+Ixhel, Scion of Atraxa
 Izoni, Thousand-Eyed
 Izzet Boilerworks
 Izzet Charm
@@ -10415,6 +10430,7 @@ Muzzio, Visionary Architect
 Mwonvuli Acid-Moss
 Mycoloth
 Myconid Spore Tender
+Mycosynth Fiend
 Mycosynth Wellspring
 Myr Adapter
 Myr Battlesphere
@@ -10657,6 +10673,7 @@ News Helicopter
 Nexus Mentality
 Nexus Wardens
 Nexus of Fate
+Neyali, Suns' Vanguard
 Nezahal, Primal Tide
 Nezumi Bladeblesser
 Nezumi Bone-Reader
@@ -10802,6 +10819,7 @@ Norin, Swift Survivalist
 Norman Osborn // Green Goblin
 Norn's Annex
 Norn's Choirmaster
+Norn's Decree
 North Pole Gates
 Northern Paladin
 Norwood Archers
@@ -10822,6 +10840,7 @@ Novellamental
 Novice Dissector
 Novice Inspector
 Novice Occultist
+Noxious Assault
 Noxious Dragon
 Noxious Field
 Noxious Gearhulk
@@ -11238,6 +11257,7 @@ Owlin Spiralmancer
 Own the Day
 Ox Drover
 Oxidda Daredevil
+Oxidda Finisher
 Oxidda Scrapmelter
 Oxidize
 Oyobi, Who Split the Heavens
@@ -11503,10 +11523,12 @@ Photon, Mighty Marvel
 Photosynthetic Physician
 Phylath, World Sculptor
 Phyresis
+Phyresis Outbreak
 Phyrexia's Core
 Phyrexian
 Phyrexian Altar
 Phyrexian Arena
+Phyrexian Atlas
 Phyrexian Awakening
 Phyrexian Battleflies
 Phyrexian Bloodstock
@@ -11530,11 +11552,13 @@ Phyrexian Metamorph
 Phyrexian Missionary
 Phyrexian Monitor
 Phyrexian Obliterator
+Phyrexian Ornithopter
 Phyrexian Plaguelord
 Phyrexian Rager
 Phyrexian Rebirth
 Phyrexian Reclamation
 Phyrexian Scriptures
+Phyrexian Swarmlord
 Phyrexian Tower
 Phyrexian Triniform
 Phyrexian Vault
@@ -12853,6 +12877,7 @@ Roalesk, Apex Hybrid
 Roamer's Routine
 Roaming Throne
 Roar of Endless Song
+Roar of Resistance
 Roar of the Kha
 Roar of the Wurm
 Roaring Primadox
@@ -15085,6 +15110,7 @@ Stirring Wildwood
 Stitch Together
 Stitched Mangler
 Stitcher's Apprentice
+Stitcher's Graft
 Stitcher's Supplier
 Stock Up
 Stockman, Mad Fly-entist
@@ -17556,6 +17582,7 @@ Viscerid Armor
 Viscerid Deepwalker
 Viscid Lemures
 Vish Kal, Blood Arbiter
+Vishgraz, the Doomhive
 Vision Skeins
 Vision, Synthezoid Avenger
 Visionary Augmenter
@@ -17707,6 +17734,7 @@ Vulpine Harvester
 Vulshok Battlegear
 Vulshok Battlemaster
 Vulshok Berserker
+Vulshok Factory
 Vulshok Gauntlets
 Vulshok Heartstoker
 Vulshok Morningstar
@@ -18381,6 +18409,7 @@ Wulfgar of Icewind Dale
 Wurm's Tooth
 Wurmcalling
 Wurmcoil Engine
+Wurmquake
 Wurmskin Forger
 Wurmwall Sweeper
 Wydwen, the Biting Gale
