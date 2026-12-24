@@ -705,7 +705,7 @@ function midControlsHTML() {
         const hint = nextStepHint();
         const hintHTML = hint ? `<span class="hint">${esc(hint)}</span>` : '';
         if (G.phase === 'main1') {
-            const canAtk = me().bf.some(canAttackWith) || !!forcedCombatNote(me());
+            const canAtk = me().bf.some(canAttackWith) || !!forcedCombatNote(me()) || (typeof leaStatueReady === 'function' && leaStatueReady(me()));
             // No attackers: hide Go to combat, but keep Through combat (beginning-of-combat triggers and the second main phase still matter)
             if (!canAtk) return `${hintHTML}<button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
             return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;

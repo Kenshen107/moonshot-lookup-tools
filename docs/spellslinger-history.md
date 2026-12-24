@@ -206,3 +206,7 @@ The owner pasted a Golgari Commander list (9 Forest, 9 Swamp, 84 different cards
 ## Limited Edition Alpha, batch 2 (2026-12-24)
 
 20 more: the five Laces, Dingus Egg, Creature Bond, Power Surge, Power Leak, The Hive, Steal Artifact, Gauntlet of Might, Invisibility, Instill Energy, Animate Wall, Mana Short, Scavenging Ghoul, Paralyze, Fastbond, Aspect of Wolf. Wordings: `spellslinger/rules/lea2.js`; engine: `spellslinger/15zz-lea2.js`; test: `tests/suites/lea2.js`. `canAttackWith` in `06-engine.js` asks `leaAttackHaste` / `leaWallAttack`. Black Vise is left: its opponent is chosen as it enters, which needs an as-enters prompt for pods.
+
+## Limited Edition Alpha, batch 3 (2026-12-24)
+
+14 more: Gloom, Jade Statue, Living Lands, Kormus Bell, Nether Shadow, Simulacrum, Living Artifact, Kudzu, Consecrate Land, Earthbind, Siren's Call, Nettling Imp, Drain Life, Sacrifice. Wordings: `spellslinger/rules/lea3.js`; engine: `spellslinger/15zz-lea3.js`; test: `tests/suites/lea3.js`. `isCreature` and `basePT` ask `leaLandCreature`; with a Jade Statue ready, combat is offered without other attackers and clicking it in the attack step activates it (`leaStatueReady` / `leaStatueWake`).

@@ -3069,6 +3069,7 @@ Conqueror's Flail
 Conquest Mission
 Conscripted Infantry
 Consecrate // Consume
+Consecrate Land
 Consecrated Sphinx
 Conservator
 Conservatory
@@ -4289,6 +4290,7 @@ Dragonstorm Globe
 Dragonwing Glider
 Dragoon's Lance
 Dragoon's Wyvern
+Drain Life
 Drain the Well
 Drainpipe Vermin
 Drake Hatchling
@@ -4546,6 +4548,7 @@ Earth, Sector 001
 Earth-Origin Yak
 Earthbender Ascension
 Earthbending
+Earthbind
 Earthblighter
 Earthquake
 Earthshaker Dreadmaw
@@ -6438,6 +6441,7 @@ Glitterfang
 Glittering Massif
 Glittering Stockpile
 Glittermonger
+Gloom
 Gloom Pangolin
 Gloom Sower
 Gloomfang Mauler
@@ -8132,6 +8136,7 @@ Jade Avenger
 Jade Guardian
 Jade Leech
 Jade Mage
+Jade Statue
 Jadecraft Artisan
 Jadelight Ranger
 Jadelight Spelunker
@@ -8678,6 +8683,7 @@ Kor Sky Climber
 Kor Spiritdancer
 Kor, Cause of Vengeance
 Korlessa, Scale Singer
+Kormus Bell
 Korok, Liberated Rage
 Korozda Guildmage
 Korozda Monitor
@@ -8753,6 +8759,7 @@ Kruin Striker
 Krumar Bond-Kin
 Kruphix, God of Horizons
 Krydle of Baldur's Gate
+Kudzu
 Kujar Seedsculptor
 Kuldotha Rebirth
 Kuldotha Ringleader
@@ -9123,10 +9130,12 @@ Live Long and Prosper
 Live or Die
 Lively Dirge
 Living Airship
+Living Artifact
 Living Death
 Living End
 Living History
 Living Hive
+Living Lands
 Living Laser
 Living Lies of Loki
 Living Lightning
@@ -10556,6 +10565,7 @@ Nesting Dragon
 Nesting Grounds
 Netcaster Spider
 Nether Horror
+Nether Shadow
 Nether Traitor
 Netherborn Phalanx
 Nettle Drone
@@ -10563,6 +10573,7 @@ Nettle Sentinel
 Nettle Swine
 Nettlecyst
 Nettletooth Djinn
+Nettling Imp
 Network Disruptor
 Neurok Commando
 Neurok Familiar
@@ -13016,6 +13027,7 @@ Sacred Peaks
 Sacred Prey
 Sacred White Deer
 Sacred Wolf
+Sacrifice
 Saddleback Lagac
 Sadistic Hypnotist
 Sadistic Obsession
@@ -14049,6 +14061,7 @@ Simic Ragworm
 Simic Signet
 Simic Sky Swallower
 Simplify
+Simulacrum
 Simulacrum Shaper
 Sin, Spira's Punishment
 Sin, Unending Cataclysm
@@ -14078,6 +14091,7 @@ Siren Lookout
 Siren Reaver
 Siren Song Lyre
 Siren Stormtamer
+Siren's Call
 Siren's Ruse
 Sisay's Ring
 Sisay, Weatherlight Captain
