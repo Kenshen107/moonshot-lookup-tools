@@ -11,6 +11,8 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 25 (Baldur\'s Gate)', ['All four Commander Legends: Battle for Baldur\'s Gate Commander decks now play fully: Draconic Dissent (goad and political cards, the Kenrith planeswalkers), Exit from Exile (casting from exile, the initiative), Mind Flayarrrs (Horrors, slime counters, the Revoker) and Party Time (a full party of Clerics, Rogues, Warriors and Wizards). Find them with the other official precons.']],
+    ['Dec 24 (New Capenna)', ['All five Streets of New Capenna Commander decks now play fully: Bedecked Brokers (counters of every kind), Cabaretti Cacophony, Maestros Massacre, Obscura Operation and Riveteers Rampage, with the new Awaken, Blitz-from-Henzie, copy-a-spell, shield-counter and goad pieces. Find them with the other official precons.']],
     ['Dec 24 (Arabian Nights, part 2)', ['15 more Arabian Nights cards work, including Aladdin, Old Man of the Sea, Ali from Cairo, Jihad, Cyclone, the Djinns and Jeweled Bird.']],
     ['Dec 24 (Arabian Nights)', ['The first Arabian Nights batch: 23 cards now work, including King Suleiman, Library of Alexandria, Diamond Valley, Sorceress Queen, Singing Tree, Camel, Sindbad, Abu Ja\'far and Ghazbán Ogre.']],
     ['Dec 24 (The Rack)', ['The Rack now deals its damage. It was doing nothing on the chosen player\'s upkeep.']],
