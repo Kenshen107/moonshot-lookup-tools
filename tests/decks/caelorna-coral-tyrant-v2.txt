@@ -2,76 +2,78 @@
 1 Alrund's Epiphany
 1 Ancient Tomb
 1 Arcane Signet
-1 Basalt Monolith
+1 Archmage Emeritus
 1 Batterskull
-1 Blue Sun's Zenith
 1 Brinelin, the Moon Kraken
-1 Caged Sun
+1 Buster Sword
 1 Capture of Jingzhou
 1 Castle Vantress
-1 Cavalier of Gales
 1 Chasm Skulker
+1 Clever Impersonator
+1 Coastal Piracy
 1 Consecrated Sphinx
-1 Control Magic
 1 Counterspell
+1 Cryptic Command
 1 Cyclonic Rift
+1 Deepglow Skate
 1 Elder Deep-Fiend
-1 Fact or Fiction
+1 Extraplanar Lens
 1 Fellwar Stone
 1 Gilded Lotus
-1 Grim Monolith
 1 Hedron Archive
 1 Helm of the Host
 1 Hullbreaker Horror
-1 Inkwell Leviathan
-25 Island
-1 Kaldra Compleat
+23 Island
+1 Karn's Temporal Sundering
 1 Lorthos, the Tidemaker
-1 Mana Vault
-1 Mesmerizing Benthid
+1 Mana Drain
+1 Master of Etherium
+1 Mechanized Production
 1 Minamo, School at Water's Edge
 1 Mind Flayer
 1 Mind Stone
-1 Mulldrifter
+1 Murmuring Mystic
 1 Myriad Landscape
 1 Mystic Sanctuary
-1 Nadir Kraken
 1 Nexus of Fate
 1 Nezahal, Primal Tide
 1 Nykthos, Shrine to Nyx
-1 Octavia, Living Thesis
+1 Nyx Lotus
 1 Ominous Seas
+1 Opt
 1 Otawara, Soaring City
 1 Pearl Lake Ancient
+1 Peregrine Drake
 1 Propaganda
 1 Pull from Tomorrow
 1 Reconnaissance Mission
-1 Reef Worm
 1 Reliquary Tower
 1 Rhystic Study
 1 Rite of Replication
 1 Rogue's Passage
 1 Roil Elemental
-1 Sapphire Medallion
 1 Shark Typhoon
 1 Sky Diamond
 1 Slinn Voda, the Rising Deep
 1 Sol Ring
-1 Solemn Simulacrum
 1 Sower of Temptation
+1 Spark Double
 1 Sphinx of the Second Sun
+1 Steel Hellkite
+1 Stunt Double
+1 Sublime Epiphany
 1 Summon: Leviathan
+1 Swan Song
 1 Sword of Fire and Ice
 1 Tempest Djinn
-1 Temporal Manipulation
 1 Temporal Mastery
+1 Thassa, Deep-Dwelling
 1 Thassa, God of the Sea
 1 The Unagi of Kyoshi Island
 1 Thought Vessel
 1 Thran Dynamo
 1 Time Warp
 1 Treachery
-1 Urza, Lord High Artificer
-1 Wurmcoil Engine
+1 Worn Powerstone
 
 1 Caelorna, Coral Tyrant
