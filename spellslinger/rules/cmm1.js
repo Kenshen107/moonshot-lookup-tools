@@ -1,0 +1,32 @@
+// Spellslinger Duels - rules pack cmm1 (2026-12-25): Commander Masters (CMM) Sliver Swarm and the other CMM and DMC Commander decks. Engine: 15zz-cmm1.js (CMD ids start with cm_).
+// ===== Sliver Swarm =====
+clx('The "legend rule" doesn\'t apply to Slivers you control.', R => { R.cmSliverLegend = true; });
+clx('Each ~ creature card in your graveyard has encore {X}, where X is its mana value.', R => { R.cmSliverEncore = true; });
+clx('Sliver creatures you control have "When ~ enters, Slivers you control get +1/+1 until end of turn if you\'re the monarch. Otherwise, you become the monarch."', R => { R.cmGrantEtb = 'regal'; });
+clx('Sliver creatures you control have "When ~ enters, goad target creature an opponent controls."', R => { R.cmGrantEtb = 'taunting'; });
+clx('Sliver creatures you control have "When ~ enters, you may exile target creature an opponent controls until ~ leaves the battlefield."', R => { R.cmGrantEtb = 'constricting'; });
+clx('Sliver creatures you control have "When ~ enters, it deals 1 damage to target player or planeswalker and you gain 1 life."', R => { R.cmGrantEtb = 'lavabelly'; });
+clx('All Slivers have "When ~ enters, destroy target artifact or enchantment."', R => { R.cmGrantEtb = 'harmonic'; R.cmGrantAll = true; });
+clx('Sliver creatures you control have afflict 2.', R => { R.cmAfflict = true; });
+clx('Whenever a nontoken Sliver you control dies, amass Slivers 2.', R => { R.trig.push({ ev: 'creatureDies', fn: 'cm_myNontokenSliver', effects: [{ t: 'amass', n: 2, type: 'Sliver' }] }); });
+clx('Replicate {1}{G}', R => { R.replicate = parseCost('{1}{G}'); });
+clx('Each Sliver spell you cast has replicate. The replicate cost is equal to its mana cost.', R => { R.cmHatchery = true; });
+clx('Whenever a Sliver deals combat damage to a player, its controller may draw a card.', R => { R.cmSynapse = true; });
+clx('Whenever a Sliver deals combat damage to a player, its controller may create a 1/1 colorless Sliver creature token.', R => { R.cmBrood = true; });
+clx('Sliver creatures you control have "Whenever ~ is dealt damage, it deals that much damage to target player or planeswalker."', R => { R.cmSpiteful = true; });
+clx('Whenever a Sliver creature you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {2}.', R => { R.cmDiffusion = true; });
+clx('Slivers can\'t be blocked except by Slivers.', R => { R.cmShifting = true; });
+clx('All Slivers have "{2}: Regenerate ~."', R => { R.cmGrantAct = 'clot'; R.cmGrantAll = true; });
+clx('All Slivers have "{T}: Regenerate target Sliver."', R => { R.cmGrantAct = 'crypt'; R.cmGrantAll = true; });
+clx('Sliver creatures you control have "{T}, Discard a card: Draw a card."', R => { R.cmGrantAct = 'hollowhead'; });
+clx('All Slivers have "{T}: Add one mana of any color."', R => { R.cmSliverMana = true; R.cmGrantAll = true; });
+clx('Sliver creatures you control have "{T}: Add one mana of any color."', R => { R.cmSliverMana = true; });
+clx('Any player may cast Sliver spells as though they had flash.', R => { R.cmQuick = true; });
+clx('All Sliver creatures have haste.', R => { R.statics.push({ other: false, type: 'Sliver', p: 0, q: 0, kw: ['haste'], global: true }); });
+clx('All Slivers have "{1}, Sacrifice ~: Target Sliver creature gets +2/+2 until end of turn."', R => { R.cmGrantAct = 'firewake'; R.cmGrantAll = true; });
+clx('All Slivers have "Pay 2 life: Return ~ to its owner\'s hand."', R => { R.cmGrantAct = 'hibernation'; R.cmGrantAll = true; });
+clx('All Slivers have "{3}, Sacrifice ~: Destroy target permanent."', R => { R.cmGrantAct = 'necrotic'; R.cmGrantAll = true; });
+clx('All Sliver creatures have menace.', R => { R.statics.push({ other: false, type: 'Sliver', p: 0, q: 0, kw: ['menace'], global: true }); });
+clx('All Sliver creatures have flying.', R => { R.statics.push({ other: false, type: 'Sliver', p: 0, q: 0, kw: ['flying'], global: true }); });
+clx('Choose a creature type. Look at the top six cards of your library. You may reveal any number of cards of the chosen type from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in a random order.', R => { R.spell = [cmd('cm_ancestors')]; });
+clx('Each player chooses a creature type. Destroy all creatures that aren\'t of a type chosen this way. They can\'t be regenerated.', R => { R.spell = [cmd('cm_harshMercy')]; });

@@ -78,11 +78,8 @@
 1 Selesnya Sanctuary
 1 Tainted Field
 1 Tainted Wood
-3 Plains
-3 Plains
-3 Swamp
-2 Swamp
-4 Forest
-4 Forest
+6 Plains
+5 Swamp
+8 Forest
 
 1 Anikthea, Hand of Erebos
