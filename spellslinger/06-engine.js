@@ -1264,6 +1264,7 @@ function payFor(P, o) {
     o.colorsSpent = [...new Set(plan.map(x => x.pool ? x.color[0] : (x._payColor || (manaOf(x) && manaOf(x).colors && manaOf(x).colors[0]))).filter(c => 'WUBRG'.includes(c || '-')))]; // the colors of mana actually spent (sunburst, converge)
     { const ph = plan.filter(x => x.phyLife).length; if (ph) { o.manaSpent -= ph; o.phyLifePaid = ph; } else o.phyLifePaid = 0; } // Phyrexian mana paid with life isn't mana spent (Compleated)
     o.greenSpent = plan.filter(x => (x.pool ? x.color[0] === 'G' : (x._payColor === 'G' || (!x._payColor && manaOf(x) && manaOf(x).colors.includes('G'))))).length; // adamant
+    o.colorlessSpent = plan.filter(x => (x.pool ? x.color[0] === 'C' : (x._payColor === 'C' || (!x._payColor && manaOf(x) && manaOf(x).colors.length === 1 && manaOf(x).colors[0] === 'C')))).length; // adamant with colorless mana (Desecrate Reality)
     plan.forEach(s => tapSource(P, s));
     floatExcess(P, plan);
     if (typeof manaRiders === 'function') manaRiders(P, o, plan);
