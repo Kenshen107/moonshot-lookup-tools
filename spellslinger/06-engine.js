@@ -2900,7 +2900,7 @@ async function applyEffect(P, e, t, src) {
             }
             else if (e.target === 'allCreatures' || e.target === 'oppCreatures' || e.target === 'flyingCreatures' || e.target === 'groundCreatures') {
                 allPerms().filter(isCreature).filter(c => (e.target === 'allCreatures' || (e.target === 'oppCreatures' ? c.owner !== P.i : e.target === 'flyingCreatures' ? has(c, 'flying') : !has(c, 'flying')))).forEach(c => damage(c, e.n, src));
-                log(`${name} deals ${e.n} to each ${e.target === 'allCreatures' ? '' : 'opposing '}creature.`);
+                log(`${name} deals ${e.n} to each ${e.target === 'oppCreatures' ? 'opposing ' : ''}creature${e.target === 'flyingCreatures' ? ' with flying' : e.target === 'groundCreatures' ? ' without flying' : ''}.`);
             } else { damage(t.p || t.o, e.n, src); log(`${name} deals ${e.n} to ${targetName(t)}.`); }
             break;
         case 'destroy': { G.lastTouN = Math.max(0, tou(t.o)); G.lastPower = { P: G.players[t.o.owner], n: Math.max(0, pow(t.o)) }; G.lastMv = t.o.card.cmc || 0; const ctl = G.players[t.o.owner], nb = /\bLand\b/.test(t.o.card.type) && !/\bBasic\b/.test(t.o.card.type); if (e.noRegen) t.o.regen = 0; destroy(t.o); if (e.nonbasicDmg && nb) { damage(ctl, e.nonbasicDmg, src); log(`${name} deals ${e.nonbasicDmg} damage to ${ctl.name === 'You' ? 'you' : ctl.name}.`); } break; }
@@ -3492,7 +3492,7 @@ async function applyEffect(P, e, t, src) {
         case 'sacSelf': if (onBf(src.uid)) { log(`${src.card.name} is sacrificed.`); dieOrLeave(src, 'gy'); } break;
         case 'fight': {
             const champ = e.self ? (onBf(src.uid) ? src : null) : P.bf.filter(isCreature).sort((a, b) => pow(b) - pow(a))[0];
-            if (!champ || !onBf(t.o.uid)) { log(`${name}: nothing to fight with.`); break; }
+            if (!champ || !t || !t.o || !onBf(t.o.uid)) { log(`${name}: nothing to fight with.`); break; }
             log(`${champ.card.name} fights ${t.o.card.name}.`);
             damage(t.o, pow(champ), champ);
             damage(champ, pow(t.o), t.o); p1Fight(champ, t.o);
