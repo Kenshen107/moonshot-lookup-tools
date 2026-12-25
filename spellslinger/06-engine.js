@@ -752,7 +752,7 @@ function sba() {
         // player - one goes to the graveyard. The game keeps the newest (your commander first).
         for (const P of G.players) {
             const byName = new Map();
-            P.bf.filter(o => Rx(o).legendary && !(isCreature(o) && P.bf.some(a => Rx(a).noLegendRule && !lostAbilities(a))) && !(hasType(o, 'Spider') && P.bf.some(a => Rx(a).sx_spiderLegend && !lostAbilities(a))) && !(hasType(o, 'Sliver') && P.bf.some(a => Rx(a).cmSliverLegend && !lostAbilities(a)))).forEach(o => { const k = o.card.name; if (!byName.has(k)) byName.set(k, []); byName.get(k).push(o); });
+            P.bf.filter(o => Rx(o).legendary && !(isCreature(o) && P.bf.some(a => Rx(a).noLegendRule && !lostAbilities(a))) && !(hasType(o, 'Spider') && P.bf.some(a => Rx(a).sx_spiderLegend && !lostAbilities(a))) && !(hasType(o, 'Sliver') && P.bf.some(a => Rx(a).cmSliverLegend && !lostAbilities(a))) && !(o.token && P.bf.some(a => Rx(a).cmTokenLegend && !lostAbilities(a)))).forEach(o => { const k = o.card.name; if (!byName.has(k)) byName.set(k, []); byName.get(k).push(o); });
             for (const [name, list] of byName) {
                 if (list.length < 2) continue;
                 const keep = list.find(o => o.isCommander) || list[list.length - 1];
@@ -1072,7 +1072,7 @@ function spellFits(o, rd, from) {
     if (rd.what === 'Artifact' || rd.what === 'Enchantment') return new RegExp(rd.what).test(t);
     return new RegExp(`\\b${rd.what}\\b`).test(t);
 }
-const payOpts = o => ({ improvise: Rx(o).kw.has('improvise') || (!/Artifact/.test(o.card.type) && !!G && G.players[o.owner].bf.some(a => Rx(a).improviseAll)), convoke: hasConvoke(o), spellKind: Rx(o).kind, forType: o.card.type + ((o.card.colors || []).length === 1 ? ` Mono${o.card.colors[0]}` : '') + ((o.card.colors || []).length === 0 ? ' Colorless' + (/\bEldrazi\b/.test(o.card.type) ? ' ColorlessEldrazi' : '') : '') + (Rx(o).kw && Rx(o).kw.has('devoid') ? ' Devoid' : '') + (Rx(o).cost.x ? ' XCOST' : '') + ((o.card.cmc || 0) >= 5 ? ' MV5PLUS' : '') + (G && G.players[o.owner] && G.players[o.owner].exile.includes(o) ? ' FromExile' : '') + (G && G.players[o.owner] && !G.players[o.owner].hand.includes(o) ? ' NotHand' : '') + (G && G.players[o.owner] && G.players[o.owner].gy.includes(o) ? ' FromGraveyard' : '') + (o.realOwner !== undefined && o.realOwner !== o.owner ? ' NotOwn' : ''), sxCAny: !!o.sx_colorlessAny });
+const payOpts = o => ({ improvise: Rx(o).kw.has('improvise') || (!/Artifact/.test(o.card.type) && !!G && G.players[o.owner].bf.some(a => Rx(a).improviseAll)), convoke: hasConvoke(o), spellKind: Rx(o).kind, forType: o.card.type + ((o.card.colors || []).length === 1 ? ` Mono${o.card.colors[0]}` : '') + ((o.card.colors || []).length === 0 ? ' Colorless' + (/\bEldrazi\b/.test(o.card.type) ? ' ColorlessEldrazi' : '') : '') + (Rx(o).kw && Rx(o).kw.has('devoid') ? ' Devoid' : '') + (Rx(o).cost.x ? ' XCOST' : '') + (!/\bCreature\b/.test(o.card.type) ? ' NonCreature' : '') + ((o.card.cmc || 0) >= 5 ? ' MV5PLUS' : '') + (G && G.players[o.owner] && G.players[o.owner].exile.includes(o) ? ' FromExile' : '') + (G && G.players[o.owner] && !G.players[o.owner].hand.includes(o) ? ' NotHand' : '') + (G && G.players[o.owner] && G.players[o.owner].gy.includes(o) ? ' FromGraveyard' : '') + (o.realOwner !== undefined && o.realOwner !== o.owner ? ' NotOwn' : ''), sxCAny: !!o.sx_colorlessAny });
 function altExileCard(P, o) { const a = Rx(o).alt; return a && a.exile ? P.hand.filter(x => x !== o && (x.card.colors || []).includes(a.exile)).sort((x, y) => aiKeepValue(P, x) - aiKeepValue(P, y))[0] || null : null; }
 function altOk(P, o) {
     const a = Rx(o).alt;
@@ -1570,7 +1570,7 @@ async function enterAsCopy(P, o, cl) {
     if (typeof banterCopy === 'function') banterCopy(P, pick);
     if (cl.plusOne && isCreature(o)) addEtbCounters(o, 1);
     if (cl.copyCounters) { o.counters += Math.max(0, pick.counters); Object.keys(pick.ctr || {}).forEach(k => { if (k !== 'loyalty' && pick.ctr[k] > 0) o.ctr[k] = (o.ctr[k] || 0) + pick.ctr[k]; }); } // Dominion Saboteur
-    if (Rx(o).kind === 'planeswalker') { o.ctr.loyalty = (Number(o.card.loyalty) || 0) + (cl.plusOne ? 1 : 0); o.pwReady = true; }
+    if (Rx(o).kind === 'planeswalker') { o.ctr.loyalty = (Number(o.card.loyalty) || 0) + (cl.plusOne ? 1 : 0) + (typeof cmOathPlus === 'function' ? cmOathPlus(o) : 0); o.pwReady = true; }
     log(`${o.copyOf.name} enters as a copy of ${pick.card.name}${cl.addType ? ` (also an ${cl.addType.toLowerCase()})` : ''}${cl.notLegendary ? ', not legendary' : ''}${cl.plusOne && isCreature(o) ? ', with an extra +1/+1 counter' : ''} (rule 707.9).`);
 }
 // "As ~ enters, choose a color": the color most of your cards are (Thriving lands: other than their own)
@@ -1651,6 +1651,7 @@ async function playLand(P, o) {
     if (cl && cl.what === 'land') { const was = o.card.name; await enterAsCopy(P, o, cl); if (o.copyOf && cl.tapped) o.tapped = true; if (o.copyOf) log(`(${was} entered as ${o.card.name}.)`); }
     P.bf.push(o);
     log(`${P.name} ${you(P) ? 'play' : 'plays'} ${o.card.name}${o.tapped ? ' (tapped)' : ''}.`);
+    fire('landPlayed', { P, o }); // Shanid: playing a legendary land
     fire('landfall', { o });
 }
 
@@ -2173,7 +2174,7 @@ async function resolveTop() {
                 const haste = item.P.isAI ? (MAIN.includes(G.phase) && G.active === item.P.i && G.phase !== 'main2') : await askYes(item.P, `${o.card.name} has riot: give it haste? (Cancel = a +1/+1 counter instead)`, { card: o.card, yes: 'Haste', no: '+1/+1 counter' });
                 if (haste) { o.tkw.push('haste'); o.riotHaste = true; log(`${o.card.name} gains haste (riot).`); } else { putCounters(o, 1); log(`${o.card.name} enters with a +1/+1 counter (riot).`); }
             }
-            if (Rx(o).kind === 'planeswalker' && !o.ctr.loyalty) { o.ctr.loyalty = o.card.loyalty === 'X' ? (item.x || o.xVal || 0) : (Number(o.card.loyalty) || 0); o.pwReady = true; } // Nissa, Steward of Elements enters with X loyalty
+            if (Rx(o).kind === 'planeswalker' && !o.ctr.loyalty) { o.ctr.loyalty = (o.card.loyalty === 'X' ? (item.x || o.xVal || 0) : (Number(o.card.loyalty) || 0)) + (typeof cmOathPlus === 'function' ? cmOathPlus(o) : 0); o.pwReady = true; } // Nissa, Steward of Elements enters with X loyalty
             if (Rx(o).ecCompleated && o.phyLifePaid > 0) { o.ctr.loyalty = Math.max(0, (o.ctr.loyalty || 0) - 2); log(`${o.card.name} enters with two fewer loyalty counters (life was paid).`); }
             if (r.entersTapped && r.kind !== 'land') o.tapped = true; // "This artifact enters tapped." also when cast (Command Chair: player report 2026-12-10; putOntoBattlefield already did it for cards put onto the battlefield)
             log(`${o.card.name} enters the battlefield${o.tapped ? ' tapped' : ''}${o.counters > 0 ? ` with ${o.counters} +1/+1 counter${o.counters === 1 ? '' : 's'}` : ''}.`);
@@ -2203,7 +2204,7 @@ function putOntoBattlefield(P, o, tapped) {
     P.bf.push(o);
     log(`${o.card.name} enters the battlefield${tapped ? ' tapped' : ''}.`);
     if (Rx(o).kind === 'land') { fire('landfall', { o }); return; }
-    if (Rx(o).kind === 'planeswalker') { o.ctr.loyalty = Number(o.card.loyalty) || 0; o.pwReady = true; }
+    if (Rx(o).kind === 'planeswalker') { o.ctr.loyalty = (Number(o.card.loyalty) || 0) + (typeof cmOathPlus === 'function' ? cmOathPlus(o) : 0); o.pwReady = true; }
     if (isBattle(o)) { const d = Number(o.card.defense); o.ctr.defense = d >= 0 && !isNaN(d) ? d : 4; }
     if (Rx(o).chooseType) o.chosenType = commonType(P);
     if (Rx(o).chooseNumber && typeof tkChooseNumber === 'function') tkChooseNumber(P, o, true);
@@ -4751,6 +4752,7 @@ function combatDamage(A) {
             });
             fire('hitPlayer', { src, n: events.filter(([s2, t]) => s2 === src && t.life !== undefined).reduce((a, [, , n]) => a + n, 0), hit: [...new Set(events.filter(([s2, t]) => s2 === src && t.life !== undefined).map(([, t]) => t))], step: G.combatDmgStep });
         });
+        [...new Set(events.filter(([src, t]) => t.card && /\bPlaneswalker\b/.test(t.card.type)).map(([src]) => src))].forEach(src => fire('cmHitPW', { src })); // Jaya's Phoenix: combat damage to a planeswalker
         [...new Set(events.filter(([, t]) => t.life !== undefined).map(([, t]) => t))].forEach(H => {
             const n = events.filter(([, t]) => t === H).reduce((a, [, , k]) => a + k, 0);
             if (n) { log(`${H.name} ${you(H) ? 'take' : 'takes'} ${n} combat damage.`); H.combatHitTurn = G.turn; }
@@ -4954,7 +4956,7 @@ async function endTurn(P) {
 // The turn passes to whoever takes the next one (also used when a turn is skipped: Time Vault)
 async function passTurn(P) {
     G.extra = G.extra || Z();
-    while (G.extra[P.i] > 0 && typeof mkSkipExtra === 'function' && mkSkipExtra(P)) { G.extra[P.i]--; log(`${P.name} ${you(P) ? 'skip' : 'skips'} the extra turn (Trouble in Pairs).`); }
+    while (G.extra[P.i] > 0 && typeof mkSkipExtra === 'function' && mkSkipExtra(P)) { G.extra[P.i]--; log(`${P.name} ${you(P) ? 'skip' : 'skips'} the extra turn.`); }
     while (G.extraQ && G.extraQ.length && G.players[G.extraQ[0]] && typeof mkSkipExtra === 'function' && mkSkipExtra(G.players[G.extraQ[0]])) { const sk = G.players[G.extraQ.shift()]; log(`${sk.name} ${you(sk) ? 'skip' : 'skips'} the extra turn (Trouble in Pairs).`); }
     if (G.extra[P.i] > 0) { G.extra[P.i]--; P.begunExtraTurn = true; log(`${P.name} ${you(P) ? 'take' : 'takes'} an extra turn.`); } // begunExtraTurn: H.M.S. Bounty
     else if (G.extraQ && G.extraQ.length && G.players[G.extraQ[0]] && !G.players[G.extraQ[0]].out) { // an extra turn for another player (a gift): they play it, then the turn order goes on from the player whose turn it was
