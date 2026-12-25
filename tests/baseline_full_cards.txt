@@ -44,8 +44,10 @@ Absorb Vis
 Abstergo Entertainment
 Abstract Performance
 Abstruse Appropriation
+Abstruse Archaic
 Abu Ja'far
 Abuelo, Ancestral Echo
+Abundance
 Abundant Countryside
 Abundant Growth
 Abundant Maw
@@ -565,6 +567,7 @@ Angrath, Captain of Chaos
 Angry Rabble
 Anguished Unmaking
 Anhelo, the Painter
+Anikthea, Hand of Erebos
 Anim Pakal, Thousandth Moon
 Animal
 Animal Friend
@@ -1191,6 +1194,7 @@ Bamboo Grove Archer
 Bandage
 Bandit's Haul
 Bane Alley Blackguard
+Bane of Bala Ged
 Bane of Progress
 Bane's Invoker
 Banefire
@@ -1318,6 +1322,8 @@ Battle Screech
 Battle Sliver
 Battle Squadron
 Battle at the Bridge
+Battle at the Helvault
+Battle for Bretagard
 Battle of Hoover Dam
 Battle of Wolf 359
 Battle-Mad Ronin
@@ -1921,6 +1927,7 @@ Boon Satyr
 Boon of Boseiju
 Boon of Emrakul
 Boon of Erebos
+Boon of the Spirit Realm
 Boon of the Wish-Giver
 Boon-Bringer Valkyrie
 Boosted
@@ -2290,6 +2297,7 @@ Cackling Slasher
 Cackling Witch
 Cacophodon
 Cacophony Scamp
+Cacophony Unleashed
 Cactus Preserve
 Cadaver Imp
 Cadaverous Knight
@@ -2304,6 +2312,7 @@ Cait, Cage Brawler
 Calamitous Tide
 Calamity Bearer
 Calamity of Cinders
+Calamity of the Titans
 Calciderm
 Calculated Dismissal
 Calculating Lich
@@ -2313,6 +2322,7 @@ Caldera Hellion
 Caldera Lake
 Caldera Pyremaw
 Caligo Skin-Witch
+Calix, Destiny's Hand
 Calix, Guided by Fate
 Call Damage Control
 Call for Aid
@@ -3090,6 +3100,7 @@ Compelling Argument
 Compelling Deterrence
 Compleated Huntmaster
 Complete Disregard
+Composer of Spring
 Composite Golem
 Compulsion
 Compulsive Research
@@ -3684,6 +3695,7 @@ Darksteel Forge
 Darksteel Gargoyle
 Darksteel Ingot
 Darksteel Juggernaut
+Darksteel Monolith
 Darksteel Mutation
 Darksteel Myr
 Darksteel Pendant
@@ -4011,6 +4023,7 @@ Descendants' Fury
 Descendants' Path
 Desculpting Blast
 Desdemona, Freedom's Edge
+Desecrate Reality
 Desecration Elemental
 Desecration Plague
 Desert Cerodon
@@ -5278,6 +5291,7 @@ Exsanguinator Cavalry
 Extended Absence
 Exterminator Magmarch
 Extinguish
+Extinguish All Hope
 Extinguish the Light
 Extinguisher Battleship
 Extra Arms
@@ -5818,6 +5832,7 @@ Flaxen Intruder // Welcome Home
 Flayed Nim
 Flayed One
 Flayer Husk
+Flayer of Loyalties
 Flayer of the Hatebound
 Fledgling Djinn
 Fledgling Griffin
@@ -8214,6 +8229,7 @@ Inventor's Apprentice
 Inventors' Fair
 Inventory Management
 Inversion Behemoth
+Investigator's Journal
 Invigorating Hot Spring
 Invisibility
 Invisible Force Field
@@ -8305,6 +8321,7 @@ Isperia's Skywatch
 Isperia, Supreme Judge
 Isshin, Two Heavens as One
 It Doesn't Add Up
+It That Betrays
 It of the Horrid Swarm
 It'll Quench Ya!
 It's Clobberin' Time!
@@ -8718,6 +8735,7 @@ Khaaaaaaaaaaaannn!
 Khabál Ghoul
 Khalni Ambush // Khalni Territory
 Khalni Garden
+Khalni Heart Expedition
 Khan, Despot by Design
 Khan, Vengeful Heart
 Khenra Charioteer
@@ -8948,6 +8966,7 @@ Kozilek's Sentinel
 Kozilek's Shrieker
 Kozilek's Translator
 Kozilek, Butcher of Truth
+Kozilek, the Great Distortion
 Kraken Hatchling
 Kraken's Eye
 Krakilin
@@ -9953,6 +9972,7 @@ Matca Rioters
 Mathas, Fiend Seeker
 Matoya, Archon Elder
 Matt Murdock, Justice Seeker
+Matter Reshaper
 Maturation Chamber
 Matzalantli, the Great Door // The Core
 Mauhúr, Uruk-hai Captain
@@ -10221,6 +10241,7 @@ Mindstab
 Mindstatic
 Mindstorm Crown
 Mindwarper
+Mindwrack Harpy
 Mine Bearer
 Minecart Daredevil // Ride the Rails
 Miner's Bane
@@ -10659,6 +10680,7 @@ Myr Retriever
 Myr Scrapling
 Myr Sire
 Myrel, Shield of Argive
+Myriad Construct
 Myriad Landscape
 Myrkul's Invoker
 Myrsmith
@@ -10730,6 +10752,7 @@ Nantuko Husk
 Nantuko Monastery
 Nantuko Shade
 Nantuko Vigilante
+Narci, Fable Singer
 Narcissism
 Narnam Cobra
 Narrow Escape
@@ -11045,6 +11068,7 @@ Norwood Ranger
 Norwood Riders
 Norwood Warrior
 Not Dead After All
+Not of This World
 Not on My Watch
 Notion Rain
 Notion Thief
@@ -11097,6 +11121,7 @@ Nyx Lotus
 Nyx Weaver
 Nyx-Fleece Ram
 Nyxbloom Ancient
+Nyxborn Behemoth
 Nyxborn Brute
 Nyxborn Colossus
 Nyxborn Courser
@@ -11234,6 +11259,7 @@ Olivia, Opulent Outlaw
 Olog-hai Crusher
 Oltec Archaeologists
 Oltec Cloud Guard
+Omarthis, Ghostfire Initiate
 Omashu City
 Omega Myr
 Omega, Heartless Evolution
@@ -14524,6 +14550,7 @@ Skirsdag Supplicant
 Skithiryx, the Blight Dragon
 Skitter Eel
 Skitter of Lizards
+Skittering Cicada
 Skittering Heartstopper
 Skittering Invasion
 Skittering Surveyor
@@ -15286,6 +15313,7 @@ Star of Extinction
 Star-Crowned Stag
 Starbreach Whale
 Starfield Mystic
+Starfield of Nyx
 Starfighter Pilot
 Starfleet Academy
 Starfleet Communicator
@@ -16341,6 +16369,7 @@ The Balrog, Flame of Udûn
 The Beacon of Kahless
 The Beamtown Bullies
 The Best of Both Worlds
+The Binding of the Titans
 The Birth of Meletis
 The Black Gate
 The Borg Queen
@@ -16439,6 +16468,7 @@ The Odd Acorn Gang
 The One Ring
 The Ooze
 The Ozolith
+The Peregrine Dynamo
 The Philosopher
 The Promise of Kahless
 The Protector
@@ -16781,6 +16811,7 @@ Titan Hunter
 Titan of Industry
 Titan of Littjara
 Titan's Grave
+Titan's Presence
 Titan's Strength
 Titania's Boon
 Titania's Chosen
@@ -17248,6 +17279,7 @@ Tyrant's Choice
 Tyrant's Familiar
 Tyrant's Machine
 Tyrant's Scorn
+Tyrite Sanctum
 Tyrox, Saurid Tyrant
 Tyrranax
 Tyrranax Atrocity
@@ -18929,6 +18961,7 @@ Zhao, the Seething Flame
 Zhentarim Bandit
 Zhou Yu, Chief Commander
 Zhuge Jin, Wu Strategist
+Zhulodok, Void Gorger
 Zhur-Taa Ancient
 Zhur-Taa Druid
 Zhur-Taa Goblin
