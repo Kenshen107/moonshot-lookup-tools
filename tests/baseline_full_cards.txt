@@ -44,6 +44,7 @@ Absorb Vis
 Abstergo Entertainment
 Abstract Performance
 Abstruse Appropriation
+Abu Ja'far
 Abuelo, Ancestral Echo
 Abundant Countryside
 Abundant Growth
@@ -334,6 +335,7 @@ Alaborn Musketeer
 Alaborn Trooper
 Alaborn Veteran
 Alacrian Jaguar
+Aladdin
 Aladdin's Ring
 Alandra, Sky Dreamer
 Alania's Pathmaker
@@ -359,6 +361,8 @@ Alexios, Deimos of Kosmos
 Algae Gharial
 Alhammarret's Archive
 Alharu, Solemn Ritualist
+Ali Baba
+Ali from Cairo
 Aliban's Tower
 Alibou, Ancient Witness
 Alicia Masters, Skilled Sculptor
@@ -1971,6 +1975,7 @@ Bothersome Noisemaker
 Bothersome Quasit
 Bottle Gnomes
 Bottle Golems
+Bottle of Suleiman
 Bottle-Cap Blast
 Bottomless Pit
 Bottomless Pool // Locker Room
@@ -2334,6 +2339,7 @@ Callous Dismissal
 Callous Inspector
 Calmwater Mentor
 Camaraderie
+Camel
 Camera Launcher
 Camouflage
 Campfire
@@ -3549,6 +3555,7 @@ Cybermat
 Cybernetic Specialist
 Cycle of Renewal
 Cycling
+Cyclone
 Cyclone Summoner
 Cyclonic Rift
 Cyclopean Mummy
@@ -4004,6 +4011,7 @@ Desecration Elemental
 Desecration Plague
 Desert Cerodon
 Desert Drake
+Desert Nomads
 Desert Sandstorm
 Desert Twister
 Desert Warfare
@@ -4081,6 +4089,7 @@ Diamond Knight
 Diamond Lion
 Diamond Mare
 Diamond Pick-Axe
+Diamond Valley
 Diamond Weapon
 Dictate of Erebos
 Dictate of Heliod
@@ -4486,6 +4495,7 @@ Dromoka's Gift
 Dromoka, the Eternal
 Dromosaur
 Drooling Groodion
+Drop of Honey
 Dross Crocodile
 Dross Harvester
 Dross Hopper
@@ -4669,6 +4679,7 @@ Eaten by Piranhas
 Ebon Dragon
 Ebon Drake
 Ebon Stronghold
+Ebony Horse
 Ebony Rhino
 Ebony Treefolk
 Eccentric Farmer
@@ -4778,6 +4789,7 @@ Elenda's Hierophant
 Elenda, Saint of Dusk
 Elenda, the Dusk Rose
 Elephant Ambush
+Elephant Graveyard
 Elephant Guide
 Elephant-Rat
 Elesh Norn // The Argent Etchings
@@ -5049,6 +5061,7 @@ Erebos, Bleak-Hearted
 Erebos, God of the Dead
 Erestor of the Council
 Erg Raiders
+Erhnam Djinn
 Erica Ortegas, Plucky Pilot
 Eriette of the Charmed Apple
 Eriette's Lullaby
@@ -5301,6 +5314,7 @@ Ezuri's Archers
 Ezuri's Brigade
 Ezuri's Predation
 Ezzaroot Channeler
+Fa'adiyah Seer
 Fable of Wolf and Owl
 Fabled Hero
 Fabled Passage
@@ -5995,6 +6009,7 @@ Fortress Crab
 Fortress Cyclops
 Fortuitous Find
 Fortune Teller's Talent
+Fortune Thief
 Forum Filibuster
 Forum of Amity
 Foul Familiar
@@ -6370,6 +6385,7 @@ Ghastbark Twins
 Ghastly
 Ghastly Gloomhunter
 Ghave, Guru of Spores
+Ghazbán Ogre
 Ghen, Arcanum Weaver
 Ghirapur Aether Grid
 Ghirapur Gearcrafter
@@ -6441,6 +6457,7 @@ Giant Space Amoeba
 Giant Spectacle
 Giant Spider
 Giant Strength
+Giant Tortoise
 Giant Warthog
 Giant's Boulder
 Giant's Ire
@@ -7297,6 +7314,7 @@ Harvester Druid
 Harvestguard Alseids
 Hashaton, Scarab's Fist
 Hashep Oasis
+Hasran Ogress
 Hatching Plans
 Hate Mirage
 Hate Weaver
@@ -7790,6 +7808,7 @@ Hurloon Battle Hymn
 Hurloon Minotaur
 Hurloon Shaman
 Hurly-Burly
+Hurr Jackal
 Hurricane
 Hush
 Hushbringer
@@ -8261,6 +8280,7 @@ Ishkanah, Grafwidow
 Island
 Island Fish Jasconius
 Island Sanctuary
+Island of Wak-Wak
 Isleback Spawn
 Isochron Scepter
 Isolate
@@ -8341,6 +8361,7 @@ Jake Sisko, War Correspondent
 Jalum Tome
 James, Wandering Dad // Follow Him
 Jamuraan Lion
+Jandor's Ring
 Jandor's Saddlebags
 Janice Rand, Essential Aide
 Jarad, Golgari Lich Lord
@@ -8392,6 +8413,7 @@ Jetmir's Garden
 Jett Reno, Problem Solver
 Jewel Thief
 Jewel-Eyed Cobra
+Jeweled Bird
 Jhessian Balmgiver
 Jhessian Infiltrator
 Jhessian Lookout
@@ -8405,6 +8427,7 @@ Jhovall Rider
 Jiang Yanggu, Never Alone
 Jibbirik Omnivore
 Jidoor, Aristocratic Capital // Overture
+Jihad
 Jill, Shiva's Dominant // Shiva, Warden of Ice
 Jin-Gitaxias // The Great Synthesis
 Jin-Gitaxias, Core Augur
@@ -8678,6 +8701,7 @@ Ketria Triome
 Key to the City
 Keymaster Rogue
 Khaaaaaaaaaaaannn!
+Khabál Ghoul
 Khalni Ambush // Khalni Territory
 Khalni Garden
 Khan, Despot by Design
@@ -8728,6 +8752,7 @@ King Cheetah
 King Harald's Revenge
 King Narfi's Betrayal
 King Solomon's Frogs
+King Suleiman
 King T'Challa // Black Panther, Hope Enduring
 King of the Pride
 King's Assassin
@@ -9221,6 +9246,7 @@ Liberty Prime, Recharged
 Librarian
 Library
 Library Larcenist
+Library of Alexandria
 Library of Leng
 Lich's Caress
 Lidless Gaze
@@ -9647,6 +9673,7 @@ Magmatic Chasm
 Magmatic Force
 Magmatic Insight
 Magmatic Sinkhole
+Magnetic Mountain
 Magnificent End
 Magnify
 Magnifying Glass
@@ -9658,6 +9685,7 @@ Magus of the Candelabra
 Magus of the Coffers
 Magus of the Disk
 Magus of the Future
+Magus of the Library
 Magus of the Wheel
 Mahadi, Emporium Master
 Mahamoti Djinn
@@ -10115,6 +10143,7 @@ Migrating Ketradon
 Migration Path
 Migratory Route
 Miirym, Sentinel Wyrm
+Mijae Djinn
 Mikaeus, the Lunarch
 Mikey & Leo, Chaos & Order
 Mikey & Mona, Mutant Sitters
@@ -10964,6 +10993,7 @@ No One Left Behind
 No Way Out
 No-Dachi
 Nobilis of War
+Noble Elephant
 Noble Heritage
 Noble Hierarch
 Noble Panther
@@ -11066,6 +11096,7 @@ Oakgnarl Warrior
 Oakhame Ranger // Bring Back
 Oakheart Dryads
 Oashra Cultivator
+Oasis
 Oasis Gardener
 Oath of Ajani
 Oath of Eorl
@@ -11171,6 +11202,7 @@ Old Flitterfang
 Old Ghastbark
 Old Gnawbone
 Old Man Willow
+Old Man of the Sea
 Old One Eye
 Old Rutstein
 Old Stickfingers
@@ -11766,6 +11798,7 @@ Picnic Ruiner // Stolen Goodies
 Pierce Strider
 Pierce the Sky
 Piercing Light
+Piety
 Piggy Bank
 Pigment Storm
 Pigment Wrangler // Striking Palette
@@ -11929,6 +11962,7 @@ Pop Quiz
 Poppet Stitcher // Poppet Factory
 Porcelain Legionnaire
 Pore Over the Pages
+Porphyry Nodes
 Port Razer
 Port Town
 Port of Karfell
@@ -13233,6 +13267,7 @@ Ruins Recluse
 Ruins of Oran-Rief
 Ruins of Trokair
 Rukarumel, Biologist
+Rukh Egg
 Rule of Law
 Rules of Acquisition
 Rulik Mons, Warren Chief
@@ -13422,6 +13457,7 @@ Sanctum Weaver
 Sanctum of Fruitful Harvest
 Sanctum of Tranquil Light
 Sand Scout
+Sandals of Abdallah
 Sandbar Merfolk
 Sandbar Serpent
 Sandblast
@@ -13917,7 +13953,9 @@ Seraph of the Scales
 Seraph of the Suns
 Seraph of the Sword
 Seraphic Steed
+Serendib Djinn
 Serendib Efreet
+Serendib Sorcerer
 Serene Sleuth
 Serene Steward
 Serenity
@@ -14378,11 +14416,13 @@ Simulacrum
 Simulacrum Shaper
 Sin, Spira's Punishment
 Sin, Unending Cataclysm
+Sindbad
 Sinew Dancer
 Sinew Sliver
 Singe-Mind Ogre
 Singer of Swift Rivers
 Singing Bell Strike
+Singing Tree
 Single Combat
 Singularity Rupture
 Sinister Concierge
@@ -14794,6 +14834,7 @@ Sophic Centaur
 Soratami Mirror-Mage
 Soratami Seer
 Sorcerer of the Fang
+Sorceress Queen
 Sorcerous Sight
 Sorin of House Markov // Sorin, Ravenous Neonate
 Sorin's Guide
@@ -15155,6 +15196,7 @@ Squallmonger
 Square Up
 Squash
 Squawkroaster
+Squee's Toy
 Squee, Goblin Nabob
 Squee, the Immortal
 Squelch
@@ -15745,6 +15787,7 @@ Suspended Sentence
 Suspicious Bookcase
 Suspicious Shambler
 Sustainer of the Realm
+Sustaining Spirit
 Sustenance
 Susur Secundi, Void Altar
 Susurian Dirgecraft
@@ -17390,6 +17433,7 @@ Unspeakable Symbol
 Unstable Amulet
 Unstable Experiment
 Unstable Molecule Suit
+Unstable Mutation
 Unstable Obelisk
 Unstoppable Ogre
 Unstoppable Plan
@@ -18098,6 +18142,7 @@ Wanted Griffin
 War Behemoth
 War Chariot
 War Elemental
+War Elephant
 War Horn
 War Machine, Avenging Arsenal
 War Machine, James Rhodes
@@ -18374,6 +18419,7 @@ Wild Cantor
 Wild Celebrants
 Wild Ceratok
 Wild Colos
+Wild Dogs
 Wild Elephant
 Wild Griffin
 Wild Growth
@@ -18741,6 +18787,7 @@ Yawgmoth's Edict
 Yawgmoth's Vile Offering
 Yawgmoth, Thran Physician
 Yawning Fissure
+Ydwen Efreet
 Year of Hell
 Yedora, Grave Gardener
 Yellow Scarves Cavalry

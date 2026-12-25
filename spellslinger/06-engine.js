@@ -689,7 +689,7 @@ function damage(target, n, src) {
     const infect = src && src.card && has(src, 'infect'), wither = src && src.card && (has(src, 'wither') || (typeof ecAllWither === 'function' && ecAllWither())); // Everlasting Torment: all damage is dealt as though its source had wither
     if (target.life !== undefined) {
         // Infect: damage to a player is given as poison counters (702.90b)
-        if (infect) target.poison += n; else target.life -= n;
+        if (infect) target.poison += n; else target.life -= typeof arnLifeLoss === 'function' ? arnLifeLoss(target, n) : n;
         noteGrudge(target, src, n);
         if (src && src.isCommander && G.format === 'commander' && isCreature(src)) { target.cmdBy[src.owner] = (target.cmdBy[src.owner] || 0) + n; const ck = `${src.owner}:${src.cmdSlot || 0}`; target.cmdByC[ck] = (target.cmdByC[ck] || 0) + n; target.cmdDmg = Math.max(target.cmdDmg, target.cmdByC[ck]); } // 21 from one commander (each partner counts on its own)
     } else if (isPlaneswalker(target)) {
