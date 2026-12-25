@@ -105,6 +105,8 @@ function aiPickTarget(P, e, source, valid) {
             return e.good ? (byValue(mine)[0] || null) : (byValue(theirs)[0] || null);
         case 'cmd': if (typeof CMD_AITARGET === 'object' && CMD_AITARGET[e.id]) return CMD_AITARGET[e.id](P, e, source, valid, { theirs, mine, O, byValue });
             if (e.good && theirs.length) return byValue(mine.filter(v => isCreature(v.o)))[0] || mine[0] || null; // a helpful effect (Boon of Boseiju) goes on the computer's own permanent, never an opponent's (2026-11-17, pod record)
+            if (e.id === 'ek_minusTarget') return aiPickTarget(P, { ...e, t: 'minusCounters' }, source, valid) || theirs[0] || valid[0] || null;
+            if (e.good === false && theirs.length) return byValue(theirs.filter(v => isCreature(v.o)))[0] || theirs.slice().sort((a, b) => permValue(b.o) - permValue(a.o))[0]; // a harmful effect goes at an opponent's permanent, not whatever is first in the list (Blowfly Infestation shrank its owner's own Skeleton Ship)
             return valid[0] || null;
         default:
             return valid[0] || null;

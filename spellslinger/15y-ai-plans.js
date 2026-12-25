@@ -130,14 +130,25 @@ const DECK_PLANS = {
     'Tuktuk the Explorer': {
         win: 'Let Tuktuk die: every sacrifice outlet turns a 1/1 into a 5/5 Golem, and recasting (or copying) him does it again.',
         style: 'midrange', cmdr: 8,
-        engine: ['Goblin Bombardment', 'Ashnod\'s Altar', 'Altar of Dementia', 'Blasting Station', 'Trading Post', 'Makeshift Munitions', 'Goblin Chirurgeon', 'Skirk Prospector', 'Dark-Dweller Oracle', 'Skullclamp', 'Mimic Vat', 'Helm of the Host', 'Sol Ring', 'Arcane Signet', 'Mind Stone'],
-        payoff: ['Fling', 'Thud', 'Kazuul\'s Fury'], payoffNeed: 2
+        engine: ['Goblin Bombardment', 'Altar of Dementia', 'Blasting Station', 'Trading Post', 'Makeshift Munitions', 'Impact Tremors', 'Goblin Chirurgeon', 'Skirk Prospector', 'Dark-Dweller Oracle', 'Skullclamp', 'Mimic Vat', 'Feldon of the Third Path', 'Helm of the Host', 'Sol Ring', 'Arcane Signet', 'Mind Stone'],
+        payoff: ['Fling', 'Kazuul\'s Fury'], payoffNeed: 2,
+        // Tuktuk is worth more dead: after combat he goes to any sacrifice outlet, unless the last Golem is still around (it is legendary)
+        async abilities(P) {
+            const t = onBfNamed(P, 'Tuktuk the Explorer');
+            if (!t || lostAbilities(t) || onBfNamed(P, 'Tuktuk the Returned') || (G.phase === 'main1' && canAttackWith(t))) return;
+            for (const o of P.bf.slice()) for (const a of actsOf(o)) {
+                if (!a.cost || !(a.cost.sacCreature || /creature/.test(a.cost.sacPerm || '')) || !canActivate(P, o, a)) continue;
+                const te = a.effects.find(needsTarget), target = te ? aiPickTarget(P, te, o) : null; if (te && !target) continue;
+                P.sacPrefer = t; let did; try { did = await activate(P, o, a, target); } finally { P.sacPrefer = null; }
+                await settle(); if (did && !onBf(t.uid)) { plPol('tuktukFed'); return; }
+            }
+        }
     },
     'Skeleton Ship': {
         win: 'Shrink the table one -1/-1 counter at a time, untap the Ship to do it twice, proliferate, and steal what dies with Necroskitter.',
         style: 'control', cmdr: 6, protect: ['Skeleton Ship'],
         gate: P => P.bf.some(x => /\bIsland\b/.test(x.card.type)), // it is sacrificed when its controller has no Islands
-        engine: ['Thousand-Year Elixir', 'Umbral Mantle', 'Freed from the Real', 'Puppet Strings', 'Thrummingbird', 'Flux Channeler', 'Necroskitter', 'Blowfly Infestation', 'Contagion Clasp', 'Kelpie Guide', 'Sol Ring', 'Arcane Signet', 'Dimir Signet', 'Talisman of Dominance'],
+        engine: ['Thousand-Year Elixir', 'Umbral Mantle', 'Freed from the Real', 'Thrummingbird', 'Flux Channeler', 'Necroskitter', 'Blowfly Infestation', 'Contagion Clasp', 'Kelpie Guide', 'Sol Ring', 'Arcane Signet', 'Dimir Signet', 'Talisman of Dominance'],
         payoff: ['Midnight Banshee', 'Carnifex Demon', 'Tekuthal, Inquiry Dominus'], payoffNeed: 2
     },
     'Chorus of the Conclave': {

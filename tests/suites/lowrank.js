@@ -11,7 +11,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
         const out = []; const ok = (l, c, d) => out.push([l, !!c, d]);
         try {
             const KEYS = { zeriam: 'Zeriam, Golden Wind', tuktuk: 'Tuktuk the Explorer', skeletonship: 'Skeleton Ship', chorus: 'Chorus of the Conclave', koloth: 'Koloth, Tribble Hunter', mbaku: "M'Baku, Jabari Chieftain", tibor: 'Tibor and Lumia', adun: 'Adun Oakenshield', vishkal: 'Vish Kal, Blood Arbiter', kyle: 'Chief Kyle, Transporter Tech' };
-            const names = new Set(['Island', 'Mountain', 'Forest', 'Plains', 'Swamp', 'Tyrox, Saurid Tyrant', 'Grizzly Bears', 'Hill Giant', 'Serra Angel', 'Llanowar Elves', 'Colossal Dreadmaw', 'Lightning Bolt', 'Inscription of Abundance', 'Wall of Omens', ...Object.values(KEYS)]);
+            const names = new Set(['Island', 'Mountain', 'Forest', 'Plains', 'Swamp', 'Tyrox, Saurid Tyrant', 'Grizzly Bears', 'Hill Giant', 'Serra Angel', 'Llanowar Elves', 'Colossal Dreadmaw', 'Lightning Bolt', 'Inscription of Abundance', 'Wall of Omens', 'Goblin Bombardment', 'Blowfly Infestation', ...Object.values(KEYS)]);
             const raw = await (await fetch('/__cards.json')).json(); const C = {};
             raw.forEach(c => { if (names.has(c.name) && !C[c.name] && c.type_line) { const sc = slimCard(c); CARDS.set(sc.id, sc); C[c.name] = sc; } });
             for (const [k, n] of Object.entries(KEYS)) {
@@ -70,6 +70,14 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             await step('Tuktuk', async () => {
                 await table('Tuktuk the Explorer'); const t = await put(A, 'Tuktuk the Explorer'); destroy(t, 'test'); await settle(); const g = A.bf.find(x => x.card.name === 'Tuktuk the Returned');
                 ok('Tuktuk dies and leaves a legendary 5/5 artifact Golem', g && pow(g) === 5 && tou(g) === 5 && /Legendary/.test(g.card.type) && /Artifact/.test(g.card.type), g && g.card.type);
+            });
+            await step('Tuktuk plan', async () => {
+                await table('Tuktuk the Explorer'); await put(A, 'Tuktuk the Explorer'); await put(A, 'Goblin Bombardment'); await put(A, 'Llanowar Elves'); G.phase = 'main2'; await aiUseAbilities(A); await settle();
+                ok('Tuktuk: the computer sacrifices him for the Golem after combat', A.bf.some(x => x.card.name === 'Tuktuk the Returned') && !A.bf.some(x => x.card.name === 'Tuktuk the Explorer'), A.bf.map(x => x.card.name));
+            });
+            await step('Blowfly', async () => {
+                await table('Skeleton Ship'); await put(A, 'Island'); const s = await put(A, 'Skeleton Ship'); await put(A, 'Blowfly Infestation'); const e = await put(B, 'Llanowar Elves'), g = await put(B, 'Hill Giant'); e.counters = -1; await settle(); destroy(e, 'test'); await settle();
+                ok('Blowfly Infestation: the computer puts the counter on an opposing creature, not its own Ship', s.counters === 0 && (g.counters === -1), [s.counters, g.counters]);
             });
             await step('Koloth', async () => {
                 await table('Koloth, Tribble Hunter', 3); await put(A, 'Koloth, Tribble Hunter'); fire('end', {}); await settle(); ok('Koloth: every player gets two Tribbles', G.players.every(P => P.bf.filter(x => hasType(x, 'Tribble')).length === 2), G.players.map(P => P.bf.length));
