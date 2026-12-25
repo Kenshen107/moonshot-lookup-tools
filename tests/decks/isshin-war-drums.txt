@@ -4,7 +4,7 @@
 1 Anim Pakal, Thousandth Moon
 1 Arcane Signet
 1 Aurelia, the Warleader
-1 Austere Command
+1 Arabella, Abandoned Doll
 1 Battlefield Forge
 1 Black Market Connections
 1 Blasphemous Act
@@ -45,7 +45,7 @@
 1 Hanweir Garrison
 1 Moraug, Fury of Akoum
 1 Mortify
-1 Myr Battlesphere
+1 Karlach, Fury of Avernus
 1 Neyali, Suns' Vanguard
 1 Night's Whisper
 1 Nomad Outpost
@@ -69,9 +69,9 @@
 1 Talisman of Hierarchy
 1 Talisman of Indulgence
 1 Tectonic Giant
-1 Teferi's Protection
+1 Akroma's Will
 1 Unbreakable Formation
-1 Utvara Hellkite
+1 Mondrak, Glory Dominus
 1 Voice of Victory
 1 Warleader's Call
 1 Welcoming Vampire
