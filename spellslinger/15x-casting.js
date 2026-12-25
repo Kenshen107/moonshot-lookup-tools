@@ -130,7 +130,7 @@ Object.assign(PRE_CMD, {
 class SlDryAbort extends Error { }
 const DRY_KINDS = new Set(['emryMark', 'reaper', 'efreet', 'conscription', 'onceFuture', 'victimize', 'spry', 'druidPurify', 'zombieCopy']);
 // CMD ids whose rules text says "target" and whose body picks a card (found by tests/dry_ids.py from rules/*.js and the 15*.js CMD bodies; rerun it after adding cards)
-const DRY_CMD = new Set(['abuelo','alesha','augusta','aureliaEJ','auron','b_alesha','b_brago','b_emiel','b_eowyn','b_gonti','b_halana','b_inkeyes','b_ioreth','b_jaxis','b_lathiel','b_mina','b_phelia','b_varragoth','b_venser','b_xenagos','bounceSix','brightPalm','brinelin','bruna','bt_charge','bt_nesting','bt_oozeExile','bt_quest','bt_yaoGuai','bullAttack','burningSun','c_ardyn','c_betor','c_clav','c_gargos','c_gilraen','c_irma','c_lonis','c_lulu','c_nghathrod','c_olivia','c_raffine','c_rydia','c_sazh','c_szarel','c_xuifit','c_zur','carmen','cemeteryRecruit','clever','copyMaker','d_aerith','d_elena','d_horde','d_itzquinth','d_reyhan','d_rodolf','d_shrineGrow','d_terra','d_wrexial','destroyXTargets','dismantlingWave','doubleCountersMany','dragonlordAtarka','e_arcum','e_clique','e_colfenor','e_eowyn','e_evie','e_krile','e_layla','e_shabraz','e_silumgar','e_stiltzkin','emeria','excava','exileEachOpp','f_abigale','f_amy','f_archaic','f_barret','f_beorn','f_boone','f_brass','f_kamiz','f_lorthos','f_meneldor','f_panther','f_thancred','feralAppetite','filibuster','forceField','fr_invokeJustice','g_galina','g_ghen','g_heiko','g_legolas','g_omega','g_pharika','g_quistis','g_sierra','g_spider','g_tatyova','g_vaevictis','g_whiteMage','generalLeo','grub','guardianFaith','h_alora','h_azog','h_ignis','h_iroh','h_martha','h_mathas','h_mishraEm','h_obuun','h_quickbeam','h_rhys','h_sable','h_seifer','h_shiko','h_willowdusk','h_yosei','halana','havenReturn','heliodCounter','heliodRadiant','hg_gearhulk','hg_junker','hh_hideout','hh_sickbay','hraes','i_aziza','i_duke','i_extus','i_greasefang','i_jugan','i_kemba','i_kirri','i_nin','i_norika','i_owen','i_silas','i_sofia','i_tegan','i_tempestra','i_thor','invisibleWoman','j_ashling','j_doctor1','j_eutropia','j_orah','j_pia','j_toshiro','jenovaCombat','klothys','kudro','leinore','livaan','lockjaw','moseo','nilsCounters','oji','ojutaiSoW','orfeo','ot_eagle','ot_mystery','ot_nylaEnter','ot_othelm','ot_pursuitAttack','ot_reveillark','ot_shred','ot_soulStone','quintoriusCast','quintoriusExile','regrowCreature','reselectAttack','scalelord','scavengingOoze','scrapshooter','sd_gogo','sd_hulkling','shuffleGyBack','sidisiRegent','silkguardCounters','slobad','solomonFrogs','spiderIndia','surgeToVictory','sx_flockBounce','sx_grenzoGoad','tapTwo','td_blinkOwn','td_defiant','td_ktinga','td_martok','td_sevenLoot','td_tenor','td_tpring','td_troi','td_tuvok','td_uhura','technoReturn','theThing','theoden','timePlatform','tkAssimilateGy','tkBlastoneuron','tkChargeTarget','tkCommonGoal','tkCubeAssimilate','tkGyBottom','tkInnerI','tkKenrithReanimate','tkOldScientists2','tkOldScientists3','tkPureEnergy','tkReturnArtifactCreature','tkSaltVampire','tkWorfContractor','tkZero','totentanz','treebeard','triSentinel','twinflame','urdnan','urzaKroog','warsinger','winterSoldier','witchMoors','zemoAttack','zulAshur']);
+const DRY_CMD = new Set(['abuelo','ak_depthshaker','ak_meteorite','alesha','augusta','aureliaEJ','auron','b_alesha','b_brago','b_emiel','b_eowyn','b_gonti','b_halana','b_inkeyes','b_ioreth','b_jaxis','b_lathiel','b_mina','b_phelia','b_varragoth','b_venser','b_xenagos','blc_judgment','bounceSix','brightPalm','brinelin','bruna','bt_charge','bt_nesting','bt_oozeExile','bt_quest','bt_yaoGuai','bullAttack','burningSun','c_ardyn','c_betor','c_clav','c_gargos','c_gilraen','c_irma','c_lonis','c_lulu','c_nghathrod','c_olivia','c_raffine','c_rydia','c_sazh','c_szarel','c_xuifit','c_zur','carmen','ce_racer','ce_shifterCopy','cemeteryRecruit','clever','copyMaker','d_aerith','d_elena','d_horde','d_itzquinth','d_reyhan','d_rodolf','d_shrineGrow','d_terra','d_wrexial','destroyXTargets','dismantlingWave','doubleCountersMany','dragonlordAtarka','ds_disorient','ds_dreamEater','ds_sisterCall','ds_tectonic','e_arcum','e_clique','e_colfenor','e_eowyn','e_evie','e_krile','e_layla','e_shabraz','e_silumgar','e_stiltzkin','ec_faun','ed_titan','emeria','excava','exileEachOpp','f_abigale','f_amy','f_archaic','f_barret','f_beorn','f_boone','f_brass','f_kamiz','f_lorthos','f_meneldor','f_panther','f_thancred','feralAppetite','ff_kimahri','filibuster','forceField','fr_blazeLand','fr_chandraStun','fr_invokeJustice','fr_lilianaHex','g_galina','g_ghen','g_heiko','g_legolas','g_omega','g_pharika','g_quistis','g_sierra','g_spider','g_tatyova','g_vaevictis','g_whiteMage','generalLeo','go_magmarch','grub','guardianFaith','h_alora','h_azog','h_ignis','h_iroh','h_martha','h_mathas','h_mishraEm','h_obuun','h_quickbeam','h_rhys','h_sable','h_seifer','h_shiko','h_willowdusk','h_yosei','halana','havenReturn','heliodCounter','heliodRadiant','hg_gearhulk','hg_junker','hh_hideout','hh_sickbay','hraes','i_aziza','i_duke','i_extus','i_greasefang','i_jugan','i_kemba','i_kirri','i_nin','i_norika','i_owen','i_silas','i_sofia','i_tegan','i_tempestra','i_thor','invisibleWoman','j_ashling','j_doctor1','j_eutropia','j_orah','j_pia','j_toshiro','jenovaCombat','klothys','kudro','lc_boon','lea7_orders','leinore','livaan','lockjaw','lt_balrog','lt_shirriff','mc_schemaThief','mc_scripturesI','mk_feather','mk_mirko','moseo','nc_bogbonder','nc_jailbreak','nc_kitt','nc_lich','nf_blinkOwn','nf_echo','nf_flicker','nf_yore','nilsCounters','np_renewingTouch','np_symbiosis','oji','ojutaiSoW','on_retriever','orfeo','ot_eagle','ot_mystery','ot_nylaEnter','ot_othelm','ot_pursuitAttack','ot_reveillark','ot_shred','ot_soulStone','otc_adversary','p0_anthem','p0_gyAnyHand','p0_skullwinder','p1_vessel','p3_feast','pip_motherAtk','pip_stranger','pr_coin','quintoriusCast','quintoriusExile','regrowCreature','reselectAttack','rk2_mizzix','rk4_untapTwoLands','rk5_eerie','rk5_resto','rk6_semester','rr_stratagem','rr_trade','scalelord','scavengingOoze','scrapshooter','sd_gogo','sd_hulkling','shuffleGyBack','sidisiRegent','silkguardCounters','slobad','solomonFrogs','spiderIndia','surgeToVictory','sv_cloudAttach','sv_emergencyWeld','sv_emrakulLand','sv_flickerOwn','sv_nissa','sv_phoenixExile','sv_phoenixRaise','sv_protector','sx_flockBounce','sx_grenzoGoad','t2b_infDiv','t2c_tilly','tapTwo','td_blinkOwn','td_defiant','td_ktinga','td_martok','td_sevenLoot','td_tenor','td_tpring','td_troi','td_tuvok','td_uhura','technoReturn','theThing','theoden','timePlatform','tkAssimilateGy','tkBlastoneuron','tkChargeTarget','tkCommonGoal','tkCubeAssimilate','tkGyBottom','tkInnerI','tkKenrithReanimate','tkOldScientists2','tkOldScientists3','tkPureEnergy','tkReturnArtifactCreature','tkSaltVampire','tkWorfContractor','tkZero','totentanz','treebeard','triSentinel','tt_magus','tt_nissaLands','twinflame','urdnan','urzaKroog','warsinger','winterSoldier','witchMoors','zemoAttack','zulAshur']);
 { const lg = log; log = function (m) { if (window.__DRY) return; return lg.apply(this, arguments); }; }
 { const tt = toast; toast = function () { if (window.__DRY) return; return tt.apply(this, arguments); }; }
 { const rg = renderGame; renderGame = function () { if (window.__DRY) return; return rg.apply(this, arguments); }; }
@@ -171,3 +171,51 @@ async function slDryPicks(P, src, e) {
     const base = resolveEffects;
     resolveEffects = async function () { try { return await base.apply(this, arguments); } finally { G.curPickQ = null; } };
 }
+
+// ---- Every target is chosen as the spell is cast (rules 601.2c, 602.2b, 603.3d), not only the first one (2026-12-25, pool-wide audit) ----
+// "Target creature you control fights target creature you don't control", "up to three target creatures", "choose two" with two targets: the later targets
+// used to be picked as the spell resolved, so nobody could respond to them, and the whole spell was lost when the first target was gone.
+// The picks ride on the stack item as multi.tg = { effect index: [targets] } and resolveEffects reads them back. A spell or ability with a single target is unchanged.
+const tgPlain = (e, src) => !!e && needsTarget(e) && !e.ctx && !e.late && !e.cond && !e.condNot && !e.alt && !e.ifDo && !e.ifDont && !e.div && !(e.kicked && !(src && src.kicked));
+const tgCount = e => (typeof e.multi === 'number' ? e.multi : 1);
+async function chooseAllTargets(P, src, effects, first) {
+    if (!effects || !P) return null;
+    const idx = effects.map((e, i) => (tgPlain(e, src) ? i : -1)).filter(i => i >= 0);
+    if (!idx.length || idx.reduce((n, i) => n + tgCount(effects[i]), 0) < 2) return null;
+    const tg = {}, all = [], wasMode = G.mode, wasLast = G.lastTargets;
+    // The target already chosen belongs to the first targeted effect; when that one is chosen later (a condition), leave everything to resolution
+    const te = effects.findIndex(e => e && needsTarget(e));
+    if (first && te !== idx[0]) return null;
+    for (const i of idx) {
+        const e = effects[i], mine = [];
+        if (i === idx[0] && first) mine.push(first);
+        for (let k = mine.length; k < tgCount(e); k++) {
+            const t = await chooseTarget(P, e, src, k > 0 || !!(e.optional || (e.may === true && !P.isAI)), k > 0 ? mine : e.notPrev ? all : []);
+            if (!t) break;
+            mine.push(t);
+        }
+        tg[i] = mine; all.push(...mine);
+        if (mine.length) G.lastTargets = [mine[0]]; // the computer sizes the second half of a fight by the first
+    }
+    G.lastTargets = wasLast; G.mode = wasMode && wasMode.type !== 'target' ? wasMode : null;
+    return tg;
+}
+// The targets beyond the first count as targeted too (ward, "becomes the target" triggers)
+function extraTargets(tg, first) {
+    const out = [];
+    Object.values(tg || {}).flat().forEach(t => { if (t && !(first && sameTarget(t, first)) && !out.some(x => sameTarget(x, t))) out.push(t); });
+    return out;
+}
+// Is there something legal for every target the spell must have? (rule 601.2c: without it the spell can't be cast)
+function allTargetsExist(P, src, effects) {
+    const need = (effects || []).filter(e => tgPlain(e, src) && !e.optional && !e.may);
+    return need.length < 2 || need.every(e => validTargets(P, e, src).length > 0);
+}
+(function () {
+    const base = canCastNow;
+    canCastNow = function (P, o) {
+        if (!base.apply(this, arguments)) return false;
+        const r = Rx(o);
+        return !(r.kind === 'instant' || r.kind === 'sorcery') || r.modes || !r.spell || o.castAs || allTargetsExist(P, o, r.spell);
+    };
+})();

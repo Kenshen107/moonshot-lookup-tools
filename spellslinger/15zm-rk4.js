@@ -157,7 +157,7 @@ COND_EXTRA.push([/^it is combat on your turn$/, () => P => G.active === P.i && [
     fire = function (ev, ctx) {
         const r = f1.apply(this, arguments);
         if (G && ctx) {
-            if (ev === 'tapped' && ctx.o && ctx.o.rk4Legolas === G.turn && onBf(ctx.o.uid)) (G.trigQ = G.trigQ || []).push({ P: G.players[ctx.o.owner], o: ctx.o, effects: [{ t: 'dmg', n: Math.max(0, pow(ctx.o)), target: 'creature', good: false }] });
+            if (ev === 'tapped' && ctx.o && ctx.o.rk4Legolas === G.turn && onBf(ctx.o.uid)) (G.trigQ = G.trigQ || []).push({ P: G.players[ctx.o.owner], o: ctx.o, effects: [{ t: 'dmg', n: Math.max(0, pow(ctx.o)), target: 'creature', good: false, optional: true }] }); // "up to one target creature"
             if (ev === 'cast' && ctx.P && ctx.o && ctx.P.rk4Twin === G.turn && ['instant', 'sorcery'].includes(Rx(ctx.o).kind)) { ctx.P.rk4Twin = null; (G.trigQ = G.trigQ || []).push({ P: ctx.P, o: ctx.o, ctxObj: ctx.o, effects: [cmd('rk4_copyStackSpell')] }); }
         }
         return r;
@@ -266,8 +266,8 @@ Object.assign(CMD, {
     rk4_lastRetMinus() { }
 });
 {   // Persist: the returned creature gets a -1/-1 counter
-    const ae = applyEffect;
-    applyEffect = async function (P, e, t, src, O, name) {
+    const ae = applyChoiceEffect; // `regrow` is a choice effect: this used to wrap applyEffect, so the counter was never put
+    applyChoiceEffect = async function (P, e) {
         if (e && e.rk4Minus) G.lastReturned = null;
         const r = await ae.apply(this, arguments);
         if (e && e.rk4Minus && G.lastReturned && onBf(G.lastReturned.uid)) { G.lastReturned.counters -= 1; log(`${G.lastReturned.card.name} gets a -1/-1 counter.`); }

@@ -21,6 +21,17 @@ function aiPickTarget(P, e, source, valid) {
     const theirs = valid.filter(v => v.o && v.o.owner !== P.i);
     const mine = valid.filter(v => v.o && v.o.owner === P.i);
     // In a pod, a permanent of the player who is furthest ahead is worth a bit more to remove
+    // "Target player / opponent ..." effects: help yourself, otherwise the player it finishes, else the one with the most to lose
+    if (e.tp && e.target === 'player') {
+        const ps = valid.filter(v => v.p), foesV = ps.filter(v => v.p !== P);
+        if (e.good) return ps.find(v => v.p === P) || (e.oppOnly ? foesV.slice().sort((a, b) => podThreat(a.p) - podThreat(b.p))[0] : null) || null;
+        if (!foesV.length) return null;
+        const n = Number(e.n) || 0;
+        const kill = foesV.find(v => (e.t === 'drain' && v.p.life <= n) || (e.t === 'mill' && v.p.library.length <= n));
+        if (kill) return kill;
+        if (e.t === 'discard') { const h = foesV.slice().sort((a, b) => b.p.hand.length - a.p.hand.length)[0]; if (!O.hand.length && h.p.hand.length) return h; }
+        return foesV.find(v => v.p === O) || foesV[0];
+    }
     const podBias = o => G.players.length > 2 ? podThreat(ctrl(o)) * 0.15 : 0;
     const byValue = list => list.slice().sort((a, b) => (creatureValue(b.o) + podBias(b.o)) - (creatureValue(a.o) + podBias(a.o)));
     switch (e.t) {
@@ -52,7 +63,8 @@ function aiPickTarget(P, e, source, valid) {
             const lethalPlayer = valid.filter(v => v.p && v.p.i !== P.i && v.p.life <= e.n).sort((a, b) => a.p.life - b.p.life)[0];
             if (lethalPlayer) return lethalPlayer;
             if (e.target === 'player') return { p: O };
-            const killable = byValue(theirs.filter(v => tou(v.o) - v.o.dmg <= e.n && !has(v.o, 'indestructible')));
+            const left = o => isPlaneswalker(o) && !isCreature(o) ? o.ctr.loyalty || 0 : tou(o) - o.dmg;
+            const killable = byValue(theirs.filter(v => left(v.o) <= e.n && !has(v.o, 'indestructible')));
             if (e.target === 'any' && O.life <= e.n) return { p: O };
             if (killable.length && creatureValue(killable[0].o) >= 3) return killable[0];
             if (e.target === 'any') return { p: O };
@@ -148,7 +160,7 @@ function scoreEffects(P, effects, target, src) {
                     const theirs = O.bf.filter(isCreature).filter(kill).reduce((a, c) => a + creatureValue(c), 0);
                     const ours = e.target === 'allCreatures' ? P.bf.filter(isCreature).filter(kill).reduce((a, c) => a + creatureValue(c), 0) : 0;
                     score += theirs - ours > 5 ? theirs - ours : 0;
-                } else if (t && t.o) score += t.o.owner !== P.i && tou(t.o) - t.o.dmg <= e.n ? 6 + creatureValue(t.o) : 0;
+                } else if (t && t.o) score += t.o.owner !== P.i && (isPlaneswalker(t.o) && !isCreature(t.o) ? t.o.ctr.loyalty || 0 : tou(t.o) - t.o.dmg) <= e.n ? 6 + creatureValue(t.o) : 0;
                 break;
             case 'destroy': case 'exile': score += t && t.o && t.o.owner !== P.i && permValue(t.o) >= 4 ? 7 + permValue(t.o) : 0; break;
             case 'bounce': score += t && t.o.owner !== P.i && permValue(t.o) >= 6 ? 4 + permValue(t.o) / 2 : 0; break;

@@ -469,6 +469,7 @@ function parseEffects(text) {
                 const parsed = bits.length > 1 ? bits.map(b => parseEffects(b)) : null;
                 if (parsed && parsed.every(Boolean)) { parsed.flat().forEach(h => { if (may) h.may = true; if (cond) h.cond = cond; out.push(h); }); continue; }
             }
+            if (hit && typeof refineEffect === 'function') hit = refineEffect(p, hit); // put back a limit the pattern dropped (02b-token-reader.js)
             // A wording that gives several effects at once
             if (Array.isArray(hit)) { if (!hit.every(h => h && !(h.kw && !allKnown(h.kw)))) return null; hit.forEach(h => { if (may) h.may = true; if (cond) h.cond = cond; if (ifDo) h.ifDo = true; if (ifDont) h.ifDont = true; if (kicked) h.kicked = true; out.push(h); }); continue; }
             if (!hit || (hit.n === undefined && 'n' in hit) || (hit.kw && !allKnown(hit.kw))) return null;
@@ -700,6 +701,7 @@ function rulesRead(card, norm) {
         // Overload (702.96): "target" becomes "each" - read the spell again with that wording
         if ((m = line.match(/^Overload ((?:\{[^}]+\})+)$/))) {
             const body = lines.filter(l => l !== lines[li] && !/^Overload /.test(l)).join(' ')
+                .replace(/\btarget player (discards|draws|mills|loses|gains)\b/gi, 'each player $1') // Mind Rake
                 .replace(/~ deals (\w+) damage to target creature/g, '~ deals $1 damage to each creature')
                 .replace(/Target creature you don't control gets ([^.]+?) until end of turn/g, "All creatures you don't control get $1 until end of turn")
                 .replace(/Target creature you control gets ([^.]+?) and gains /g, 'Creatures you control get $1 and gain ').replace(/Target creature you control gets /g, 'Creatures you control get ')

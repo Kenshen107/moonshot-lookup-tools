@@ -371,8 +371,8 @@ function bcAiBoard(B) {
         const life = alive.map(P => `${label(P)} ${P.life}`).join(', ');
         const big = [];
         for (const P of alive) {
-            const top = (P.bf || []).filter(o => o.card && /\bCreature\b/.test(o.card.type || '')).sort((a, b) => (powOf(b) + tghOf(b)) - (powOf(a) + tghOf(a)))[0];
-            if (top) big.push(`${label(P)}: ${top.card.name.split(',')[0]} (${powOf(top)}/${tghOf(top)})`);
+            const top = (P.bf || []).filter(o => o.card && /\bCreature\b/.test(o.card.type || '')).sort((a, b) => (pow(b) + tou(b)) - (pow(a) + tou(a)))[0];
+            if (top) big.push(`${label(P)}: ${top.card.name.split(',')[0]} (${pow(top)}/${tou(top)})`);
         }
         const arch = G.arch != null && G.players[G.arch] && !G.players[G.arch].out ? ` Ahead: ${label(G.players[G.arch])}.` : '';
         const deals = (G.deals || []).filter(d => !d.over && (d.a === B.i || d.b === B.i)).slice(0, 2).map(d => `${d.type} w/${label(G.players[d.a === B.i ? d.b : d.a])}`).join(', ');

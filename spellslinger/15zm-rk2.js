@@ -132,7 +132,7 @@ TRIG_FN.rk2_ctrMine = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && isCreatu
                 chosen.push(d);
             }
             chosen.forEach(d => { pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; });
-            const r = await av.apply(this, arguments);
+            const r = await av.call(this, P, o, { ...a, rk2DiscardN: 0 }, ...[].slice.call(arguments, 3)); // the cost is paid: don't ask for two more cards
             if (r === false) { chosen.forEach(d => { pull(P.gy, d); P.hand.push(d); d.discardTurn = 0; }); return r; }
             noteDiscard(P, chosen.length); log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${chosen.map(d => d.card.name).join(' and ')}.`);
             return r;

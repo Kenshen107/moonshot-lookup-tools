@@ -636,7 +636,8 @@ async function flushTriggers() {
         const t = G.trigQ.shift();
         if (t.o && t.o.card && t.effects === Rx(t.o).etb && typeof frNoEnterTrig === 'function' && frNoEnterTrig(t.o)) continue; // Elesh Norn, Mother of Machines
         if (t.o && t.o.card && t.effects === Rx(t.o).etb && !t.doubled) { const k = throneBoost(t.o) + (typeof yarokBoost === 'function' ? yarokBoost(t.o) : 0) + (typeof frPanBoost === 'function' ? frPanBoost(t.o) : 0); for (let i = 0; i < k; i++) G.trigQ.push({ ...t, doubled: true }); } // Roaming Throne
-        await putTriggers(t.P, t.o, t.effects, t.ctx, t.ctxCount, t.raw);
+        // A permanent whose enters ability uses X and that wasn't cast (blinked, reanimated) has X = 0; an extra trigger (Roaming Throne) keeps the X that was paid
+        await putTriggers(t.P, t.o, t.o && t.o.card && t.effects === Rx(t.o).etb ? withX(t.effects, t.doubled ? t.o.xVal || 0 : 0) : t.effects, t.ctx, t.ctxCount, t.raw);
     }
 }
 // Put waiting triggers on the stack and resolve everything
@@ -875,6 +876,7 @@ async function activate(P, o, a, presetTarget, presetX) {
     }
     G.actTarget = target;
     let preMulti = null; if (typeof preChoose === 'function') { preMulti = await preChoose(P, o, a.effects); if (preMulti === false) { renderGame(); return false; } } // targets chosen with the activation (15x-casting.js)
+    if (te && typeof chooseAllTargets === 'function') { const tg = await chooseAllTargets(P, o, a.effects, target); if (tg) preMulti = { ...(preMulti || { pre: [], cmd: {}, list: [] }), tg }; }
     if (a.loyalty !== undefined) { o.ctr.loyalty = (o.ctr.loyalty || 0) + a.loyalty; o.loyaltyTurn = G.turn; o.loyN = (o.loyNTurn === G.turn ? o.loyN : 0) + 1; o.loyNTurn = G.turn; }
     else {
         if (manual(P) && !(await humanPay(P, actCost(o, a), xExtra, { forType: o.card.type + ' NotHand AbilityPay', exclude: a.cost && a.cost.tap ? o : null }, o.card.name))) { renderGame(); return false; }
@@ -943,6 +945,7 @@ async function activate(P, o, a, presetTarget, presetX) {
     if (a.cost && a.cost.mana && a.cost.mana.x && typeof flourishCopyAbility === 'function') flourishCopyAbility(P, abItem);
     if (target && target.o) fire('targeted', { o: target.o, by: P.i });
     if (target && target.p) fire('ncTargetedPlayer', { p: target.p, by: P.i });
+    if (preMulti && preMulti.tg) extraTargets(preMulti.tg, target).forEach(t => { if (t.o) fire('targeted', { o: t.o, by: P.i }); });
     log(`${P.name} ${you(P) ? 'activate' : 'activates'} ${o.card.name}: ${a.text.replace(/~/g, o.card.name.split(',')[0])}${target ? ` (targeting ${targetName(target)})` : ''}`);
     if (a.cost && a.cost.sacSelf) { o.lkiCtr = { ...o.ctr }; log(`${o.card.name} is sacrificed.`); fire('sacrificed', { o }); dieOrLeave(o, 'gy'); }
     if (a.cost && a.cost.exileSelf && onBf(o.uid)) { log(`${o.card.name} is exiled.`); leaveBattlefield(o, 'exile'); }
@@ -1279,7 +1282,7 @@ function permMatches(o, f, P) {
         const who = m[3] ? (m[3].includes('opponent') ? theirs : !theirs) : true;
         return who && [...m[1].split(', ').filter(Boolean), m[2]].some(k => permMatches(o, k, P));
     }
-    return false;
+    return typeof wordFits === 'function' && wordFits(o, f, true, P); // any phrase made of card words (02b-token-reader.js)
 }
 // Ward N (702.21): a spell or ability an opponent aims at it is countered unless they pay N
 function wardCheck(P, target, name) {

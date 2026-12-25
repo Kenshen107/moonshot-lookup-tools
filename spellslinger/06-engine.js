@@ -1469,7 +1469,7 @@ function validTargets(P, e, src) {
     const creatures = allPerms().filter(isCreature).filter(c => !has(c, 'shroud') && !(has(c, 'hexproof') && c.owner !== P.i) && !protFrom(c, src));
     if (e.target === 'any' || e.target === 'creature') out.push(...creatures.filter(o => (!e.mine || o.owner === P.i) && !(e.theirs && o.owner === P.i) && !(e.notSelf && o === src) && (!e.only || permMatches(o, e.only, P)) && (!e.powLtSrc || pow(o) < pow(src)) && (!e.withCounters || o.counters > 0) && (!e.unenchanted || !allPerms().some(a => a.attachedTo === o.uid && /\bAura\b/.test(a.card.type)))).map(o => ({ o })));
     if (e.target === 'any') out.push(...allPerms().filter(o => isPlaneswalker(o) && !has(o, 'shroud') && !(has(o, 'hexproof') && o.owner !== P.i) && !protFrom(o, src)).map(o => ({ o })));
-    if (e.target === 'perm') out.push(...allPerms().filter(o => !(e.notSelf && o === src) && (!e.mine || o.owner === P.i) && permMatches(o, e.filter, P) && !has(o, 'shroud') && !(has(o, 'hexproof') && o.owner !== P.i) && !protFrom(o, src)).map(o => ({ o })));
+    if (e.target === 'perm') out.push(...allPerms().filter(o => !(e.notSelf && o === src) && (!e.mine || o.owner === P.i) && !(e.theirs && o.owner === P.i) && permMatches(o, e.filter, P) && !has(o, 'shroud') && !(has(o, 'hexproof') && o.owner !== P.i) && !protFrom(o, src)).map(o => ({ o })));
     if (e.target === 'spellOrPerm') { out.push(...allPerms().filter(o => !/\bLand\b/.test(o.card.type) && !has(o, 'shroud') && !(has(o, 'hexproof') && o.owner !== P.i) && !(e.theirs && o.owner === P.i)).map(o => ({ o }))); out.push(...G.stack.filter(it => it.kind === 'spell' && !(e.theirs && it.P === P)).map(item => ({ item }))); } // Commit, Sink into Stupor
     if (e.target === 'myCreatureAbility') out.push(...G.stack.filter(it => it.kind === 'trigger' && !it.copy && it.P === P && it.o && onBf(it.o.uid) && isCreature(it.o)).map(item => ({ item }))); // Echo, Perceptive Prodigy
     if (e.target === 'spellOrCreature') { out.push(...creatures.map(o => ({ o }))); out.push(...G.stack.filter(it => it.kind === 'spell').map(item => ({ item }))); }
@@ -1513,10 +1513,19 @@ function targetStillOk(t, item) {
     return true;
 }
 
+// A target the computer has to choose although none is worth it: a harmful effect goes on somebody else's permanent (the cheapest of its own only when there is nothing else),
+// a helpful one on its own (2026-12-25: it used to take the first legal target, often its own best creature)
+function aiForcedTarget(P, e, valid) {
+    const seat = v => (v.o ? v.o.owner : v.p ? v.p.i : v.item && v.item.P ? v.item.P.i : -1), good = !!e.good || ['counters', 'untap', 'regrow', 'aura'].includes(e.t) && !(e.t === 'aura' && !e.good);
+    const want = valid.filter(v => (seat(v) === P.i) === good);
+    if (want.length) return want[0];
+    return valid.slice().sort((a, b) => (a.o ? permValue(a.o) : 0) - (b.o ? permValue(b.o) : 0))[0];
+}
 function chooseTarget(P, e, source, cancelable, exclude = []) {
     const valid = validTargets(P, e, source).filter(v => !exclude.some(x => sameTarget(x, v)));
     if (!valid.length) return Promise.resolve(null);
-    if (P.isAI) return Promise.resolve(aiPickTarget(P, e, source, valid) || (cancelable ? null : valid[0]));
+    if (P.isAI) return Promise.resolve(aiPickTarget(P, e, source, valid) || (cancelable ? null : aiForcedTarget(P, e, valid)));
+    if (e.tp && e.oppOnly && valid.length === 1) return Promise.resolve(valid[0]); // "target opponent" with one opponent left: nothing to ask
     return new Promise(resolve => {
         G.mode = { type: 'target', who: P.i, e, source, valid, cancelable, resolve };
         renderGame();
@@ -1758,13 +1767,18 @@ async function castSpell(P, o, presetTarget) {
     if (Rx(o).kind === 'creature' && P.nextCreatureCounter === G.turn) { o.extraEnterCounter = 1; P.nextCreatureCounter = 0; } // Summon: Fenrir II
     removeFromZones(o);
     if (fromCommand) { P.tax++; P.cmdCastN[o.cmdSlot || 0] = (P.cmdCastN[o.cmdSlot || 0] || 0) + 1; }
+    // The computer (and a spell cast by an effect) chooses its other targets here; a person chose them in humanCast
+    if (presetTarget && !(o.multi && o.multi.tg) && /^(instant|sorcery)$/.test(Rx(o).kind) && typeof chooseAllTargets === 'function' && !(typeof frMultiOf === 'function' && frMultiOf(o))) { const tg = await chooseAllTargets(P, o, withX(spellEffects(o), o.xVal || 0), presetTarget); if (tg) o.multi = { ...(o.multi || { pre: [], cmd: {}, list: [] }), tg }; }
+    const moreTargets = o.multi && o.multi.tg ? extraTargets(o.multi.tg, presetTarget) : [];
     const item = { id: stackSeq++, kind: 'spell', o, P, target: presetTarget, name: o.card.name, x: Rx(o).cost.x || (Rx(o).addCost && Rx(o).addCost.lifeX) || (castAs === 'warp' && Rx(o).warp.x) || (castAs === 'bestow' && Rx(o).bestow.x) ? (o.xVal || 0) : undefined, kicked: !!o.kicked, kickN: o.kickN || 0, repN: o.repN || 0, multi: o.multi || null, buyback: !!o.buyback, castAs, paragon };
     if (castAs) log(`(${o.card.name} is cast with ${castAs === 'energy' ? 'energy' : castAs}.)`);
     o.buyback = false; o.multi = null; o.assist = []; o.assistN = 0;
     G.stack.push(item);
     if (item.target && item.target.o) item.target.o.dcLastTargeter = item;
     log(`${P.name} ${you(P) ? 'cast' : 'casts'} ${o.card.name}${item.kicked ? ' (kicked)' : ''}${o._free ? ' without paying its mana cost' : ''}${item.x !== undefined ? ` (X=${item.x})` : ''}${presetTarget ? ` targeting ${targetName(presetTarget)}` : ''}${fromCommand && P.tax > 1 ? ` (commander tax ${((P.cmdCastN[o.cmdSlot || 0] || 1) - 1) * 2})` : ''}.`);
-    if (!wardCheck(P, presetTarget, o.card.name)) { pull(G.stack, item); moveSpellCard(o, 'gy'); renderGame(); return true; }
+    if (moreTargets.length) log(`Also targeting ${moreTargets.map(targetName).join(', ')}.`);
+    moreTargets.forEach(t => { if (t.o) fire('targeted', { o: t.o, by: P.i, spell: true }); else if (t.p) fire('ncTargetedPlayer', { p: t.p, by: P.i }); });
+    if (![presetTarget, ...moreTargets].every(t => wardCheck(P, t, o.card.name))) { pull(G.stack, item); moveSpellCard(o, 'gy'); renderGame(); return true; }
     (G.castNames = (G.castNames || []).filter(c => c.turn === G.turn)).push({ turn: G.turn, p: P.i, name: o.card.name }); // Grim Reminder
     // Chalice of the Void: counter a spell with mana value equal to its charge counters
     allPerms().filter(x => Rx(x).chalice && !lostAbilities(x) && (x.ctr.charge || 0) === (o.card.cmc || 0)).forEach(x => { G.stack.push({ id: stackSeq++, kind: 'trigger', o: x, P: G.players[x.owner], target: { item }, effects: [{ t: 'counter', target: 'spell', filter: 'any' }], name: `${x.card.name}'s ability` }); log(`${x.card.name} triggers (mana value ${o.card.cmc || 0}).`); });
@@ -1821,23 +1835,42 @@ async function castSpell(P, o, presetTarget) {
 // Triggered "when this enters" abilities go on the stack (603.3). Targets
 // are chosen now; with no legal target the ability is removed (603.3d).
 function trigKey(effects) { try { return JSON.stringify(effects); } catch (er) { return null; } }
+// Several identical "target player ..." triggers waiting at once (six cards drawn with Teferi's Tutelage): after the first choice a person is asked once
+// whether the rest go to the same player; "Choose each" keeps asking (2026-12-25)
+async function triggerPlayer(P, te, source, effects) {
+    const key = trigKey(effects), mine = t => t.P === P && t.o && t.o.card && t.o.card.name === source.card.name && trigKey(t.effects) === key;
+    const person = !P.isAI && (!AUTOPLAY || window.__GROUP_TRIGGERS), all = G.tpAll;
+    if (person && all && all.key === key && all.name === source.card.name && all.left > 0) {
+        all.left--;
+        const again = all.p ? validTargets(P, te, source).find(v => v.p === all.p) : null;
+        return again || chooseTarget(P, te, source, false);
+    }
+    const target = await chooseTarget(P, te, source, false);
+    const waiting = person && target && target.p ? (G.trigQ || []).filter(mine).length : 0;
+    if (waiting && validTargets(P, te, source).length > 1) {
+        const same = await askYes(P, `${source.card.name}: ${waiting} more of these ${waiting === 1 ? 'is' : 'are'} waiting. Aim ${waiting === 1 ? 'it' : 'them all'} at ${you(target.p) ? 'yourself' : target.p.name} too?`, { card: source.card, yes: 'Same player', no: 'Choose each' });
+        G.tpAll = { key, name: source.card.name, left: waiting, p: same ? target.p : null };
+    }
+    return target;
+}
 async function putTriggers(P, source, effects, ctxObj, ctxCount, raw) {
     const te = effects.find(e => needsTarget(e) && !e.late);
     let target = null;
     if (te && te.ctx) { if (!ctxObj || !onBf(ctxObj.uid)) { log(`${source.card.name}'s ability has nothing to affect.`); return; } target = { o: ctxObj }; }
     else if (te) {
-        target = await chooseTarget(P, te, source, false);
+        target = te.tp && typeof G.trigQ === 'object' ? await triggerPlayer(P, te, source, effects) : await chooseTarget(P, te, source, false);
         if (!target) { log(`${source.card.name}'s ability has no legal target and is removed from the stack (rule 603.3d).`); return; }
     }
-    let multi = null; { const me = effects.find(e => e && e.multi); if (me && typeof frMultiChoose === 'function') { multi = await frMultiChoose(P, source, me.multi, 0); if (!multi) return; } else if (typeof preChoose === 'function') { const pc = await preChoose(P, source, effects); if (pc === false) return; if (pc) multi = pc; } } // targets chosen as the trigger goes on the stack (15x-casting.js)
+    let multi = null; { const me = effects.find(e => e && typeof e.multi === 'string' && !/^X\d*$/.test(e.multi)); if (me && typeof frMultiChoose === 'function') { multi = await frMultiChoose(P, source, me.multi, 0); if (!multi) return; } else if (typeof preChoose === 'function') { const pc = await preChoose(P, source, effects); if (pc === false) return; if (pc) multi = pc; } if (!me && !(te && te.ctx) && typeof chooseAllTargets === 'function') { const tg = await chooseAllTargets(P, source, effects, target); if (tg) multi = { ...(multi || { pre: [], cmd: {}, list: [] }), tg }; } } // targets chosen as the trigger goes on the stack (15x-casting.js)
     // Identical triggers from permanents with the same name (Scute Swarm, two Starship Enterprises) share one stack line, so a crowd of them doesn't bury the table (2026-10-31). Each source still resolves in turn.
-    if (!target && !multi && source && source.card && !G.hotseat && (!AUTOPLAY || window.__GROUP_TRIGGERS)) {
+    const tpT = target && target.p && te && te.tp ? target : null; // the same player twice is the same trigger twice
+    if ((!target || tpT) && !multi && source && source.card && !G.hotseat && (!AUTOPLAY || window.__GROUP_TRIGGERS)) {
         const key = trigKey(effects);
         // The same triggering object (the same land entering), or effects that never read what triggered them (Teferi's Tutelage: every drawn card mills two,
         // whichever card it was; 2026-11-11, owner's phone screenshot of six identical Tutelage triggers) merge into one line.
         // (plain effects only: a custom `cmd` effect or anything that reads the triggering event keeps its own line)
         const blind = key !== null && !/ctx|nFrom|nCount|"t":"cmd"/i.test(key);
-        const same = G.stack.find(it => it.kind === 'trigger' && it.P === P && !it.target && it.o && it.o.card.name === source.card.name && key !== null && it.key === key
+        const same = G.stack.find(it => it.kind === 'trigger' && it.P === P && (tpT ? it.target && it.target.p === tpT.p : !it.target) && it.o && it.o.card.name === source.card.name && key !== null && it.key === key
             && (((it.ctxObj || null) === (ctxObj || null) && (it.ctxCount || 0) === (ctxCount || 0)) || blind));
         if (same) {
             (same.also = same.also || []).push(source);
@@ -1846,10 +1879,11 @@ async function putTriggers(P, source, effects, ctxObj, ctxCount, raw) {
             return;
         }
     }
-    G.stack.push({ id: stackSeq++, kind: 'trigger', o: source, P, target, effects, name: `${source.card.name}'s ability`, ctxObj, ctxCount, raw, multi, key: !target && !multi ? trigKey(effects) : null });
+    G.stack.push({ id: stackSeq++, kind: 'trigger', o: source, P, target, effects, name: `${source.card.name}'s ability`, ctxObj, ctxCount, raw, multi, key: (!target || tpT) && !multi ? trigKey(effects) : null });
     if (target && target.o) target.o.dcLastTargeter = G.stack[G.stack.length - 1];
     if (target && target.o && !(te && te.ctx)) fire('targeted', { o: target.o, by: P.i }); // Magic 2010: Illusionary Servant, Ice Cage
     if (target && target.p && !(te && te.ctx)) fire('ncTargetedPlayer', { p: target.p, by: P.i });
+    if (multi && multi.tg) extraTargets(multi.tg, target).forEach(t => { if (t.o) fire('targeted', { o: t.o, by: P.i }); });
     log(`${source.card.name}'s ability triggers${target ? ` ${te && te.ctx ? 'for' : 'targeting'} ${targetName(target)}` : ''}.`);
     renderGame();
 }
@@ -2067,7 +2101,8 @@ async function resolveTop() {
     if (!item) return;
     renderGame();
     if (item.target && !targetStillOk(item.target, item) && item.castAs === 'bestow') { item.target = null; log(`${item.name}'s creature is gone - it enters as a creature (rule 702.103e).`); }
-    if (item.target && !targetStillOk(item.target, item)) {
+    const tgAll = item.multi && item.multi.tg ? extraTargets(item.multi.tg, null) : []; // several targets: it still resolves for the ones that are left (rule 608.2b)
+    if (item.target && !targetStillOk(item.target, item) && !tgAll.some(t => targetStillOk(t, item))) {
         log(`${item.name} doesn't resolve - its target is gone or no longer legal (rule 608.2b).`);
         if (item.kind === 'spell') moveSpellCard(item.o, 'gy');
         return;
@@ -2075,13 +2110,13 @@ async function resolveTop() {
     if (item.kind === 'trigger') {
         G.ctxObj = item.ctxObj || null; G.ctxCount = item.ctxCount || 0; G.ctxRaw = item.raw || null;
         { G.resMap = G.resMap || new Map(); const per = G.resMap.get(item.effects) || {}; G.resMap.set(item.effects, per); const k = item.o ? item.o.uid : 0; per[k] = per[k] && per[k].turn === G.turn ? { turn: G.turn, n: per[k].n + 1 } : { turn: G.turn, n: 1 }; G.resolveN = per[k].n; }
-        G.curMulti = item.multi || null;
+        G.curMulti = item.multi ? { ...item.multi } : null;
         await resolveEffects(item.P, item.effects, item.target, item.o);
         G.curMulti = null;
         if ((item.also || []).length) {
             // a crowd of identical triggers resolves with one summary line instead of hundreds (Scute Swarm)
             const before = G.players.reduce((n, X) => n + X.bf.length, 0), realLog = log; log = () => {};
-            try { for (const src2 of item.also) { if (G.over) break; G.resolveN = (G.resolveN || 0) + 1; await resolveEffects(item.P, item.effects, null, src2); } } finally { log = realLog; }
+            try { for (const src2 of item.also) { if (G.over) break; G.resolveN = (G.resolveN || 0) + 1; await resolveEffects(item.P, item.effects, item.target || null, src2); } } finally { log = realLog; }
             log(`${item.name}: ${item.also.length + 1} triggers resolved (${G.players.reduce((n, X) => n + X.bf.length, 0) - before >= 0 ? '+' : ''}${G.players.reduce((n, X) => n + X.bf.length, 0) - before} permanents).`);
         }
         G.ctxObj = null;
@@ -2089,7 +2124,7 @@ async function resolveTop() {
         const o = item.o, r = Rx(o);
         G.curX = item.x || 0;
         if (r.kind === 'instant' || r.kind === 'sorcery') {
-            G.curMulti = item.multi || null;
+            G.curMulti = item.multi ? { ...item.multi } : null;
             await resolveEffects(item.P, withX(spellEffects(o), item.x), item.target, o);
             if (item.castAs === 'awaken' && typeof ncAwakenDo === 'function') await ncAwakenDo(item.P, o, item); // Awaken (702.113): the land chosen as it was cast
             G.curMulti = null;
@@ -2300,6 +2335,8 @@ async function resolveEffects(P, effects, presetTarget, source) {
     G.lastDo = true;
     let usedPreset = false;
     const resTargets = [];
+    const tg = G.curMulti && G.curMulti.tg ? G.curMulti.tg : null; if (tg) G.curMulti.tg = null; // every target chosen as it was cast (15x-casting.js); only this list of effects reads them
+    let firstTg = true;
     let ei = -1;
     for (let e of effects) {
         ei++;
@@ -2335,7 +2372,7 @@ async function resolveEffects(P, effects, presetTarget, source) {
         if (e.pFrom) e = { ...e, p: dynN(P, { nFrom: e.pFrom }, source) };
         if (e.pqFrom) { const k = dynN(P, { nFrom: e.pqFrom }, source); e = { ...e, p: k, q: k }; }
         if (e.pqHand) e = { ...e, p: P.hand.length, q: P.hand.length };
-        let target = null;
+        let target = null, more = null;
         if (e.target === 'last') {
             target = (G.lastTargets || [])[0];
             if (!target || !targetStillOk(target)) continue;
@@ -2343,7 +2380,15 @@ async function resolveEffects(P, effects, presetTarget, source) {
             sba(); renderGame();
             continue;
         }
-        if (needsTarget(e)) {
+        if (needsTarget(e) && tg && tg[ei]) {
+            let mine = tg[ei];
+            if (firstTg && presetTarget && mine.length && !sameTarget(mine[0], presetTarget)) mine = [presetTarget, ...mine.slice(1)]; // a copy or an effect gave it a new target
+            firstTg = false;
+            const chosenN = mine.length;
+            mine = mine.filter(t => targetStillOk(t, { P, o: source }) && validTargets(P, e, source).some(v => sameTarget(v, t)));
+            if (!mine.length) { if (chosenN) log(`${source.card.name}'s target is gone.`); G.lastTargets = []; continue; }
+            target = mine[0]; more = mine.slice(1); resTargets.push(target);
+        } else if (needsTarget(e)) {
             // The target chosen on casting goes with the first targeted effect; later ones choose now ("another target")
             if (!usedPreset && presetTarget && validTargets(P, e, source).some(v => sameTarget(v, presetTarget))) { target = presetTarget; usedPreset = true; }
             if (!target) target = await chooseTarget(P, e, source, !!(e.optional || (e.may === true && !P.isAI && MAY_ASK.includes(e.t))), e.notPrev ? resTargets : []);
@@ -2360,11 +2405,14 @@ async function resolveEffects(P, effects, presetTarget, source) {
             sba(); renderGame();
             continue;
         }
-        if (['reorderTop', 'fetchLand', 'tutor', 'regrow', 'brainstorm', 'cultivate', 'dig', 'scry', 'surveil', 'discardPick', 'millPick', 'keepTop', 'populate', 'connive', 'etali', 'digLand', 'topLandOrHand', 'consumingTide', 'gollum', 'pumpChoice', 'becomeCopy', 'tutorNamed', 'castFreeHand', 'reboundCast'].includes(e.t)) await applyChoiceEffect(P, e, source, target);
+        if (['reorderTop', 'fetchLand', 'tutor', 'regrow', 'brainstorm', 'cultivate', 'dig', 'scry', 'surveil', 'discardPick', 'millPick', 'keepTop', 'populate', 'connive', 'etali', 'digLand', 'topLandOrHand', 'consumingTide', 'gollum', 'pumpChoice', 'becomeCopy', 'tutorNamed', 'castFreeHand', 'reboundCast'].includes(e.t)) await applyChoiceEffect(e.tp === 'self' && target && target.p ? target.p : P, e, source, target);
         else await applyEffect(P, e, target, source);
         if (target && e.t !== 'biteDmg' && e.t !== 'fightLast') G.lastTargets = [target];
         // "up to N targets": choose the others now, one at a time (you can stop)
-        if (e.multi && target) {
+        if (more && target) {
+            const chosen = G.lastTargets = more.length ? [target] : G.lastTargets;
+            for (const m of more) { if (G.over || !targetStillOk(m)) continue; chosen.push(m); await applyEffect(P, e, m, source); }
+        } else if (e.multi && target) {
             const chosen = G.lastTargets = [target];
             for (let k = 1; k < e.multi && !G.over; k++) {
                 const more = await chooseTarget(P, e, source, true, chosen);
@@ -2472,7 +2520,8 @@ function cardFits(o, what) {
     // A list: "Aura, God or Demigod"
     if (/, /.test(what)) return what.split(/,\s*(?:or\s+)?|\s+or\s+/).filter(Boolean).some(w => cardFits(o, w));
     // A creature type ("Dragon", "Villain", "Elf", "Aura", "Spider Hero")
-    return /^[a-z]+(?: [a-z]+)?$/i.test(what) && what.split(' ').every(w => new RegExp(`\\b${w}\\b`, 'i').test(t.split(' — ')[1] || ''));
+    if (/^[a-z]+(?: [a-z]+)?$/i.test(what) && what.split(' ').every(w => new RegExp(`\\b${w}\\b`, 'i').test(t.split(' — ')[1] || ''))) return true;
+    return typeof wordFits === 'function' && wordFits(o, what, false, null); // any phrase made of card words (02b-token-reader.js)
 }
 function wipeMatches(o, what, P) {
     if (/ you don't control$/.test(what) && what !== "creatures you don't control") return o.owner !== P.i && wipeMatches(o, what.replace(/ you don't control$/, ''), P);
@@ -2871,13 +2920,18 @@ async function chooseDiscard(X, why) {
     return (await pickCard(X, X.hand, `${why}: discard a card`, { required: true })) || low;
 }
 async function applyEffect(P, e, t, src) {
-    if (G.players.length > 2 && !e._O && e.target !== 'player' && (EACH_OPP_EFFECTS.has(e.t) || (e.t === 'dmg' && (e.target === 'opponents' || e.target === 'oppAll')))) {
+    if (e.tp === 'self') { // "target player draws two cards": the chosen player does it
+        if (!t || !t.p || t.p.out) return;
+        await applyEffect(t.p, { ...e, tp: undefined, target: undefined }, null, src);
+        return;
+    }
+    if (G.players.length > 2 && !e._O && e.target !== 'player' && !e.tp && (EACH_OPP_EFFECTS.has(e.t) || (e.t === 'dmg' && (e.target === 'opponents' || e.target === 'oppAll')))) {
         const fs = foes(P);
         for (const F of fs) await applyEffect(P, { ...e, _O: F }, t, src);
         if (e.t === 'drain') G.lastLost = e.n * fs.length; // "gain life equal to the life lost this way"
         return;
     }
-    const O = e._O || (e.target === 'player' && t && t.p ? t.p : opp(P)); // "target player": the player that was chosen, yourself included
+    const O = e._O || ((e.target === 'player' || e.tp) && t && t.p ? t.p : opp(P)); // "target player": the player that was chosen, yourself included
     if ((G.players.length > 2 || (G.deals && G.deals.length)) && t && t.o && t.o.owner !== P.i && ['destroy', 'exile', 'bounce', 'dmg', 'tap', 'steal'].includes(e.t)) politicsTargeted(P, G.players[t.o.owner], t.o);
     const name = src.card.name;
     switch (e.t) {
@@ -3381,7 +3435,7 @@ async function applyEffect(P, e, t, src) {
             if (l) { leaveBattlefield(l, 'hand'); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${l.card.name} to hand.`); }
             break;
         }
-        case 'tapAll': allPerms().filter(x => isCreature(x) && (e.who === 'all' || x.owner !== P.i)).forEach(x => { x.tapped = true; }); log(`${e.who === 'all' ? 'All creatures are' : `${foes(P).map(F => F.name).join(', ')}'s creatures are`} tapped.`); break;
+        case 'tapAll': if (e.tp) { O.bf.filter(isCreature).forEach(x => { x.tapped = true; }); log(`${O.name}'s creatures are tapped.`); break; } allPerms().filter(x => isCreature(x) && (e.who === 'all' || x.owner !== P.i)).forEach(x => { x.tapped = true; }); log(`${e.who === 'all' ? 'All creatures are' : `${foes(P).map(F => F.name).join(', ')}'s creatures are`} tapped.`); break;
         case 'noPrevent': G.noPrevent = G.turn; if (G.fog === G.turn) G.fog = null; log('Damage can\'t be prevented this turn.'); break;
         case 'exileGy': { const n = e.all ? O.gy.length : Math.min(e.n || 1, O.gy.length); const gone = O.gy.splice(0, n); O.exile.push(...gone); log(`${name} exiles ${gone.length ? gone.map(x => x.card.name).join(', ') : 'nothing'} from ${O.name}'s graveyard.`); break; }
         case 'steal': {
@@ -5035,6 +5089,7 @@ async function humanCast(uid) {
         if (Rx(o).isAura && !target.o) { toast('Auras go on creatures.'); renderGame(); return; }
         if (Rx(o).xFromTarget && target.o) o.xVal = target.o.card.cmc || 0;
     }
+    if (te && !Rx(o).isAura && typeof chooseAllTargets === 'function' && !(typeof frMultiOf === 'function' && frMultiOf(o))) { const tg = await chooseAllTargets(P, o, withX(spellEffects(o), o.xVal || 0), target); if (tg) o.multi = { ...(o.multi || { pre: [], cmd: {}, list: [] }), tg }; G.mode = savedMode; }
     // You tap the mana yourself (manual mode); the target counts for cost reductions
     o._tgt = target;
     const paid = await humanPay(P, totalCost(P, o), extraCost(P, o) + (costOf(P, o).x ? (o.xVal || 0) * xMult(o) : 0), payOpts(o), o.card.name);
