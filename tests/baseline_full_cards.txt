@@ -275,6 +275,7 @@ Airbending
 Airship Crash
 Airship Engine Room
 Ajani Goldmane
+Ajani Steadfast
 Ajani Unyielding
 Ajani's Anguish
 Ajani's Chosen
@@ -288,6 +289,7 @@ Ajani's Welcome
 Ajani, Caller of the Pride
 Ajani, Inspiring Leader
 Ajani, Nacatl Pariah // Ajani, Nacatl Avenger
+Ajani, the Greathearted
 Akal Pakal, First Among Equals
 Akiri, Line-Slinger
 Akki Avalanchers
@@ -714,6 +716,7 @@ Archangel
 Archangel of Thune
 Archangel of Tithes
 Archdruid's Charm
+Archelos, Lagoon Mystic
 Archenemy's Charm
 Archers of Qarsi
 Archers' Parapet
@@ -1418,6 +1421,7 @@ Belbe's Percher
 Belbe, Corrupted Observer
 Beledros Witherbloom
 Believe in the Cleave
+Bell Borca, Spectral Sergeant
 Belladonna Took
 Belligerent Brontodon
 Belligerent Guest
@@ -2302,6 +2306,7 @@ Cactus Preserve
 Cadaver Imp
 Cadaverous Knight
 Cadira, Caller of the Small
+Cadric, Soul Kindler
 Caelorna, Coral Tyrant
 Caesar, Legion's Emperor
 Cage of Hands
@@ -2668,8 +2673,10 @@ Chandra's Spitfire
 Chandra's Triumph
 Chandra, Awakened Inferno
 Chandra, Chill of Compliance
+Chandra, Legacy of Fire
 Chandra, Novice Pyromancer
 Chandra, Pyrogenius
+Chandra, Torch of Defiance
 Change of Fortune
 Change of Plans
 Changeling Outcast
@@ -3084,6 +3091,7 @@ Commencement of Festivities
 Commercial District
 Commissar Severina Raine
 Commit // Memory
+Commodore Guff
 Common Bond
 Common Crook
 Common Goal
@@ -4007,6 +4015,7 @@ Deny Reality
 Depart the Realm
 Departed Deckhand
 Dependable Quinjet
+Deploy the Gatewatch
 Deploy to the Front
 Depose // Deploy
 Depower
@@ -4118,6 +4127,7 @@ Diffusion Sliver
 Dig Site Inventory
 Dig Through Time
 Digsite Engineer
+Dihada, Binder of Wills
 Diligent Excavator
 Diluvian Primordial
 Dimension X
@@ -4571,6 +4581,7 @@ Dub
 Dubious Delicacy
 Duchess, Wayward Tavernkeep
 Dueling Coach
+Dueling Grounds
 Dueling Rapier
 Duelist of Deep Faith
 Duelist's Heritage
@@ -4586,6 +4597,7 @@ Dune Diviner
 Dune Drifter
 Dune Mover
 Dune-Brood Nephilim
+Duneblast
 Dunes of the Dead
 Dungeon Shade
 Dungrove Elder
@@ -4710,6 +4722,7 @@ Echo, Perceptive Prodigy
 Echocasting Symposium
 Echoes of the Kin Tree
 Echoing Assault
+Echoing Truth
 Eclipsed Flamekin
 Eclipsed Steppe
 Ecologist's Terrarium
@@ -5398,6 +5411,7 @@ Fall of the Hammer
 Fall to Earth
 Fallaji Chaindancer
 Fallaji Vanguard
+Fallaji Wayfarer
 Fallen Angel
 Fallen Askari
 Fallen Cleric
@@ -6305,6 +6319,7 @@ Gatecreeper Vine
 Gatekeeper Gargoyle
 Gatekeeper of Malakir
 Gates of Istfell
+Gatewatch Beacon
 Gateway Plaza
 Gateway Shade
 Gateway Sneak
@@ -6387,6 +6402,7 @@ Germinating Wurm
 Germination Practicum
 Gerrard's Battle Cry
 Gerrard's Command
+Gerrard's Hourglass Pendant
 Gerrard's Irregulars
 Gerrard's Wisdom
 Gerrard, Weatherlight Hero
@@ -6490,6 +6506,7 @@ Gibbering Barricade
 Gibbering Fiend
 Gibbering Kami
 Giddyap
+Gideon Jura
 Gideon's Battle Cry
 Gideon's Lawkeeper
 Gideon's Memorial
@@ -7166,6 +7183,7 @@ Guardians of Meletis
 Gudul Lurker
 Guerrilla Gorilla
 Guerrilla Tactics
+Guff Rewrites History
 Guidance Failure
 Guided Strike
 Guidelight Synergist
@@ -7547,6 +7565,7 @@ Heroes for Hire
 Heroes for Hire
 Heroes in a Half Shell
 Heroes of the Revel
+Heroes' Podium
 Heroes' Reunion
 Heroic Intervention
 Heroic Reinforcements
@@ -7684,6 +7703,7 @@ Honor Troll
 Honor of the Pure
 Honor the God-Pharaoh
 Honor's Reward
+Honor-Worn Shaku
 Honorbound Page // Forum's Favor
 Honored Dreyleader
 Honored Heirloom
@@ -7926,6 +7946,7 @@ Illicit Shipment
 Illuminate History
 Illuminated Wings
 Illuminor Szeras
+Illuna, Apex of Wishes
 Illusionary Armor
 Illusionary Forces
 Illusionary Servant
@@ -8176,6 +8197,7 @@ Interdimensional Web Watch
 Interdisciplinary Mascot
 Interjection
 Intermediate Chirography
+Interplanar Beacon
 Interstellar Effigy
 Intervene
 Intet, the Dreamer
@@ -8253,6 +8275,7 @@ Iridescent Angel
 Iridescent Blademaster
 Iridescent Tiger
 Iridescent Vinelasher
+Iridian Maelstrom
 Irma, Part-Time Mutant
 Iroas's Blessing
 Iroas's Champion
@@ -8362,6 +8385,7 @@ Jace's Scrutiny
 Jace's Sentinel
 Jace's Triumph
 Jace, Architect of Thought
+Jace, Mirror Mage
 Jace, Multiverse Architect
 Jace, Wielder of Mysteries
 Jack-o'-Lantern
@@ -8396,6 +8420,7 @@ Jandor's Ring
 Jandor's Saddlebags
 Janice Rand, Essential Aide
 Jarad, Golgari Lich Lord
+Jared Carthalion
 Jareth, Leonine Titan
 Jarvis, Earth's Mightiest Butler
 Jasconian Isle
@@ -8409,6 +8434,7 @@ Jaya Ballard, Task Mage
 Jaya's Firenado
 Jaya's Greeting
 Jaya's Immolating Inferno
+Jaya's Phoenix
 Jayemdae Tome
 Jazal Goldmane
 Jean-Luc Picard, Luminary
@@ -8659,6 +8685,7 @@ Kavu Glider
 Kavu Primarch
 Kaya's Ghostform
 Kaya's Onslaught
+Kaya's Wrath
 Kaya, Geist Hunter
 Kayla's Music Box
 Kaysa
@@ -8861,6 +8888,7 @@ Knight of Dusk's Shadow
 Knight of Glory
 Knight of Infamy
 Knight of Meadowgrain
+Knight of New Alara
 Knight of New Benalia
 Knight of Obligation
 Knight of Old Benalia
@@ -9242,6 +9270,7 @@ Leonin Vanguard
 Leonin Warleader
 Leonin of the Lost Pride
 Leopard-Spotted Jiao
+Leori, Sparktouched Hunter
 Leshrac's Rite
 Lesser Gargadon
 Lesser Masticore
@@ -9666,8 +9695,10 @@ Maddening Cacophony
 Maddening Wind
 Madlands
 Madrush Cyclops
+Maelstrom Archangel
 Maelstrom Artisan // Rocket Volley
 Maelstrom Colossus
+Maelstrom Nexus
 Maelstrom Pulse
 Maelstrom Wanderer
 Maester Seymour
@@ -9776,6 +9807,7 @@ Mammoth Spider
 Mammoth Umbra
 Man-o'-War
 Mana Bloom
+Mana Cannons
 Mana Confluence
 Mana Cylix
 Mana Drain
@@ -10383,6 +10415,7 @@ Mob Lookout
 Mob Verdict
 Mobile Homestead
 Mobilize
+Mobilized District
 Mobilizer Mech
 Mockery of Nature
 Mocking Doppelganger
@@ -10402,6 +10435,7 @@ Mogg War Marshal
 Mogis, God of Slaughter
 Moira Brown, Guide Author
 Moira and Teshar
+Moira, Urborg Haunt
 Mold Adder
 Mold Shambler
 Molder
@@ -10734,6 +10768,7 @@ Naga Vitalist
 Nagging Thoughts
 Nahiri's Machinations
 Nahiri's Stoneblades
+Nahiri, the Harbinger
 Nakia, Wakandan Operative
 Naktamun Lorespinner // Wheel of Fortune
 Nalathni Dragon
@@ -10756,6 +10791,7 @@ Narci, Fable Singer
 Narcissism
 Narnam Cobra
 Narrow Escape
+Narset of the Ancient Way
 Narset's Rebuke
 Narset's Reversal
 Narset, Enlightened Master
@@ -10880,6 +10916,7 @@ Nether Horror
 Nether Shadow
 Nether Traitor
 Netherborn Phalanx
+Nethroi, Apex of Death
 Nettle Drone
 Nettle Sentinel
 Nettle Swine
@@ -11134,6 +11171,7 @@ Nyxborn Shieldmate
 Nyxborn Triton
 Nyxborn Wolf
 O'aka, Traveling Merchant
+O-Kagachi, Vengeful Kami
 Oakenform
 Oakgnarl Warrior
 Oakhame Ranger // Bring Back
@@ -11143,6 +11181,9 @@ Oasis
 Oasis Gardener
 Oath of Ajani
 Oath of Eorl
+Oath of Gideon
+Oath of Jace
+Oath of Teferi
 Oath of the Ancient Wood
 Oathsworn Giant
 Oathsworn Vampire
@@ -11288,6 +11329,7 @@ On Wings of Gold
 On the Job
 On the Shoulders of Giants
 On the Trail
+Onakke Oathkeeper
 Onakke Ogre
 Once and Future
 Ondu Champion
@@ -12124,7 +12166,9 @@ Primeval Force
 Primeval Herald
 Primeval Protector
 Primeval Shambler
+Primeval Spawn
 Primeval Titan
+Primevals' Glorious Rebirth
 Primo, the Unbounded
 Primoc Escapee
 Primordial Gnawer
@@ -12424,6 +12468,7 @@ Radagast of Rhosgobel
 Radagast, Wizard of Wilds
 Radha, Heir to Keld
 Radiant Destiny
+Radiant Flames
 Radiant Fountain
 Radiant Grove
 Radiant Strike
@@ -12875,6 +12920,7 @@ Renewed Solidarity
 Renewing Touch
 Renowned Weaver
 Repeal
+Repeated Reverberation
 Repeating Barrage
 Repel
 Repel Calamity
@@ -13032,6 +13078,7 @@ Ridgeline Rager
 Ridgescale Tusker
 Ridgetop Raptor
 Riding Red Hare
+Rienne, Angel of Rebirth
 Rift Bolt
 Rift Sower
 Riftburst Hellion
@@ -13559,6 +13606,7 @@ Sarevok's Tome
 Sarinth Greatwurm
 Sarinth Steelseeker
 Sarkhan Vol
+Sarkhan the Masterless
 Sarkhan's Catharsis
 Sarkhan's Dragonfire
 Sarkhan's Rage
@@ -14125,6 +14173,7 @@ Shambling Suit
 Shambling Vent
 Shang-Chi and the Ten Rings
 Shang-Chi, Martial Mentor
+Shanid, Sleepers' Scourge
 Shanodin Dryads
 Shantotto, Tactician Magician
 Shao Jun
@@ -14385,6 +14434,7 @@ Signal Pest
 Signpost Scarecrow
 Silas Renn, Seeker Adept
 Silence
+Silent Arbiter
 Silent Artisan
 Silent Attendant
 Silent Clearing
@@ -14962,6 +15012,7 @@ Spark Trooper
 Sparkcaster
 Sparkmage Apprentice
 Sparkmage's Gambit
+Sparkshaper Visionary
 Sparktongue Dragon
 Sparky Sparky
 Sparring Collar
@@ -16264,6 +16315,7 @@ Tenth District Veteran
 Tenuous Truce
 Tenured Inkcaster
 Tenured Tethermage
+Tenza, Godo's Maul
 Terashi's Cry
 Terashi's Verdict
 Terastodon
@@ -16322,6 +16374,7 @@ Teval's Judgment
 Teval, the Balanced Scale
 Textbook Tabulator
 Teyo's Lightshield
+Teyo, Geometric Tactician
 Teyo, the Shieldmage
 Teysa Karlov
 Teysa, Envoy of Ghosts
@@ -16377,7 +16430,9 @@ The Boulder, Ready to Rumble
 The Brute
 The Capitoline Triad
 The Caretaker
+The Chain Veil
 The Chase Is On
+The Circle of Loyalty
 The City on the Edge of Forever
 The Cruelty of Gix
 The Crystal's Chosen
@@ -16763,6 +16818,7 @@ Tiger Shark, Abyssal Hunter
 Tiger-Dillo
 Tigereye Cameo
 Tigra, Feline Fury
+Tiller Engine
 Tilonalli's Knight
 Timber Gorge
 Timber Paladin
@@ -17011,6 +17067,7 @@ Transcendent Message
 Transdimensional Bovine
 Transformative Commons
 Transforming Flourish
+Transguild Courier
 Transguild Promenade
 Transmogrant Altar
 Transmogrifying Wand
@@ -17459,6 +17516,7 @@ Unholy Strength
 Unicorns
 Unicycle
 Unification
+Unite the Coalition
 United Front
 Universal Automaton
 Universal Solvent
@@ -17794,6 +17852,7 @@ Vernadi Shieldmate
 Vernal Fen
 Vernal Sovereign
 Veronica, Dissident Scribe
+Verrak, Warped Sengir
 Vesper Ghoul
 Vessel of Endless Rest
 Vessel of Ephemera
@@ -18088,6 +18147,7 @@ Vraska's Stoneglare
 Vraska, Betrayal's Sting
 Vraska, Soul of Stone
 Vrestin, Menoptra Leader
+Vronos, Masked Inquisitor
 Vryn Wingmare
 Vug Lizard
 Vulcan
