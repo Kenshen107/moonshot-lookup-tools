@@ -1,0 +1,84 @@
+1 Anguished Unmaking
+1 Arcane Signet
+1 Archangel of Thune
+1 Ashnod's Altar
+1 Bastion of Remembrance
+1 Bitterblossom
+1 Blood Artist
+1 Bloodghast
+1 Bloodsoaked Champion
+1 Bojuka Bog
+1 Brightclimb Pathway // Grimclimb Pathway
+1 Butcher of Malakir
+1 Captain of the Watch
+1 Caves of Koilos
+1 Command Tower
+1 Cruel Celebrant
+1 Crypt Ghast
+1 Dictate of Erebos
+1 Doomed Traveler
+1 Elas il-Kor, Sadistic Pilgrim
+1 Elenda, the Dusk Rose
+1 Enduring Innocence
+1 Evolving Wilds
+1 Fetid Heath
+1 Generous Gift
+1 God-Eternal Oketra
+1 Godless Shrine
+1 Grave Titan
+1 Grim Haruspex
+1 Hangarback Walker
+1 High Market
+1 Isolated Chapel
+1 Karmic Guide
+1 Kokusho, the Evening Star
+1 Liesa, Forgotten Archangel
+1 Lightning Greaves
+1 Lingering Souls
+1 Luminous Broodmoth
+1 Midnight Reaper
+1 Morbid Opportunist
+1 Mortify
+1 Nether Traitor
+1 Night's Whisper
+1 Ogre Slumlord
+1 Ophiomancer
+1 Orzhov Basilica
+1 Orzhov Signet
+1 Path to Exile
+1 Pawn of Ulamog
+1 Phyrexian Obliterator
+1 Phyrexian Tower
+1 Read the Bones
+1 Reanimate
+1 Reassembling Skeleton
+1 Rotting Regisaur
+1 Sanguine Bond
+1 Scoured Barrens
+1 Shineshadow Snarl
+1 Skullclamp
+1 Sol Ring
+1 Solemn Simulacrum
+1 Spectral Procession
+1 Sun Titan
+1 Swords to Plowshares
+1 Talisman of Hierarchy
+1 Temple of Silence
+1 Teysa Karlov
+1 Thran Dynamo
+1 Toxic Deluge
+1 Urborg, Tomb of Yawgmoth
+1 Vengeful Bloodwitch
+1 Victimize
+1 Vindicate
+1 Viscera Seer
+1 Welcoming Vampire
+1 Westvale Abbey // Ormendahl, Profane Prince
+1 Wurmcoil Engine
+1 Yahenni, Undying Partisan
+1 Yargle, Glutton of Urborg
+1 Zulaport Cutthroat
+11 Swamp
+8 Plains
+
+1 Vish Kal, Blood Arbiter

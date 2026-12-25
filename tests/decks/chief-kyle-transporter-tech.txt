@@ -1,0 +1,87 @@
+1 Adarkar Wastes
+1 Aether Channeler
+1 Angel of Invention
+1 Arcane Signet
+1 Archaeomancer
+1 Archaeomancer's Map
+1 Arid Archway
+1 Ash Barrens
+1 Azorius Chancery
+1 Azorius Signet
+1 Brago, King Eternal
+1 Brokers Hideout
+1 Burnished Hart
+1 Cabaretti Courtyard
+1 Captain of the Watch
+1 Charming Prince
+1 Claim Jumper
+1 Cloudblazer
+1 Command Tower
+1 Conjurer's Closet
+1 Counterspell
+1 Cyclonic Rift
+1 Eerie Interlude
+1 Emeria Angel
+1 Emeria Shepherd
+1 Emeria, the Sky Ruin
+1 Ephemerate
+1 Escape Tunnel
+1 Ethereal Investigator
+1 Evolving Wilds
+1 Fabled Passage
+1 Felidar Retreat
+1 Fiend Hunter
+1 Flickerwisp
+1 Flooded Strand
+1 Generous Gift
+1 Glacial Fortress
+1 Guildless Commons
+1 Hallowed Fountain
+1 Inspiring Overseer
+1 Karmic Guide
+1 Knight of the White Orchid
+1 Kor Cartographer
+1 Land Tax
+1 Lightning Greaves
+1 Loyal Warhound
+1 Meteor Golem
+1 Moonshaker Cavalry
+1 Mulldrifter
+1 Myr Battlesphere
+1 Myriad Landscape
+1 Obscura Storefront
+1 Palace Jailer
+1 Panharmonicon
+1 Path to Exile
+1 Peregrine Drake
+1 Prairie Stream
+1 Prismatic Vista
+1 Restoration Angel
+1 Retreat to Coralhelm
+1 Retreat to Emeria
+1 Roil Elemental
+1 Ruin Crab
+1 Seachrome Coast
+1 Skyclave Apparition
+1 Sol Ring
+1 Solemn Simulacrum
+1 Sower of Temptation
+1 Spirited Companion
+1 Sun Titan
+1 Supreme Verdict
+1 Sword of the Animist
+1 Swords to Plowshares
+1 Talisman of Progress
+1 Teleportation Circle
+1 Terramorphic Expanse
+1 Thassa, Deep-Dwelling
+1 Venser, Shaper Savant
+1 Vibrant Cityscape
+1 Walking Atlas
+1 Wall of Omens
+1 Wayfarer's Bauble
+1 Whirler Rogue
+8 Island
+8 Plains
+
+1 Chief Kyle, Transporter Tech

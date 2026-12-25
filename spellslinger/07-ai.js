@@ -91,6 +91,10 @@ function aiPickTarget(P, e, source, valid) {
         case 'attachEquipToSelf': return mine.sort((a, b) => permValue(b.o) - permValue(a.o))[0] || null;
         case 'landMana': return mine.find(v => !v.o.tapped) || mine[0] || null;
         case 'freeze': return byValue(theirs)[0] || null;
+        case 'minusCounters': { // -1/-1 counters (Skeleton Ship): the best creature they kill now, else the one worth most for each counter it still takes. Never the computer's own
+            const left = v => Math.max(1, tou(v.o) - (v.o.dmg || 0)), can = theirs.filter(v => isCreature(v.o) && !(typeof cmdNoMinus === 'function' && cmdNoMinus(v.o)));
+            return byValue(can.filter(v => left(v) <= (e.n || 1)))[0] || can.sort((a, b) => creatureValue(b.o) / left(b) - creatureValue(a.o) / left(a))[0] || null;
+        }
         case 'stealWhile': return byValue(theirs)[0] || null;
         case 'tokenCopy': return valid.slice().sort((a, b) => permValue(b.o) - permValue(a.o))[0] || null;
         case 'bounceSpell': return valid.filter(v => v.item && v.item.P !== P).sort((a, b) => stackThreat(b.item, P) - stackThreat(a.item, P))[0] || null;
@@ -169,7 +173,13 @@ function scoreEffects(P, effects, target, src) {
             case 'tutor': score += 5; break;
             case 'regrow': score += P.gy.some(x => cardFits(x, e.what)) ? 5 + (e.bf ? 3 : 0) : 0; break;
             case 'artToken': score += 2 + e.n * 1.5; break;
-            case 'fight': score += t && t.o.owner !== P.i ? 6 + creatureValue(t.o) : 0; break;
+            case 'minusCounters': { // a counter that kills is removal; one that doesn't still shrinks the creature for good
+                if (!t || !t.o || t.o.owner === P.i || !isCreature(t.o)) break;
+                const left = tou(t.o) - (t.o.dmg || 0);
+                score += left <= (e.n || 1) ? 4 + creatureValue(t.o) : 2.5 + Math.min(3, creatureValue(t.o) * (e.n || 1) / Math.max(1, left) / 2);
+                break;
+            }
+            case 'fight': score += t && t.o && t.o.owner !== P.i ? 6 + creatureValue(t.o) : 0; break;
             case 'untap': score += 0.5; break;
             case 'proliferate': score += 2; break;
             case 'dig': score += 4; break;
