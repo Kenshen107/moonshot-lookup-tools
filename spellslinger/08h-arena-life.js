@@ -72,43 +72,64 @@
             if (g) g.classList.add('sanctum-vfx-live');
         }
     };
-    SART.mech.src = 'spellslinger/art/mats/sanctum/parts-mech.png';
-    SART.vfx.src = 'spellslinger/art/mats/sanctum/parts-vfx.png';
 
     // Painterly Whispering Wildwood (Forest) 2x2 sprite sheets (zero vector foliage/moths)
     const FART = { fauna: new Image(), canopy: new Image(), faunaOk: false, canopyOk: false };
     FART.fauna.onload = () => { if (FART.fauna.naturalWidth) FART.faunaOk = true; };
     FART.canopy.onload = () => { if (FART.canopy.naturalWidth) FART.canopyOk = true; };
-    FART.fauna.src = 'spellslinger/art/mats/forest/sprites-fauna-leaves.png';
-    FART.canopy.src = 'spellslinger/art/mats/forest/overlays-canopy-fx.png';
 
     // Painterly Radiant Citadel (Plains) 2x2 sprite sheet
     const PART = { fx: new Image(), ok: false };
     PART.fx.onload = () => { if (PART.fx.naturalWidth) PART.ok = true; };
-    PART.fx.src = 'spellslinger/art/mats/plains/sprites-radiance-fx.png';
 
     // Painterly Astral Tidepool (Island), Shadowed Crypt (Swamp), Volcanic Caldera (Mountain) 2x2 sheets
     const IART = { fx: new Image(), ok: false };
     IART.fx.onload = () => { if (IART.fx.naturalWidth) IART.ok = true; };
-    IART.fx.src = 'spellslinger/art/mats/island/sprites-tide-fx.png';
 
     const SWART = { fx: new Image(), ok: false };
     SWART.fx.onload = () => { if (SWART.fx.naturalWidth) SWART.ok = true; };
-    SWART.fx.src = 'spellslinger/art/mats/swamp/sprites-crypt-fx.png';
 
     const MART = { fx: new Image(), ok: false };
     MART.fx.onload = () => { if (MART.fx.naturalWidth) MART.ok = true; };
-    MART.fx.src = 'spellslinger/art/mats/mountain/sprites-caldera-fx.png';
 
+    // The sprite sheets are fetched only for the mat that is on the table (2026-12-21: all six were fetched at page load, about 5.7 MB, even on the home screen)
+    const MAT_SHEETS = {
+        sanctum: [[SART.mech, 'spellslinger/art/mats/sanctum/parts-mech.webp'], [SART.vfx, 'spellslinger/art/mats/sanctum/parts-vfx.webp']],
+        forest: [[FART.fauna, 'spellslinger/art/mats/forest/sprites-fauna-leaves.webp'], [FART.canopy, 'spellslinger/art/mats/forest/overlays-canopy-fx.webp']],
+        plains: [[PART.fx, 'spellslinger/art/mats/plains/sprites-radiance-fx.webp']],
+        island: [[IART.fx, 'spellslinger/art/mats/island/sprites-tide-fx.webp']],
+        swamp: [[SWART.fx, 'spellslinger/art/mats/swamp/sprites-crypt-fx.webp']],
+        mountain: [[MART.fx, 'spellslinger/art/mats/mountain/sprites-caldera-fx.webp']]
+    };
+    function loadMatSheets(mat) { (MAT_SHEETS[mat] || []).forEach(([img, src]) => { if (!img.src) img.src = src; }); }
+
+    // A sprite sheet with a colour filter (brightness for shadows, hue-rotate / saturate for tints) applied ONCE and kept.
+    // Setting ctx.filter on every draw made the browser re-run the filter for every sprite on every frame (2026-12-20: forest 18 fps,
+    // island 24 fps in the measurements); these filters are per-pixel colour changes, so filtering the whole sheet once looks the same.
+    // Same size as the original, so every source rectangle stays valid. A browser without ctx.filter just gets an unfiltered copy.
+    const FILTERED = new Map();
+    function filtered(img, f) {
+        let m = FILTERED.get(img);
+        if (!m) FILTERED.set(img, m = new Map());
+        let c = m.get(f);
+        if (!c) {
+            c = document.createElement('canvas');
+            c.width = img.naturalWidth; c.height = img.naturalHeight;
+            const x = c.getContext('2d');
+            if (x) { x.filter = f; x.drawImage(img, 0, 0); }
+            m.set(f, c);
+        }
+        return c;
+    }
     function drawCell(img, col, row, cx, cy, size, rot, alpha, filterStr) {
         if (!img || !img.naturalWidth) return;
         const cw = img.naturalWidth / 2, ch = img.naturalHeight / 2;
+        const src = filterStr ? filtered(img, filterStr) : img;
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-        if (filterStr) ctx.filter = filterStr;
         ctx.translate(cx, cy);
         if (rot) ctx.rotate(rot);
-        ctx.drawImage(img, col * cw, row * ch, cw, ch, -size / 2, -size / 2, size, size);
+        ctx.drawImage(src, col * cw, row * ch, cw, ch, -size / 2, -size / 2, size, size);
         ctx.restore();
     }
 
@@ -128,6 +149,7 @@
 
     function seed(mat) {
         st.mat = mat;
+        loadMatSheets(mat);
         st.birds = []; st.fish = []; st.wisps = []; st.bubbles = []; st.ash = []; st.cracks = []; st.fireballs = [];
         st.leaves = []; st.flies = []; st.glyphs = []; st.dust = []; st.clouds = []; st.jelly = null;
         st.sunMotes = []; st.gobo = []; st.cornerBugs = []; st.pollen = [];
@@ -590,8 +612,7 @@
                 ctx.rotate(ang);
                 ctx.scale(wingSx * 0.9, 0.9);
                 ctx.globalAlpha = 0.16;
-                ctx.filter = 'brightness(0.06)';
-                ctx.drawImage(PART.fx, cw, 0, cw, ch, -sz / 2, -sz / 2, sz, sz);
+                ctx.drawImage(filtered(PART.fx, 'brightness(0.06)'), cw, 0, cw, ch, -sz / 2, -sz / 2, sz, sz);
                 ctx.restore();
                 // Painted ivory-gold soaring dove
                 ctx.save();
@@ -1142,8 +1163,7 @@
         ctx.translate(px + 4 * S, py + 7 * S);
         ctx.rotate(ang);
         ctx.globalAlpha = 0.22;
-        ctx.filter = 'brightness(0.12)';
-        ctx.drawImage(img, f.col * cw, 0, cw, ch, -f.rx * sz, -f.ry * sz, sz, sz);
+        ctx.drawImage(filtered(img, 'brightness(0.12)'), f.col * cw, 0, cw, ch, -f.rx * sz, -f.ry * sz, sz, sz);
         ctx.restore();
         // Painted oil-brushwork fern frond
         ctx.save();
@@ -1171,8 +1191,7 @@
         ctx.rotate(rot);
         ctx.scale(sx * 0.92, 0.92);
         ctx.globalAlpha = Math.max(0.08, 0.24 - b.z * 0.12);
-        ctx.filter = 'brightness(0.06)';
-        ctx.drawImage(img, col * cw, 0, cw, ch, -sz / 2, -sz / 2, sz, sz);
+        ctx.drawImage(filtered(img, 'brightness(0.06)'), col * cw, 0, cw, ch, -sz / 2, -sz / 2, sz, sz);
         ctx.restore();
 
         // 2. Painted Golden Moon-Moth sprite (zero vector strokes)

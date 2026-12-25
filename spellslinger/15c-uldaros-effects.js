@@ -36,15 +36,16 @@ function revealUntilLands(X, n) {
     return got;
 }
 // ---- Rad counters (727): at the start of your precombat main, mill that many; each nonland card costs 1 life and a rad counter ----
-function addRad(X, n) { if (n <= 0) return; X.rad = (X.rad || 0) + n; log(`${X.name} ${you(X) ? 'get' : 'gets'} ${n} rad counter${n === 1 ? '' : 's'}.`); }
+function addRad(X, n) { if (n <= 0) return; if (G && G.players && permsBy('pipConstrictorP', x => !!Rx(x).pipConstrictorP && !lostAbilities(x)).filter(x => x.owner === X.i).length) n++; X.rad = (X.rad || 0) + n; log(`${X.name} ${you(X) ? 'get' : 'gets'} ${n} rad counter${n === 1 ? '' : 's'}.`); }
 async function radTick(P) {
     if (!(P.rad > 0) || G.over) return;
     const milled = doMill(P, P.rad);
     const k = milled.filter(c => !/\bLand\b/.test(c.card.type)).length;
     if (k > 0) {
-        P.life -= k; P.rad = Math.max(0, P.rad - k);
-        log(`${P.name} ${you(P) ? 'lose' : 'loses'} ${k} life and ${k} rad counter${k === 1 ? '' : 's'} (${P.rad} left).`);
-        fire('loseLife', { P, n: k });
+        const rg = permsBy('pipRadGain', x => !!Rx(x).pipRadGain && !lostAbilities(x)).filter(x => x.owner === P.i).length > 0; // Strong, the Brutish Thespian: gain life rather than lose it
+        if (rg) { P.life += k; fire('gainLife', { P, n: k }); } else P.life -= k; P.rad = Math.max(0, P.rad - k);
+        log(`${P.name} ${you(P) ? (rg ? 'gain' : 'lose') : (rg ? 'gains' : 'loses')} ${k} life and ${k} rad counter${k === 1 ? '' : 's'} (${P.rad} left).`);
+        if (!rg) fire('loseLife', { P, n: k });
     }
 }
 // ---- Manifest (701.34): the top card goes onto the battlefield face down as a 2/2; a creature card turns up for its mana cost ----
@@ -221,7 +222,7 @@ async function uldEffect(P, e, t, src, O, name) {
             const fs = foes(P);
             if (!fs.length) break;
             let X = fs[0];
-            if (!P.isAI && !AUTOPLAY && fs.length > 1) { X = (await pickPlayer(P, fs, `${name}: enchant`)) || X; }
+            if (!P.isAI && !AUTOPLAY) { X = (await pickPlayer(P, [...fs, P], `${name}: choose a player to enchant`)) || X; }
             else X = fs.slice().sort((a, b) => b.library.length - a.library.length)[0];
             src.hostPlayer = X.i;
             log(`${name} enchants ${you(X) ? 'you' : X.name}.`);

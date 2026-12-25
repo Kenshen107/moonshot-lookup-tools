@@ -15,6 +15,8 @@
 'use strict';
 
 (function initCardMaterialize() {
+    // Disabled for desktop solo/online performance (2026-12-22, owner's request)
+    return;
     const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isAuto = () => !window.__MAT_FORCE && ((typeof AUTOPLAY !== 'undefined' && AUTOPLAY) || !!window.__TEST || !!window.__LAB);
 

@@ -541,7 +541,7 @@ Object.assign(CMD, {
         const them = await pickOwn(P, pool, `${src.card.name}: ${mine.card.name} fights a creature an opponent controls`, { rank: (a, b) => (pow(mine) >= tou(b) ? 1 : 0) * creatureValue(b) - (pow(mine) >= tou(a) ? 1 : 0) * creatureValue(a) });
         if (!them) return;
         log(`${mine.card.name} fights ${them.card.name}.`);
-        damage(them, Math.max(0, pow(mine)), mine); damage(mine, Math.max(0, pow(them)), them);
+        damage(them, Math.max(0, pow(mine)), mine); damage(mine, Math.max(0, pow(them)), them); p1Fight(mine, them);
         them.throneMark = { turn: G.turn, by: P.i };
         sba();
         if (!onBf(them.uid) && [...P.command, ...P.bf].some(x => x.isCommander && x.owner === P.i && P.bf.includes(x))) { G.monarch = P.i; log(`${P.name} ${you(P) ? 'become' : 'becomes'} the monarch.`); }

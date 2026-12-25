@@ -113,7 +113,7 @@ Object.assign(CMD, {
         if (!mine) { log(`${src.card.name}: you control no creature to fight with.`); return; }
         const room = Math.max(0, tou(theirs) - theirs.dmg); const dealt = pow(mine);
         log(`${mine.card.name} fights ${theirs.card.name}.`);
-        damage(theirs, dealt, mine); damage(mine, pow(theirs), theirs);
+        damage(theirs, dealt, mine); damage(mine, pow(theirs), theirs); p1Fight(mine, theirs);
         const excess = Math.max(0, dealt - room);
         if (excess > 0) { P.pool = (P.pool || []).concat(Array(excess).fill('R')); log(`${P.name} add${you(P) ? '' : 's'} ${excess} {R} (excess damage).`); }
         P.keepPoolTurn = G.turn; log(`${P.name} won't lose unspent mana as steps and phases end this turn.`);

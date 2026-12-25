@@ -3,8 +3,41 @@
 // =====================================================================
 const PHASE_LABEL = { setup: 'Setting up', beginning: 'Beginning', upkeep: 'Upkeep', main1: 'Main phase', declareAttackers: 'Declare attackers', declareBlocks: 'Declare blockers', afterBlocks: 'Combat', combatDamage: 'Combat damage', main2: 'Second main phase', end: 'End step' };
 
+const AETHER_TOKEN_ART = {
+    goblin: 'spellslinger/art/tokens/goblin.webp',
+    angel: 'spellslinger/art/tokens/angel.webp',
+    dragon: 'spellslinger/art/tokens/dragon.webp',
+    zombie: 'spellslinger/art/tokens/zombie.webp',
+    soldier: 'spellslinger/art/tokens/soldier.webp',
+    spirit: 'spellslinger/art/tokens/spirit.webp',
+    thopter: 'spellslinger/art/tokens/thopter.webp',
+    treasure: 'spellslinger/art/tokens/treasure.webp',
+    clue: 'spellslinger/art/tokens/clue.webp',
+    food: 'spellslinger/art/tokens/food.webp',
+    elf: 'spellslinger/art/tokens/elf.webp',
+    saproling: 'spellslinger/art/tokens/saproling.webp',
+    beast: 'spellslinger/art/tokens/beast.webp',
+    wolf: 'spellslinger/art/tokens/wolf.webp',
+    vampire: 'spellslinger/art/tokens/vampire.webp',
+    merfolk: 'spellslinger/art/tokens/merfolk.webp',
+    squirrel: 'spellslinger/art/tokens/squirrel.webp',
+    eldrazi: 'spellslinger/art/tokens/eldrazi.webp',
+    blood: 'spellslinger/art/tokens/blood.webp',
+    powerstone: 'spellslinger/art/tokens/powerstone.webp',
+    servo: 'spellslinger/art/tokens/servo.webp',
+    incubator: 'spellslinger/art/tokens/incubator.webp',
+    copy: 'spellslinger/art/tokens/copy.webp'
+};
+function aetherTokenImg(card) {
+    if (!card) return '';
+    const isTok = String(card.id || '').startsWith('token') || String(card.id || '').startsWith('tok-') || /\btoken\b/i.test(card.type || '') || /\btoken\b/i.test(card.name || '');
+    if (!isTok) return '';
+    const hay = `${card.name || ''} ${card.type || ''}`.toLowerCase();
+    for (const k in AETHER_TOKEN_ART) if (hay.includes(k)) return AETHER_TOKEN_ART[k];
+    return '';
+}
 function cardImg(card, big) {
-    const src = big ? (card.img || card.imgS) : (card.imgS || card.img);
+    const src = (big ? (card.img || card.imgS) : (card.imgS || card.img)) || aetherTokenImg(card);
     return src ? `<img src="${src}" alt="${esc(card.name)}" loading="lazy">`
         : `<span class="noimg">${esc(card.name)}${card.power !== undefined ? `<br>${esc(card.power)}/${esc(card.toughness)}` : ''}</span>`;
 }
@@ -180,6 +213,7 @@ function manaSourcesSummary(P) {
     const counts = {};
     srcs.forEach(o => { const m = manaOf(o); const key = m.colors.length > 1 ? 'any' : m.colors[0]; counts[key] = (counts[key] || 0) + m.n; });
     const total = availableMana(P);
+    if (!total) return '';
     return `<span class="pool" title="Untapped mana">⚡ ${total}${Object.entries(counts).map(([c, n]) => c === 'any' ? ` · ${n}${uiIco('gem-multi', ' multi', 15)}` : ` · ${n}<span class="pip ${c}"></span>`).join('')}</span>`;
 }
 
@@ -241,7 +275,7 @@ function podStripHTML() {
             if (defP) atkOther = who(defP).split(',')[0];
         }
         const tgt = m && m.type === 'target' && m.valid.some(t => t.p && t.p.i === X.i);
-        const dmg = G.format === 'commander' ? (v.cmdBy[X.i] || 0) : 0;
+        const dmg = G.format === 'commander' ? ((v.cmdBy && v.cmdBy[X.i]) || 0) : 0;
         const mood = botMood(X), crs = X.bf.filter(isCreature), power = crs.reduce((n, o) => n + Math.max(0, pow(o)), 0);
         const avail = typeof availableMana === 'function' ? availableMana(X) : 0;
         const start = (FORMATS[G.format] && FORMATS[G.format].life) || 40, pct = Math.max(0, Math.min(100, Math.round(100 * X.life / start)));
@@ -261,19 +295,45 @@ function podStripHTML() {
         if (atkMe) tags.push('<span class="seat-tag atk-danger">⚔️ Attacks you</span>');
         else if (atkOther) tags.push(`<span class="seat-tag atk">⚔️ → ${esc(atkOther)}</span>`);
         else if (G.defender === X.i && G.active === v.i) tags.push('<span class="seat-tag atk">🎯 Target</span>');
-        const avHTML = cmdr && cmdr.art
-            ? `<span class="seat-av has-art" aria-hidden="true"><span class="seat-av-clip"><img src="${cmdr.art}" alt=""></span><span class="seat-mood">${X.out ? '💀' : moodIco(mood.mood, 16)}</span></span>`
-            : `<span class="seat-av" aria-hidden="true">${X.out ? '💀' : moodIco(mood.mood, 22)}</span>`;
+        const mono = !X.isAI ? (String(X.name || 'P').trim().split(/\s+/).filter(Boolean).length >= 2 ? (X.name.trim().split(/\s+/)[0][0] + X.name.trim().split(/\s+/)[1][0]).toUpperCase() : String(X.name || 'P').slice(0, 2).toUpperCase()) : '';
+        const avSrc = (cmdr && cmdr.art) || (X.isAI ? aetherBotPortrait(X, mood.mood) : '');
+        const avHTML = avSrc
+            ? `<span class="seat-av has-art" aria-hidden="true"><span class="seat-av-clip"><img src="${avSrc}" alt=""></span>${X.out ? '<span class="seat-mood">💀</span>' : (X.isAI ? `<span class="seat-mood">${moodIco(mood.mood, 16)}</span>` : '')}</span>`
+            : `<span class="seat-av" aria-hidden="true">${X.out ? '💀' : (X.isAI ? moodIco(mood.mood, 22) : esc(mono))}</span>`;
         return `<button type="button" data-seat="${X.i}" style="--sc:${col}" class="pod-chip seat${on ? ' on' : ''}${turn ? ' turn' : ''}${X.out ? ' out' : ''}${tgt ? ' targetable' : ''}${X.life <= 10 && !X.out ? ' low' : pct <= 50 && !X.out ? ' mid' : ''}" onclick="${tgt ? `pickTarget({ p: G.players[${X.i}] })` : `podFocus(${X.i})`}" ${X.out ? 'disabled' : ''}
-            title="${esc(X.name)}${X.out ? ' (out of the game)' : ''}: ${X.life} life, ${avail} open mana, ${X.hand.length} in hand, ${X.library.length} in library, ${crs.length} creatures (power ${power}), ${X.gy.length} in graveyard${styleLbl ? `, ${esc(styleLbl)}` : ''}. Feeling ${esc(MOODS[mood.mood].name)}: ${esc(mood.why)}${dmg ? `. Commander damage to you: ${dmg}/21` : ''}. Press ${idx + 1} to view board.">
+            title="${esc(X.name)}${X.out ? ' (out of the game)' : ''}: ${X.life} life, ${avail} open mana, ${X.hand.length} in hand, ${X.library.length} in library, ${crs.length} creatures (power ${power}), ${X.gy.length} in graveyard${styleLbl ? `, ${esc(styleLbl)}` : ''}${X.isAI ? `. Feeling ${esc(MOODS[mood.mood].name)}: ${esc(mood.why)}` : ''}${dmg ? `. Commander damage to you: ${dmg}/21` : ''}. Press ${idx + 1} to view board.">
             ${avHTML}
             <span class="seat-main"><b>${esc(who(X))}${typeof reliTag === 'function' ? reliTag(X) : ''}<span class="seat-cmdr">${turn ? '<span class="seat-think" aria-label="taking their turn"><i></i><i></i><i></i></span>' : ''}${esc(sub)}</span><kbd class="seat-key desk-only">${idx + 1}</kbd></b>${tags.length ? `<span class="seat-tags">${tags.join('')}</span>` : ''}</span>
             <span class="seat-life-wrap"><span class="seat-life">${X.out ? 'OUT' : X.life}</span></span>
-            <span class="seat-stats"><span title="Cards in hand">✋${X.hand.length}</span><span title="Untapped open mana">💧${avail}</span><span title="Creatures and total power">⚔️${crs.length}${power ? `·${power}` : ''}</span><span title="Graveyard">${uiIco('zone-graveyard', '🪦', 14)}${X.gy.length}</span><span class="seat-lib" title="Library">${uiIco('zone-library', '📚', 14)}${X.library.length}</span>${cmdr && !X.out ? `<span class="seat-cz${cmdr.onBf ? ' live' : ''}" title="${cmdr.onBf ? 'Commander is on the battlefield' : cmdr.inCmd ? 'Commander is in the command zone' : 'Commander is in another zone'}">${uiIco('zone-command', '👑', 14)}${cmdr.onBf ? '●' : ''}</span>` : ''}${dmg ? `<span class="seat-cdmg" title="Commander damage you have taken from them">🩸${dmg}</span>` : ''}${(X.salt || 0) >= 3 ? `<span title="Salt level: how annoyed they are with the table">🧂${Math.round(X.salt)}</span>` : ''}</span>
+            <span class="seat-stats"><span title="Cards in hand">✋${X.hand.length}</span><span title="Untapped open mana">💧${avail}</span><span title="Creatures and total power">⚔️${crs.length}${power ? `·${power}` : ''}</span><span title="Graveyard">${uiIco('zone-graveyard', '🪦', 14)}${X.gy.length}</span><span class="seat-lib" title="Library">${uiIco('zone-library', '📚', 14)}${X.library.length}</span>${cmdr && !X.out ? `<span class="seat-cz${cmdr.onBf ? ' live' : ''}" title="${cmdr.onBf ? 'Commander is on the battlefield' : cmdr.inCmd ? 'Commander is in the command zone' : 'Commander is in another zone'}">${uiIco('zone-command', '👑', 14)}${cmdr.onBf ? '●' : ''}</span>` : ''}${dmg ? `<span class="seat-cdmg" title="Commander damage you have taken from them">🩸${dmg}</span>` : ''}${X.isAI && (X.salt || 0) >= 3 ? `<span title="Salt level: how annoyed they are with the table">🧂${Math.round(X.salt)}</span>` : ''}</span>
             <span class="seat-bar" aria-hidden="true"><i style="width:${X.out ? 0 : pct}%"></i></span></button>`;
     }).join('');
     const mine = dealsOf(v.i).length;
-    return `<div class="pod-strip" role="group" aria-label="Opponents">${chips}<div class="pod-utils"><div class="pod-util-row">${typeof bcTalkButtonHTML === 'function' ? bcTalkButtonHTML(mine) : `<button type="button" class="pod-chip pod-act" onclick="dealDialog()" title="Make a deal with a bot: peace, hands off, or gang up"><b>${uiIco('act-deal', '🤝', 16)}<span class="lbl"> Deals</span></b>${mine ? `<span class="pod-badge">${mine}</span>` : ''}</button>${typeof askButtonHTML === 'function' ? askButtonHTML() : ''}`}</div><span class="pod-chip meters" title="Table salt: how annoyed the bots are. Cool: impressive plays so far (they earn you style points)."><span>🧂 ${tableSalt()}</span><span>✨ ${(G.cool || []).reduce((a, b) => a + b, 0)}</span></span></div></div>`;
+    const hasAI = G.players.some(P => P.isAI);
+    const utilsHTML = hasAI ? `<div class="pod-utils"><div class="pod-util-row">${typeof bcTalkButtonHTML === 'function' ? bcTalkButtonHTML(mine) : `<button type="button" class="pod-chip pod-act" onclick="dealDialog()" title="Make a deal with a bot: peace, hands off, or gang up"><b>${uiIco('act-deal', '🤝', 16)}<span class="lbl"> Deals</span></b>${mine ? `<span class="pod-badge">${mine}</span>` : ''}</button>${typeof askButtonHTML === 'function' ? askButtonHTML() : ''}`}</div><span class="pod-chip meters" title="Table salt: how annoyed the bots are. Cool: impressive plays so far (they earn you style points)."><span>🧂 ${tableSalt()}</span><span>✨ ${(G.cool || []).reduce((a, b) => a + b, 0)}</span></span></div>` : '';
+    return `<div class="pod-strip" role="group" aria-label="Opponents">${chips}${utilsHTML}</div>`;
+}
+const AETHER_BOT_ROSTER = [
+    { id: 'wizard', neutral: 'spellslinger/art/avatars/wizard.webp', smug: 'spellslinger/art/bots/wizard-smug.webp', shocked: 'spellslinger/art/bots/wizard-shocked.webp' },
+    { id: 'artificer', neutral: 'spellslinger/art/avatars/artificer.webp', smug: 'spellslinger/art/bots/artificer-smug.webp', shocked: 'spellslinger/art/bots/artificer-shocked.webp' },
+    { id: 'knight', neutral: 'spellslinger/art/avatars/knight.webp', smug: 'spellslinger/art/bots/knight-smug.webp', shocked: 'spellslinger/art/avatars/knight.webp' },
+    { id: 'vex', neutral: 'spellslinger/art/bots/boss-vex.webp' },
+    { id: 'solis', neutral: 'spellslinger/art/bots/boss-solis.webp' },
+    { id: 'vespera', neutral: 'spellslinger/art/bots/boss-vespera.webp' },
+    { id: 'kaelen', neutral: 'spellslinger/art/bots/boss-kaelen.webp' },
+    { id: 'necromancer', neutral: 'spellslinger/art/avatars/necromancer.webp' },
+    { id: 'pyromancer', neutral: 'spellslinger/art/avatars/pyromancer.webp' },
+    { id: 'druid', neutral: 'spellslinger/art/avatars/druid.webp' }
+];
+function aetherBotPortrait(P, moodKey) {
+    if (!P || !P.isAI) return '';
+    const key = String(P.name || P.deckName || P.i || 'bot');
+    let h = 0; for (let i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+    const pick = AETHER_BOT_ROSTER[h % AETHER_BOT_ROSTER.length];
+    const m = String(moodKey || (typeof botMood === 'function' ? botMood(P).mood : 'calm'));
+    if (pick.smug && ['smug', 'determined', 'cheerful', 'impressed'].includes(m)) return pick.smug;
+    if (pick.shocked && ['worried', 'nervous', 'angry', 'annoyed', 'salty'].includes(m)) return pick.shocked;
+    return pick.neutral;
 }
 function podFocus(i) { G.focusPick = i; renderGame(); }
 
@@ -288,11 +348,13 @@ function barHTML(P) {
         return `<button type="button" class="btn small cmd-chip${castable ? ' playable' : ''}" onclick="showGameCard(${o.uid})" title="${esc(o.card.name)}${t ? ` (commander tax +${t * 2})` : ''} — tap to inspect or cast">${art ? `<span class="cmd-thumb-wrap"><img class="cmd-thumb" src="${art}" alt=""></span>` : '<span class="cmd-ico">👑</span>'}<span class="cmd-nm">${esc(o.card.name.split(',')[0])}</span>${t ? `<span class="cmd-tax">+${t * 2}</span>` : ''}</button>`;
     }).join('');
     const cmdrObj = playerCmdr(P);
-    const avArt = cmdrObj && cmdrObj.art;
-    const avCol = cmdrObj && cmdrObj.col ? cmdrObj.col : (you(P) ? 'var(--gold)' : 'var(--brand-light)');
+    const avArt = (cmdrObj && cmdrObj.art) || (P.isAI ? aetherBotPortrait(P) : '');
+    const seatCols = ['var(--gold)', 'var(--mana-U)', 'var(--mana-G)', 'var(--mana-R)'];
+    const avCol = cmdrObj && cmdrObj.col ? cmdrObj.col : (P.isAI ? 'var(--brand-light)' : seatCols[(P.i || 0) % seatCols.length]);
+    const mono = !P.isAI ? (String(P.name || 'P').trim().split(/\s+/).filter(Boolean).length >= 2 ? (P.name.trim().split(/\s+/)[0][0] + P.name.trim().split(/\s+/)[1][0]).toUpperCase() : String(P.name || 'P').slice(0, 2).toUpperCase()) : '🤖';
     const avHTML = avArt
         ? `<span class="${you(P) ? 'me-av' : 'opp-av'} arena-av" style="--sc:${avCol}" aria-hidden="true"><span class="seat-av-clip"><img src="${avArt}" alt=""></span></span>`
-        : `<span class="${you(P) ? 'me-av' : 'opp-av'} arena-av no-art" style="--sc:${avCol}" aria-hidden="true">${you(P) ? '🧙' : '🤖'}</span>`;
+        : `<span class="${you(P) ? 'me-av' : 'opp-av'} arena-av no-art${P.isAI ? '' : ' human-mono'}" style="--sc:${avCol}" aria-hidden="true">${esc(mono)}</span>`;
     const topGy = P.gy && P.gy.length ? P.gy[P.gy.length - 1] : null;
     const gyArt = topGy && topGy.card && (topGy.card.imgS || topGy.card.img);
     const gyPile = `<button type="button" class="zone-count zone-btn pile-card pile-gy${gyArt ? ' has-art' : ''}" title="Graveyard (${P.gy.length}): tap to look" onclick="showGraveyard(${P.i})">${gyArt ? `<img class="pile-art" src="${gyArt}" alt="">` : ''}<span class="pile-ico" aria-hidden="true">${uiIco('zone-graveyard', '🪦', 22)}</span><span class="pile-cnt">${P.gy.length}</span></button>`;
@@ -326,16 +388,19 @@ function barMenu(i) {
     const P = G.players[i];
     menuSheet(you(P) ? 'You' : esc(P.name), `<div class="menu-list">
         <button class="btn" onclick="closeSheet(); playerSheet(${i})">🧮 Life, poison, energy and experience</button>
+        ${G.ante && G.ante.length ? '<button class="btn" onclick="closeSheet(); showAnte()">🎲 The ante</button>' : ''}
         ${you(P) ? `<button class="btn danger" onclick="closeSheet(); concede()">${uiIco('act-concede', '🏳️', 18)} Concede</button><button class="btn" onclick="forceExitGame()">🚪 Exit to menu (failsafe)</button>` : `<p class="note">${esc(P.deckName)}${P.source ? ` · ${esc(P.source)}` : ''}</p>`}</div>`);
 }
 // Phones: the game menu (log, trackers, paying mana, concede) and the full log
 function gameMenu() {
+    const myI = me() ? me().i : 0, foeI = foe() ? foe().i : 1;
     menuSheet('Game', `<div class="menu-list">
         <button class="btn" onclick="logSheet()">📜 Game log</button>
-        <button class="btn" onclick="closeSheet(); boardOverview(0)">👁 Board: every creature</button>
-        <button class="btn" onclick="closeSheet(); playerSheet(0)">🧮 Your life & counters</button>
+        ${G.ante && G.ante.length ? '<button class="btn" onclick="closeSheet(); showAnte()">🎲 The ante</button>' : ''}
+        <button class="btn" onclick="closeSheet(); boardOverview(${myI})">👁 Board: every creature</button>
+        <button class="btn" onclick="closeSheet(); playerSheet(${myI})">🧮 Your life & counters</button>
         <button class="btn" onclick="closeSheet(); tapAllLands()">💧 Tap all my lands (float the mana)</button>
-        <button class="btn" onclick="closeSheet(); playerSheet(1)">🧮 ${esc(foe().name)}'s life & counters</button>
+        <button class="btn" onclick="closeSheet(); playerSheet(${foeI})">🧮 ${esc(foe().name)}'s life & counters</button>
         <div class="seg" role="group" aria-label="Paying mana" style="width:100%;"><button type="button" style="flex:1; padding:10px;" data-mm="manual" aria-pressed="${manaMode === 'manual'}" onclick="setManaMode('manual'); gameMenu()">🖐 Tap lands myself</button><button type="button" style="flex:1; padding:10px;" data-mm="auto" aria-pressed="${manaMode === 'auto'}" onclick="setManaMode('auto'); gameMenu()">⚡ Auto-pay</button></div>
         <div class="seg" role="group" aria-label="Stops at the end of their turn" style="width:100%;"><button type="button" style="flex:1; padding:10px;" aria-pressed="${endStops === 'on'}" onclick="setEndStops('on'); gameMenu()" title="Ask me at the end of an opponent's turn when I can still cast an instant or use an ability">⏸ Ask at their end step</button><button type="button" style="flex:1; padding:10px;" aria-pressed="${endStops === 'off'}" onclick="setEndStops('off'); gameMenu()">⏩ Don't ask</button></div>
         ${speedToggleHTML('gameMenu()')}
@@ -351,7 +416,7 @@ function showRevealedHand(i) {
     showModal(`<h2>${esc(P.name)}'s hand (revealed)</h2><div class="pick-grid">${P.hand.map(o => `<button type="button" class="pick-card" title="${esc(o.card.name)}" onclick="closeModal()">${o.card.imgS ? `<img src="${o.card.imgS}" alt="${esc(o.card.name)}">` : `<span class="noimg">${esc(o.card.name)}</span>`}</button>`).join('') || '<p class="note">No cards.</p>'}</div><div class="row" style="justify-content:center; margin-top:10px;"><button class="btn" onclick="closeModal()">Close</button></div>`);
 }
 function logSheet() {
-    menuSheet('Game log', `<div class="log" id="logSheetBody" style="max-height:60vh; font-size:0.9rem;">${G.log.map(l => { const cls = typeof logLineClass === 'function' ? logLineClass(l) : ''; return `<div${cls ? ` class="${cls}"` : ''}>${esc(l)}</div>`; }).join('')}</div>`);
+    menuSheet('Game log', `<div class="log" id="logSheetBody" style="max-height:60vh; font-size:0.9rem;">${G.log.map(l => { const txt = typeof logText === 'function' ? logText(l) : String(l || ''); const cls = typeof logLineClass === 'function' ? logLineClass(txt) : ''; return `<div${cls ? ` class="${cls}"` : ''}>${esc(txt)}</div>`; }).join('')}</div>`);
     const b = $('logSheetBody'); if (b) b.scrollTop = b.scrollHeight;
 }
 // ---- Play-by-play (owner's request 2026-10-07: the opponent did everything at once) ----
@@ -363,7 +428,7 @@ function logSheet() {
 const ACT_MAJOR = /'s turn —|\b(?:casts?|plays?|activates?|attacks? with|equips?|crews?|cycles?|saddles?|foretells?|counters?)\b|^Blocks:|^No blocks/;
 const ACT_MS = 1700, ACT_QUICK_MS = 1200, ACT_SUB_MS = 900, ACT_MAX_SUBS = 5;
 let actQ = [], actCur = null, actTimer = null, actWaiters = [];
-function actOn() { return !AUTOPLAY && !!G && !G.hotseat && !G.over && !$('game').classList.contains('hidden'); }
+function actOn() { return !AUTOPLAY && !!G && (!G.hotseat || (G.hotseat.live && !(typeof LIVE !== 'undefined' && LIVE.fast))) && !G.over && !$('game').classList.contains('hidden'); }
 const actBusy = () => actOn() && (!!actCur || actQ.length > 0);
 // The cards a line names, from every zone the players can see (longest names first)
 function actCards(msg) {
@@ -383,7 +448,7 @@ function actCards(msg) {
 function showActBanner(msg) {
     if (!actOn()) return;
     if (/^You (?:draw|tap|add)\b/.test(msg) || /^You /.test(msg) && !/\b(?:take|lose|are|discard|sacrifice)\b/.test(msg)) return;
-    const theirs = G.players[G.active] && G.players[G.active].isAI;
+    const theirs = G.players[G.active] && G.players[G.active] !== me();
     const cards = actCards(msg);
     // On your own turn, only what the opponent does and what happens to you
     const others = G.players.filter(p => p !== me());
@@ -482,7 +547,7 @@ function stackHTML() {
     const m = G.mode;
     return `<div class="stackbar" aria-label="The stack, top first"><span class="lane-label">Stack ↓</span>${G.stack.slice().reverse().map((it, i) => {
         const sel = m && m.type === 'target' && m.valid.some(v => v.item && v.item.id === it.id);
-        return `<button type="button" class="stack-item${i === 0 ? ' top' : ''}${sel ? ' selectable' : ''}" data-stack-id="${it.id}" onclick="stackClick(${it.id})" title="${esc(it.name)}">${it.o.card.imgS ? `<img src="${it.o.card.imgS}" alt="">` : ''}<span>${esc(it.name)}${stackBy(it)}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</span></button>`;
+        return `<button type="button" class="stack-item${i === 0 ? ' top' : ''}${sel ? ' selectable' : ''}" data-stack-id="${it.id}" onclick="stackClick(${it.id})" title="${esc(it.name)}">${it.o && it.o.card && it.o.card.imgS ? `<img src="${it.o && it.o.card && it.o.card.imgS}" alt="">` : ''}<span>${esc(it.name)}${stackBy(it)}${it.target ? ` → ${esc(targetName(it.target))}` : ''}</span></button>`;
     }).join('')}</div>`;
 }
 function stackClick(id) {
@@ -534,16 +599,55 @@ function midHTML() {
 const PHASE_STEPS = [['Upkeep', ['beginning', 'upkeep']], ['Main 1', ['main1']], ['Combat', ['declareAttackers', 'declareBlocks', 'afterBlocks', 'combatDamage']], ['Main 2', ['main2']], ['End', ['end']]];
 // Whose turn it is, by the name the table uses (a bot's character name in a pod, else the player's name)
 function turnName() { const A = G.players[G.active]; return A ? (A.char ? `${who(A)} (${A.name.split(',')[0]})` : A.name) : ''; }
+const PHASE_STOP_KEYS = ['upkeep', null, 'combat', null, 'end'];
 function phaseStripHTML() {
     if (G.over || G.phase === 'setup') return '';
     return `<ol class="phase-strip ${G.active === seatNow() ? 'mine' : 'theirs'}" aria-label="Turn ${G.turn}: ${G.active === seatNow() ? 'your turn' : `${esc(turnName())}'s turn`}">
-        <li class="whose">${G.active === seatNow() ? 'Your turn' : `${esc(turnName())}'s turn`}</li>${PHASE_STEPS.map(([label, ids], pi) => `<li${ids.includes(G.phase) ? ' class="now" aria-current="step"' : ''}>${typeof ascIco === 'function' ? ascIco(['phase-upkeep', 'phase-main', 'phase-combat', 'phase-main', 'phase-end'][pi], '', 16) : ''}${label}</li>`).join('')}</ol>`;
+        <li class="whose">${G.active === seatNow() ? 'Your turn' : `${esc(turnName())}'s turn`}</li>${PHASE_STEPS.map(([label, ids], pi) => {
+            const sk = PHASE_STOP_KEYS[pi];
+            const isNow = ids.includes(G.phase);
+            const hasStop = !!(sk && typeof PHASE_STOPS !== 'undefined' && PHASE_STOPS[sk]);
+            const cls = [isNow ? 'now' : '', sk ? 'stop-able' : '', hasStop ? 'has-stop' : ''].filter(Boolean).join(' ');
+            const attrs = sk
+                ? ` onclick="togglePhaseStop('${sk}')" title="${hasStop ? `Stop pinned on ${label} — tap to clear` : `Tap to pin a priority stop on ${label}`}" role="button" tabindex="0"`
+                : '';
+            const ico = typeof ascIco === 'function' ? ascIco(['phase-upkeep', 'phase-main', 'phase-combat', 'phase-main', 'phase-end'][pi], '', 16) : '';
+            return `<li${cls ? ` class="${cls}"` : ''}${isNow ? ' aria-current="step"' : ''}${attrs}>${ico}${label}${sk ? `<i class="ps-stop${hasStop ? ' on' : ''}" aria-hidden="true"></i>` : ''}</li>`;
+        }).join('')}</ol>`;
+}
+function buildMatchRecap(res) {
+    if (typeof G === 'undefined' || !G || !Array.isArray(G.players)) return '';
+    const r = res || {};
+    const winner = r.winner !== undefined ? r.winner : (G.winner !== undefined ? G.winner : null);
+    const turns = Number(r.turns || G.turn || 0);
+    const reason = String(r.reason || G.reason || '').trim();
+    const fmt = (typeof FORMATS !== 'undefined' && FORMATS[G.format]) ? FORMATS[G.format].name : (G.format || 'Casual');
+    const winP = winner !== null && winner !== undefined ? G.players[winner] : null;
+    const cmdOf = P => {
+        const c = typeof playerCmdr === 'function' ? playerCmdr(P) : null;
+        return c && c.card ? c.card.name : (P.deckName || '');
+    };
+    const head = winP
+        ? `🏆 **Spellslinger Duels Match Recap**\n**Winner:** ${winP.name}${cmdOf(winP) ? ` (${cmdOf(winP)})` : ''} — *Turn ${turns}*`
+        : `🤝 **Spellslinger Duels Match Recap — Draw** *(Turn ${turns})*`;
+    const rows = G.players.map(P => {
+        const tag = P === winP ? '👑' : (P.isAI ? '🤖' : '•');
+        const c = cmdOf(P);
+        return `${tag} ${P.name}${c && c !== P.name ? ` — ${c}` : ''} (${P.life} life)`;
+    }).join('\n');
+    return `${head}\n**Format:** ${fmt} · ${G.players.length} Players\n**Table:**\n${rows}${reason ? `\n**Finish:** ${reason}` : ''}\n🪄 Play free in your browser: https://spellslingerduels.app/`;
+}
+async function copyMatchRecap(res) {
+    const text = buildMatchRecap(res);
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); if (typeof toast === 'function') toast('📋 Match recap copied — paste it in Discord!'); return; } catch (e) { /* clipboard blocked */ }
+    window.prompt('Copy your match recap for Discord:', text);
 }
 function turnButtonHTML() {
     if (G.over) return '';
     const m = G.mode;
     let label = 'End turn', sub = '', dis = false, title = 'End your turn';
-    if (G.active !== seatNow()) { label = 'Their turn'; sub = m && m.type === 'block' ? 'Block, then Done' : m && m.type === 'respond' ? 'Respond or let it resolve' : 'Opponent is playing'; dis = true; title = `${turnName()} is taking their turn`; }
+    if (G.active !== seatNow()) { const tn = turnName().split(/[ ,(]/)[0] || 'Opponent'; label = `${esc(tn)}'s turn`; sub = m && m.type === 'block' ? 'Block, then Done' : m && m.type === 'respond' ? 'Respond or let it resolve' : 'Waiting…'; dis = true; title = `${turnName()} is taking their turn`; }
     else if (m && ['target', 'pay', 'block', 'respond'].includes(m.type)) { dis = true; sub = m.type === 'pay' ? 'Finish paying first' : 'Finish choosing first'; title = 'Finish or cancel what you are choosing first'; }
     else if (G.busy) { dis = true; sub = 'Resolving…'; }
     else if (m && m.type === 'attack') sub = 'Skips combat';
@@ -602,25 +706,40 @@ function midControlsHTML() {
     if (G.active === seatNow() && !G.busy) {
         const hint = nextStepHint();
         const hintHTML = hint ? `<span class="hint">${esc(hint)}</span>` : '';
-        if (G.phase === 'main1') return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
+        if (G.phase === 'main1') {
+            const canAtk = me().bf.some(canAttackWith) || !!forcedCombatNote(me()) || (typeof leaStatueReady === 'function' && leaStatueReady(me()));
+            // No attackers: hide Go to combat, but keep Through combat (beginning-of-combat triggers and the second main phase still matter)
+            if (!canAtk) return `${hintHTML}<button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
+            return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
+        }
         if (G.phase === 'afterBlocks') return `<span class="prompt">Blocks are set. Cast a trick now, or:</span><button class="btn primary act-atk" onclick="dealDamage()">${uiIco('phase-damage', '💥', 18)} Deal damage</button>`;
         if (G.phase === 'main2') return hintHTML || '<span class="hint">Second main phase: cast anything else, then end your turn.</span>';
     }
     const apActive = G.autoPassTurn === G.turn ? `<button type="button" class="btn small gold" onclick="toggleAutoPass()" title="Click to stop auto-passing">⏩ Auto-passing (Cancel)</button>` : '';
-    return `${apActive}<span class="note">${G.players[G.active] && G.players[G.active].isAI && G.active !== seatNow() ? `${esc(turnName())} is thinking…` : ''}</span>`;
+    const actP = G.players[G.active];
+    const phaseLbl = ({ setup: 'Setup', untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', combat: 'Combat', attackers: 'Attackers', blockers: 'Blockers', afterBlocks: 'Combat', damage: 'Damage', main2: 'Main 2', end: 'End step' })[G.phase] || '';
+    const w = G.waitingOn && G.waitingOn.seat !== seatNow() ? G.waitingOn : null;
+    const waitNote = w
+        ? `⏳ Waiting for ${esc(w.name)} (${esc(w.what)})…`
+        : (actP && G.active !== seatNow()
+            ? (actP.isAI ? `${esc(turnName())} is thinking…` : `⏳ Waiting for ${esc(turnName())}${phaseLbl ? ` (${phaseLbl})` : ''}…`)
+            : '');
+    return `${apActive}<span class="note">${waitNote}</span>`;
 }
 
+// In an online game the hand shown is always this browser's own seat, whatever the engine is doing for another seat (owner's rule 2026-12-12: never see an opponent's hand)
+const viewP = () => (typeof LIVE !== 'undefined' && LIVE && LIVE.on && LIVE.seat >= 0 && !LIVE.viewer && G.players[LIVE.seat]) || me();
 function handHTML() {
-    const P = me();
+    const P = viewP();
     // Cards you may play from exile this turn sit at the end of your hand, marked
     const top = P.library[P.library.length - 1];
-    const topCard = top && (topCastOk(P, top) || pitTop(P) === top) ? [top] : [];
+    const topCard = top && (topCastOk(P, top) || pitTop(P) === top || mayLookTop(P)) ? [top] : [];
     const extraLands = MAIN.includes(G.phase) && G.active === seatNow() ? extraLandZones(P).filter(o => !topCard.includes(o)) : [];
     const gyModes = P.gy.filter(o => castAsOk(P, o, 'blitz') || castAsOk(P, o, 'disturb') || castAsOk(P, o, 'retrace') || castAsOk(P, o, 'beam') || lockerOk(P, o));
     return [...P.hand, ...P.exile.filter(o => o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn)), ...topCard, ...extraLands, ...gyModes].map(o => {
         const r = Rx(o);
         const playable = r.kind === 'land' ? canPlayLand(P, o) : (canCastNow(P, o) && canPay(P, o)) || ['blitz', 'escape', 'disturb', 'retrace', 'beam', 'sneak'].some(md => { o.castAs = md; const ok = castAsOk(P, o, md) && canCastNow(P, o) && canPay(P, o); o.castAs = null; return ok; });
-        return `<button type="button" class="hc${playable ? ' playable' : ''}${!P.hand.includes(o) ? ' from-exile' : ''}" data-uid="${o.uid}" onclick="showGameCard(${o.uid})" title="${esc(o.card.name)}">${cardImg(o.card, true)}${r.support !== 'full' ? `<span class="sup badge sup-${r.support}">${r.support === 'none' ? '!' : '~'}</span>` : ''}</button>`;
+        return `<button type="button" class="hc${playable ? ' playable' : ''}${!P.hand.includes(o) ? ' from-exile' : ''}${o === top && !P.hand.includes(o) ? ' lib-top' : ''}" data-uid="${o.uid}" onclick="showGameCard(${o.uid})" title="${esc(o.card.name)}${o === top && !P.hand.includes(o) ? ' (top of your library)' : ''}">${cardImg(o.card, true)}${r.support !== 'full' ? `<span class="sup badge sup-${r.support}">${r.support === 'none' ? '!' : '~'}</span>` : ''}${o === top && !P.hand.includes(o) ? '<span class="lib-top-tag">Top of library</span>' : ''}</button>`;
     }).join('') || '<span class="note">No cards in hand.</span>';
 }
 
@@ -635,10 +754,10 @@ function renderGame() {
     changed = setHTML($('meSide'), sideHTML(me())) || changed;
     changed = setHTML($('midBar'), midHTML()) || changed;
     changed = setHTML($('hand'), handHTML()) || changed;
-    const handLabel = `Hand · ${me().hand.length}`;
+    const handLabel = `Hand · ${viewP().hand.length}`;
     if ($('handCount').textContent !== handLabel) $('handCount').textContent = handLabel;
     const phl = $('phoneHandLbl');
-    if (phl) phl.textContent = `✋ Hand · ${me().hand.length}`;
+    if (phl) phl.textContent = `✋ Hand · ${viewP().hand.length}`;
     if (typeof applyPhoneHand === 'function') applyPhoneHand();
     // While a choice is open (targets, attackers, blockers, paying) table talk fades back so it never hides what you pick
     const tl = $('talkLayer'); if (tl) tl.classList.toggle('quiet', !!(G.mode && ['target', 'attack', 'block', 'pay'].includes(G.mode.type)));
@@ -834,7 +953,7 @@ function showGraveyard(i, filter = 'all') {
     const P = G.players[i];
     if (!P.gy.length) { toast('The graveyard is empty.'); return; }
     const mineZ = you(P) || (G.hotseat && P.i === seatNow()); // your own zone, also in live and pass-and-play games (there `you()` is never true)
-    const isCastable = o => mineZ && (Rx(o).flashback || (typeof gyCastOk === 'function' && gyCastOk(P, o)) || (typeof castAsOk === 'function' && ['escape', 'disturb', 'retrace', 'blitz', 'beam'].some(m => castAsOk(P, o, m))));
+    const isCastable = o => (typeof castAsOk === 'function' && castAsOk(me(), o, 'goCoram')) || (typeof extraLandZones === 'function' && !mineZ && extraLandZones(me()).includes(o)) || mineZ && (Rx(o).flashback || (typeof gyCastOk === 'function' && gyCastOk(P, o)) || (typeof castAsOk === 'function' && ['escape', 'disturb', 'retrace', 'blitz', 'beam'].some(m => castAsOk(P, o, m))));
     const items = P.gy.map((o, k) => ({ o, k, cast: isCastable(o), kind: Rx(o).kind }))
         .sort((a, b) => (b.cast - a.cast) || (b.k - a.k));
     const shown = items.filter(x => filter === 'all' ? true : filter === 'cast' ? x.cast : filter === 'creature' ? x.kind === 'creature' : ['instant', 'sorcery'].includes(x.kind));

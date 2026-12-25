@@ -68,7 +68,7 @@ Object.assign(CMD, {
     rk4_noCounter(P, e, t, src) { P.rk4NoCtr = G.turn; log(`The next spell ${P.name} cast${you(P) ? '' : 's'} this turn can't be countered.`); },
     async rk4_wishclaw(P, e, t, src) {
         const c = await dcSearch(P, () => true, `${src.card.name}: search your library for a card`, { optional: false, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-        if (c) { P.hand.push(c); log(`${P.name} search${you(P) ? '' : 'es'} their library and ${you(P) ? 'put' : 'puts'} ${you(P) ? c.card.name : 'a card'} into ${you(P) ? 'your' : 'their'} hand.`); } else log(`${P.name} find${you(P) ? '' : 's'} nothing.`);
+        if (c) { P.hand.push(c); const pub = `${P.name} searches their library and puts a card into their hand.`, own = `${P.name} search${you(P) ? '' : 'es'} their library and ${you(P) ? 'put' : 'puts'} ${c.card.name} into ${you(P) ? 'your' : 'their'} hand.`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); } else log(`${P.name} find${you(P) ? '' : 's'} nothing.`);
         if (!onBf(src.uid)) return;
         const X = await pickRecipient(P, { opp: true }, src);
         if (X) giveControl(src, X);

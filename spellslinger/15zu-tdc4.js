@@ -87,7 +87,7 @@ Object.assign(CMD, {
     async td_siegeFight(P, e, t, src) {
         const c = G.ctxRaw && G.ctxRaw.o; if (!c) return;
         const pre = slPre('td_siegeFight'); const x = pre ? pre.v : AI_PRE.td_siegeFight(P); if (!x || !onBf(x.uid) || !onBf(c.uid)) return;
-        log(`${c.card.name} fights ${x.card.name}.`); damage(x, pow(c), c); damage(c, pow(x), x); sba();
+        log(`${c.card.name} fights ${x.card.name}.`); damage(x, pow(c), c); damage(c, pow(x), x); p1Fight(c, x); sba();
     },
     td_harbinger(P, e, t, src) { allPerms().filter(c => c !== src && isCreature(c) && has(c, 'flying')).forEach(c => damage(c, 1, src)); sba(); }
 });

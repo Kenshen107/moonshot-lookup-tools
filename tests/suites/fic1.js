@@ -52,6 +52,8 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
             reset(); { const yd = give(A, "Yuna's Decision"); const g = toGy(A, 'Hill Giant'); G.curMulti = { cmd: { ff_decision: { mode: 1, picks: [g] } } }; await CMD.ff_decision(A, {}, null, yd); G.curMulti = null; ok("Yuna's Decision: return permanent cards to hand", A.hand.includes(g), []); }
             reset(); { const tf = put(A, 'Together Forever'); const x = put(A, 'Grizzly Bears'); x.counters = 1; G.curMulti = null; CMD.ff_together(A, {}, { o: x }, tf); dieOrLeave(x, 'gy'); await settle2(); ok('Together Forever: the creature returns to hand when it dies', A.hand.includes(x), []); }
 
+            const atk = async (P, list) => { list.forEach(g => { g.atkTo = 1; g.sick = false; }); G.attackers = list.map(g => g.uid); G.defender = 1; G.active = P.i; fire('attacks', { list }); await settle2(); };
+            reset(); { const ck = put(A, 'Chocobo Knights'); const x = put(A, 'Grizzly Bears'); x.counters = 1; await atk(A, [x]); ok('Chocobo Knights: the real attack event gives creatures with counters double strike', has(x, 'double strike'), []); }
             reset(); { G.attackers = []; ok('No broken invariants', T.invariants().length === 0, T.invariants()); }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
         return out;

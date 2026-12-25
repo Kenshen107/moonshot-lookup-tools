@@ -81,7 +81,7 @@ const PREP = async ({ LIST }) => {
         await A.page.evaluate(c => liveJoin(c, 'Ana'), code); await B.page.evaluate(c => liveJoin(c, 'Bo'), code);
         await A.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } })); await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } }));
         await A.page.waitForFunction(() => LIVE.players.length === 2 && LIVE.players.every(p => p.ready), null, { timeout: 15000 });
-        await A.page.evaluate(() => liveStartClick());
+        await A.page.evaluate(() => (LIVE.authMode = false, liveStartClick()));
         // a player who switches to tapping lands by hand must not change how the other browser pays (owner's report 2026-12-10)
         await B.page.waitForFunction(() => typeof G !== 'undefined' && G && G.players, null, { timeout: 150000 });
         // both players switch to tapping lands themselves: each choice applies to that seat on BOTH browsers
@@ -188,6 +188,9 @@ const PREP = async ({ LIST }) => {
         const bad = []; for (let i = 0; i < n; i++) if (ra.trace[i] !== rb.trace[i]) bad.push({ i, a: ra.trace[i], b: rb.trace[i] });
         ok('every turn starts in the same state on both browsers', bad.length === 0, bad.slice(0, 1));
         ok('both players took actions', ra.acts > 3 && rb.acts > 3, [ra.acts, rb.acts]);
+        // the table is always drawn for this browser's own seat, even while the other seat's action is running (owner's report 2026-12-12: I could see his hand on his turn)
+        const handSeen = await Promise.all([A, B].map(p => p.page.evaluate(() => { const mine = LIVE.seat; LIVE.actor = 1 - mine; try { renderGame(); } finally { LIVE.actor = null; } const lab = (document.querySelector('#handLabel, .hand-label') || {}).textContent || ''; const mineUids = new Set(G.players[mine].hand.map(o => String(o.uid))); const foreign = [...document.querySelectorAll('#hand .hc')].filter(b => !mineUids.has(b.dataset.uid) && !b.classList.contains('from-exile')).length; return { seat: mine, n: G.players[mine].hand.length, other: G.players[1 - mine].hand.length, label: lab, cards: document.querySelectorAll('#hand .hc').length, foreign }; })));
+        ok('during the other seat\'s action the hand shown is my own', handSeen.every(h => (h.cards === 0 || h.cards === h.n) && h.foreign === 0), handSeen);
         ok('no bot errors', !ra.err && !rb.err, [ra.err, rb.err]);
         ok('lands were tapped by hand (and Signets too, when there were any)', ra.taps + rb.taps >= 2, [ra.taps, rb.taps, 'signet taps', ra.sigTaps, rb.sigTaps]);
         if (ra.turn < 7 && !ra.over) console.log('STALL', JSON.stringify([ra.diag, rb.diag]));

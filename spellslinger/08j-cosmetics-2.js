@@ -33,15 +33,10 @@ function lookOwned(key) { const l = spLookInfo(key); return !l.painted || cosOwn
             root.style.setProperty('--theme-bg', `url('${themeArtUrl(t.dir, 'bg.jpg')}')`);
             root.style.setProperty('--theme-bg-phone', `url('${themeArtUrl(t.dir, 'bg-phone.jpg')}')`);
             root.style.setProperty('--theme-banner', `url('${themeArtUrl(t.dir, 'banner.jpg')}')`);
-            // the theme's own UI kit (shown only while frames are on, see styles.css): panel fill, button and title divider
-            root.style.setProperty('--theme-fill', `url('${themeArtUrl(t.dir, 'fill.png')}')`);
-            root.style.setProperty('--theme-button', `url('${themeArtUrl(t.dir, 'button.png')}')`);
-            root.style.setProperty('--theme-divider', `url('${themeArtUrl(t.dir, 'divider.png')}')`);
-            if (t.frame === 'own') { root.style.setProperty('--sp-frame', `url('${themeArtUrl(t.dir, 'frame.png')}')`); root.style.setProperty('--sp-frame-slice', '24'); root.style.setProperty('--sp-frame-w', '16px'); }
-            else { root.style.removeProperty('--sp-frame-slice'); root.style.removeProperty('--sp-frame-w'); }
+            ['--theme-fill', '--theme-button', '--theme-divider', '--sp-frame', '--sp-frame-slice', '--sp-frame-w'].forEach(k => root.style.removeProperty(k));
         } else {
             root.removeAttribute('data-theme-art');
-            ['--theme-bg', '--theme-bg-phone', '--theme-banner', '--theme-fill', '--theme-button', '--theme-divider', '--sp-frame-slice', '--sp-frame-w'].forEach(k => root.style.removeProperty(k));
+            ['--theme-bg', '--theme-bg-phone', '--theme-banner', '--theme-fill', '--theme-button', '--theme-divider', '--sp-frame', '--sp-frame-slice', '--sp-frame-w'].forEach(k => root.style.removeProperty(k));
         }
     };
     const baseSet = setLook;
@@ -73,7 +68,7 @@ function lookOwned(key) { const l = spLookInfo(key); return !l.painted || cosOwn
         return baseEquip.apply(this, arguments);
     };
     // A saved painted look was read before this file added it: read it again now
-    try { const saved = store.get('look'); if (saved && saved.name && SP_LOOKS.some(l => l.key === saved.name)) { spLook = { name: saved.name, frames: saved.frames !== false }; applyLook(); } } catch (e) { /* keep the current look */ }
+    try { const saved = store.get('look'); if (saved && saved.name && SP_LOOKS.some(l => l.key === saved.name)) { spLook = { name: saved.name, frames: false }; applyLook(); } } catch (e) { /* keep the current look */ }
 }
 
 // ---- Desk props ----

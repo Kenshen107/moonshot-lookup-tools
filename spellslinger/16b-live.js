@@ -14,9 +14,9 @@
 // { k:'t', seat } into the ordered decisions, liveTakeApply); a dropped connection is retried by itself (liveReconnect).
 const LIVE = { actor: null, mana: ['auto', 'auto'], on: false, ws: null, seat: -1, code: '', token: '', name: '', players: [], infos: [], cfg: null, status: '', nPrompt: 0, answers: new Map(), answerFns: new Map(), waiters: new Map(), queue: [], inAct: false, forceUser: false, rendering: false, driving: false, installed: false, viewer: false, log: [], pend: new Map(), pendTake: new Set(), taken: new Set(), logTakes: new Set(), seqSeen: new Set(), buffered: [], loading: false, fast: false, replaying: false, resume: null, leaving: false, sigPrev: '', stableN: 0,
     // 2026-12-10 (16h-live-chat.js): the link's health, the next decision this browser expects, table chat
-    // 2026-12-11 (Phase 1 netcode): outbox + cid idempotency, server-ordered local execution, local-only auto-pass
-    joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0, outbox: [], cidSeq: 0, pendingActCid: null, autoPassTurn: null };
-const LIVE_SERVER_DEFAULT = 'wss://spellslinger-rooms.herroovi.workers.dev'; // the deployed room server (Cloudflare Worker, deployed 2026-12-09); players can type another address in
+    // 2026-12-11 (Phase 1+2 netcode): outbox + cid idempotency, server-ordered local execution, local-only/smart auto-pass, full control, pause, priority clock
+    joined: false, link: 'off', lastPong: 0, pingAt: 0, rtt: 0, reconnecting: false, nextSeq: 0, chat: [], chatSeen: new Set(), unread: 0, chatOpen: false, chatTo: '', codeHash: '', cardsHash: '', desyncs: 0, outbox: [], cidSeq: 0, pendingActCid: null, autoPassTurn: null, fullControl: false, paused: null, waitSeat: -1, waitSince: 0, waitTimer: null, authMode: true, isPublic: false };
+const LIVE_SERVER_DEFAULT = 'wss://rooms.spellslingerduels.app'; // the deployed room server (Cloudflare Worker); players can type another address in
 // Paying mana: each seat's own choice (Tap lands myself / Auto-pay), the same on both browsers. A change is an ordered decision ({k:'m'}), so it takes effect
 // between the same two actions everywhere. The engine asks liveManaMode(P) (06-engine.js: manual()).
 function liveManaMode(P) { return LIVE.on && G && G.hotseat && G.hotseat.live ? (LIVE.mana[P.i] || 'auto') : manaMode; }
@@ -28,7 +28,10 @@ const liveMy = () => (G && G.players ? G.players[LIVE.seat] : null);
 // ---- Seeded random numbers for a live game (mulberry32). Same seed, same game.
 function liveRng(seed) {
     let s = seed >>> 0;
-    return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const fn = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    fn.getState = () => s;
+    fn.setState = v => { s = v >>> 0; };
+    return fn;
 }
 
 // ---- The connection
@@ -60,18 +63,19 @@ function liveTokenSet(code, token, name) {
     try { const gs = (store.get('liveGames', []) || []).filter(g => g.code !== code); gs.unshift({ code, name, at: Date.now() }); store.set('liveGames', gs.slice(0, 12)); } catch (e) { /* ignore */ }
 }
 function liveForget(code) { try { sessionStorage.removeItem('liveTok:' + code); store.remove('liveTok:' + code); store.set('liveGames', (store.get('liveGames', []) || []).filter(g => g.code !== code)); if (typeof liveNoAutoClear === 'function') liveNoAutoClear(code); } catch (e) { /* ignore */ } }
-function liveJoin(code, name) {
+function liveJoin(code, name, extraQuery = '') {
     code = String(code || '').trim().toUpperCase();
     return new Promise((resolve, reject) => {
         if (!liveServer()) { reject(new Error('Type the room server address first.')); return; }
-        const tok = liveTokenGet(code);
+        const isWatch = /[?&]watch=1(?:&|$)/.test(extraQuery);
+        const tok = isWatch ? '' : liveTokenGet(code);
         if (LIVE.code && LIVE.code !== code) liveLeave(); // joining another room: leave the old one first (its socket, its game and its decision numbers)
         else if (LIVE.ws) { const old = LIVE.ws; LIVE.ws = null; old.onclose = null; old.onmessage = null; try { old.close(); } catch (e) { /* already closed */ } } // never keep two sockets to the same room open at once
-        LIVE.name = name; LIVE.code = code; LIVE.leaving = false;
-        const since = LIVE.on && LIVE.nextSeq > 0 ? '&since=' + LIVE.nextSeq : ''; // a browser that only lost its connection asks for what it missed (joining another room left the old one above, so this is only ever the same room)
-        const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}${since}`);
+        LIVE.name = name; LIVE.code = code; LIVE.leaving = false; LIVE.viewer = isWatch;
+        const since = !isWatch && LIVE.on && LIVE.nextSeq > 0 ? '&since=' + LIVE.nextSeq : ''; // a browser that only lost its connection asks for what it missed (joining another room left the old one above, so this is only ever the same room)
+        const ws = new WebSocket(`${liveWs()}/ws/${code}?name=${encodeURIComponent(name)}${tok ? '&token=' + tok : ''}${since}${extraQuery}`);
         let opened = false;
-        ws.onopen = () => { opened = true; LIVE.lastPong = Date.now(); LIVE.pingAt = 0; };
+        ws.onopen = () => { opened = true; LIVE.lastPong = Date.now(); LIVE.pingAt = Date.now(); try { ws.send('{"t":"ping"}'); } catch (e) { /* ignore */ } };
         ws.onerror = () => { if (!opened) reject(new Error('Could not reach the room server.')); };
         ws.onclose = ev => { if (!opened) reject(new Error(ev.reason || 'Could not join that room.')); else if (ws === LIVE.ws) liveClosed(ev); };
         ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } LIVE.lastPong = Date.now(); if (m.t === 'hello') resolve(m); liveMsg(m); };
@@ -91,17 +95,26 @@ function liveMsg(m) {
     if (m.t === 'pong') { if (typeof livePong === 'function') livePong(); return; }
     if (m.t === 'say') { if (typeof liveChatAdd === 'function') liveChatAdd(m); return; }
     if (m.t === 'desync') { if (typeof liveOnDesync === 'function') liveOnDesync(m); return; }
+    if (m.t === 'paused') { LIVE.paused = m.paused || null; liveSeatBanner(); return; }
+    if (m.t === 'snap') { if (typeof authOnSnap === 'function') authOnSnap(m.snap); return; }
+    if (m.t === 'prompt') { if (typeof authOnPrompt === 'function') authOnPrompt(m); return; }
     if (m.t === 'kicked') { const code = LIVE.code; liveForget(code); liveLeave(); if (typeof closeModal === 'function') closeModal(); toast(m.reason || 'The host removed you from the lobby.'); return; }
     if (m.t === 'hello') {
-        LIVE.seat = m.you; LIVE.token = m.token; LIVE.players = m.players; LIVE.infos = m.infos || []; LIVE.cfg = m.cfg; LIVE.status = m.status;
+        LIVE.seat = m.you; LIVE.token = m.token || ''; LIVE.players = m.players; LIVE.infos = m.infos || []; LIVE.cfg = m.cfg; LIVE.status = m.status; LIVE.paused = m.paused || null; LIVE.isPublic = !!m.isPublic;
         LIVE.joined = true; LIVE.lastPong = Date.now();
-        liveTokenSet(m.code, m.token, LIVE.name);
+        if (m.watch) { LIVE.viewer = true; }
+        else if (m.token) liveTokenSet(m.code, m.token, LIVE.name);
         if (typeof liveChatHello === 'function') liveChatHello(m.chat || []);
         if (typeof liveLinkSet === 'function') liveLinkSet('ok');
+        if (m.auth && m.status === 'playing' && m.lost) { // the room's server game was lost from memory (server restart or update): say so, never draw an empty table
+            if (typeof showModal === 'function') showModal('<h2>This game was interrupted</h2><p class="note">The game server restarted, so this online game could not be picked back up. Leave the room and start a new one.</p><div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" onclick="closeModal();liveLeave()">OK</button></div>');
+            return;
+        }
+        if (m.auth && m.status === 'playing' && typeof authOnHello === 'function') { authOnHello(m); return; }
         if (m.status === 'playing' || m.status === 'over') {
             if (LIVE.on) { (m.log || []).forEach(liveOnDec); liveFlushOutbox(); return; } // the page still has the game: only the decisions missed while away are new, then resend any unacknowledged local moves
             if (m.status === 'over') { toast('That game has already ended.'); liveRenderLobby(); return; }
-            LIVE.loading = true; LIVE.buffered = []; LIVE.resume = { log: [...(m.log || [])], total: m.total || (m.log || []).length, taken: m.taken || [] };
+            LIVE.loading = true; LIVE.buffered = []; LIVE.resume = { log: [...(m.log || [])], total: m.total || (m.log || []).length, taken: m.taken || [], ckpt: m.ckpt || null };
             if (LIVE.resume.log.length >= LIVE.resume.total) liveResumeGo();
             else if (typeof showModal === 'function') showModal('<h2>Catching up...</h2><p class="loading">Getting the moves so far...</p><div class="row" style="margin-top:10px;"><button class="btn" onclick="liveCancelResume()">Cancel &amp; leave</button></div>');
             return;
@@ -122,12 +135,42 @@ function liveMsg(m) {
     } else if (m.t === 'logmore') {
         if (LIVE.resume) { LIVE.resume.log.push(...m.entries); if (m.last) liveResumeGo(); } else if (LIVE.on) m.entries.forEach(liveOnDec);
         return;
-    } else if (m.t === 'players') { LIVE.players = m.players; if (m.you !== undefined) LIVE.seat = m.you; if (Array.isArray(m.infos)) LIVE.infos = m.infos; if (LIVE.on) liveSeatBanner(); if (typeof liveChatOptions === 'function') liveChatOptions(); }
+    } else if (m.t === 'players') {
+        LIVE.players = m.players;
+        if (m.you !== undefined) LIVE.seat = m.you;
+        if (Array.isArray(m.infos)) LIVE.infos = m.infos;
+        LIVE.taken = new Set((m.players || []).filter(p => p.taken).map(p => p.seat));
+        if (LIVE.on) liveSeatBanner();
+        if (typeof liveChatOptions === 'function') liveChatOptions();
+    }
     else if (m.t === 'info') { LIVE.players = m.players; LIVE.infos = LIVE.infos.filter(x => x.seat !== m.seat).concat([{ seat: m.seat, info: m.info }]); }
     else if (m.t === 'cfg') LIVE.cfg = m.cfg;
-    else if (m.t === 'start') { LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.stops = {}; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; if (typeof liveDockUpdate === 'function') liveDockUpdate(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return; }
+    else if (m.t === 'public') LIVE.isPublic = !!m.on;
+    else if (m.t === 'start') {
+        if (m.auth && typeof authOnStart === 'function') { authOnStart(m); return; }
+        LIVE.mode = 'lockstep'; LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.stops = {}; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; if (typeof liveDockUpdate === 'function') liveDockUpdate(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return;
+    }
+    else if (m.t === 'over') {
+        LIVE.status = 'over';
+        if (typeof authIsOn === 'function' && authIsOn() && typeof authOnOver === 'function') { authOnOver(m.result); return; }
+        return;
+    }
+    else if (m.t === 'rematch') {
+        LIVE.on = false; LIVE.status = 'lobby'; LIVE.loading = false; LIVE.mode = ''; LIVE.taken = new Set(); LIVE.paused = null;
+        if (Array.isArray(m.players)) LIVE.players = m.players;
+        if (Array.isArray(m.infos)) LIVE.infos = m.infos;
+        if (typeof AUTH_CLIENT !== 'undefined') { AUTH_CLIENT.overShown = false; AUTH_CLIENT.promptOpen = false; AUTH_CLIENT.firstSnap = true; AUTH_CLIENT.logN = undefined; AUTH_CLIENT.lastPassKey = ''; }
+        const gEl = typeof $ === 'function' ? $('game') : document.getElementById('game');
+        if (gEl) gEl.classList.add('hidden');
+        document.body.style.overflow = '';
+        if (typeof closeModal === 'function') closeModal();
+        if (typeof liveDockUpdate === 'function') liveDockUpdate();
+        if (typeof liveRenderLobby === 'function') liveRenderLobby();
+        if (typeof toast === 'function') toast('🔄 Back in the lobby — ready for a rematch!');
+        return;
+    }
     else if (m.t === 'dec') { liveOnDec(m); return; }
-    else if (m.t === 'error') { LIVE.pendingActCid = null; if (LIVE.outbox.length && /computer|started|too long/.test(String(m.error || ''))) LIVE.outbox.shift(); toast(m.error); }
+    else if (m.t === 'error') { if (LIVE.loading && typeof closeModal === 'function') { LIVE.loading = false; LIVE.status = 'lobby'; if (LIVE.mode === 'auth') { LIVE.on = false; LIVE.mode = null; } closeModal(); if (typeof liveRenderLobby === 'function') liveRenderLobby(); } LIVE.pendingActCid = null; if (LIVE.outbox.length && /computer|started|too long/.test(String(m.error || ''))) LIVE.outbox.shift(); toast(m.error); }
     if (!LIVE.on && !LIVE.loading) liveRenderLobby();
 }
 // A decision arrives (numbered by the room). Decisions that came while this browser was still loading are held and fed in order once the game exists.
@@ -192,7 +235,7 @@ async function liveBegin(opts = {}) {
     [...entries, ...bots].forEach(e => { e.format = fmt; if (fmt !== 'commander') { e.commander = null; e.commander2 = null; } });
     closeModal();
     liveInstall();
-    LIVE.nPrompt = 0; LIVE.answers.clear(); LIVE.answerFns.clear(); LIVE.waiters.clear(); LIVE.queue = []; LIVE.pend.clear(); LIVE.pendTake.clear(); LIVE.taken = new Set(); LIVE.sigPrev = ''; LIVE.stableN = 0; LIVE.outbox = []; LIVE.cidSeq = 0; LIVE.pendingActCid = null; LIVE.autoPassTurn = null;
+    LIVE.nPrompt = 0; LIVE.answers.clear(); LIVE.answerFns.clear(); LIVE.waiters.clear(); LIVE.queue = []; LIVE.pend.clear(); LIVE.pendTake.clear(); LIVE.taken = new Set(); LIVE.sigPrev = ''; LIVE.stableN = 0; LIVE.outbox = []; LIVE.cidSeq = 0; LIVE.pendingActCid = null; LIVE.autoPassTurn = null; LIVE.waitSeat = -1; LIVE.waitSince = 0; liveStartWaitClock();
     GAME_RNG = liveRng(seed);
     LIVE.mana = ['auto', 'auto', 'auto', 'auto']; manaMode = 'auto'; // everyone starts on auto-pay; the switch changes only your own seat, for everyone
     if (typeof applyManaMode === 'function') applyManaMode();
@@ -204,7 +247,7 @@ async function liveBegin(opts = {}) {
     const np = newGame(entries[0], entries[1], { accounts: LIVE.players.map(p => p.name), live: true, decks: entries, bots });
     if (opts.drive) { np.catch(e => console.error('live: newGame failed', e)); await opts.drive(np); } else await np;
 }
-function liveLeave() { LIVE.leaving = true; LIVE.on = false; LIVE.loading = false; LIVE.resume = null; LIVE.joined = false; LIVE.reconnecting = false; LIVE.outbox = []; LIVE.pendingActCid = null; LIVE.autoPassTurn = null; GAME_RNG = null; if (typeof liveLinkSet === 'function') liveLinkSet('off'); if (typeof liveChatReset === 'function') liveChatReset(); try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
+function liveLeave() { if (typeof voiceLeave === 'function') voiceLeave(''); LIVE.leaving = true; LIVE.on = false; LIVE.viewer = false; LIVE.isPublic = false; LIVE.mode = ''; LIVE.status = ''; LIVE.loading = false; LIVE.resume = null; LIVE.joined = false; LIVE.reconnecting = false; LIVE.code = ''; LIVE.token = ''; LIVE.seat = 0; LIVE.players = []; LIVE.infos = []; LIVE.cfg = null; LIVE.taken = new Set(); LIVE.outbox = []; LIVE.pendingActCid = null; LIVE.autoPassTurn = null; LIVE.paused = null; LIVE.waitSeat = -1; LIVE.waitSince = 0; if (LIVE.waitTimer) { clearInterval(LIVE.waitTimer); LIVE.waitTimer = null; } const sb = document.getElementById('liveWatchBar'); if (sb) sb.remove(); if (typeof AUTH_CLIENT !== 'undefined') { AUTH_CLIENT.promptOpen = false; AUTH_CLIENT.overShown = false; } GAME_RNG = null; if (typeof liveLinkSet === 'function') liveLinkSet('off'); if (typeof liveChatReset === 'function') liveChatReset(); try { manaMode = store.get('manaMode', 'manual'); if (typeof applyManaMode === 'function') applyManaMode(); } catch (e) { /* no game page yet */ } try { if (LIVE.ws) LIVE.ws.close(); } catch (e) { /* already closed */ } LIVE.ws = null; }
 
 // ---- Wrapping the game's own functions (once)
 function liveWrap(name, make) {
@@ -264,13 +307,14 @@ function liveWrapPrompt(name, spec) {
 }
 // Actions (toggleAutoPass is local-only so players can toggle it at any time, even on other players' turns)
 const LIVE_ACTS = ['humanPlayLand', 'humanCast', 'humanCastBack', 'humanCastAlt', 'humanCastAs', 'humanCastEvoke', 'humanCastOverload', 'humanActivate', 'humanEquip', 'humanSuspend', 'humanPlot', 'humanNinjutsu', 'humanForetell', 'humanTurnUp',
+    'humanCycle', 'humanLandcycle', 'humanWebSling', 'tapAllLands',
     'goToCombat', 'cancelAttack', 'throughCombat', 'dealDamage', 'endMyTurn', 'passPriority', 'confirmAttack', 'confirmBlocks',
     'tapForMana', 'autoPayRest', 'cancelPay']; // the last three are the payment step: each tap is a decision the other browser repeats
 const LIVE_PAYLOAD = {
     confirmAttack: () => ({ sel: G.mode && G.mode.sel ? [...G.mode.sel] : [] }),
     confirmBlocks: () => ({ blocks: JSON.parse(JSON.stringify(G.blocks || {})) })
 };
-const LIVE_PAY_ACTS = new Set(['tapForMana', 'autoPayRest', 'cancelPay']);
+const LIVE_PAY_ACTS = new Set(['autoPayRest', 'cancelPay']);
 const LIVE_TURN_ACTS = new Set(['endMyTurn', 'goToCombat', 'throughCombat', 'dealDamage']);
 // Run fn as the player at `seat` until its promise settles (an action goes on awaiting after the call returns): seatNow() answers with that seat meanwhile
 function liveAs(seat, fn) {
@@ -293,7 +337,16 @@ function liveWrapAct(name) {
         if (name === 'confirmBlocks' && !(G.mode && G.mode.type === 'block')) return;
         if ((name === 'confirmAttack' || name === 'cancelAttack') && !(G.mode && G.mode.type === 'attack')) return;
         if (LIVE_TURN_ACTS.has(name) && G.mode && G.mode.type !== 'attack') { toast('Finish what you\'re choosing first.'); return; }
-        const payload = { k: 'a', fn: name, a: a.filter(x => x === null || ['number', 'string', 'boolean'].includes(typeof x)), s: LIVE.seat, ...(LIVE_PAYLOAD[name] ? LIVE_PAYLOAD[name]() : {}) };
+        const cleanArgs = a.filter(x => x === null || ['number', 'string', 'boolean'].includes(typeof x));
+        // In pv:6 manual mana mode, tapping a multi-color source without an explicit color must open pickManaColor locally so the chosen color is sent to the server
+        if (name === 'tapForMana' && cleanArgs.length < 2 && typeof authIsOn === 'function' && authIsOn() && typeof findObj === 'function' && typeof pickManaColor === 'function') {
+            const o = findObj(cleanArgs[0]);
+            const cols = o && typeof manaColorsOf === 'function' ? manaColorsOf(o) : [];
+            if (o && cols && cols.length > 1) { pickManaColor(o, cols); return; }
+        }
+        const extra = LIVE_PAYLOAD[name] ? LIVE_PAYLOAD[name]() : {};
+        if (typeof authIsOn === 'function' && authIsOn()) { authSendIntent(name, cleanArgs, extra); return; }
+        const payload = { k: 'a', fn: name, a: cleanArgs, s: LIVE.seat, ...extra };
         // Dedupe identical in-flight action clicks (e.g. double-tapping End Turn before the server echo arrives) without dropping distinct follow-up actions
         const sig = JSON.stringify(payload);
         if (LIVE.outbox.some(x => x.d && x.d.k === 'a' && JSON.stringify(x.d) === sig)) return;
@@ -330,6 +383,7 @@ function liveInstall() {
         let lv = G.view;
         const d = typeof decider === 'function' ? decider() : null;
         if (d !== null && d !== undefined) lv = d;
+        const actor0 = LIVE.actor; LIVE.actor = null; // the table is always drawn for this browser's own seat: while another seat's action runs, seatNow() would return that seat and show THEIR hand (owner's report 2026-12-12)
         LIVE.rendering = true; G.view = LIVE.seat;
         // A choice that belongs to another seat (their attack, their blockers, their target) is drawn as "waiting", not as a choice to make: before this the opponent's attack
         // showed me the attack buttons and glowing creatures, and every press said "waiting for ..." (owner's report 2026-12-10)
@@ -338,7 +392,7 @@ function liveInstall() {
         if (mask) G.mode = null;
         const prevAP = G.autoPassTurn;
         if (!LIVE.viewer && LIVE.autoPassTurn === G.turn) G.autoPassTurn = G.turn;
-        try { return f.apply(this, a); } finally { G.autoPassTurn = prevAP; if (mask && G.mode === null) G.mode = mode; LIVE.rendering = false; G.view = lv; liveCheckAutoPass(); }
+        try { return f.apply(this, a); } finally { G.autoPassTurn = prevAP; if (mask && G.mode === null) G.mode = mode; LIVE.rendering = false; G.view = lv; LIVE.actor = actor0; liveCheckAutoPass(); liveTrackWait(); if (LIVE.queue.length && !LIVE.driving && !LIVE.fast) liveDrive(); }
     });
     // Local-only Auto-Pass: toggle at any time (even during another player's turn); when priority reaches this seat, it auto-sends passPriority
     liveWrap('toggleAutoPass', f => function () {
@@ -351,7 +405,9 @@ function liveInstall() {
     // Paying mana: the switch changes your own seat only via the server-ordered stream so both browsers stay strictly ordered
     liveWrap('setManaMode', f => function (v) {
         if (!liveIsLive() || LIVE.viewer) return f.call(this, v);
-        liveSendDec({ k: 'm', v: v === 'manual' ? 'manual' : 'auto' });
+        const mode = v === 'manual' ? 'manual' : 'auto';
+        if (typeof authIsOn === 'function' && authIsOn()) { LIVE.mana[LIVE.seat] = mode; manaMode = mode; authSendIntent('setManaMode', [], { v: mode }); if (typeof applyManaMode === 'function') applyManaMode(); return; }
+        liveSendDec({ k: 'm', v: mode });
     });
     // While the other player is paying, none of your own permanents glow as payable
     liveWrap('helpsPay', f => function (P, o) { if (liveIsLive() && G.mode && G.mode.type === 'pay' && G.mode.who !== LIVE.seat) return false; return f.call(this, P, o); });
@@ -377,8 +433,13 @@ function liveInstall() {
         if (P.i === LIVE.seat && !LIVE.viewer && !liveFromLog(P, n)) return Promise.resolve(f.apply(this, arguments)).then(ok => { liveSendDec({ k: 'p', n, fn: 'chooseAttackTargets', v: { ok: !!ok, t: sel.map(o => [o.uid, o.attackPW === undefined ? null : o.attackPW]) } }); return ok; });
         return liveWait(n, P.i, () => ({ ok: false, t: [] }), 'chooseAttackTargets').then(v => { (v.t || []).forEach(([uid, pw]) => { const o = onBf(uid); if (!o) return; if (pw === null) delete o.attackPW; else o.attackPW = pw; }); return !!v.ok; });
     });
-    // At the start of every turn each browser tells the room a fingerprint of its game; the room compares them (16h-live-chat.js)
-    liveWrap('beginTurn', f => function (...a) { try { if (liveIsLive() && !LIVE.fast && !LIVE.viewer && G && !G.over && typeof liveSyncTurn === 'function') liveSyncTurn(); } catch (e) { console.warn('live: could not report the turn', e); } return f.apply(this, a); });
+    // At the start of every turn each browser tells the room a fingerprint of its game; the room compares them (16h-live-chat.js). Every 5 turns, seat 0 saves a compact checkpoint once main1 is idle for fast reconnects (16f-replay.js).
+    liveWrap('beginTurn', f => function (...a) {
+        try { if (liveIsLive() && !LIVE.fast && !LIVE.viewer && G && !G.over && typeof liveSyncTurn === 'function') liveSyncTurn(); } catch (e) { console.warn('live: could not report the turn', e); }
+        const r = f.apply(this, a);
+        if (liveIsLive() && !LIVE.fast && !LIVE.viewer && typeof liveMaybeSaveCkpt === 'function') Promise.resolve(r).then(() => { try { liveMaybeSaveCkpt(); } catch (e) { /* checkpoint is optional */ } });
+        return r;
+    });
     liveWrapMulligan();
     Object.entries(LIVE_PROMPTS).forEach(([n, s]) => liveWrapPrompt(n, s));
     liveWrapPrompt('chooseTarget', { skip: a => !a[0] || !liveTargetList(a).length, enc: (r, a) => (r ? liveTargetList(a).findIndex(v => sameTarget(v, r)) : -1), dec: (v, a) => liveTargetList(a)[v] || null, def: a => (a[3] ? null : liveTargetList(a)[0] || null) });
@@ -390,17 +451,52 @@ function liveConcedePrompt() {
     if (!liveIsLive() || G.over || LIVE.viewer) return;
     menuSheet('🏳️ Concede?', `<p class="note">${G.players.length > 2 ? 'Leave this game? The others play on without you.' : `Concede the game to ${esc(G.players[1 - LIVE.seat].name)}? This ends it for both of you.`}</p><div class="menu-list"><button class="btn danger" onclick="closeSheet(); liveConcedeSend()">🏳️ Yes, concede</button><button class="btn" onclick="closeSheet()">Keep playing</button></div>`);
 }
+function toggleFullControl() {
+    LIVE.fullControl = !LIVE.fullControl;
+    toast(LIVE.fullControl ? 'Full Control ON — always stops for your priority.' : 'Full Control OFF — smart auto-pass when you have no instant-speed plays.');
+    if (typeof renderGame === 'function') renderGame();
+}
+function liveCanSmartPass() {
+    if (LIVE.autoPassTurn === G.turn) return true;
+    if (LIVE.fullControl) return false;
+    const P = G && G.players && G.players[LIVE.seat];
+    return !!P && !P.isAI && typeof instantOptions === 'function' && !instantOptions(P);
+}
 function liveCheckAutoPass() {
     if (!liveIsLive() || LIVE.viewer || LIVE.fast || LIVE.inAct || LIVE.pendingActCid) return;
-    if (LIVE.autoPassTurn !== G.turn) return;
-    if (G.mode && G.mode.type === 'respond' && liveDecider() === LIVE.seat) {
+    if (G.mode && G.mode.type === 'respond' && liveDecider() === LIVE.seat && liveCanSmartPass()) {
         setTimeout(() => {
-            if (!liveIsLive() || LIVE.viewer || LIVE.fast || LIVE.inAct || LIVE.pendingActCid || LIVE.autoPassTurn !== G.turn) return;
-            if (G.mode && G.mode.type === 'respond' && liveDecider() === LIVE.seat) liveDo('passPriority');
+            if (!liveIsLive() || LIVE.viewer || LIVE.fast || LIVE.inAct || LIVE.pendingActCid) return;
+            if (G.mode && G.mode.type === 'respond' && liveDecider() === LIVE.seat && liveCanSmartPass()) liveDo('passPriority');
         }, 0);
     }
 }
-function liveConcedeSend() { if (!liveIsLive() || G.over || LIVE.viewer) return; liveSendDec({ k: 'c', s: LIVE.seat }); }
+function livePauseToggle() {
+    if (!liveIsLive() || LIVE.viewer) return;
+    liveSend({ t: 'pause', on: !LIVE.paused });
+}
+function liveTrackWait() {
+    if (!liveIsLive() || LIVE.fast || G.over) { LIVE.waitSeat = -1; LIVE.waitSince = 0; return; }
+    const dec = liveDecider();
+    if (dec === null || dec === undefined || dec === LIVE.seat || !G.players[dec] || G.players[dec].isAI) {
+        if (LIVE.waitSeat !== -1) { LIVE.waitSeat = -1; LIVE.waitSince = 0; liveSeatBanner(); }
+        return;
+    }
+    if (LIVE.waitSeat !== dec) { LIVE.waitSeat = dec; LIVE.waitSince = Date.now(); liveSeatBanner(); }
+}
+function liveStartWaitClock() {
+    if (LIVE.waitTimer) clearInterval(LIVE.waitTimer);
+    LIVE.waitTimer = setInterval(() => {
+        if (!LIVE.on || !G || G.over) return;
+        liveTrackWait();
+        if (LIVE.waitSeat >= 0 && Date.now() - LIVE.waitSince >= 15000) liveSeatBanner();
+    }, 1000);
+}
+function liveConcedeSend() {
+    if (!liveIsLive() || G.over || LIVE.viewer) return;
+    if (typeof authIsOn === 'function' && authIsOn()) { authSendIntent('concede', []); return; }
+    liveSendDec({ k: 'c', s: LIVE.seat });
+}
 function liveConcedeApply(seat) {
     if (!G || G.over || !G.players[seat]) return;
     log(`${G.players[seat].name} concedes.`);
@@ -454,20 +550,26 @@ function liveTakeApply(seat) {
     P.isAI = true; P.aiLevel = P.aiLevel || 'normal';
     log(`${P.name} is away: the computer plays this seat now.`);
     waits.forEach(([n, w]) => { const v = w.def(); LIVE.answers.set(n, v); const r = LIVE.waiters.get(n); if (r) { LIVE.waiters.delete(n); r(v); } });
-    if (!waits.length && liveDecider() === seat) liveKick(P);
+    if (!waits.length && liveDecider() === seat) liveKickSeat(P);
     liveSeatBanner();
     if (!LIVE.fast && typeof renderGame === 'function') renderGame();
 }
-function liveKick(P) {
+function liveKickSeat(P) {
     const keep = G.view;
     LIVE.inAct = true; G.view = P.i;
     try {
         const m = G.mode;
-        if (m && m.type === 'block') confirmBlocks();
-        else if (m && m.type === 'respond') passPriority();
-        else if (m && m.type === 'target') { if (m.cancelable) cancelTarget(); else if (m.valid && m.valid.length) pickTarget(m.valid[0]); }
-        else if (m && m.type === 'pay') cancelPay();
-        else endMyTurn();
+        // run as the taken seat: since the fixed-seat change seatNow() is this browser's own seat unless LIVE.actor says otherwise. Only for the call itself:
+        // each of these reads the acting seat on its first line, and keeping it longer would leak into the next player's turn
+        const prevActor = LIVE.actor; LIVE.actor = P.i; let r;
+        try {
+            if (m && m.type === 'block') r = confirmBlocks();
+            else if (m && m.type === 'respond') r = passPriority();
+            else if (m && m.type === 'target') { if (m.cancelable) r = cancelTarget(); else if (m.valid && m.valid.length) r = pickTarget(m.valid[0]); }
+            else if (m && m.type === 'pay') r = cancelPay();
+            else r = endMyTurn();
+        } finally { LIVE.actor = prevActor; }
+        if (r && typeof r.catch === 'function') r.catch(e => console.warn('live: could not skip the turn of the seat the computer took', e));
     } catch (e) { console.warn('live: could not skip the turn of the seat the computer took', e); }
     finally { LIVE.inAct = false; if (!LIVE.fast) G.view = keep; }
 }
@@ -488,11 +590,16 @@ function liveReclaimClick() {
 function liveSeatBanner() {
     let el = document.getElementById('liveSeatBanner');
     const mine = LIVE.on && G && LIVE.taken.has(LIVE.seat);
-    const away = LIVE.on && G && !mine ? (LIVE.players || []).filter(p => p.seat !== LIVE.seat && p.connected === false && G.players[p.seat] && !G.players[p.seat].isAI && !G.over) : [];
-    if (!mine && !away.length) { if (el) el.remove(); return; }
+    const paused = LIVE.on && G && !G.over && LIVE.paused;
+    const away = LIVE.on && G && !mine && !paused ? (LIVE.players || []).filter(p => p.seat !== LIVE.seat && p.connected === false && G.players[p.seat] && !G.players[p.seat].isAI && !G.over) : [];
+    const waitSec = LIVE.on && G && !G.over && !mine && !paused && !away.length && LIVE.waitSeat >= 0 && LIVE.waitSince ? Math.floor((Date.now() - LIVE.waitSince) / 1000) : 0;
+    const waiting = waitSec >= 15 && G.players[LIVE.waitSeat];
+    if (!mine && !paused && !away.length && !waiting) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'liveSeatBanner'; el.className = 'note'; el.style.cssText = 'position:fixed; top:6px; left:50%; transform:translateX(-50%); z-index:var(--z-toast, 100); background:var(--bg-panel-raised, #333); border:1px solid var(--border, #444); border-radius:var(--radius-md, 8px); padding:6px 12px; max-width:92vw; text-align:center;'; document.body.appendChild(el); }
     if (mine) el.innerHTML = '🤖 You were away, so the computer is playing your seat. <button class="btn small primary" style="margin-left:8px;" onclick="liveReclaimClick()">Take back my seat</button>';
-    else el.textContent = `⏳ ${away.map(p => p.name).join(', ')} ${away.length > 1 ? 'are' : 'is'} away. The computer takes the seat after 5 minutes.`;
+    else if (paused) el.innerHTML = `⏸️ Game paused by ${esc(paused.name || 'a player')} (5-min AI takeover paused). ${!LIVE.viewer ? '<button class="btn small primary" style="margin-left:8px;" onclick="livePauseToggle()">▶ Resume</button>' : ''}`;
+    else if (away.length) el.textContent = `⏳ ${away.map(p => p.name).join(', ')} ${away.length > 1 ? 'are' : 'is'} away. The computer takes the seat after 5 minutes.`;
+    else el.textContent = `⏳ Waiting on ${waiting.name} · ${Math.floor(waitSec / 60)}:${String(waitSec % 60).padStart(2, '0')}`;
 }
 function liveRunAct(m) {
     const d = m.d;
@@ -508,24 +615,117 @@ function liveRunAct(m) {
 // For tests and scripts: do something as if the player clicked it
 function liveDo(name, ...args) { LIVE.forceUser = true; try { return window[name](...args); } finally { LIVE.forceUser = false; } }
 
-// ---- The lobby
+// ---- The lobby (AAA glass redesign, 2026-12-13)
+const LIVE_SEAT_COLS = ['var(--gold)', 'var(--mana-U)', 'var(--mana-G)', 'var(--mana-R)'];
+function liveInitials(name) {
+    const parts = String(name || 'P').trim().split(/\s+/).filter(Boolean);
+    return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : String(name || 'P').slice(0, 2).toUpperCase();
+}
+function liveCopyCode() {
+    if (!LIVE.code) return;
+    try { navigator.clipboard.writeText(LIVE.code); toast(`Room code ${LIVE.code} copied!`); } catch (e) { window.prompt('Room code:', LIVE.code); }
+}
 function liveDeckOptions() {
-    const ds = (profile && profile.decks) || [];
-    return ds.length ? ds.map((d, i) => `<option value="${i}" ${String(LIVE.deckIdx) === String(i) ? 'selected' : ''}>${esc(d.name)} · ${esc(FORMATS[d.format].name)}</option>`).join('') : '<option value="">No decks yet</option>';
+    const ds = ((profile && profile.decks) || []).map((d, i) => ({ d, i, isPrecon: typeof dgDeckKind === 'function' ? dgDeckKind(d) !== 'yours' : !!d.starter }));
+    const tableType = (LIVE.cfg && LIVE.cfg.tableType) || LIVE.tableType || 'any';
+    const precons = ds.filter(x => x.isPrecon);
+    const custom = ds.filter(x => !x.isPrecon);
+    const optOf = x => `<option value="${x.i}" ${String(LIVE.deckIdx) === String(x.i) ? 'selected' : ''}>${esc(x.d.name)} · ${esc(FORMATS[x.d.format].name)}</option>`;
+    const preconGrp = precons.length ? `<optgroup label="📚 Your Precons &amp; Starters">${precons.map(optOf).join('')}</optgroup>` : '';
+    const customGrp = custom.length ? `<optgroup label="🛠️ Your Custom Decks${tableType === 'precons' ? ' (Precons table)' : ''}">${custom.map(optOf).join('')}</optgroup>` : '';
+    const verified = (typeof VERIFIED_DECKS !== 'undefined' && Array.isArray(VERIFIED_DECKS))
+        ? `<optgroup label="🎲 Borrow a Ready-Made Precon">${VERIFIED_DECKS.slice(0, 12).map(v => `<option value="v:${esc(v.key)}" ${String(LIVE.deckIdx) === `v:${v.key}` ? 'selected' : ''}>${esc(v.name || v.key)} · Commander</option>`).join('')}</optgroup>`
+        : '';
+    return (tableType === 'precons' ? (preconGrp + verified + customGrp) : (customGrp + preconGrp + verified)) || '<option value="">No decks yet</option>';
 }
 function livePanel() {
     const saved = liveServer();
-    showModal(`<h2>🌐 Play online</h2>
-        <p class="note">Test build. Two players, each on their own device. Needs the room server address (it is set up once; ask whoever runs it).</p>
-        <label class="note" for="liveSrv">Room server</label><input id="liveSrv" type="text" value="${esc(saved)}" placeholder="wss://..." style="width:100%;" onchange="store.set('liveServer', this.value.trim())">
-        <label class="note" for="liveName" style="margin-top:8px; display:block;">Your name at the table</label><input id="liveName" type="text" maxlength="24" value="${esc((accounts && accounts.current) || 'Player')}" style="width:100%;">
-        <div class="row" style="gap:8px; margin-top:12px; flex-wrap:wrap;"><button class="btn primary" onclick="liveHostClick()">Host a game</button>
-            <input id="liveCode" type="text" maxlength="8" placeholder="Join code" style="width:110px; text-transform:uppercase;"><button class="btn" onclick="liveJoinClick()">Join</button><button class="btn" onclick="replayPanel()">🎞️ Replay a game</button><button class="btn" onclick="closeModal()">Close</button></div>
-        <p class="note" id="liveNote" style="margin-top:8px;"></p><div id="liveResume"></div>`);
+    const curName = (accounts && accounts.current) || 'Player';
+    showModal(`<div class="live-hub">
+        <div class="lh-head">
+            <div><h2 style="margin:0;">🌐 Play Online</h2><p class="note" style="margin:2px 0 0;">2–4 players on any device · Commander &amp; Casual</p></div>
+            <span class="lh-priv-pill">🔒 Private Server</span>
+        </div>
+        <div class="lh-name-row">
+            <span class="lh-av" style="--sc:${LIVE_SEAT_COLS[0]}">${esc(liveInitials(curName))}</span>
+            <div style="flex:1;"><label class="note" for="liveName" style="display:block; margin-bottom:3px;">Your display name</label><input id="liveName" type="text" maxlength="24" value="${esc(curName)}" style="width:100%;"></div>
+        </div>
+        <div class="lh-split">
+            <div class="lh-card lh-host">
+                <div class="lh-card-ico">✨</div>
+                <strong>Host a Table</strong>
+                <p class="note">Create a private room for 2–4 players. Add AI bots to fill empty seats.</p>
+                <button class="btn primary" style="width:100%;" onclick="liveHostClick()">Host a Game</button>
+            </div>
+            <div class="lh-card lh-join">
+                <div class="lh-card-ico">🔑</div>
+                <strong>Join with Code</strong>
+                <p class="note">Enter your friend's 5-letter room code to sit down.</p>
+                <div class="row" style="gap:6px;"><input id="liveCode" type="text" maxlength="8" placeholder="ABCDE" style="flex:1; min-width:0; text-transform:uppercase; text-align:center; letter-spacing:.18em; font-weight:700;" onkeydown="if(event.key==='Enter') liveJoinClick()"><button class="btn primary" onclick="liveJoinClick()">Join</button><button class="btn small" onclick="liveWatchClick()" title="Watch an ongoing match live (hands hidden)">👀</button></div>
+            </div>
+        </div>
+        <p class="note" id="liveNote" style="margin:6px 0 0; min-height:1.1em;"></p>
+        <div id="liveOpenTables" style="margin-top:8px;"></div>
+        <div id="liveResume"></div>
+        <div class="lh-foot">
+            <button class="btn small" onclick="replayPanel()">🎞️ Watch a Replay</button>
+            <details class="lh-adv"><summary class="note">⚙️ Advanced server</summary>
+                <div style="margin-top:6px;"><label class="note" for="liveSrv">Room server URL</label><input id="liveSrv" type="text" value="${esc(saved)}" placeholder="wss://..." style="width:100%; margin-top:3px;" onchange="store.set('liveServer', this.value.trim())"></div>
+            </details>
+            <button class="btn small" onclick="closeModal()">Close</button>
+        </div>
+    </div>`);
+    liveFillOpenTables();
     liveFillResume();
+}
+async function liveFillOpenTables() {
+    const box = document.getElementById('liveOpenTables'); if (!box) return;
+    try {
+        const r = await fetch(liveHttp() + '/api/rooms');
+        if (!r.ok) return;
+        const { rooms = [] } = await r.json();
+        if (!rooms.length) {
+            box.innerHTML = `<div class="row" style="justify-content:space-between; align-items:center;"><span class="note">🌐 Open Tables: none listed right now.</span><button type="button" class="btn small" onclick="liveFillOpenTables()">↻</button></div>`;
+            return;
+        }
+        const rows = rooms.map(rm => {
+            const playing = rm.status === 'playing';
+            const fmt = FORMATS[rm.format] ? FORMATS[rm.format].name : (rm.format || 'Commander');
+            const tt = rm.tableType === 'precons' ? ' · 📚 Precons' : rm.tableType === 'custom' ? ' · 🛠️ Custom' : '';
+            const seats = `${rm.players}${rm.bots ? `+${rm.bots}🤖` : ''}/${rm.maxSeats || 4}`;
+            const act = playing
+                ? `<button type="button" class="btn small" onclick="liveWatch('${esc(rm.code)}')">👀 Watch</button>`
+                : `<button type="button" class="btn small primary" onclick="liveGo('${esc(rm.code)}')">Join</button>`;
+            return `<div class="row" style="justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; margin-top:5px;">
+                <div style="min-width:0; flex:1;"><strong>${esc(rm.host)}'s Table</strong> <span class="note">· ${esc(fmt)}${tt} · ${seats}${playing ? ' · Live' : ' · Open'}</span></div>
+                ${act}
+            </div>`;
+        }).join('');
+        box.innerHTML = `<div class="row" style="justify-content:space-between; align-items:center;"><strong style="font-size:0.85rem;">🌐 Open Tables (${rooms.length})</strong><button type="button" class="btn small" onclick="liveFillOpenTables()" title="Refresh open tables">↻ Refresh</button></div>${rows}`;
+    } catch (e) { /* offline or older server */ }
 }
 async function liveHostClick() { await liveGo(null); }
 async function liveJoinClick() { await liveGo($('liveCode').value); }
+async function liveWatchClick() { await liveWatch($('liveCode').value); }
+async function liveWatch(code) {
+    code = String(code || '').trim().toUpperCase();
+    const note = $('liveNote'), say = t => { if (note) note.textContent = t; else if (typeof toast === 'function') toast(t); };
+    if (!code) { say('Enter a 5-letter room code to watch.'); return; }
+    try {
+        if ($('liveSrv')) store.set('liveServer', $('liveSrv').value.trim());
+        const name = ($('liveName') && $('liveName').value.trim()) || (accounts && accounts.current) || 'Spectator';
+        say(`Connecting to watch ${code}...`);
+        await liveJoin(code, name, '&watch=1');
+    } catch (e) { say(e.message || String(e)); }
+}
+function liveSetPublic(on) { if (LIVE.seat !== 0 || LIVE.status !== 'lobby') return; LIVE.isPublic = !!on; liveSend({ t: 'public', on: LIVE.isPublic }); liveRenderLobby(); }
+function livePingLabel() {
+    if (LIVE.link === 'wait') return '🟡 Reconnecting…';
+    if (LIVE.link === 'down') return '🔴 Offline';
+    if (!LIVE.rtt) return '🟢 Connected';
+    const dot = LIVE.rtt < 100 ? '🟢' : LIVE.rtt < 220 ? '🟡' : '🔴';
+    return `${dot} ${LIVE.rtt} ms`;
+}
 async function liveGo(code) {
     const note = $('liveNote'), say = t => { if (note) note.textContent = t; };
     try {
@@ -538,12 +738,26 @@ async function liveGo(code) {
     } catch (e) { say(e.message || String(e)); }
 }
 async function liveSetDeck() {
-    const i = $('liveDeck') && $('liveDeck').value, d = profile.decks[i];
-    if (!d) return;
+    const i = $('liveDeck') && $('liveDeck').value;
+    if (!i && i !== '0') { toast('Pick a deck first.'); return; }
     LIVE.deckIdx = String(i); // the lobby redraws when the server answers; keep the pick
+    let deckPayload = null;
+    if (String(i).startsWith('v:') && typeof buildVerifiedDeck === 'function') {
+        const key = String(i).slice(2);
+        toast('Loading starter deck…');
+        try {
+            const built = await buildVerifiedDeck(key);
+            if (built) deckPayload = liveSerializeDeck(built);
+        } catch (e) { toast('Could not load starter deck: ' + (e.message || e)); return; }
+    } else {
+        const d = profile.decks[i];
+        if (!d) { toast('Pick a deck first.'); return; }
+        deckPayload = { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null };
+    }
+    if (!deckPayload) return;
     // The deck goes with a fingerprint of this browser's game files (`code`): the room does not start a game between players whose files differ (16h-live-chat.js)
     const code = typeof liveCodeHash === 'function' ? await Promise.race([liveCodeHash(), new Promise(r => setTimeout(() => r(''), 8000))]) : '';
-    liveSend({ t: 'info', info: { deck: { name: d.name, format: d.format, cards: d.cards, commander: d.commander || null, commander2: d.commander2 || null }, ...(code ? { code } : {}) } });
+    liveSend({ t: 'info', info: { deck: deckPayload, ...(code ? { code } : {}) } });
 }
 // Computer seats: the host builds their decks once (random themed Commander decks, a different playstyle each, at most one quiet style) and sends them with the setup,
 // so every browser plays the same decks. The computer then decides the same way everywhere (seeded randomness), so nothing about it travels during the game.
@@ -571,11 +785,12 @@ async function liveBuildBots(n) {
 function liveBotPickHTML(k) {
     const cur = (LIVE.botPicks || [])[k] || 'random', mine = ((profile && profile.decks) || []).map((d, i) => ({ d, i })).filter(x => x.d.format === 'commander');
     const opt = (v, t) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`;
-    return `<li class="row" style="gap:6px; align-items:center; flex-wrap:wrap;">🤖 <label class="note" for="liveBot${k}" style="margin:0;">Computer ${k + 1}:</label><select id="liveBot${k}" onchange="liveSetBotDeck(${k}, this.value)">${opt('random', '🎲 Random Commander deck')}<optgroup label="✅ Fully working decks">${VERIFIED_DECKS.map(v => opt('v|' + v.key, v.name || v.key)).join('')}</optgroup>${mine.length ? `<optgroup label="Your Commander decks">${mine.map(x => opt('s|' + x.i, x.d.name)).join('')}</optgroup>` : ''}</select></li>`;
+    return `<div class="lb-seat lb-bot"><span class="lb-av" style="--sc:var(--text-muted)">🤖</span><div class="lb-info"><strong>Computer ${k + 1}</strong><select id="liveBot${k}" onchange="liveSetBotDeck(${k}, this.value)" style="width:100%; margin-top:3px; font-size:0.78rem;">${opt('random', '🎲 Random Commander')}<optgroup label="✅ Fully working decks">${VERIFIED_DECKS.map(v => opt('v|' + v.key, v.name || v.key)).join('')}</optgroup>${mine.length ? `<optgroup label="Your Commander decks">${mine.map(x => opt('s|' + x.i, x.d.name)).join('')}</optgroup>` : ''}</select></div></div>`;
 }
 function liveSetBotDeck(k, v) { (LIVE.botPicks = LIVE.botPicks || [])[k] = v; }
 function liveBotCount() { return Math.max(0, Math.min(LIVE.botCount || 0, 4 - LIVE.players.length)); }
-function liveSetBots(n) { LIVE.botCount = Number(n) || 0; liveSend({ t: 'cfg', cfg: { botCount: LIVE.botCount } }); liveRenderLobby(); }
+function liveSetBots(n) { LIVE.botCount = Number(n) || 0; liveSend({ t: 'cfg', cfg: { ...(LIVE.cfg || {}), botCount: LIVE.botCount, tableType: LIVE.tableType || (LIVE.cfg && LIVE.cfg.tableType) || 'any' } }); liveRenderLobby(); }
+function liveSetTableType(t) { LIVE.tableType = ['precons', 'custom'].includes(t) ? t : 'any'; liveSend({ t: 'cfg', cfg: { ...(LIVE.cfg || {}), botCount: liveBotCount(), tableType: LIVE.tableType } }); liveRenderLobby(); }
 function liveKick(seat) { if (LIVE.seat !== 0 || LIVE.status !== 'lobby') return; liveSend({ t: 'kick', seat: Number(seat) }); }
 async function liveStartClick() {
     const decks = LIVE.infos.map(x => x.info && x.info.deck).filter(Boolean), nb = liveBotCount(), seats = decks.length + nb;
@@ -586,22 +801,81 @@ async function liveStartClick() {
     const btn = document.getElementById('liveStartBtn'); if (btn) { btn.disabled = true; btn.textContent = nb ? 'Building the computer players...' : 'Starting...'; }
     let bots = [];
     try { bots = nb ? await liveBuildBots(nb) : []; } catch (e) { console.error(e); toast('Could not build the computer decks: ' + e.message); liveRenderLobby(); return; }
-    liveSend({ t: 'start', cfg: { seed: Math.floor(Math.random() * 4294967296), format: seats > 2 || allCmd ? 'commander' : 'casual', pv: 5, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' } });
+    const qs = new URLSearchParams(location.search);
+    const useAuth = !qs.has('legacy');
+    const cfg = { format: seats > 2 || allCmd ? 'commander' : 'casual', tableType: LIVE.tableType || (LIVE.cfg && LIVE.cfg.tableType) || 'any', pv: useAuth ? 6 : 5, bots, code: LIVE.codeHash || '', build: typeof SPV !== 'undefined' ? SPV : '', rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '' };
+    if (!useAuth) cfg.seed = Math.floor(Math.random() * 4294967296);
+    if (!liveSend({ t: 'start', cfg })) { toast('Connection lost — try again in a moment.'); liveRenderLobby(); }
 }
 function liveRenderLobby() {
     if (!LIVE.code || LIVE.on || LIVE.loading || LIVE.resume) return;
     const host = LIVE.seat === 0, nb = host ? liveBotCount() : Number(LIVE.cfg && LIVE.cfg.botCount) || 0, seats = LIVE.players.length + nb;
+    const tableType = (LIVE.cfg && LIVE.cfg.tableType) || LIVE.tableType || 'any';
+    const ttBadge = tableType === 'precons' ? ' · 📚 PRECONS' : tableType === 'custom' ? ' · 🛠️ CUSTOM' : '';
     const odd = typeof liveVersionOdd === 'function' ? liveVersionOdd() : [];
     const ready = LIVE.players.length >= 2 && LIVE.players.every(p => p.ready) && !odd.length;
     const room = 4 - LIVE.players.length;
-    if (typeof liveCodeHash === 'function' && !LIVE.codeHash) liveCodeHash().then(() => { if (LIVE.codeHash && !LIVE.on) liveRenderLobby(); }); // fingerprint of this browser's game files, ready by the time a deck is chosen
-    showModal(`<h2>🌐 Room <span style="letter-spacing:.15em;">${esc(LIVE.code)}</span></h2>
-        <p class="note">${host ? 'Share this code with your friends (up to 4 players), or send them the invite link. ' : ''}Everyone picks a deck, then the host starts. ${seats > 2 ? 'A table of three or four plays Commander.' : ''}</p>
-        <div class="row" style="gap:8px; flex-wrap:wrap; margin:4px 0;"><button class="btn" onclick="liveInviteShare()">🔗 Share invite link</button><button class="btn" onclick="liveChatToggle(true)">💬 Table chat</button>${typeof voicePanel === 'function' ? '<button class="btn" onclick="voicePanel()">🎙️ Voice chat</button>' : ''}</div>
-        ${odd.length ? `<p class="note" style="color:var(--color-warning);">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} on an old or different copy of the game page, so the game cannot start yet (a page opened before an update plays by older rules). Everyone should tap Reload below (your seat and deck are kept).</p><div class="row"><button class="btn" onclick="liveReloadInto(LIVE.code)">🔄 Reload this page with the newest game files</button></div>` : ''}
-        <ul style="list-style:none; padding:0; margin:8px 0;">${LIVE.players.map(p => `<li style="margin:3px 0;">${p.connected ? '🟢' : '⚪'} ${esc(p.name)}${p.seat === 0 ? ' (host)' : ''}${p.seat === LIVE.seat ? ' (you)' : ''} - ${p.ready ? '✔ deck chosen' : 'choosing a deck...'}${host && p.seat > 0 ? ` <button class="btn small" style="margin-left:6px; padding:2px 7px;" onclick="liveKick(${p.seat})" title="Remove this seat from the lobby">✕ Kick</button>` : ''}</li>`).join('')}${Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : '<li>🤖 Computer player</li>').join('')}</ul>
-        ${host ? `<div class="row" style="gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0;"><label class="note" for="liveBots" style="margin:0;">Fill empty seats with computer players:</label><select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 computer player' : '2 computer players'}</option>`).join('')}</select></div>` : (nb ? `<p class="note">🤖 The host added ${nb} computer player${nb > 1 ? 's' : ''}.</p>` : '')}
-        <p class="note">Finished online games are saved to the Spellslinger games hub to help improve the computer players: the decks, the moves and the table chat (private messages too), with names replaced by seat numbers.</p>
-        <div class="row" style="gap:8px; flex-wrap:wrap;"><select id="liveDeck" onchange="liveSetDeck()">${liveDeckOptions()}</select><button class="btn" onclick="liveSetDeck()">Use this deck</button>
-            ${host ? `<button class="btn primary" id="liveStartBtn" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>Start the game</button>` : '<span class="note">Waiting for the host to start...</span>'}<button class="btn" onclick="liveLeave(); closeModal();">Leave</button></div>`);
+    if (typeof liveCodeHash === 'function' && !LIVE.codeHash) liveCodeHash().then(() => { if (LIVE.codeHash && !LIVE.on) liveRenderLobby(); });
+    const seatDeckInfo = (seat) => {
+        const entry = (LIVE.infos || []).find(x => x.seat === seat);
+        const inf = entry && entry.info;
+        if (!inf) return '';
+        if (inf.deck) {
+            const cnt = inf.deck.cards ? Object.values(inf.deck.cards).reduce((a, b) => a + b, 0) + (inf.deck.commander ? 1 : 0) + (inf.deck.commander2 ? 1 : 0) : 0;
+            const fmt = FORMATS[inf.deck.format] ? FORMATS[inf.deck.format].name : (inf.deck.format || '');
+            return `${esc(inf.deck.name)} · ${esc(fmt)}${cnt ? ` (${cnt})` : ''}`;
+        }
+        if (inf.ready) {
+            const fmt = FORMATS[inf.format] ? FORMATS[inf.format].name : (inf.format || 'Deck');
+            return `${esc(fmt)}${inf.count ? ` (${inf.count} cards)` : ''} · locked in`;
+        }
+        return '';
+    };
+    const seatCards = LIVE.players.map(p => {
+        const col = LIVE_SEAT_COLS[p.seat % LIVE_SEAT_COLS.length];
+        const dInfo = seatDeckInfo(p.seat);
+        return `<div class="lb-seat${p.ready ? ' ready' : ''}${p.seat === LIVE.seat ? ' me' : ''}">
+            <span class="lb-av" style="--sc:${col}">${esc(liveInitials(p.name))}<i class="lb-dot ${p.connected ? 'on' : 'off'}"></i></span>
+            <div class="lb-info">
+                <div class="lb-name"><strong>${esc(p.name)}</strong>${p.seat === 0 ? '<span class="lb-tag lb-host">👑 Host</span>' : ''}${p.seat === LIVE.seat ? '<span class="lb-tag">You</span>' : ''}</div>
+                <small class="${p.ready ? 'ok' : ''}">${p.ready ? (dInfo || '✓ Deck ready') : 'Choosing a deck…'}</small>
+            </div>
+            ${host && p.seat > 0 ? `<button class="btn small lb-kick" onclick="if (confirm('Remove ${esc(p.name).replace(/'/g, '&#39;')} from the lobby?')) liveKick(${p.seat})" title="Remove this seat">✕</button>` : ''}
+        </div>`;
+    }).join('');
+    const botCards = Array.from({ length: nb }, (_, k) => host ? liveBotPickHTML(k) : `<div class="lb-seat lb-bot"><span class="lb-av" style="--sc:var(--text-muted)">🤖</span><div class="lb-info"><strong>Computer ${k + 1}</strong><small>AI Commander</small></div></div>`).join('');
+    const openSlots = Array.from({ length: Math.max(0, 4 - seats) }, () => `<div class="lb-seat lb-open"><span class="lb-av" style="--sc:var(--border)">+</span><div class="lb-info"><strong>Open Seat</strong><small>Share code to join</small></div></div>`).join('');
+    showModal(`<div class="live-lobby">
+        <div class="lb-banner">
+            <div class="lb-code-wrap">
+                <span class="lb-code-lbl">ROOM CODE${LIVE.isPublic ? ' · 🌐 PUBLIC' : ''}${ttBadge}</span>
+                <span class="lb-code">${esc(LIVE.code)}</span>
+                <span id="liveLobbyPing" class="note" style="font-size:0.75rem; margin-left:4px;">${livePingLabel()}</span>
+            </div>
+            <div class="lb-tools">
+                <button class="btn small" onclick="liveCopyCode()">📋 Copy code</button>
+                <button class="btn small" onclick="liveInviteShare()">🔗 Invite link</button>
+                <button class="btn small" onclick="liveChatToggle(true)">💬 Chat</button>
+                ${typeof voicePanel === 'function' ? '<button class="btn small" onclick="voicePanel()">🎙️ Voice</button>' : ''}
+            </div>
+        </div>
+        ${odd.length ? `<div class="lb-warn">⚠️ ${esc(odd.join(' and '))} ${odd.length > 1 ? 'are' : 'is'} on a different version of the game. Tap Reload so everyone matches (your seat &amp; deck are kept). <button class="btn small" style="margin-left:6px;" onclick="liveReloadInto(LIVE.code)">🔄 Reload</button></div>` : ''}
+        <div class="lb-seats">${seatCards}${botCards}${openSlots}</div>
+        ${host ? `<div class="lb-host-opts">
+            <label class="row note" style="gap:6px; align-items:center; margin:0;">🤖 AI Bots: <select id="liveBots" onchange="liveSetBots(this.value)">${Array.from({ length: Math.max(0, Math.min(2, room)) + 1 }, (_, k) => `<option value="${k}" ${k === nb ? 'selected' : ''}>${k === 0 ? 'None' : k === 1 ? '1 Bot' : '2 Bots'}</option>`).join('')}</select></label>
+            <label class="row note" style="gap:6px; align-items:center; margin:0;">🎯 Table: <select id="liveTableType" onchange="liveSetTableType(this.value)"><option value="any" ${tableType === 'any' ? 'selected' : ''}>🌐 Any Deck</option><option value="precons" ${tableType === 'precons' ? 'selected' : ''}>📚 Precons Only</option><option value="custom" ${tableType === 'custom' ? 'selected' : ''}>🛠️ Custom Decks</option></select></label>
+            <label class="row note" style="gap:6px; align-items:center; margin:0;"><input type="checkbox" ${LIVE.isPublic ? 'checked' : ''} onchange="liveSetPublic(this.checked)"> 🌐 List in Open Tables</label>
+            <span class="note lb-priv-chk" style="margin:0;">🔒 Private Server (hidden hands)</span>
+        </div>` : (nb || tableType !== 'any' ? `<p class="note" style="margin:4px 0;">${tableType === 'precons' ? '📚 Precons Only table · ' : tableType === 'custom' ? '🛠️ Custom Decks table · ' : ''}${nb ? `🤖 The host added ${nb} AI player${nb > 1 ? 's' : ''}. ${seats > 2 ? '3–4 player tables play Commander.' : ''}` : ''}</p>` : '')}
+        <div class="lb-deck-bar">
+            <select id="liveDeck" onchange="liveSetDeck()" style="flex:1; min-width:0;">${liveDeckOptions()}</select>
+            <button class="btn" onclick="liveSetDeck()">✓ Use Deck</button>
+        </div>
+        ${host && !ready ? `<p class="note" style="margin:2px 0 0; text-align:center;">${odd.length ? '⚠️ Resolve the version mismatch above first.' : LIVE.players.length < 2 ? '⏳ Waiting for at least one friend to join with the room code…' : `⏳ Waiting on ${esc(LIVE.players.filter(p => !p.ready).map(p => p.name).join(', '))} to pick a deck…`}</p>` : ''}
+        <div class="lb-footer">
+            ${host ? `<button class="btn primary lb-start" id="liveStartBtn" onclick="liveStartClick()" ${ready ? '' : 'disabled'}>⚔️ Start Match</button>` : '<span class="note">⏳ Waiting for the host to start…</span>'}
+            <button class="btn" onclick="if (LIVE.players.length <= 1 || confirm('Leave room ' + LIVE.code + '?')) { liveLeave(); closeModal(); }">Leave</button>
+        </div>
+        <p class="note lb-hub-note">Finished games are saved anonymously to the Spellslinger hub to improve AI play.</p>
+    </div>`);
 }

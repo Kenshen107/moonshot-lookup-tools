@@ -53,7 +53,7 @@ function voiceUnlockAudio() {
     }
 }
 
-const voiceHere = () => typeof liveInRoom === 'function' && liveInRoom() && (LIVE.status === 'lobby' || LIVE.status === 'playing') && !(G && G.over) && !LIVE.viewer;
+const voiceHere = () => typeof liveInRoom === 'function' && liveInRoom() && (LIVE.status === 'lobby' || LIVE.status === 'playing' || LIVE.status === 'over') && !LIVE.viewer;
 const voiceTouch = () => { VOICE.active = Date.now(); };
 function voiceLoadSdk() {
     if (window.RealtimeKitClient) return Promise.resolve(window.RealtimeKitClient);
@@ -87,6 +87,14 @@ async function voiceJoin() {
             meeting.participants.joined.on('audioUpdate', onRemote);
             meeting.participants.joined.on('participantLeft', onRemote);
         } catch { /* the list is only for display */ }
+        try {
+            meeting.self.on('audioUpdate', () => voiceDraw());
+            meeting.self.on('roomLeft', () => {
+                if (VOICE.meeting !== meeting) return;
+                VOICE.meeting = null; VOICE.held = false; VOICE.talk = new Set();
+                voiceClearAudio(); VOICE.st = 'off'; voiceDraw();
+            });
+        } catch { /* optional */ }
         try { meeting.participants.active.on('activeSpeaker', p => { VOICE.talk = new Set([p && p.name].filter(Boolean)); voiceDraw(); setTimeout(() => { VOICE.talk = new Set(); voiceDraw(); }, 2500); }); } catch { /* optional */ }
         clearInterval(VOICE.timer); VOICE.timer = setInterval(voiceTick, 15000);
         toast('🎙️ You are in voice. Your microphone is off until you press and hold Talk.');
@@ -117,9 +125,42 @@ async function voiceTick() {
     if (voiceMicOn()) voiceTouch();
     if (Date.now() - VOICE.active > VOICE_IDLE_MS) { voiceLeave('You were away for 10 minutes, so voice was switched off to save minutes. Tap Join voice to come back.'); return; }
     if (Date.now() >= VOICE.gameEnds) { voiceLeave('Voice for this game has reached its 2-hour limit. Text chat still works.'); return; }
-    if (VOICE.until - Date.now() < VOICE_RENEW_BEFORE_MS) {
-        const pass = await voicePass('join').catch(() => ({}));
-        if (pass.ok) VOICE.until = pass.until; else if (Date.now() >= VOICE.until) { VOICE.st = pass.code === 'month' ? 'resting' : 'on'; voiceLeave(pass.error || 'Voice ended.'); }
+    if (VOICE.until - Date.now() < VOICE_RENEW_BEFORE_MS && !VOICE.renewing) {
+        VOICE.renewing = true;
+        try {
+            const pass = await voicePass('join').catch(() => ({}));
+            if (pass.ok && pass.authToken) {
+                VOICE.until = pass.until;
+                if (pass.gameEndsAt) VOICE.gameEnds = pass.gameEndsAt;
+                // Reconnect SDK session with the freshly minted 30-min token, preserving mic state
+                try {
+                    const wasHot = voiceMicOn();
+                    const oldM = VOICE.meeting;
+                    const Client = await voiceLoadSdk();
+                    const fresh = await Client.init({ authToken: pass.authToken, defaults: { audio: wasHot, video: false } });
+                    await fresh.join();
+                    VOICE.meeting = fresh;
+                    if (oldM && oldM !== fresh) { try { await oldM.leave(); } catch { /* ignore */ } }
+                    voiceSyncAudio();
+                    try {
+                        const onRemote = () => { voiceSyncAudio(); voiceDraw(); };
+                        fresh.participants.joined.on('participantJoined', onRemote);
+                        fresh.participants.joined.on('audioUpdate', onRemote);
+                        fresh.participants.joined.on('participantLeft', onRemote);
+                        fresh.self.on('audioUpdate', () => voiceDraw());
+                        fresh.self.on('roomLeft', () => {
+                            if (VOICE.meeting !== fresh) return;
+                            VOICE.meeting = null; VOICE.held = false; VOICE.talk = new Set();
+                            voiceClearAudio(); VOICE.st = 'off'; voiceDraw();
+                        });
+                    } catch { /* optional */ }
+                } catch { /* keep existing session if reconnect fails */ }
+                voiceDraw();
+            } else if (Date.now() >= VOICE.until) {
+                VOICE.st = pass.code === 'month' ? 'resting' : 'on';
+                voiceLeave(pass.error || 'Voice ended.');
+            }
+        } finally { VOICE.renewing = false; }
     }
 }
 function voiceLeft() { // minutes left in this game's voice, for display
@@ -131,7 +172,24 @@ function voicePanel() {
 }
 function voiceDraw(open) {
     const btn = document.getElementById('liveVoiceBtn');
-    if (btn) { btn.classList.toggle('on', VOICE.st === 'on'); btn.classList.toggle('speak', VOICE.st === 'on' && voiceMicOn()); btn.title = VOICE.st === 'on' ? 'In voice' : 'Voice chat'; }
+    const liveHot = VOICE.st === 'on' && voiceMicOn();
+    if (btn) {
+        btn.classList.toggle('on', VOICE.st === 'on');
+        btn.classList.toggle('speak', liveHot);
+        btn.textContent = liveHot ? '🔴' : '🎙️';
+        btn.title = liveHot ? 'Mic is LIVE (tap for voice settings)' : VOICE.st === 'on' ? 'In voice (muted)' : 'Voice chat';
+    }
+    const pttBtn = document.getElementById('livePttBtn');
+    if (pttBtn) {
+        pttBtn.classList.toggle('hidden', !(VOICE.st === 'on' && VOICE.ptt));
+        pttBtn.classList.toggle('speak', liveHot);
+    }
+    const talkPill = document.getElementById('liveTalkPill');
+    if (talkPill) {
+        const sp = [...(VOICE.talk || [])];
+        talkPill.classList.toggle('hidden', !sp.length || VOICE.st !== 'on');
+        if (sp.length) talkPill.textContent = `🔊 ${sp[0].slice(0, 12)}`;
+    }
     const host = document.getElementById('sheetHost'), mine = host && host.querySelector('[data-voice]');
     if (!open && !mine) return;
     const names = (() => { try { return [...VOICE.meeting.participants.joined.toArray()].map(p => p.name); } catch { return []; } })();
@@ -142,7 +200,7 @@ function voiceDraw(open) {
         + (VOICE.st === 'on'
             ? `${VOICE.ptt
                 ? '<button class="btn primary" id="voiceTalk" onpointerdown="voiceTalkDown()" onpointerup="voiceTalkUp()" onpointerleave="voiceTalkUp()">🎙️ Hold to talk (or hold V)</button>'
-                : `<button class="btn primary" id="voiceTalk" onclick="voiceToggleMute()">${voiceMicOn() ? '🔇 Mute mic (live)' : '🎙️ Unmute mic'}</button>`}
+                : `<button class="btn ${liveHot ? 'danger' : 'primary'}" id="voiceTalk" onclick="voiceToggleMute()">${liveHot ? '🔴 Mic is LIVE — Tap to Mute' : '🔇 Mic is Muted — Tap to Unmute'}</button>`}
                <button class="btn" onclick="voiceTogglePtt()">${VOICE.ptt ? 'Switch to open mic (mute / unmute)' : 'Switch to push-to-talk'}</button>
                <button class="btn" onclick="voiceLeave('')">Leave voice</button>`
             : VOICE.st === 'resting' ? '' : '<button class="btn primary" onclick="voiceJoin()">🎙️ Join voice</button>')
@@ -151,6 +209,8 @@ function voiceDraw(open) {
 }
 document.addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'v' && !e.repeat && VOICE.st === 'on' && VOICE.ptt && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) voiceTalkDown(); });
 document.addEventListener('keyup', e => { if (e.key && e.key.toLowerCase() === 'v' && VOICE.st === 'on' && VOICE.ptt) voiceTalkUp(); });
+window.addEventListener('blur', () => { if (VOICE.held) voiceTalkUp(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && VOICE.held) voiceTalkUp(); });
 window.addEventListener('pagehide', () => { if (VOICE.st === 'on') voicePass('leave').catch(() => {}); });
 document.addEventListener('pointerdown', () => { if (VOICE.st === 'on') { voiceTouch(); voiceUnlockAudio(); } }, true);
 
@@ -160,9 +220,24 @@ document.addEventListener('pointerdown', () => { if (VOICE.st === 'on') { voiceT
     liveDockUpdate = function () {
         base.apply(this, arguments);
         const el = document.getElementById('liveDock'); if (!el) return;
+        let tp = document.getElementById('liveTalkPill');
+        if (!tp) { tp = document.createElement('span'); tp.id = 'liveTalkPill'; tp.className = 'live-talk-pill hidden'; el.appendChild(tp); }
+        let ptt = document.getElementById('livePttBtn');
+        if (!ptt) {
+            ptt = document.createElement('button'); ptt.type = 'button'; ptt.id = 'livePttBtn';
+            ptt.className = 'live-chat-btn live-ptt-btn hidden';
+            ptt.textContent = 'Hold'; ptt.title = 'Press and hold to talk';
+            ptt.setAttribute('aria-label', 'Hold to talk');
+            ptt.onpointerdown = (e) => { e.preventDefault(); voiceTalkDown(); };
+            ptt.onpointerup = () => voiceTalkUp();
+            ptt.onpointercancel = () => voiceTalkUp();
+            ptt.onpointerleave = () => { if (VOICE.held) voiceTalkUp(); };
+            el.appendChild(ptt);
+        }
         let b = document.getElementById('liveVoiceBtn');
         if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'liveVoiceBtn'; b.className = 'live-chat-btn live-voice-btn'; b.setAttribute('aria-label', 'Voice chat'); b.textContent = '🎙️'; b.onclick = voicePanel; el.appendChild(b); }
         b.classList.toggle('hidden', !voiceHere());
-        if (!voiceHere() && VOICE.st === 'on') voiceLeave('The game ended, so voice ended.');
+        if (!voiceHere() && VOICE.st === 'on') voiceLeave('');
+        voiceDraw();
     };
 })();

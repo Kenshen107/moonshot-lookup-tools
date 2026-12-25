@@ -196,7 +196,7 @@ Object.assign(CMD, {
         for (const c of theirs) {
             await applyEffect(P, { t: 'token', n: 1, p: 4, q: 4, name: 'green Phyrexian Beast', kw: [] }, null, src);
             const tok = G.lastMade; if (!tok || !onBf(c.uid)) continue;
-            log(`${tok.card.name} fights ${c.card.name}.`); damage(c, pow(tok), tok); damage(tok, pow(c), c);
+            log(`${tok.card.name} fights ${c.card.name}.`); damage(c, pow(tok), tok); damage(tok, pow(c), c); p1Fight(tok, c);
         }
     },
     async lootDig(P, e, t, src) { const lands = P.bf.filter(x => /\bLand\b/.test(x.card.type)).length; await digInto(P, 6, x => isCreatureCard(x.card) && (x.card.cmc || 0) <= lands, 'reveal a creature card to put onto the battlefield', src, async pick => { putOntoBattlefield(P, pick); if (Rx(pick).etb.length) (G.trigQ = G.trigQ || []).push({ P, o: pick, effects: Rx(pick).etb }); }); },

@@ -64,7 +64,8 @@ function liveAnswerTakeBack(ref, yes) {
 const liveStopsOn = () => !!(typeof liveIsLive === 'function' && liveIsLive() && LIVE.cfg && LIVE.cfg.pv >= 5);
 function liveStopOf(seat, which) {
     const s = (LIVE.stops || {})[seat];
-    if (which === 'end') return !s || s.end !== false; // end-step and combat stops: on unless the seat turned them off
+    if (which === 'end' || which === 'combat') return !s || s.end !== false; // end-step and combat stops: on unless the seat turned them off
+    if (which === 'upkeep') return !!(s && s.upkeep);
     return !!(s && s.all); // "always ask me when the other player casts": off unless asked for
 }
 function liveStopsSet(end, all) {

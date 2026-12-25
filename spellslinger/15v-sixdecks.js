@@ -952,7 +952,7 @@ CMD.sx_enchantChoose = async function (P, e, t, src) {
 // ---- Alexios: can't be sacrificed; with its owner the only opponent it can't attack ----
 {
     const bC = sacCandidates, bF = sacFodder, bN = chooseSacN;
-    const ok = x => !(Rx(x).sx_noSac && !lostAbilities(x));
+    const ok = x => !(Rx(x).sx_noSac && !lostAbilities(x)) && x.ltNoSac !== G.turn;
     sacCandidates = function () { return bC.apply(this, arguments).filter(ok); };
     sacFodder = function (P, src, kind) { const f = bF.apply(this, arguments); if (!f || ok(f)) return f; return sacCandidates(P, src, kind).sort((a, b) => permValue(a) - permValue(b))[0] || null; };
     chooseSacN = function (P, pool, n, label) { return bN.call(this, P, pool.filter(ok), n, label); };
@@ -965,7 +965,7 @@ CMD.sx_enchantChoose = async function (P, e, t, src) {
     };
 }
 // ---- Molten Disaster: kicked, it has split second ----
-const sxSplitSecond = () => !!G && G.stack.some(it => it.kind === 'spell' && Rx(it.o).sx_splitKicked && (it.kicked || it.o.kicked));
+const sxSplitSecond = () => !!G && G.stack.some(it => it.kind === 'spell' && ((Rx(it.o).sx_splitKicked && (it.kicked || it.o.kicked)) || Rx(it.o).pipSplit));
 {
     const bC = canCastNow, bAct = canActivate;
     canCastNow = function () { return sxSplitSecond() ? false : bC.apply(this, arguments); };

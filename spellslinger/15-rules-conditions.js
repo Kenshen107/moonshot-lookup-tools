@@ -392,7 +392,8 @@ function staticBuffs(o) {
             if (!s.global && a.owner !== o.owner) continue;
             if (s.other && a === o) continue;
             if (s.opp && a.owner === o.owner) continue;
-            if (s.type === '*chosen' ? !(a.chosenType && hasType(o, a.chosenType)) : (s.type && !hasType(o, s.type))) continue;
+            const stCol = s.type && s.type !== '*chosen' && typeof COLOR_WORDS !== 'undefined' ? COLOR_WORDS[s.type.toLowerCase()] : null;
+            if (s.type === '*chosen' ? !(a.chosenType && hasType(o, a.chosenType)) : (stCol ? !cardColors(o.card).includes(stCol) : (s.type && !hasType(o, s.type)))) continue;
             if (s.types && !s.types.some(ty => hasType(o, ty))) continue;
             if (s.match && (staticDepth > 1 || !staticMatch(o, s.match))) continue;
             if (s.spec && !specMatch(s.spec, a, o)) continue;
@@ -661,7 +662,7 @@ function actCost(o, a) {
     return cut ? { ...mana, generic: Math.max(0, mana.generic - cut) } : mana;
 }
 function actPlan(P, o, a, xExtra = 0) {
-    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : !P.bf.includes(o)) return null;
+    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : a.exile ? !P.exile.includes(o) : (a.oppOnly ? !onBf(o.uid) : !P.bf.includes(o))) return null; // Oft-Nabbed Goat: only an opponent of its controller activates it
     if (o.detainedUntil > G.turn) return null;
     if (a.needPrepared && !o.prepared) return null;
     if (a.cost && a.cost.sacSelf && o.token && /\bTreasure\b/.test(o.card.type) && allPerms().some(x => Rx(x).noSacTreasure && !lostAbilities(x))) return null; // Quark: you can't sacrifice Treasure tokens
@@ -670,12 +671,12 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.onlyIf && !condOk(a.onlyIf, P, o)) return null;
     if (a.cost && a.cost.discard && !P.hand.some(x => x !== o)) return null; // nothing to discard for the cost
     if ((a.onceEver || a.powerUp) && (o.usedOnce || {})[a.text]) return null;
-    if (a.hand || a.gy) return planPayment(P, actCost(o, a), xExtra);
+    if (a.hand || a.gy || a.exile) return planPayment(P, actCost(o, a), xExtra);
     if (a.cost && a.cost.tap && !sourceCanTap(o)) return null;
     if (a.once && o.actTurn && o.actTurn[a.text] === G.turn) return null;
     if (a.maxTurn && o.actCount && o.actCount[a.text] && o.actCount[a.text].turn === G.turn && o.actCount[a.text].n >= a.maxTurn) return null;
     if (a.loyalty !== undefined) {
-        if (o.loyaltyTurn === G.turn) return null;
+        if (o.loyaltyTurn === G.turn && !(typeof cmLoyAgain === 'function' && cmLoyAgain(P, o))) return null; // Oath of Teferi and The Chain Veil allow more than one a turn (15zz-cmm1.js)
         if ((o.ctr.loyalty || 0) + a.loyalty < 0) return null;
         return [];
     }
@@ -691,7 +692,10 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.removeNamedN && (o.ctr[a.cost.removeNamedN.kind] || 0) < a.cost.removeNamedN.n) return null; // Weather Maker
     if (a.cost.removeP1 && o.counters < a.cost.removeP1) return null; // Mindless Automaton: remove +1/+1 counters as a cost
     if (a.cost.removeAny && !P.bf.some(x => x.counters > 0 || Object.values(x.ctr || {}).some(v => v > 0))) return null;
-    if (a.cost.removeCounter && o.counters < a.cost.removeCounter) return null;
+    if (a.cost.ecDiscardLand && !P.hand.some(c => /\bLand\b/.test(c.card.type) && c !== o)) return null;
+    if (a.cost.ekRemoveMinus && !(o.counters <= -a.cost.ekRemoveMinus)) return null;
+    if (a.cost.ecAmong && P.bf.filter(x => x !== o && (/\b(Artifact|Creature|Planeswalker)\b/.test(x.card.type) || isCreature(x))).reduce((n, x) => n + ecTotalCtr(x), 0) < a.cost.ecAmong) return null;
+    if (a.cost.removeCounter && !((o.counters || 0) >= a.cost.removeCounter)) return null; // a permanent with no counter field has none (player report 2026-12-15: Karlov used it with none)
     if (a.cost.energy && (P.energy || 0) < a.cost.energy) return null;
     if (a.cost.discard && !P.hand.length) return null;
     if (a.cost.sacCreature && !sacFodder(P, o, 'creature')) return null;
@@ -703,12 +707,21 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.cost.sacPerm && !sacFodder(P, o, a.cost.sacPerm)) return null;
     if (a.cost.sacN && P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)).length < a.cost.sacN.n) return null;
     if (a.cost.exileGy && P.gy.length < a.cost.exileGy) return null;
+    if (a.cost.lcTapMerfolk && P.bf.filter(x => hasType(x, 'Merfolk') && isCreature(x) && !x.tapped && !(a.cost.lcTapMerfolk === 1 && x === o)).length < a.cost.lcTapMerfolk) return null; // Kumena
+    if (a.cost.lcSacTok && P.bf.filter(x => x.token && new RegExp('\\b' + a.cost.lcSacTok.re + '\\b').test(x.card.type)).length < a.cost.lcSacTok.n) return null; // Glass-Cast Heart
+    if (a.cost.lcRemoveCounter && !P.bf.some(x => isCreature(x) && x.counters > 0)) return null; // Sage of Fables
+    if (a.lcBlessing && !P.cityBlessing) return null; // Timestream Navigator
+    if (a.cost.ltShelobGy && !G.players.some(X => X.exile.some(c => c.ltShelob === o.uid))) return null; // Shelob: a creature card exiled with it
+    if (a.cost.pipExileArt && !P.bf.some(x => x !== o && !x.token && isCreature(x) && /\bArtifact\b/.test(x.card.type))) return null; // Curie: exile another nontoken artifact creature
+    if (a.cost.pipTreasures && P.bf.filter(x => /\bTreasure\b/.test(x.card.type)).length < a.cost.pipTreasures) return null; // Kellogg: sacrifice five Treasures
+    if (a.cost.mkGy && !P.gy.some(c => new RegExp(`\\b${a.cost.mkGy}\\b`).test(c.card.type))) return null; // Hostile Desert, Ongoing Investigation: exile a land or creature card from your graveyard
+    if (a.cost.otcExileToGy && !(typeof otcVoidPool === 'function' && otcVoidPool(P).length)) return null; // Void Attendant: a card an opponent owns in exile
     if (a.cost.xImprint && !o.imprinted) return null;
     if (a.cost.returnArt && !P.bf.some(x => /\bArtifact\b/.test(x.card.type) && x !== o)) return null;
     if (a.cost.returnLands && P.bf.filter(x => /\bLand\b/.test(x.card.type)).length < a.cost.returnLands) return null;
     // Pay with other sources first so the permanent itself stays untapped when it can
     const mana = actCost(o, a);
-    return planPayment(P, mana, xExtra, o, { forType: o.card.type + ' NotHand' + (a.cost.mana.x ? ' XCOST' : '') }) || (a.cost.tap ? null : planPayment(P, mana, xExtra, null, { forType: o.card.type + ' NotHand' + (a.cost.mana.x ? ' XCOST' : '') }));
+    return planPayment(P, mana, xExtra, o, { forType: o.card.type + ' NotHand AbilityPay' + (a.cost.mana.x ? ' XCOST' : '') }) || (a.cost.tap ? null : planPayment(P, mana, xExtra, null, { forType: o.card.type + ' NotHand AbilityPay' + (a.cost.mana.x ? ' XCOST' : '') }));
 }
 function actTimingOk(P, a) {
     if (a.upkeepOnly) return G.active === P.i && G.phase === 'upkeep' && !G.stack.length;
@@ -805,7 +818,7 @@ async function chooseCrew(P, v, n, what) {
     return chosen;
 }
 // The most X an activated ability with {X} in its cost can be paid for
-function maxActX(P, o, a) { const xn = a.cost.mana.xn || 1; let x = 0; while (x < 30 && planPayment(P, actCost(o, a), (x + 1) * xn, a.cost.tap ? o : null, { forType: o.card.type + ' NotHand' })) x++; return x; }
+function maxActX(P, o, a) { const xn = a.cost.mana.xn || 1; let x = 0; while (x < 30 && planPayment(P, actCost(o, a), (x + 1) * xn, a.cost.tap ? o : null, { forType: o.card.type + ' NotHand AbilityPay' })) x++; return x; }
 function sacXPool(P, o, a) { const re = new RegExp(`\\b${a.cost.sacXKind}\\b`); return P.bf.filter(x => re.test(x.card.type) && onBf(x.uid)); }
 async function activate(P, o, a, presetTarget, presetX) {
     if (!canActivate(P, o, a)) return false;
@@ -860,10 +873,11 @@ async function activate(P, o, a, presetTarget, presetX) {
         G.mode = saved && saved.type === 'respond' ? null : saved;
         if (!target) { renderGame(); return false; }
     }
+    G.actTarget = target;
     let preMulti = null; if (typeof preChoose === 'function') { preMulti = await preChoose(P, o, a.effects); if (preMulti === false) { renderGame(); return false; } } // targets chosen with the activation (15x-casting.js)
-    if (a.loyalty !== undefined) { o.ctr.loyalty = (o.ctr.loyalty || 0) + a.loyalty; o.loyaltyTurn = G.turn; }
+    if (a.loyalty !== undefined) { o.ctr.loyalty = (o.ctr.loyalty || 0) + a.loyalty; o.loyaltyTurn = G.turn; o.loyN = (o.loyNTurn === G.turn ? o.loyN : 0) + 1; o.loyNTurn = G.turn; }
     else {
-        if (manual(P) && !(await humanPay(P, actCost(o, a), xExtra, { forType: o.card.type + ' NotHand', exclude: a.cost && a.cost.tap ? o : null }, o.card.name))) { renderGame(); return false; }
+        if (manual(P) && !(await humanPay(P, actCost(o, a), xExtra, { forType: o.card.type + ' NotHand AbilityPay', exclude: a.cost && a.cost.tap ? o : null }, o.card.name))) { renderGame(); return false; }
         // The creature tapped for "Tap an untapped creature you control" is chosen first, so mana sources can't use it up
         const tapFor = a.cost.tapOther ? tapFodder(P, o, a.cost.tapOther) : null;
         if (tapFor) tapFor.tapped = true;
@@ -874,7 +888,7 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.tap) { o.tapped = true; fire('tapped', { o }); }
         if (a.cost.life) { P.life -= a.cost.life; }
         if (a.cost.lifeIdentity) { const k = cmdrIdentity(P).length; P.life -= k; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${k} life.`); }
-        if (a.cost.discard) { const d = (!P.isAI && P.hand.length > 1 ? await pickCard(P, P.hand, `${o.card.name}: discard a card`, { required: true }) : null) || P.hand.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0))[0]; pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name}.`); }
+        if (a.cost.discard) { const d = (!P.isAI && P.hand.length > 1 ? await pickCard(P, P.hand, `${o.card.name}: discard a card`, { required: true }) : null) || P.hand.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0))[0]; pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; P.ltCostDiscard = d; log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name}.`); }
         if (a.cost.mill) doMill(P, a.cost.mill);
         if (a.cost.sacOthers) { const pool = P.bf.filter(x => (isCreature(x) || (a.cost.sacAny && /Artifact/.test(x.card.type))) && x !== o); const fs = await chooseSacN(P, pool, a.cost.sacOthers, o.card.name); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(' and ')}.`); }
         if (a.cost.bounceSelf) { log(`${o.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`); leaveBattlefield(o, 'hand'); }
@@ -887,14 +901,26 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.discardSelf) { pull(P.hand, o); P.gy.push(o); o.discardTurn = G.turn; noteDiscard(P, 1); log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${o.card.name}.`); }
         if (a.cost.exileSelfHand) { pull(P.hand, o); P.exile.push(o); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${o.card.name} from ${you(P) ? 'your' : 'their'} hand.`); }
         if (a.cost.energy) { P.energy -= a.cost.energy; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${a.cost.energy} energy.`); }
-        if (a.cost.removeCounter) { o.counters -= a.cost.removeCounter; log(`${o.card.name}: a +1/+1 counter is removed.`); }
+        if (a.cost.removeCounter) { o.counters = (o.counters || 0) - a.cost.removeCounter; log(`${o.card.name}: ${a.cost.removeCounter === 1 ? 'a +1/+1 counter is' : `${a.cost.removeCounter} +1/+1 counters are`} removed.`); }
         if (a.cost.minusSelf) { o.counters -= a.cost.minusSelf; log(`${o.card.name} gets a -1/-1 counter.`); }
         if (a.cost.exileTop) { const ex = P.library.splice(-a.cost.exileTop).reverse(); P.exile.push(...ex); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} the top ${ex.length} cards of the library.`); }
         if (a.cost.removeP1) { o.counters -= a.cost.removeP1; log(`${a.cost.removeP1} +1/+1 counters are removed from ${o.card.name}.`); }
         if (a.cost.removeNamedN) { o.ctr[a.cost.removeNamedN.kind] -= a.cost.removeNamedN.n; log(`${a.cost.removeNamedN.n} ${a.cost.removeNamedN.kind} counters are removed from ${o.card.name}.`); }
         if (a.cost.removeNamed) { o.ctr[a.cost.removeNamed]--; log(`A ${a.cost.removeNamed} counter is removed from ${o.card.name}.`); }
         if (a.cost.removeAny) await removeAnyCounter(P, o);
-        if (a.cost.exileGy) { const ex = P.gy.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0)).slice(0, a.cost.exileGy); ex.forEach(x => { pull(P.gy, x); P.exile.push(x); }); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${ex.map(x => x.card.name).join(', ')} from ${you(P) ? 'your' : 'their'} graveyard.`); }
+        if (a.cost.ecAmong) await ecRemoveAmong(P, o, a.cost.ecAmong);
+        if (a.cost.ekRemoveMinus) { o.counters += a.cost.ekRemoveMinus; log(`A -1/-1 counter is removed from ${o.card.name}.`); }
+        if (a.cost.ecDiscardLand) await ecDiscardLandCost(P, o);
+        if (a.cost.lcTapMerfolk) { const pool = P.bf.filter(x => hasType(x, 'Merfolk') && isCreature(x) && !x.tapped && !(a.cost.lcTapMerfolk === 1 && x === o)); const pick = (!P.isAI && !AUTOPLAY && pool.length > a.cost.lcTapMerfolk) ? await chooseSacN(P, pool, a.cost.lcTapMerfolk, o.card.name + ' (tap)') : pool.slice(0, a.cost.lcTapMerfolk); pick.forEach(x => { x.tapped = true; fire('tapped', { o: x }); }); }
+        if (a.cost.lcSacTok) { const rx = new RegExp('\\b' + a.cost.lcSacTok.re + '\\b'); P.bf.filter(x => x.token && rx.test(x.card.type)).slice(0, a.cost.lcSacTok.n).forEach(x => { fire('sacrificed', { o: x }); dieOrLeave(x, 'gy'); }); }
+        if (a.cost.lcRemoveCounter) { const hs = P.bf.filter(x => isCreature(x) && x.counters > 0); const pk = (!P.isAI && !AUTOPLAY && hs.length > 1) ? await pickCard(P, hs, `${o.card.name}: remove a +1/+1 counter from a creature you control`, { required: true }) : hs.sort((a2, b2) => b2.counters - a2.counters)[0]; if (pk) { pk.counters -= 1; log(`${pk.card.name} loses a +1/+1 counter.`); } }
+        if (a.cost.ltShelobGy) { const ex = G.players.flatMap(X => X.exile.filter(c => c.ltShelob === o.uid)); const pk = (!P.isAI && !AUTOPLAY && ex.length > 1) ? await pickCard(P, ex, `${o.card.name}: put a creature card exiled with it into its owner's graveyard`, { required: true }) : ex.sort((a2, b2) => (a2.card.cmc || 0) - (b2.card.cmc || 0))[0]; const H = G.players.find(X => X.exile.includes(pk)); if (H) { pull(H.exile, pk); G.players[pk.realOwner ?? pk.owner].gy.push(pk); delete pk.ltShelob; log(`${pk.card.name} is put into its owner's graveyard.`); } }
+        if (a.cost.lcBottomSelf) { pull(P.bf, o); permVer++; G.players[o.realOwner !== undefined ? o.realOwner : o.owner].library.unshift(o); log(`${o.card.name} is put on the bottom of its owner's library.`); }
+        if (a.cost.pipExileArt) { const arts = P.bf.filter(x => x !== o && !x.token && isCreature(x) && /\bArtifact\b/.test(x.card.type)); const pk = (!P.isAI && !AUTOPLAY && arts.length > 1) ? await pickCard(P, arts, `${o.card.name}: exile another nontoken artifact creature you control`, { required: true }) : arts.sort((a2, b2) => permValue(a2) - permValue(b2))[0]; if (pk) { o.pipExiled = pk; leaveBattlefield(pk, 'exile'); } }
+        if (a.cost.pipTreasures) { const trs = P.bf.filter(x => /\bTreasure\b/.test(x.card.type)); const picked = (!P.isAI && !AUTOPLAY && trs.length > a.cost.pipTreasures) ? await chooseSacN(P, trs, a.cost.pipTreasures, o.card.name) : trs.slice(0, a.cost.pipTreasures); picked.forEach(x => { fire('sacrificed', { o: x }); dieOrLeave(x, 'gy'); }); }
+        if (a.cost.mkGy) { const rx = new RegExp(`\\b${a.cost.mkGy}\\b`), ls = P.gy.filter(c => rx.test(c.card.type)); const pk = (!P.isAI && !AUTOPLAY && ls.length > 1) ? await pickCard(P, ls, `${o.card.name}: exile a ${a.cost.mkGy.toLowerCase()} card from your graveyard`, { required: true }) : ls[0]; if (pk) { pull(P.gy, pk); P.exile.push(pk); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${pk.card.name} from ${you(P) ? 'your' : 'their'} graveyard.`); } }
+        if (a.cost.otcExileToGy) await otcVoidCost(P, o);
+        if (a.cost.exileGy) { const ex = ((!P.isAI && !AUTOPLAY && P.gy.length > a.cost.exileGy) ? await chooseSacN(P, P.gy.slice(), a.cost.exileGy, `${o.card.name}: exile ${a.cost.exileGy} card${a.cost.exileGy === 1 ? '' : 's'} from your graveyard`) : null) || P.gy.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0)).slice(0, a.cost.exileGy); ex.forEach(x => { pull(P.gy, x); P.exile.push(x); }); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${ex.map(x => x.card.name).join(', ')} from ${you(P) ? 'your' : 'their'} graveyard.`); }
         if (a.cost.exileSelfGy) { pull(P.gy, o); P.exile.push(o); log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${o.card.name} from the graveyard.`); }
         if (a.cost.returnArt) { const ar = P.bf.filter(x => /\bArtifact\b/.test(x.card.type) && x !== o).sort((x, y) => (Rx(y).etb.length - Rx(x).etb.length) || (permValue(x) - permValue(y)))[0]; leaveBattlefield(ar, 'hand'); if (ar.token) pull(P.hand, ar); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${ar.card.name} to hand.`); }
         if (a.cost.returnLands) { const ls = P.bf.filter(x => /\bLand\b/.test(x.card.type)).sort((x, y) => (y.tapped - x.tapped) || (permValue(x) - permValue(y))).slice(0, a.cost.returnLands); ls.forEach(l => leaveBattlefield(l, 'hand')); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${ls.map(l => l.card.name).join(' and ')} to hand.`); }
@@ -904,7 +930,8 @@ async function activate(P, o, a, presetTarget, presetX) {
             for (let k = 0; k < a.cost.tapOtherN; k++) { const pool = tapOtherPool(P, o, a); const x = (await pickCard(P, pool, `${o.card.name}: tap an untapped ${a.cost.tapOtherType.toLowerCase()} creature (${k + 1} of ${a.cost.tapOtherN})`, { required: true })) || pool[0]; x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }
         } else if (a.cost.tapOtherN) { tapOtherPool(P, o, a).sort((x, y) => creatureValue(x) - creatureValue(y)).slice(0, a.cost.tapOtherN).forEach(x => { x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }); }
         if (a.cost.tapOther && tapFor) { const f = tapFor; fire('tapped', { o: f }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${f.card.name} for ${o.card.name}.`); }
-        for (const kind of [a.cost.sacCreature && 'creature', a.cost.sacPerm].filter(Boolean)) { const f = await chooseSac(P, o, kind, o.card.name); if (!f) return false; /* nothing left to sacrifice (it was tapped for mana) */ if (isCreature(f)) { G.lastSacPow = Math.max(0, pow(f)); G.lastSacTou = Math.max(0, tou(f)); } G.lastSacMv = f.card.cmc || 0; log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }
+        if (a.arnRing && !arnRingPay(P)) return false; // Jandor's Ring: discard the last card drawn
+        for (const kind of [a.cost.sacCreature && 'creature', a.cost.sacPerm].filter(Boolean)) { const f = await chooseSac(P, o, kind, o.card.name); if (!f) return false; /* nothing left to sacrifice (it was tapped for mana) */ if (isCreature(f)) { G.lastSacPow = Math.max(0, pow(f)); G.lastSacTou = Math.max(0, tou(f)); (o.arnSacTou = o.arnSacTou || []).push(G.lastSacTou); } G.lastSacMv = f.card.cmc || 0; log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }
         if (a._sacX > 0) { const fs = await chooseSacN(P, sacXPool(P, o, a), a._sacX, o.card.name); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')}.`); }
         if (a.cost.sacN) { const fs = await chooseSacN(P, P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)), a.cost.sacN.n, o.card.name); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')}.`); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); }
     }
@@ -915,6 +942,7 @@ async function activate(P, o, a, presetTarget, presetX) {
     if (target && target.o) target.o.dcLastTargeter = abItem;
     if (a.cost && a.cost.mana && a.cost.mana.x && typeof flourishCopyAbility === 'function') flourishCopyAbility(P, abItem);
     if (target && target.o) fire('targeted', { o: target.o, by: P.i });
+    if (target && target.p) fire('ncTargetedPlayer', { p: target.p, by: P.i });
     log(`${P.name} ${you(P) ? 'activate' : 'activates'} ${o.card.name}: ${a.text.replace(/~/g, o.card.name.split(',')[0])}${target ? ` (targeting ${targetName(target)})` : ''}`);
     if (a.cost && a.cost.sacSelf) { o.lkiCtr = { ...o.ctr }; log(`${o.card.name} is sacrificed.`); fire('sacrificed', { o }); dieOrLeave(o, 'gy'); }
     if (a.cost && a.cost.exileSelf && onBf(o.uid)) { log(`${o.card.name} is exiled.`); leaveBattlefield(o, 'exile'); }

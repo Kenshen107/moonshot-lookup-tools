@@ -9,7 +9,7 @@ async function ffPickKind(P, o, src) { const k = ffKinds(o); if (k.length <= 1 |
 async function ffMove(P, from, to, src) { const kind = await ffPickKind(P, from, src); if (!kind) return false; ffRemove(from, kind, 1); ffAdd(to, kind, 1, P); log(`${P.name} moves a ${kind} counter from ${from.card.name} to ${to.card.name}.`); return true; }
 
 TRIG_FN.ff_counterHit = (o, ctx) => { if (!ctx.src || ctx.src.owner !== o.owner || !isCreature(ctx.src) || !ffHasCounter(ctx.src)) return false; if (o.ffTidusTurn === G.turn) return false; o.ffTidusTurn = G.turn; return true; };
-TRIG_FN.ff_firstAttackMine = (o, ctx) => { if (!ctx.o || ctx.o.owner !== o.owner) return false; const k = `${G.turn}:${G.extraCombatOn ? 1 : 0}`; if (o.ffAtkKey === k) return false; o.ffAtkKey = k; return true; };
+TRIG_FN.ff_firstAttackMine = (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner);
 TRIG_FN.ff_myCounters = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && !!ctx.o && isCreature(ctx.o) && ctx.n > 0;
 TRIG_FN.ff_selfPlusCounter = (o, ctx) => ctx.o === o && ctx.n > 0;
 TRIG_FN.ff_plusHit = (o, ctx) => !!ctx.src && ctx.src.owner === o.owner && isCreature(ctx.src) && ctx.src.counters > 0;

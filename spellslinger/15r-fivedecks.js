@@ -955,9 +955,271 @@ Object.assign(CMD, {
         if (mv === undefined) return;
         foes(P).forEach(F => { (F.noCastMV = (F.noCastMV || []).filter(x => G.turn < x.until)).push({ mv, until: G.turn + Math.max(2, G.players.filter(X => !X.out).length) }); });
         log(`${src.card.name}: opponents can't cast spells with mana value ${mv} until ${you(P) ? 'your' : `${P.name}'s`} next turn.`);
+    },
+    // ---- Player Report Fixes (2026-12-19) ----
+    fr_resoluteArchangel(P, e, t, src) {
+        const start = P.startLife || (G.format === 'commander' ? 40 : 20);
+        if (P.life < start) {
+            const diff = start - P.life;
+            gainLife(P, diff);
+            log(`${src.card.name}: ${you(P) ? 'your' : `${P.name}'s`} life total becomes ${P.life}.`);
+        }
+    },
+    fr_blindingAngel(P, e, t, src) {
+        const F = (G.lastHitPlayer !== undefined && G.players[G.lastHitPlayer]) || foes(P)[0];
+        if (!F || F === P) return;
+        const alive = G.players.filter(X => !X.out).length;
+        F.skip = { turn: G.turn + Math.max(1, alive - 1), what: 'combat', until: G.turn + alive + 2, by: src.card.name };
+        log(`${src.card.name}: ${F.name} skips their next combat phase.`);
+    },
+    async fr_lilianaHex(P, e, t, src) {
+        const pool = P.bf.filter(x => x !== src && (isCreature(x) || isPlaneswalker(x)));
+        if (!pool.length) return;
+        const pick = (P.isAI || AUTOPLAY)
+            ? pool.slice().sort((a, b) => (isPlaneswalker(b) ? 20 : creatureValue(b)) - (isPlaneswalker(a) ? 20 : creatureValue(a)))[0]
+            : await pickFromList(P, pool, `${src.card.name}: give hexproof until end of turn`, true);
+        if (!pick) return;
+        if (!pick.tkw.includes('hexproof')) pick.tkw.push('hexproof');
+        log(`${src.card.name}: ${pick.card.name} gains hexproof until end of turn.`);
+    },
+    fr_essenceHarvest(P, e, t, src) {
+        const pl = (t && t.p) || foes(P)[0];
+        if (!pl) return;
+        const x = P.bf.filter(isCreature).reduce((mx, c) => Math.max(mx, pow(c)), 0);
+        if (x <= 0) { log(`${src.card.name}: greatest power is 0.`); return; }
+        pl.life -= x;
+        gainLife(P, x);
+        log(`${src.card.name}: ${pl.name} loses ${x} life and ${P.name} ${you(P) ? 'gain' : 'gains'} ${x} life.`);
+    },
+    // ---- Wave 2 Report Fixes: Obsidian Fireheart, Chandra, Lively Dirge ----
+    async fr_blazeLand(P, e, t, src) {
+        const pool = allPerms().filter(x => /\bLand\b/.test(x.card.type) && !((x.ctr && x.ctr.blaze) > 0) && !(has(x, 'hexproof') && x.owner !== P.i) && !has(x, 'shroud'));
+        if (!pool.length) { toast && toast('No legal land without a blaze counter.'); return; }
+        const oppLands = pool.filter(x => x.owner !== P.i);
+        const pick = (P.isAI || AUTOPLAY)
+            ? (oppLands[0] || null)
+            : await pickFromList(P, oppLands.length ? oppLands : pool, `${src.card.name}: put a blaze counter on a land`, true);
+        if (!pick) return;
+        pick.ctr = pick.ctr || {};
+        pick.ctr.blaze = (pick.ctr.blaze || 0) + 1;
+        log(`${src.card.name}: puts a blaze counter on ${pick.card.name} — the land continues to burn!`);
+    },
+    async fr_chandraSurveil(P, e, t, src) {
+        if (!P.library.length) return;
+        const top = P.library[P.library.length - 1];
+        const nonCL = !/\b(Creature|Land)\b/.test(top.card.type);
+        const toGy = (P.isAI || AUTOPLAY) ? nonCL : await askYes(P, `${src.card.name} (Surveil 1): put ${top.card.name} into your graveyard?${nonCL ? ' (It will go to your hand!)' : ''}`, { card: top.card, yes: nonCL ? 'Put into hand' : 'Graveyard', no: 'Keep on top' });
+        if (toGy) {
+            P.library.pop();
+            if (nonCL) { P.hand.push(top); log(`${src.card.name}: surveils ${top.card.name} into ${you(P) ? 'your' : `${P.name}'s`} hand.`); }
+            else { P.gy.push(top); log(`${src.card.name}: surveils ${top.card.name} into graveyard.`); }
+        }
+    },
+    async fr_chandraStun(P, e, t, src) {
+        const maxX = Math.max(0, (src.ctr && src.ctr.loyalty) || 0);
+        const pool = allPerms().filter(x => (isCreature(x) || /\bArtifact\b/.test(x.card.type)) && !(has(x, 'hexproof') && x.owner !== P.i) && !has(x, 'shroud'));
+        if (!pool.length) return;
+        const opps = pool.filter(x => x.owner !== P.i);
+        const pick = (P.isAI || AUTOPLAY) ? opps.sort((a, b) => creatureValue(b) - creatureValue(a))[0] : await pickFromList(P, opps.length ? opps : pool, `${src.card.name}: tap and put stun counters on artifact or creature`, true);
+        if (!pick) return;
+        const x = (P.isAI || AUTOPLAY) ? Math.min(2, maxX) : Math.max(0, Math.min(maxX, Number(await pickWord(P, `${src.card.name}: choose X (loyalty to remove & stun counters)`, Array.from({ length: maxX + 1 }, (_, i) => String(i)))) || 0));
+        if (x > 0 && src.ctr) src.ctr.loyalty = Math.max(0, (src.ctr.loyalty || 0) - x);
+        pick.tapped = true;
+        pick.ctr = pick.ctr || {};
+        if (x > 0) pick.ctr.stun = (pick.ctr.stun || 0) + x;
+        log(`${src.card.name}: taps ${pick.card.name} and puts ${x} stun counter${x === 1 ? '' : 's'} on it.`);
+    },
+    fr_chandraEmblem(P, e, t, src) {
+        P.emblems = P.emblems || [];
+        P.emblems.push('chandraDraw');
+        log(`${src.card.name}: ${P.name} ${you(P) ? 'get' : 'gets'} an emblem — "Whenever you cast a spell, draw a card."`);
+    },
+    async fr_entomb(P, e, t, src) {
+        if (!P.library.length) return;
+        const pick = (P.isAI || AUTOPLAY)
+            ? P.library.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
+            : await pickFromList(P, P.library.slice().reverse(), `${src.card.name}: search library for a card to put into your graveyard`, true);
+        if (!pick) return;
+        pull(P.library, pick); P.gy.push(pick); P.library = shuffle(P.library);
+        log(`${src.card.name}: ${P.name} ${you(P) ? 'put' : 'puts'} ${pick.card.name} into graveyard and shuffles.`);
+    },
+    async fr_dirgeReanimate(P, e, t, src) {
+        let budget = 4;
+        for (let k = 0; k < 2; k++) {
+            const cands = P.gy.filter(x => /\bCreature\b/.test(x.card.type) && (x.card.cmc || 0) <= budget);
+            if (!cands.length) break;
+            const pick = (P.isAI || AUTOPLAY)
+                ? cands.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
+                : await pickFromList(P, cands, `${src.card.name}: return creature to battlefield (MV ≤ ${budget}, ${2 - k} left)`, true);
+            if (!pick) break;
+            budget -= (pick.card.cmc || 0);
+            pull(P.gy, pick); resetObj(pick); P.bf.push(pick);
+            log(`${src.card.name}: returns ${pick.card.name} to the battlefield.`);
+            fire('enters', { o: pick });
+            if (Rx(pick).etb.length) (G.trigQ = G.trigQ || []).push({ P, o: pick, effects: Rx(pick).etb });
+        }
+    },
+    // ---- Wave 3 Report Fixes: Akroma's Blessing, Invasion of Ikoria // Zilortha, Kalakscion deck ----
+    async fr_akromaBlessing(P, e, t, src) {
+        const c = (P.isAI || AUTOPLAY)
+            ? (foes(P).flatMap(F => F.bf.filter(isCreature).flatMap(x => x.card.colors || []))[0] || 'B')
+            : await chooseColorFor(P, src);
+        if (!c) return;
+        P.bf.filter(isCreature).forEach(x => { if (!x.tkw.includes(`pro:${c}`)) x.tkw.push(`pro:${c}`); });
+        log(`${src.card.name}: creatures ${you(P) ? 'you control' : `${P.name} controls`} gain protection from ${COLOR_NAMES[c] || c} until end of turn.`);
+    },
+    async fr_invasionIkoria(P, e, t, src) {
+        const x = (e && typeof e.n === 'number' && e.n !== 97) ? e.n : (G.curX || 0);
+        const ok = c => /\bCreature\b/.test(c.card.type) && !/\bHuman\b/.test(c.card.type) && (c.card.cmc || 0) <= x;
+        const pool = [...P.gy.filter(ok), ...P.library.filter(ok)];
+        if (!pool.length) { P.library = shuffle(P.library); log(`${src.card.name}: no non-Human creature with MV ≤ ${x} found; shuffled.`); return; }
+        const pick = (P.isAI || AUTOPLAY)
+            ? pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
+            : await pickFromList(P, pool, `${src.card.name}: put a non-Human creature (MV ≤ ${x}) onto the battlefield`, true);
+        if (pick) {
+            const fromLib = P.library.includes(pick);
+            putOntoBattlefield(P, pick, false);
+            if (fromLib) P.library = shuffle(P.library);
+            log(`${src.card.name}: puts ${pick.card.name} onto the battlefield${fromLib ? ' and shuffles' : ''}.`);
+        } else {
+            P.library = shuffle(P.library);
+        }
+    },
+    async fr_kain(P, e, t, src) {
+        const F = (G.ctxRaw && G.ctxRaw.hit && G.ctxRaw.hit[0]) || foes(P)[0];
+        const dmg = (G.ctxRaw && G.ctxRaw.n) || pow(src);
+        if (!F || F === P || !onBf(src.uid)) return;
+        pull(P.bf, src);
+        src.realOwner = src.realOwner ?? src.owner;
+        src.owner = F.i;
+        src.sick = true;
+        F.bf.push(src);
+        log(`${src.card.name}: ${F.name} gains control of ${src.card.name}.`);
+        if (dmg > 0) {
+            drawCards(P, dmg);
+            await applyEffect(P, { t: 'artToken', n: dmg, kind: 'treasure', tapped: true }, null, src);
+            P.life -= dmg;
+            log(`${src.card.name}: ${P.name} ${you(P) ? 'draw' : 'draws'} ${dmg}, creates ${dmg} tapped Treasure token${dmg === 1 ? '' : 's'}, and loses ${dmg} life.`);
+        }
+    },
+    async fr_tombFortress(P, e, t, src) {
+        if (onBf(src.uid)) leaveBattlefield(src, 'exile');
+        await applyEffect(P, { t: 'mill', n: 4 }, null, src);
+        const cands = P.gy.filter(c => /\bCreature\b/.test(c.card.type));
+        if (!cands.length) { log(`${src.card.name}: no creature card in graveyard to return.`); return; }
+        const pick = (P.isAI || AUTOPLAY)
+            ? cands.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
+            : await pickFromList(P, cands, `${src.card.name}: return a creature card from your graveyard to the battlefield`, true);
+        if (pick) {
+            putOntoBattlefield(P, pick, false);
+            log(`${src.card.name}: returns ${pick.card.name} from graveyard to the battlefield.`);
+        }
+    },
+    fr_susurSecundi(P, e, t, src) {
+        const n = G.lastSacPow || 0;
+        if (n > 0) { drawCards(P, n); log(`${src.card.name}: ${P.name} ${you(P) ? 'draw' : 'draws'} ${n} card${n === 1 ? '' : 's'}.`); }
+    },
+    async fr_necrodom(P, e, t, src) {
+        const maxPay = Math.max(0, P.life - 1);
+        if (maxPay <= 0) return;
+        const pay = (P.isAI || AUTOPLAY)
+            ? Math.min(maxPay, Math.max(0, 5 - P.hand.length))
+            : await askNumber(P, `${src.card.name}: pay how much life to draw that many cards?`, 0, maxPay, Math.min(maxPay, Math.max(0, 5 - P.hand.length)), { card: src.card, ok: 'Pay & Draw' });
+        if (pay > 0) {
+            P.life -= pay;
+            drawCards(P, pay);
+            log(`${src.card.name}: ${P.name} ${you(P) ? 'pay' : 'pays'} ${pay} life and draws ${pay} card${pay === 1 ? '' : 's'}.`);
+        }
+    },
+    async fr_citadelBurn(P, e, t, src) {
+        const nonlands = P.bf.filter(x => !/\bLand\b/.test(x.card.type));
+        if (nonlands.length < 10) { toast && toast('Need at least 10 nonland permanents to sacrifice.'); return; }
+        const chosen = [];
+        if (P.isAI || AUTOPLAY) {
+            nonlands.slice().sort((a, b) => permValue(a) - permValue(b)).slice(0, 10).forEach(x => chosen.push(x));
+        } else {
+            const left = nonlands.slice();
+            for (let k = 0; k < 10; k++) {
+                const x = await pickCard(P, left, `${src.card.name}: sacrifice nonland permanent (${k + 1} of 10)`, { required: true });
+                if (!x) return;
+                left.splice(left.indexOf(x), 1);
+                chosen.push(x);
+            }
+        }
+        chosen.forEach(x => { if (onBf(x.uid)) leaveBattlefield(x, 'gy'); });
+        foes(P).forEach(F => { F.life -= 10; });
+        log(`${src.card.name}: sacrificed 10 nonland permanents — each opponent loses 10 life!`);
     }
 });
+TRIG_FN.fr_lilianaEnter = (o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o.owner === o.owner && (isCreature(ctx.o) || isPlaneswalker(ctx.o)));
+// Upkeep blaze-counter burn (Obsidian Fireheart) + Chandra emblem draw-on-cast hook
+(function () {
+    const _fire = fire;
+    fire = function (ev, ctx) {
+        if (ev === 'upkeep' && G && G.players && G.players[G.active]) {
+            const A = G.players[G.active];
+            const burning = A.bf.filter(x => /\bLand\b/.test(x.card.type) && x.ctr && x.ctr.blaze > 0);
+            burning.forEach(l => {
+                A.life -= 1;
+                log(`🔥 ${l.card.name} (blaze counter) deals 1 damage to ${A.name}.`);
+            });
+        }
+        if (ev === 'cast' && ctx && ctx.P && (ctx.P.emblems || []).includes('chandraDraw')) {
+            const n = ctx.P.emblems.filter(x => x === 'chandraDraw').length;
+            drawCards(ctx.P, n);
+            log(`Chandra emblem: ${ctx.P.name} ${you(ctx.P) ? 'draw' : 'draws'} ${n} card${n === 1 ? '' : 's'}.`);
+        }
+        return _fire.apply(this, arguments);
+    };
+    // Necrodominance: max hand size 5 + self graveyard exile replacement
+    if (typeof maxHandSize === 'function') {
+        const _mh = maxHandSize;
+        maxHandSize = function (P) {
+            let m = _mh.apply(this, arguments);
+            if (P && P.bf) P.bf.forEach(x => { if (Rx(x).frMaxHand && !lostAbilities(x)) m = Math.min(m, Rx(x).frMaxHand); });
+            return m;
+        };
+    }
+    const _sba = sba;
+    sba = function () {
+        const r = _sba.apply(this, arguments);
+        if (G && G.players) {
+            G.players.forEach(P => {
+                if (P.gy.length && P.bf.some(x => Rx(x).frSelfExileGy && !lostAbilities(x))) {
+                    const moved = P.gy.splice(0);
+                    P.exile.push(...moved);
+                }
+            });
+        }
+        return r;
+    };
+    // Bolas's Citadel: cast spells from top of library by paying life equal to MV
+    const hasCitadelTop = (P, o) => !!(P && o && P.library.length && P.library[P.library.length - 1] === o && Rx(o).kind !== 'land' && P.bf.some(a => Rx(a).frCitadel && !lostAbilities(a)));
+    if (typeof svForgeOk === 'function') {
+        const _sv = svForgeOk;
+        svForgeOk = function (P, o) {
+            if (hasCitadelTop(P, o) && P.life > (o.card.cmc || 0)) return true;
+            return _sv.apply(this, arguments);
+        };
+    }
+    const _co = costOf;
+    costOf = function (P, o) {
+        if (hasCitadelTop(P, o)) return { generic: 0, W: 0, U: 0, B: 0, R: 0, G: 0, C: 0, x: false, odd: false };
+        return _co.apply(this, arguments);
+    };
+    const _cs = castSpell;
+    castSpell = async function (P, o, target) {
+        if (hasCitadelTop(P, o)) {
+            const mv = o.card.cmc || 0;
+            if (mv > 0) { P.life -= mv; log(`Bolas's Citadel: ${P.name} ${you(P) ? 'pay' : 'pays'} ${mv} life to cast ${o.card.name} from the top of library.`); }
+        }
+        return _cs.apply(this, arguments);
+    };
+})();
 (function () {
     const c = canCastNow;
     canCastNow = function (P, o) { if (P && o && P.noCastMV && P.noCastMV.some(x => G.turn < x.until && x.mv === (o.card.cmc || 0)) && Rx(o).kind !== 'land') return false; return c.apply(this, arguments); };
 })();
+
+// Necrodominance ('At the beginning of your end step ...') named this filter in rules/fivedecks.js but it was never defined; a game that reached its end step threw (found 2026-12-23)
+TRIG_FN.myEnd = (o, ctx) => !!G && G.active === o.owner;

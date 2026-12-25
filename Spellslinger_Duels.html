@@ -9,9 +9,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Spellslinger">
     <link rel="manifest" href="spellslinger/manifest.json">
-    <link rel="apple-touch-icon" href="spellslinger/art/ui/nav-play.png">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="192x192" href="spellslinger/art/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="spellslinger/art/icons/icon-192.png">
+    <meta name="description" content="Play Modern and Commander online with friends or AI bots, crack packs with real odds, and stress-test your decks in the Deck Lab.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://spellslingerduels.app/">
+    <meta property="og:title" content="Spellslinger Duels">
+    <meta property="og:description" content="Play Modern and Commander online with friends or AI bots, crack packs with real odds, and stress-test your decks in the Deck Lab.">
+    <meta property="og:image" content="https://spellslingerduels.app/art/site/og-banner.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Spellslinger Duels">
+    <meta name="twitter:description" content="Play Modern and Commander online with friends or AI bots, crack packs with real odds, and test decks in the Deck Lab.">
+    <meta name="twitter:image" content="https://spellslingerduels.app/art/site/og-banner.jpg">
     <title>Spellslinger Duels</title>
-    <script>try { var l = JSON.parse(localStorage.getItem('spLook') || '{}'); if (l.name && l.name !== 'classic') document.documentElement.setAttribute('data-theme', l.name); document.documentElement.setAttribute('data-frames', l.frames === false ? 'off' : 'on'); } catch (e) { document.documentElement.setAttribute('data-frames', 'on'); }</script>
+    <script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.__TEST) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
+    <script>try { var l = JSON.parse(localStorage.getItem('spLook') || '{}'); if (l.name && l.name !== 'classic') document.documentElement.setAttribute('data-theme', l.name); document.documentElement.setAttribute('data-frames', 'off'); } catch (e) { document.documentElement.setAttribute('data-frames', 'off'); }</script>
     <!-- Hide the page until start-up has filled it in (player name, mode bar, coins, icons), so it doesn't show a half-built screen and then jump. spReveal() runs at the end of init(), or after 8 seconds / on a load error at the latest. Tests and the lab skip the veil. -->
     <style>html.sp-loading body { visibility: hidden; } html.sp-loading { background: var(--bg-canvas, #0f141c); } html.sp-loading::after { content: "Loading Spellslinger Duels…"; visibility: visible; position: fixed; inset: 0; display: grid; place-items: center; color: var(--text-soft, #9fb0c8); font: 600 0.95em system-ui, sans-serif; }</style>
     <script>(function () { var d = document.documentElement; if (!window.__TEST && !/[?&](autoplay|uilab|lab)(=|&|$)/.test(location.search)) { d.classList.add('sp-loading'); setTimeout(function () { d.classList.remove('sp-loading'); }, 8000); } window.spReveal = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.remove('sp-loading'); }); }); }; })();</script>
@@ -21,88 +34,94 @@
          opponents from EDHREC's average decks. Plain script files in spellslinger/ (split from one file, 2026-10-08),
          loaded in order; it stands alone (no links to the other tools). See CLAUDE.md
          ("Spellslinger Duels"). -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
-    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = "?v=" + (SPV || "20261211j"); document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
+    <script>/* A "?v=..." on the page address also makes the browser fetch fresh copies of the style sheet and every script (otherwise it may keep old ones for a while) */ var SPV = (location.search.match(/[?&]v=([\w.-]+)/) || [])[1]; SPV = "?v=" + (SPV || "20261219b"); document.write('<link rel="stylesheet" href="spellslinger/styles.css' + SPV + '">');</script>
 </head>
 <body>
 <div class="wrap">
+    <div class="app-chrome">
     <header class="topbar">
-        <div class="brand">
-            <h1><span class="brand-ico" aria-hidden="true">🪄 </span>Spellslinger Duels</h1>
-            <span class="tag">Test build</span>
+        <div class="brand" onclick="showView('home')" style="cursor:pointer;" title="Spellslinger Duels — Home">
+            <span class="brand-gem" aria-hidden="true">S</span>
+            <h1>Spellslinger Duels</h1>
         </div>
-        <button type="button" class="btn small acct desk-only" id="acctDeskBtn" onclick="cloudPanel()" title="Cloud save &amp; player profile">☁️ <span id="acctDeskName">Player</span></button>
-        <span class="coins" id="coinPill" data-modes="sandbox shop" title="Coins: free, in-game only. Win games to earn more."><span class="cur" data-ico="cur-coin">🪙</span> <span id="coinCount">0</span></span>
-        <button type="button" class="coins cash" id="cashPill" data-modes="shop" onclick="cashPillClick()" title="Shop cash: in-game money. Earn it in the Shop; spend it at the Distributor and on imported decks. Tap to open the Shop."><span class="cur" data-ico="cur-cash">💵</span> <span id="cashCount">$0.00</span></button>
-        <button type="button" class="btn small" id="sfxBtn" onclick="toggleSfx()" aria-pressed="true" title="Sound effects: ON (tap to mute)">🔊</button>
-        <button type="button" class="btn small desk-only" id="lockerBtn" onclick="lookPanel()" title="Locker: looks, sleeves, playmats and companions">🎨 Locker</button>
-        <button type="button" class="btn small desk-only" id="deskMenuBtn" onclick="desktopMenuSheet()" title="Menu: rules, records, about and test options">⚙️ Menu</button>
-        <button type="button" class="btn small phone-only" id="acctBtn" onclick="accountSheet()" aria-label="Player and test options">👤 <span id="acctName"></span></button>
+
+        <nav class="tabs" role="tablist" aria-label="Spellslinger Duels">
+            <button class="tab" role="tab" id="tab-home" aria-selected="true" onclick="showView('home')">🏠 Home</button>
+            <button class="tab" role="tab" id="tab-packs" aria-selected="false" onclick="showView('packs')">🎴 Packs</button>
+            <button class="tab" role="tab" id="tab-decks" aria-selected="false" onclick="showView('decks')">🗂️ Decks</button>
+            <button class="tab" role="tab" id="tab-play" aria-selected="false" onclick="showView('play')">⚔️ Play</button>
+            <button class="tab nav-folded" role="tab" id="tab-precons" aria-selected="false" onclick="showView('precons')">📚 Precons</button>
+            <button class="tab nav-folded" role="tab" id="tab-draft" aria-selected="false" onclick="showView('draft')">🃏 Draft</button>
+            <button class="tab nav-folded" role="tab" id="tab-welcome" aria-selected="false" onclick="showView('welcome')">🎁 Welcome Decks</button>
+            <button class="tab" role="tab" id="tab-shop" aria-selected="false" onclick="showView('shop')">🏪 Shop</button>
+            <button class="tab" role="tab" id="tab-dist" aria-selected="false" onclick="showView('dist')">📦 Distributor</button>
+            <button class="tab" role="tab" id="tab-rules" aria-selected="false" onclick="showView('rules')">📖 Rules</button>
+        </nav>
+
+        <div class="modebar" id="modeBar" role="tablist" aria-label="Game mode"></div>
+
+        <div class="topbar-util">
+            <span class="coins" id="coinPill" data-modes="sandbox shop" title="Coins: free, in-game only. Win games to earn more."><span class="cur" data-ico="cur-coin">🪙</span> <span id="coinCount">0</span></span>
+            <button type="button" class="coins cash" id="cashPill" data-modes="shop" onclick="cashPillClick()" title="Shop cash: in-game money. Earn it in the Shop; spend it at the Distributor and on imported decks. Tap to open the Shop."><span class="cur" data-ico="cur-cash">💵</span> <span id="cashCount">$0.00</span></button>
+            <button type="button" class="btn small acct desk-only" id="acctDeskBtn" onclick="cloudPanel()" title="Cloud save &amp; player profile">☁️ <span id="acctDeskName">Player</span></button>
+            <button type="button" class="btn small" id="sfxBtn" onclick="toggleSfx()" aria-pressed="true" title="Sound effects: ON (tap to mute)">🔊</button>
+            <button type="button" class="btn small desk-only" id="lockerBtn" onclick="lookPanel()" title="Locker: looks, sleeves, playmats and companions">🎨</button>
+            <button type="button" class="btn small desk-only" id="deskMenuBtn" onclick="desktopMenuSheet()" title="Menu: rules, records, about and test options">⚙️</button>
+            <button type="button" class="btn small phone-only" id="acctBtn" onclick="accountSheet()" aria-label="Player and test options">👤 <span id="acctName"></span></button>
+        </div>
     </header>
-
-    <div class="modebar" id="modeBar" role="tablist" aria-label="Game mode"></div>
-
-    <nav class="tabs" role="tablist" aria-label="Spellslinger Duels">
-        <button class="tab" role="tab" id="tab-home" aria-selected="true" onclick="showView('home')">🏠 Home</button>
-        <button class="tab" role="tab" id="tab-packs" aria-selected="false" onclick="showView('packs')">🎴 Packs</button>
-        <button class="tab" role="tab" id="tab-decks" aria-selected="false" onclick="showView('decks')">🗂️ Collection &amp; Decks</button>
-        <button class="tab" role="tab" id="tab-play" aria-selected="false" onclick="showView('play')">⚔️ Play</button>
-        <button class="tab" role="tab" id="tab-precons" aria-selected="false" onclick="showView('precons')">📚 Precons</button>
-        <button class="tab" role="tab" id="tab-draft" aria-selected="false" onclick="showView('draft')">🃏 Draft</button>
-        <button class="tab" role="tab" id="tab-welcome" aria-selected="false" onclick="showView('welcome')">🎁 Welcome Decks</button>
-        <button class="tab" role="tab" id="tab-shop" aria-selected="false" onclick="showView('shop')">🏪 Shop</button>
-        <button class="tab" role="tab" id="tab-dist" aria-selected="false" onclick="showView('dist')">📦 Distributor</button>
-        <button class="tab" role="tab" id="tab-rules" aria-selected="false" onclick="showView('rules')">📖 Rules</button>
-    </nav>
+    </div>
 
     <main>
-        <!-- ============ HOME ============ -->
-        <section id="view-home">
-            <div class="home-hero">
-                <div class="home-pips" aria-hidden="true"><i class="pip-W"></i><i class="pip-U"></i><i class="pip-B"></i><i class="pip-R"></i><i class="pip-G"></i></div>
-                <div class="home-kicker">Test build · fan-made</div>
-                <h2 class="home-title">Spellslinger Duels</h2>
-                <p class="home-tag">Crack packs, build a deck and duel real Magic decks. Free coins, real pack odds.</p>
-                <div class="home-quick" id="homeQuickPlay"></div>
-                <div class="home-stats" id="homeStats"></div>
-            </div>
-            <div class="home-actions">
-                <button class="home-tile t-play" data-needs="play" onclick="showView('play')"><span class="ht-ico">⚔️</span><span class="ht-name">Play a game</span><span class="ht-sub">1v1, 4P Commander &amp; more</span></button>
-                <button class="home-tile t-online" data-needs="play" onclick="livePanel()"><span class="ht-ico">🌐</span><span class="ht-name">Play online</span><span class="ht-sub">With friends on any device</span></button>
-                <button class="home-tile t-packs" data-needs="packs" onclick="showView('packs')"><span class="ht-ico">🎴</span><span class="ht-name">Open packs</span><span class="ht-sub">Any set, Alpha to today</span></button>
-                <button class="home-tile t-draft" data-needs="draft" onclick="showView('draft')"><span class="ht-ico">🃏</span><span class="ht-name">Draft</span><span class="ht-sub">8 players, 3 packs, 3 rounds</span></button>
-                <button class="home-tile t-welcome" data-needs="welcome" onclick="showView('welcome')"><span class="ht-ico">🎁</span><span class="ht-name">Welcome Deck Duels</span><span class="ht-sub">Battle a ready-made deck</span></button>
-                <button class="home-tile t-precon" id="homePrecon" onclick="preconPicker()"><span class="ht-ico">✨</span><span class="ht-name">Free starter precon</span><span class="ht-sub">Pick your first deck</span></button>
-                <button class="home-tile t-locker" onclick="lookPanel()"><span class="ht-ico">🎨</span><span class="ht-name">Locker</span><span class="ht-sub">Looks, sleeves, playmats &amp; pets</span></button>
-            </div>
-            <details class="panel home-card home-fold">
-                <summary>🗺️ How it works</summary>
-                <ol class="home-steps">
-                    <li><span class="hs-n">1</span><div><strong>Packs</strong><span>Spend coins on packs from any set. What's inside follows the real pack odds (MTGJSON).</span></div></li>
-                    <li><span class="hs-n">2</span><div><strong>Decks</strong><span><strong>Modern</strong> (60 cards, up to 4 of each) or <strong>Commander</strong> (100 cards, singleton, plus a commander). Basic lands are free, or grab a starter deck.</span></div></li>
-                    <li><span class="hs-n">3</span><div><strong>Play</strong><span>Modern opponents play themed decks; Commander opponents play EDHREC's average deck for this week's trending commanders.</span></div></li>
-                    <li><span class="hs-n">4</span><div><strong>Earn</strong><span>150 coins for a win (200 in Commander), 40 for trying.</span></div></li>
-                    <li><span class="hs-n">5</span><div><strong>Shop</strong><span>Run a card shop: fill your display case, haggle with customers and close up each day (rent is due). Every card has a condition, and a rare few are serialized.</span></div></li>
-                </ol>
-            </details>
-            <details class="panel home-card home-fold">
-                <summary>📚 Card library coverage</summary>
-                <div class="coverage" id="homeCoverage"></div>
-            </details>
-            <details class="panel home-card home-engine">
-                <summary>⚙️ What the rules engine does (and doesn't, yet)</summary><div class="home-engine-body">
-                <p class="note">This is a base model. It plays real turns: untap, draw, a land a turn, mana from lands and mana rocks, summoning sickness, combat with attackers and blockers, and Commander damage and commander tax. These keywords work: flying, reach, trample, first strike, double strike, deathtouch, lifelink, vigilance, haste, defender, menace, indestructible and hexproof. Card text is read automatically: damage, destroy / exile / bounce, draw, life gain and loss, pump spells, +1/+1 counters, tapping, tokens, discard, auras and equipment that give +N/+N, and "when this enters" effects.</p>
-                <p class="note" style="margin-top:6px;">Every card shows how much of its text the game can run: <span class="badge sup-full">Automated</span> <span class="badge sup-partial">Partly</span> <span class="badge sup-none">Not yet</span>. "Partly" cards still play, but the text the game can't read does nothing. "Not yet" cards (planeswalkers, X spells and most complex text) can't be cast yet. Spells and "when this enters" abilities use the stack: the other player can respond with instants (including counterspells) before each one resolves, and a spell whose target is gone doesn't resolve. The <a href="#rules" onclick="showView('rules'); return false;">📖 Rules</a> tab has the official Comprehensive Rules to look things up.</p>
-            </div>
-            </details>
-            <div class="panel home-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
-                <p class="note" style="margin:0;">100% free with no paywalls. Join our community for multiplayer pods &amp; feedback, or help cover server costs.</p>
-                <div class="row" style="gap:8px;">
-                    <a class="btn small" href="https://discord.gg/cQdamztpV3" target="_blank" rel="noopener">💬 Join Discord</a>
-                    <a class="btn small" href="https://www.patreon.com/Spellslinger_Duels" target="_blank" rel="noopener">❤️ Support on Patreon</a>
+        <!-- ============ HOME (Arena Lobby) ============ -->
+        <section id="view-home" class="arena-lobby">
+            <div class="al-stage">
+                <video class="al-hero-video" autoplay loop muted playsinline poster="art/site/aether-hero.webp" aria-hidden="true">
+                    <source src="art/site/aether-hero-loop.mp4" type="video/mp4">
+                </video>
+                <div class="al-scrim" aria-hidden="true"></div>
+                <canvas class="al-motes" id="alMotes" aria-hidden="true"></canvas>
+                <div class="al-left">
+                    <div class="al-hero-copy">
+                        <div class="al-kicker">
+                            <span class="home-pips" aria-hidden="true"><i class="pip-W"></i><i class="pip-U"></i><i class="pip-B"></i><i class="pip-R"></i><i class="pip-G"></i></span>
+                            <span>Arcane Sanctum · Free Browser TCG</span>
+                        </div>
+                        <h2 class="al-title">Spellslinger<br>Duels</h2>
+                        <p class="al-sub">Crack real-odds packs, stress-test your builds in the Deck Lab, and battle solo, in 4-player Commander pods, or live online with private hidden hands.</p>
+                    </div>
+                    <div class="al-quests" id="homeQuests"></div>
                 </div>
+
+                <aside class="al-rail" aria-label="Play and active deck">
+                    <div class="al-deck-card" id="homeDeckShowcase"></div>
+
+                    <button type="button" class="al-play-cta" id="homePlayBtn" data-needs="play" onclick="homePrimaryPlay()">
+                        <span class="al-play-main">
+                            <span class="al-play-title" id="homePlayTitle">⚔️ PLAY</span>
+                            <span class="al-play-sub" id="homePlaySub">Solo vs. AI · 4P Commander Pod · Draft · Weekly</span>
+                        </span>
+                        <span class="al-play-arrow" aria-hidden="true">›</span>
+                    </button>
+
+                    <button type="button" class="al-online-cta" id="homeOnlineBtn" data-needs="play" onclick="livePanel()">
+                        <span class="al-online-main">
+                            <strong>🌐 Play Online <span class="al-badge al-badge-blue">🔒 Private Server</span></strong>
+                            <small>Create or join a 2–4 player room · Open Tables · Voice</small>
+                        </span>
+                        <span class="al-online-arrow" aria-hidden="true">›</span>
+                    </button>
+
+                    <div class="al-quick-links" aria-label="Quick shortcuts">
+                        <button type="button" class="al-qlink" data-needs="decks" onclick="showView('decks'); importDialog();">📋 Import Deck</button>
+                        <button type="button" class="al-qlink" data-needs="precons" onclick="showView('precons')">📚 Precons</button>
+                        <button type="button" class="al-qlink" data-needs="draft" onclick="showView('draft')">🃏 Draft</button>
+                        <button type="button" class="al-qlink" data-needs="play" onclick="boardsPanel('chal')">🏆 Weekly</button>
+                        <button type="button" class="al-qlink" id="homeSceneBtn" onclick="homeCycleScene()" title="Switch animated lobby sanctum">🌌 Sanctum</button>
+                        <a class="al-qlink" href="https://discord.gg/cQdamztpV3" target="_blank" rel="noopener">💬 Discord</a>
+                        <button type="button" class="al-qlink" onclick="homeAboutModal()">ℹ️ About</button>
+                    </div>
+                </aside>
             </div>
         </section>
 
@@ -145,11 +164,34 @@
                 <div class="panel" id="mxBrowse" data-mob-pane="browse">
                     <div class="mx-browse-head">
                         <h2>Add from your collection</h2>
+                        <div class="db-curve-mini" id="mxCurveMini" aria-label="Deck mana curve"></div>
                         <span class="note" id="mxBrowseCount"></span>
+                    </div>
+                    <div class="db-visual-bar">
+                        <div class="db-pips" id="dbColorPips" role="group" aria-label="Filter by color">
+                            <button type="button" class="db-pip on" data-c="" onclick="dbSetColor('')" title="Any color">All</button>
+                            <button type="button" class="db-pip" data-c="W" onclick="dbSetColor('W')" title="White"><i style="background:var(--mana-W)"></i>W</button>
+                            <button type="button" class="db-pip" data-c="U" onclick="dbSetColor('U')" title="Blue"><i style="background:var(--mana-U)"></i>U</button>
+                            <button type="button" class="db-pip" data-c="B" onclick="dbSetColor('B')" title="Black"><i style="background:var(--mana-B)"></i>B</button>
+                            <button type="button" class="db-pip" data-c="R" onclick="dbSetColor('R')" title="Red"><i style="background:var(--mana-R)"></i>R</button>
+                            <button type="button" class="db-pip" data-c="G" onclick="dbSetColor('G')" title="Green"><i style="background:var(--mana-G)"></i>G</button>
+                            <button type="button" class="db-pip" data-c="C" onclick="dbSetColor('C')" title="Colorless"><i style="background:var(--mana-C)"></i>C</button>
+                            <button type="button" class="db-pip" data-c="M" onclick="dbSetColor('M')" title="Multicolor"><i style="background:var(--gold)"></i>Multi</button>
+                        </div>
+                        <div class="db-cmcs" id="dbCmcPips" role="group" aria-label="Filter by mana value">
+                            <button type="button" class="db-cmc on" data-mv="" onclick="dbSetCmc('')">Any MV</button>
+                            <button type="button" class="db-cmc" data-mv="0" onclick="dbSetCmc('0')">0</button>
+                            <button type="button" class="db-cmc" data-mv="1" onclick="dbSetCmc('1')">1</button>
+                            <button type="button" class="db-cmc" data-mv="2" onclick="dbSetCmc('2')">2</button>
+                            <button type="button" class="db-cmc" data-mv="3" onclick="dbSetCmc('3')">3</button>
+                            <button type="button" class="db-cmc" data-mv="4" onclick="dbSetCmc('4')">4</button>
+                            <button type="button" class="db-cmc" data-mv="5" onclick="dbSetCmc('5')">5</button>
+                            <button type="button" class="db-cmc" data-mv="6+" onclick="dbSetCmc('6+')">6+</button>
+                        </div>
                     </div>
                     <div class="filters">
                         <input type="search" id="fName" placeholder="🔍 Search collection by name or text…" oninput="renderCollection()" aria-label="Search your collection">
-                        <select id="fColor" onchange="renderCollection()" aria-label="Color">
+                        <select id="fColor" onchange="dbSyncColorPips(); renderCollection()" aria-label="Color" class="hidden">
                             <option value="">Any color</option><option value="W">White</option><option value="U">Blue</option><option value="B">Black</option><option value="R">Red</option><option value="G">Green</option><option value="C">Colorless</option><option value="M">Multicolor</option>
                         </select>
                         <select id="fType" onchange="renderCollection()" aria-label="Type">
@@ -235,8 +277,16 @@
             </div>
         </section>
 
-        <!-- ============ WELCOME DECKS (owner's request 2026-10-06) ============ -->
+        <!-- ============ PLAY SUB-MODES (unified under Play tab) ============ -->
         <section id="view-draft" class="hidden">
+            <div class="play-subnav" role="navigation" aria-label="Play modes">
+                <button type="button" class="ps-pill" onclick="showView('play')">⚔️ Solo &amp; Pods</button>
+                <button type="button" class="ps-pill ps-online" onclick="livePanel()">🌐 Play Online</button>
+                <button type="button" class="ps-pill on" aria-current="page" onclick="showView('draft')">🃏 Booster Draft</button>
+                <button type="button" class="ps-pill" onclick="showView('precons')">📚 Precon Library</button>
+                <button type="button" class="ps-pill" onclick="showView('welcome')">🎁 Welcome Decks</button>
+                <button type="button" class="ps-pill" onclick="if (typeof boardsPanel === 'function') boardsPanel('chal');">🏆 Weekly Challenge</button>
+            </div>
             <div class="panel">
                 <h2>🃏 Booster draft</h2>
                 <div id="draftArea"></div>
@@ -244,6 +294,14 @@
         </section>
 
         <section id="view-welcome" class="hidden">
+            <div class="play-subnav" role="navigation" aria-label="Play modes">
+                <button type="button" class="ps-pill" onclick="showView('play')">⚔️ Solo &amp; Pods</button>
+                <button type="button" class="ps-pill ps-online" onclick="livePanel()">🌐 Play Online</button>
+                <button type="button" class="ps-pill" onclick="showView('draft')">🃏 Booster Draft</button>
+                <button type="button" class="ps-pill" onclick="showView('precons')">📚 Precon Library</button>
+                <button type="button" class="ps-pill on" aria-current="page" onclick="showView('welcome')">🎁 Welcome Decks</button>
+                <button type="button" class="ps-pill" onclick="if (typeof boardsPanel === 'function') boardsPanel('chal');">🏆 Weekly Challenge</button>
+            </div>
             <div class="panel">
                 <h2>🎁 Welcome Deck Duels</h2>
                 <p class="note">Battle a Welcome Deck: the 30-card decks Wizards makes for brand-new players. Pick one of six random opponents, or shuffle for six new ones. Games use the Casual format (20 life).</p>
@@ -258,6 +316,14 @@
         </section>
 
         <section id="view-precons" class="hidden">
+            <div class="play-subnav" role="navigation" aria-label="Play modes">
+                <button type="button" class="ps-pill" onclick="showView('play')">⚔️ Solo &amp; Pods</button>
+                <button type="button" class="ps-pill ps-online" onclick="livePanel()">🌐 Play Online</button>
+                <button type="button" class="ps-pill" onclick="showView('draft')">🃏 Booster Draft</button>
+                <button type="button" class="ps-pill on" aria-current="page" onclick="showView('precons')">📚 Precon Library</button>
+                <button type="button" class="ps-pill" onclick="showView('welcome')">🎁 Welcome Decks</button>
+                <button type="button" class="ps-pill" onclick="if (typeof boardsPanel === 'function') boardsPanel('chal');">🏆 Weekly Challenge</button>
+            </div>
             <div class="panel">
                 <h2>📚 Precon Library</h2>
                 <p class="note">Every pre-built deck from Magic's history, grouped by kind and set. ✅ means the game plays every card in it. Pick one to battle, then choose your own deck below. Games use the Casual format (20 life).</p>
@@ -274,10 +340,33 @@
         </section>
 
         <section id="view-play" class="hidden">
-            <div class="panel online-banner">
-                <div class="row" style="gap:12px; align-items:center; flex-wrap:wrap;"><span style="font-size:1.6em;">🌐</span><div style="flex:1 1 220px;"><strong>Play with friends online</strong><div class="note" style="margin:2px 0 0;">Share a 5-letter code. Up to 4 players, and the computer can fill empty seats.</div></div><button class="btn primary" onclick="livePanel()">Play online</button></div>
+            <div class="play-modes online-banner" role="group" aria-label="Play modes">
+                <button type="button" class="pm-card pm-solo on" onclick="const el = document.getElementById('deckPick'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });">
+                    <span class="pm-ico">⚔️</span>
+                    <span class="pm-body"><strong>Solo &amp; Pods <span class="pm-tag">Active</span></strong><small>1v1 duels or 3–4P Commander vs AI</small></span>
+                </button>
+                <button type="button" class="pm-card pm-online" onclick="livePanel()">
+                    <span class="pm-ico">🌐</span>
+                    <span class="pm-body"><strong>Play Online <span class="pm-tag pm-tag-priv">🔒 Private</span></strong><small>Up to 4 friends · 5-letter room code</small></span>
+                </button>
+                <button type="button" class="pm-card pm-draft" onclick="showView('draft')">
+                    <span class="pm-ico">🃏</span>
+                    <span class="pm-body"><strong>Booster Draft <span class="pm-tag">Limited</span></strong><small>8-player table · 3 packs · 3 rounds</small></span>
+                </button>
+                <button type="button" class="pm-card pm-precons" onclick="showView('precons')">
+                    <span class="pm-ico">📚</span>
+                    <span class="pm-body"><strong>Precon Library <span class="pm-tag">Historic</span></strong><small>Battle pre-built decks from MTG history</small></span>
+                </button>
+                <button type="button" class="pm-card pm-welcome" onclick="showView('welcome')">
+                    <span class="pm-ico">🎁</span>
+                    <span class="pm-body"><strong>Welcome Decks <span class="pm-tag">Quick 30</span></strong><small>Fast 30-card casual duels</small></span>
+                </button>
+                <button type="button" class="pm-card pm-chal" onclick="if (typeof boardsPanel === 'function') boardsPanel('chal'); else showView('home');">
+                    <span class="pm-ico">🏆</span>
+                    <span class="pm-body"><strong>Weekly Challenge</strong><small>Same deck for everyone &amp; leaderboard</small></span>
+                </button>
             </div>
-            <div class="panel">
+            <div class="panel play-step">
                 <h2><span class="step-n">1</span> Your deck</h2>
                 <div class="row">
                     <select id="playDeck" aria-label="Your deck" onchange="renderPlayView()" hidden></select>
@@ -285,27 +374,24 @@
                     <span class="note" id="playDeckNote"></span>
                 </div>
             </div>
-            <div class="panel">
+            <div class="panel play-step">
                 <h2 id="oppHead"><span class="step-n">2</span> Your opponent</h2>
                 <div id="oppList"></div>
             </div>
-            <div class="panel play-go">
+            <div class="panel play-go play-blade">
+                <div class="pb-head">
+                    <span class="pb-kicker">⚔️ Match Blade</span>
+                    <span class="pb-status" id="pbStatus">Setup</span>
+                </div>
                 <div class="vs-strip" id="vsStrip" aria-live="polite"></div>
-                <div class="row">
-                    <button class="btn primary" id="startBtn" onclick="startMatch()">⚔️ Start the game</button>
-                    <span class="note" id="startNote"></span>
+                <div class="pb-actions">
+                    <label class="note" style="display:block; margin:6px 0;"><input type="checkbox" id="playAnteBox" onchange="setPlayAnte(this.checked)"> 🎲 Play for ante: each player puts a random card from their deck into the ante, and the winner keeps them all (cards really move between collections)</label>
+                    <button class="btn primary pb-start" id="startBtn" onclick="startMatch()">⚔️ Start the game</button>
+                    <button type="button" class="btn pb-quick hidden" id="pbQuickBtn" onclick="playQuickMatch()" title="Pick a random automated opponent and jump straight into a game">🎲 Quick Random Match</button>
+                    <span class="note pb-note" id="startNote"></span>
                 </div>
             </div>
-            <details class="panel" id="friendBox">
-                <summary>👥 Play a friend on this device</summary>
-                <p class="note">Two players, one device: pass it back and forth. A cover screen hides the table whenever it's the other player's turn or decision. Each player uses a deck from their own account, and each account gets its own win or loss and coins.</p>
-                <div class="grid-2" style="margin-top:6px;">
-                    <div><div class="note" id="frMeName"></div><select id="frMyDeck" aria-label="Your deck" style="width:100%;"></select></div>
-                    <div><select id="frWho" aria-label="Your friend's account" onchange="renderFriendDecks()" style="width:100%;"></select><select id="frTheirDeck" aria-label="Your friend's deck" style="width:100%; margin-top:6px;"></select></div>
-                </div>
-                <div class="row" style="margin-top:10px;"><button class="btn primary" id="frStart" onclick="startFriendMatch()">👥 Start the game</button><span class="note" id="frNote"></span></div>
-                <div class="row" style="margin-top:10px;"><button class="btn" id="liveBtn" onclick="livePanel()">🌐 Play online (test)</button><span class="note">Two players on two devices, through a room server.</span></div>
-            </details>
+            <div class="play-mob-go hidden" id="playMobGo" role="region" aria-label="Quick start match"></div>
         </section>
     </main>
 
@@ -382,7 +468,7 @@
 <script>document.write('<script src="spellslinger/00-storage.js' + SPV + '"><\/script>');</script>
 <script>
 // The saved data is read from IndexedDB first; then these load one after another, in this order (they share one global scope)
-loadGame(["01-core.js", "rules/ag1.js", "rules/cmdr.js", "rules/sw1.js", "rules/piru.js", "rules/blc1.js", "rules/blc2.js", "rules/blc3.js", "rules/blc4.js", "rules/blc5.js", "rules/blc6.js", "rules/dsc1.js", "rules/dsc2.js", "rules/dsc3.js", "rules/dsc4.js", "rules/dsc5.js", "rules/dsc6.js", "rules/dsc7.js", "rules/dsc8.js", "rules/drc1.js", "rules/drc2.js", "rules/tdc1.js", "rules/tdc2.js", "rules/tdc3.js", "rules/tdc4.js", "rules/fic1.js", "rules/fic2.js", "rules/roxanne.js", "rules/trek2a.js", "rules/trek2b.js", "rules/trek2c.js", "rules/rk1.js", "rules/rk2.js", "rules/rk3.js", "rules/rk4.js", "rules/rk5.js", "rules/rk6.js", "rules/cores.js", "rules/compose.js", "rules/sixlists.js", "rules/sixdecks.js", "rules/trekdecks.js", "rules/explore.js", "rules/fivedecks.js", "rules/hugh.js", "rules/hughfood.js", "rules/spiderman.js", "rules/reed.js", "rules/sevendecks.js", "rules/neph.js", "rules/grizzlegom.js", "rules/soc.js", "rules/odric.js", "rules/jenova.js", "rules/trek.js", "rules/samutdf.js", "rules/mana-fixes.js", "rules/othelm.js", "rules/bertha.js", "rules/cmdr300j.js", "rules/cmdr300i.js", "rules/cmdr300h.js", "rules/cmdr300g.js", "rules/cmdr300f.js", "rules/cmdr300e.js", "rules/cmdr300d.js", "rules/cmdr300c.js", "rules/cmdr300b.js", "rules/cmdr300.js", "rules/votes.js", "rules/politics.js", "rules/gishath.js", "rules/uldaros.js", "rules/precons5.js", "rules/precons4.js", "rules/precons3.js", "rules/precons2.js", "rules/precons1.js", "rules/m10.js", "rules/mirrodin.js", "rules/gitrog.js", "rules/brudiclad.js", "rules/sandman.js", "rules/tyrox.js", "rules/top1000-r2.js", "rules/landfall.js", "rules/xspells.js", "rules/top1000.js", "rules/starter-kits.js", "rules/welcome.js", "02-card-reader.js","02b-token-reader.js", "03-comp-rules.js", "04-views-decks.js", "04b-modes.js", "04c-random-decks.js", "04f-deck-themes.js", "04d-about.js", "04g-themes.js", "04h-edhrec-syn.js", "04i-deck-groups.js", "15zk-discard-many.js", "05-draft.js", "06-engine.js", "06b-attack-targets.js", "07-ai.js", "07b-playstyles.js", "07c-politics.js", "08-table.js", "08b-board-overview.js", "08c-attack-list.js", "08d-open-board.js", "08e-arena-flair.js", "08l-card-materialize.js", "08g-arena-mats.js", "08h-arena-life.js", "08f-ui-lab.js", "09-playtest.js", "10-shop.js", "11-grading.js", "12-distributor.js", "12b-pack-looks.js", "13-campaign.js","13b-precon-library.js", "13c-ascent.js", "13d-ascent-gauntlet.js", "13e-ascent-upgrades.js", "13i-ascent-power.js", "13g-ascent-art-data.js", "13h-ascent-art.js", "13j-ascent-ui-art.js", "13f-ascent-screen.js", "14-rules-abilities.js", "02c-reader-trace.js", "02d-normalize.js", "15-rules-conditions.js", "15b-precon-effects.js", "15c-uldaros-effects.js", "15d-cmdr-core.js", "15d-cmdr-angels.js", "15d-cmdr-shared.js", "15d-cmdr-fdc.js", "15d-cmdr-frc.js", "15d-cmdr-soc.js", "15d-cmdr-msc.js", "15e-gishath.js", "15f-odric.js", "15i-jenova.js", "15j-trek.js", "15k-cmdr300.js", "15-cmdr300b.js", "15-cmdr300c.js", "15-cmdr300d.js", "15-cmdr300e.js", "15-cmdr300f.js", "15-cmdr300g.js", "15-cmdr300h.js", "15-cmdr300i.js", "15-cmdr300j.js", "15l-bertha.js", "15m-othelm.js", "15n-samutdf.js", "15o-mana-fixes.js", "15p-trekdecks.js", "15q-hugh.js", "15r-fivedecks.js", "15s-hughfood.js", "15t-spiderman.js", "15u-grizzlegom.js", "15v-sixdecks.js", "15w-sixlists.js", "15x-casting.js", "15y-ai-plans.js", "15z-stack-guard.js", "15za-commander-grave.js", "15zb-cores.js", "15zc-mana-abilities.js", "15zd-samson-plan.js", "15ze-combo-talk.js", "15zf-infinite.js", "15zg-reed.js", "15zh-neph.js", "15zi-fixes.js", "15zj-sevendecks.js", "15zl-aerid.js", "15zm-rk1.js", "15zm-rk2.js", "15zm-rk3.js", "15zm-rk4.js", "15zm-rk5.js", "15zm-rk6.js", "15zn-piru.js", "15zp-blc1.js", "15zp-blc2.js", "15zp-blc3.js", "15zp-blc4.js", "15zp-blc5.js", "15zp-blc6.js", "15zs-dsc1.js", "15zs-dsc2.js", "15zs-dsc3.js", "15zs-dsc4.js", "15zs-dsc5.js", "15zs-dsc6.js", "15zs-dsc7.js", "15zs-dsc8.js", "15zt-drc1.js", "15zt-drc2.js", "15zu-tdc1.js", "15zu-tdc2.js", "15zu-tdc3.js", "15zu-tdc4.js", "15zv-fic1.js", "15zv-fic2.js", "15zo-roxanne.js", "15zq-trek2a.js", "15zq-trek2b.js", "15zq-trek2c.js", "15zr-sw1.js", "15g-votes.js", "15h-politics.js", "15-ag1.js", "04e-game-records.js", "07d-lines.js", "07d-banter.js", "07d3-voices.js", "07d3a-voices-1.js", "07d3b-voices-2.js", "07d3c-voices-3.js", "07d3d-voices-shared.js", "07d3e-voices-reactions.js", "07d4-reactions.js", "07e-info.js", "07f-deals2.js", "07g-characters.js", "07h-deal-tension.js", "07i-table-sense.js", "07j-stay-quiet.js", "07k-sequencing.js", "07l-spell-scores.js", "07m-open-attack.js", "04j-cosmetics.js", "08i-companion.js", "08j-cosmetics-2.js", "08k-game-feel.js", "16b-live.js", "16c-hub.js", "16d-cloud.js", "16e-boards.js", "16f-reports.js", "16f-replay.js", "16g-viewer.js", "16h-live-chat.js", "16i-bot-chat.js", "16j-voice.js", "16k-live-wait.js", "16l-live-extras.js", "16-startup.js"]);
+loadGame(["01-core.js", "rules/ag1.js", "rules/cmdr.js", "rules/sw1.js", "rules/piru.js", "rules/blc1.js", "rules/blc2.js", "rules/blc3.js", "rules/blc4.js", "rules/blc5.js", "rules/blc6.js", "rules/dsc1.js", "rules/dsc2.js", "rules/dsc3.js", "rules/dsc4.js", "rules/dsc5.js", "rules/dsc6.js", "rules/dsc7.js", "rules/dsc8.js", "rules/drc1.js", "rules/drc2.js", "rules/tdc1.js", "rules/tdc2.js", "rules/tdc3.js", "rules/tdc4.js", "rules/fic1.js", "rules/fic2.js", "rules/eoc1.js", "rules/eoc2.js", "rules/ecc1.js", "rules/ecc2.js", "rules/pc0.js", "rules/pc1.js", "rules/pc2.js", "rules/pc3.js", "rules/bob1.js", "rules/tmc1.js", "rules/m3c1.js", "rules/ce1.js", "rules/tt1.js", "rules/onc1.js", "rules/woc1.js", "rules/ltc1.js", "rules/lea6.js", "rules/cmm1.js", "rules/nec1.js", "rules/clb1.js", "rules/ncc1.js", "rules/arn1.js", "rules/arn2.js", "rules/lea9.js", "rules/lea8.js", "rules/lea7.js", "rules/lea5.js", "rules/lea4.js", "rules/lea3.js", "rules/lea2.js", "rules/lea1.js", "rules/moc1.js", "rules/lcc1.js", "rules/pip4.js", "rules/pip3.js", "rules/pip2.js", "rules/pip1.js", "rules/mkc1.js", "rules/otc1.js", "rules/near-precons.js", "rules/roxanne.js", "rules/trek2a.js", "rules/trek2b.js", "rules/trek2c.js", "rules/rk1.js", "rules/rk2.js", "rules/rk3.js", "rules/rk4.js", "rules/rk5.js", "rules/rk6.js", "rules/cores.js", "rules/compose.js", "rules/sixlists.js", "rules/sixdecks.js", "rules/trekdecks.js", "rules/explore.js", "rules/fivedecks.js", "rules/hugh.js", "rules/hughfood.js", "rules/spiderman.js", "rules/reed.js", "rules/sevendecks.js", "rules/neph.js", "rules/grizzlegom.js", "rules/soc.js", "rules/odric.js", "rules/jenova.js", "rules/trek.js", "rules/samutdf.js", "rules/mana-fixes.js", "rules/othelm.js", "rules/bertha.js", "rules/cmdr300j.js", "rules/cmdr300i.js", "rules/cmdr300h.js", "rules/cmdr300g.js", "rules/cmdr300f.js", "rules/cmdr300e.js", "rules/cmdr300d.js", "rules/cmdr300c.js", "rules/cmdr300b.js", "rules/cmdr300.js", "rules/votes.js", "rules/politics.js", "rules/gishath.js", "rules/uldaros.js", "rules/precons5.js", "rules/precons4.js", "rules/precons3.js", "rules/precons2.js", "rules/precons1.js", "rules/m10.js", "rules/mirrodin.js", "rules/gitrog.js", "rules/brudiclad.js", "rules/sandman.js", "rules/tyrox.js", "rules/top1000-r2.js", "rules/landfall.js", "rules/xspells.js", "rules/top1000.js", "rules/starter-kits.js", "rules/welcome.js", "02-card-reader.js","02b-token-reader.js", "03-comp-rules.js", "04-views-decks.js", "04b-modes.js", "04c-random-decks.js", "04f-deck-themes.js", "04d-about.js", "04g-themes.js", "04h-edhrec-syn.js", "04i-deck-groups.js", "15zk-discard-many.js", "05-draft.js", "06-engine.js", "06b-attack-targets.js", "07-ai.js", "07b-playstyles.js", "07c-politics.js", "08-table.js", "08b-board-overview.js", "08c-attack-list.js", "08d-open-board.js", "08e-arena-flair.js", "08l-card-materialize.js", "08g-arena-mats.js", "08h-arena-life.js", "08f-ui-lab.js", "09-playtest.js", "10-shop.js", "11-grading.js", "12-distributor.js", "12b-pack-looks.js", "13-campaign.js","13b-precon-library.js", "13c-ascent.js", "13d-ascent-gauntlet.js", "13e-ascent-upgrades.js", "13i-ascent-power.js", "13g-ascent-art-data.js", "13h-ascent-art.js", "13j-ascent-ui-art.js", "13f-ascent-screen.js", "14-rules-abilities.js", "02c-reader-trace.js", "02d-normalize.js", "15-rules-conditions.js", "15b-precon-effects.js", "15c-uldaros-effects.js", "15d-cmdr-core.js", "15d-cmdr-angels.js", "15d-cmdr-shared.js", "15d-cmdr-fdc.js", "15d-cmdr-frc.js", "15d-cmdr-soc.js", "15d-cmdr-msc.js", "15e-gishath.js", "15f-odric.js", "15i-jenova.js", "15j-trek.js", "15k-cmdr300.js", "15-cmdr300b.js", "15-cmdr300c.js", "15-cmdr300d.js", "15-cmdr300e.js", "15-cmdr300f.js", "15-cmdr300g.js", "15-cmdr300h.js", "15-cmdr300i.js", "15-cmdr300j.js", "15l-bertha.js", "15m-othelm.js", "15n-samutdf.js", "15o-mana-fixes.js", "15p-trekdecks.js", "15q-hugh.js", "15r-fivedecks.js", "15s-hughfood.js", "15t-spiderman.js", "15u-grizzlegom.js", "15v-sixdecks.js", "15w-sixlists.js", "15x-casting.js", "15y-ai-plans.js", "15z-stack-guard.js", "15za-commander-grave.js", "15zb-cores.js", "15zc-mana-abilities.js", "15zd-samson-plan.js", "15ze-combo-talk.js", "15zf-infinite.js", "15zg-reed.js", "15zh-neph.js", "15zi-fixes.js", "15zj-sevendecks.js", "15zl-aerid.js", "15zm-rk1.js", "15zm-rk2.js", "15zm-rk3.js", "15zm-rk4.js", "15zm-rk5.js", "15zm-rk6.js", "15zn-piru.js", "15zp-blc1.js", "15zp-blc2.js", "15zp-blc3.js", "15zp-blc4.js", "15zp-blc5.js", "15zp-blc6.js", "15zs-dsc1.js", "15zs-dsc2.js", "15zs-dsc3.js", "15zs-dsc4.js", "15zs-dsc5.js", "15zs-dsc6.js", "15zs-dsc7.js", "15zs-dsc8.js", "15zt-drc1.js", "15zt-drc2.js", "15zu-tdc1.js", "15zu-tdc2.js", "15zu-tdc3.js", "15zu-tdc4.js", "15zv-fic1.js", "15zv-fic2.js", "15zw-eoc0.js", "15zw-eoc1.js", "15zw-eoc2.js", "15zx-ecc1.js", "15zx-ecc2.js", "15zy-near-precons.js", "15zz-pc0.js", "15zz-pc1.js", "15zz-pc2.js", "15zz-pc3.js", "15zz-bob1.js", "15zz-tmc1.js", "15zz-m3c1.js", "15zz-ce1.js", "15zz-tt1.js", "15zz-otc1.js", "15zz-mkc1.js", "15zz-pip1.js", "15zz-pip2.js", "15zz-pip3.js", "15zz-pip4.js", "15zz-lcc1.js", "15zz-moc1.js", "15zz-lea1.js", "15zz-lea2.js", "15zz-lea3.js", "15zz-lea4.js", "15zz-lea5.js", "15zz-lea6.js", "15zz-lea7.js", "15zz-lea8.js", "15zz-lea9.js", "15zz-arn1.js", "15zz-arn2.js", "15zz-ncc1.js", "15zz-clb1.js", "15zz-nec1.js", "15zz-cmm1.js", "15zo-roxanne.js", "15zq-trek2a.js", "15zq-trek2b.js", "15zq-trek2c.js", "15zr-sw1.js", "15g-votes.js", "15zz-ltc1.js", "15zz-woc1.js", "15zz-onc1.js", "15h-politics.js", "15-ag1.js", "04e-game-records.js", "07d-lines.js", "07d-banter.js", "07d3-voices.js", "07d3a-voices-1.js", "07d3b-voices-2.js", "07d3c-voices-3.js", "07d3d-voices-shared.js", "07d3e-voices-reactions.js", "07d4-reactions.js", "07e-info.js", "07f-deals2.js", "07g-characters.js", "07h-deal-tension.js", "07i-table-sense.js", "07j-stay-quiet.js", "07k-sequencing.js", "07l-spell-scores.js", "07m-open-attack.js", "04j-cosmetics.js", "08i-companion.js", "08j-cosmetics-2.js", "08k-game-feel.js", "08m-combat-polish.js", "08n-table-perf.js", "16b-live.js", "16c-hub.js", "16d-cloud.js", "16e-boards.js", "16f-reports.js", "16f-replay.js", "16g-viewer.js", "16h-live-chat.js", "16i-bot-chat.js", "16j-voice.js", "16k-live-wait.js", "16l-live-extras.js", "16n-snapshot.js", "16m-auth-client.js", "16p-deck-lab.js", "16-startup.js"]);
 </script>
 </body>
 </html>

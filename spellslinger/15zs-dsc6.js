@@ -65,19 +65,19 @@ Object.assign(CMD, {
         if (P.isAI || AUTOPLAY) order = top.slice().sort((a, b) => (X === P ? 1 : -1) * (aiKeepValue(X, b) - aiKeepValue(X, a)));
         else {
             order = []; const left = top.slice();
-            log(`${P.name} looks at the top ${top.length} of ${X.name}'s library: ${top.map(c => c.card.name).join(', ')}.`);
+            { const pub = `${P.name} looks at the top ${top.length} of ${X.name}'s library.`, own = `${P.name} looks at the top ${top.length} of ${X.name}'s library: ${top.map(c => c.card.name).join(', ')}.`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); }
             while (left.length > 1) { const pick = (await pickCard(P, left, `${src.card.name}: choose the card to put ${order.length ? 'next' : 'on top'} (${order.length + 1} of ${top.length})`)) || left[0]; order.push(pick); pull(left, pick); }
             order.push(...left);
         }
         X.library.splice(-top.length, top.length, ...order.slice().reverse());
         const sh = P.isAI || AUTOPLAY ? false : await askYes(P, `${src.card.name}: have ${X.name} shuffle?`, { card: src.card });
         if (sh) { shuffle(X.library); log(`${X.name} shuffles.`); }
-        else log(`${P.name} puts the cards back${you(P) ? ` (${order.map(c => c.card.name).join(', ')}, top first)` : ''}.`);
+        else { const pub = `${P.name} puts the cards back.`, own = `${P.name} puts the cards back (${order.map(c => c.card.name).join(', ')}, top first).`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); }
     },
     async ds_vision(P, e, t, src) {
         const top = P.library.splice(-Math.min(5, P.library.length)).reverse();
         if (!top.length) return;
-        log(`${P.name} ${you(P) ? 'look' : 'looks'} at the top ${top.length} cards${you(P) ? `: ${top.map(c => c.card.name).join(', ')}` : ''}.`);
+        { const pub = `${P.name} looks at the top ${top.length} cards.`, own = `${P.name} ${you(P) ? 'look' : 'looks'} at the top ${top.length} cards: ${top.map(c => c.card.name).join(', ')}.`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); }
         const pick = P.isAI || AUTOPLAY ? top.slice().sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a))[0] : await pickCard(P, top, `${src.card.name}: put one of them into your hand`, { required: true });
         const rest = top.filter(c => c !== pick);
         if (pick) { P.hand.push(pick); log(`${P.name} ${you(P) ? 'put' : 'puts'} ${pick.card.name} into ${you(P) ? 'your' : 'their'} hand.`); }

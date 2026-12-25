@@ -5,10 +5,10 @@ TRIG_FN.td_mySecondSpell = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && tdCastN
 TRIG_FN.td_myInstantSorcery = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && !!ctx.o && (Rx(ctx.o).kind === 'instant' || Rx(ctx.o).kind === 'sorcery') && (o.ctr.charge || 0) < 3;
 TRIG_FN.td_mySpellWithTargets = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && !!ctx.target;
 TRIG_FN.td_myFirstInstantSorcery = (o, ctx) => { if (!ctx.P || ctx.P.i !== o.owner || !ctx.o || !(Rx(ctx.o).kind === 'instant' || Rx(ctx.o).kind === 'sorcery')) return false; if (ctx.P.tdFirstIS === G.turn) return false; ctx.P.tdFirstIS = G.turn; return true; };
-TRIG_FN.td_selfOrCommanderAttacks = (o, ctx) => { if (!ctx.o || ctx.o.owner !== o.owner || !(ctx.o === o || ctx.o.isCommander)) return false; const k = `${G.turn}:${G.extraCombatOn ? 1 : 0}`; if (o.tdAinokKey === k) return false; o.tdAinokKey = k; return true; };
+TRIG_FN.td_selfOrCommanderAttacks = (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner && (x === o || x.isCommander));
 TRIG_FN.td_controlCommander = (o, ctx) => G.players[o.owner].bf.some(x => x.isCommander);
 TRIG_FN.td_selfDiesTrig = (o, ctx) => ctx.o === o;
-TRIG_FN.td_firstAttackThisCombat = (o, ctx) => { if (!ctx.o || ctx.o.owner !== o.owner) return false; const k = `${G.turn}:${G.extraCombatOn ? 1 : 0}`; if (o.tdWithinKey === k) return false; o.tdWithinKey = k; return true; };
+TRIG_FN.td_firstAttackThisCombat = (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner);
 TRIG_FN.td_creatureTokenLeaves = (o, ctx) => !!ctx.o && ctx.o !== o && ctx.o.token && /\bCreature\b/.test(ctx.o.card.type);
 TRIG_FN.td_warriorHitsOpp = (o, ctx) => { if (!ctx.src || !hasType(ctx.src, 'Warrior') || G.players[ctx.src.owner] === undefined || ctx.src.owner !== o.owner) return false; const k = `${G.turn}:${G.tdStep || 0}`; if (o.tdMindKey === k) return false; o.tdMindKey = k; return true; };
 

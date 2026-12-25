@@ -84,7 +84,7 @@ const PREP = async ({ LIST }) => {
         await A.page.evaluate(c => liveJoin(c, 'Ana'), code); await B.page.evaluate(c => liveJoin(c, 'Bo'), code);
         await A.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } })); await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } }));
         await A.page.waitForFunction(() => LIVE.players.length === 2 && LIVE.players.every(p => p.ready), null, { timeout: 15000 });
-        await A.page.evaluate(() => liveStartClick());
+        await A.page.evaluate(() => (LIVE.authMode = false, liveStartClick()));
         await B.page.waitForFunction(() => typeof G !== 'undefined' && G && G.players, null, { timeout: 150000 });
 
         // wait for a moment when one seat can play a land with nobody else in the way, then freeze both "humans"

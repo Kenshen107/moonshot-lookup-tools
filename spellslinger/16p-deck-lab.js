@@ -1,0 +1,1041 @@
+// =====================================================================
+// Spellslinger Duels — The Deck Lab (2026-12-14)
+// Empirical deck testing powered by the real rules engine:
+//   1. Turn-4 Auto-Goldfish & Mana Stress-Tester (200 seeded hands in <120ms)
+//   2. Live Engine Auto-Gauntlet (real AI vs AI matches with MVP & Dead-Card telemetry)
+//   3. Seeded A/B Card Swap Tester ("Should I cut X for Y?" on identical seeds + 1-click apply)
+// Lives inside the Deckbuilder's Stats & Math tab (#mxDeckLab).
+// =====================================================================
+(function () {
+    const LAB = {
+        tab: 'stress',          // 'stress' | 'gauntlet' | 'ab'
+        stress: null,           // last stress-test result
+        stressSig: '',          // deck signature for last stress result
+        gauntlet: null,         // last gauntlet result
+        gauntletRunning: false,
+        gauntletStop: false,
+        gauntletProg: null,     // { i, total, oppName, turn }
+        gauntletCount: 5,
+        gauntletOpp: 'verified', // 'verified' | 'saved:<idx>'
+        abCut: '',              // card id to cut
+        abAdd: '',              // card id to add
+        abRes: null,            // last A/B comparison
+        tuneRes: null,          // last Mana Auto-Tuner result
+        tuneSig: ''             // deck sig for last Mana Auto-Tuner
+    };
+
+    const COLS = ['W', 'U', 'B', 'R', 'G'];
+    const COL_NAME = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
+
+    function labRng(seed) {
+        let a = (seed >>> 0) || 1;
+        return function () {
+            a |= 0; a = (a + 0x6D2B79F5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    function deckSig(d) {
+        if (!d) return '';
+        const ks = Object.keys(d.cards || {}).sort().map(k => `${k}:${d.cards[k]}`).join(',');
+        return `${d.format}|${d.commander || ''}|${d.commander2 || ''}|${ks}`;
+    }
+
+    function labStoreKey(d) { return d && d.name ? `deckLab:${d.name}` : ''; }
+    function loadSavedGauntlet(d) {
+        if (!d || !d.name || typeof store === 'undefined') return null;
+        if (LAB.gauntlet && LAB.gauntlet.deckName === d.name) return LAB.gauntlet;
+        const saved = store.get(labStoreKey(d), null);
+        if (saved && saved.played) { LAB.gauntlet = saved; return saved; }
+        return null;
+    }
+    function saveGauntlet(d, data) {
+        if (!d || !d.name || typeof store === 'undefined') return;
+        try { store.set(labStoreKey(d), data); } catch (e) { /* storage full */ }
+    }
+
+    // Extract high-impact Notable Plays from a real engine game log
+    function extractNotablePlays(logLines, cmdName, gameNum, won, oppName) {
+        const out = [];
+        let curTurn = 1;
+        const seen = new Set();
+        const pushPlay = (tag, icon, text, score) => {
+            const clean = String(text || '').trim();
+            if (!clean || seen.has(clean)) return;
+            seen.add(clean);
+            out.push({ game: gameNum, turn: curTurn, tag, icon, text: clean, won, opp: oppName, score });
+        };
+        for (const raw of (logLines || [])) {
+            const txt = String((raw && raw.text) || raw || '').trim();
+            if (!txt) continue;
+            const tm = txt.match(/Turn\s+(\d+)/i);
+            if (tm) { curTurn = Number(tm[1]) || curTurn; continue; }
+            if (/^Game over:/i.test(txt)) {
+                pushPlay(won ? 'Win' : 'Finish', won ? '🏆' : '🏁', txt.replace(/^Game over:\s*/i, ''), 100);
+                continue;
+            }
+            const dmgM = txt.match(/deals?\s+(\d+)\s+damage/i);
+            if (dmgM && Number(dmgM[1]) >= 5) {
+                pushPlay('Big Hit', '💥', txt, 80 + Number(dmgM[1]));
+                continue;
+            }
+            if (cmdName && txt.includes(cmdName) && /\bcasts?\b/i.test(txt)) {
+                pushPlay('Commander', '👑', txt, 75);
+                continue;
+            }
+            if (/\b(counters?|destroys?|exiles?)\b/i.test(txt) && /^You\b/i.test(txt)) {
+                pushPlay('Removal', '🎯', txt, 70);
+                continue;
+            }
+            const tokM = txt.match(/creates?\s+(\d+)\b/i);
+            if (tokM && Number(tokM[1]) >= 2 && /^You\b/i.test(txt)) {
+                pushPlay('Board Surge', '⚡', txt, 72 + Number(tokM[1]));
+                continue;
+            }
+            const drawM = txt.match(/draws?\s+(\d+)\s+cards?/i);
+            if (drawM && Number(drawM[1]) >= 2 && /^You\b/i.test(txt)) {
+                pushPlay('Card Draw', '📚', txt, 68 + Number(drawM[1]));
+            }
+        }
+        return out.sort((a, b) => b.score - a.score).slice(0, 4);
+    }
+
+    // Parse exact colored pip requirements for a card (e.g. {2}{U}{U} -> { total: 4, req: { U: 2 } })
+    function parsePips(card) {
+        const req = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+        const cost = String(card.cost || '');
+        const syms = cost.match(/\{[^}]+\}/g) || [];
+        let colored = 0;
+        for (const s of syms) {
+            const inner = s.slice(1, -1);
+            if (inner.length === 1 && req[inner] !== undefined) { req[inner]++; colored++; }
+            else if (inner.includes('/')) {
+                // Hybrid or Phyrexian: count first color if both are colors (conservative)
+                const parts = inner.split('/').filter(p => req[p] !== undefined);
+                if (parts.length === 1 && !inner.includes('P')) { req[parts[0]]++; colored++; }
+            }
+        }
+        return { cmc: Math.max(colored, Number(card.cmc) || 0), req, colored };
+    }
+
+    // Classify a card for fast Turn-4 simulation using the real rulesFor() parser
+    function classifyCard(c) {
+        const R = typeof rulesFor === 'function' ? rulesFor(c) : { kind: /\bLand\b/.test(c.type || '') ? 'land' : 'other' };
+        const isLand = R.kind === 'land' || /\bLand\b/.test(c.type || '');
+        const pips = parsePips(c);
+        let prod = [];
+        if (R.mana && Array.isArray(R.mana.colors) && R.mana.colors.length) prod = R.mana.colors.slice();
+        else if (isLand) {
+            const t = (c.type || '') + ' ' + (c.text || '');
+            if (/\bPlains\b|\{W\}/.test(t)) prod.push('W');
+            if (/\bIsland\b|\{U\}/.test(t)) prod.push('U');
+            if (/\bSwamp\b|\{B\}/.test(t)) prod.push('B');
+            if (/\bMountain\b|\{R\}/.test(t)) prod.push('R');
+            if (/\bForest\b|\{G\}/.test(t)) prod.push('G');
+            if (/any color/i.test(t)) prod = COLS.slice();
+            if (!prod.length) prod = ['C'];
+        }
+        const entersTapped = isLand && /enters (?:the battlefield )?tapped/i.test(c.text || '') && !/unless|pay 2 life/i.test(c.text || '');
+        const isRamp = !isLand && pips.cmc <= 3 && (!!R.mana || /search your library for a(?: basic)? land/i.test(c.text || ''));
+        const rampAmt = isRamp ? ((R.mana && R.mana.amount) || 1) : 0;
+        const rampCols = isRamp ? (prod.length ? prod : ['C']) : [];
+        return {
+            id: c.id, name: c.name, isLand, entersTapped,
+            cmc: pips.cmc, req: pips.req,
+            prod, isRamp, rampAmt, rampCols,
+            isSpell: !isLand
+        };
+    }
+
+    // Check if current mana sources can pay a card's cost
+    function canCast(card, sources, totalMana) {
+        if (totalMana < card.cmc) return { ok: false, reason: 'mana' };
+        const missing = [];
+        for (const col of COLS) {
+            if (card.req[col] > 0 && (sources[col] || 0) < card.req[col]) missing.push(col);
+        }
+        if (missing.length) return { ok: false, reason: 'color', missing };
+        return { ok: true };
+    }
+
+    function expandDeck(d, swaps) {
+        const map = { ...(d.cards || {}) };
+        if (swaps) {
+            if (swaps.cut && map[swaps.cut]) {
+                map[swaps.cut]--;
+                if (map[swaps.cut] <= 0) delete map[swaps.cut];
+            }
+            if (swaps.add) map[swaps.add] = (map[swaps.add] || 0) + 1;
+        }
+        const list = [];
+        Object.entries(map).forEach(([id, n]) => {
+            const c = CARDS.get(id);
+            if (!c) return;
+            const info = classifyCard(c);
+            for (let i = 0; i < n; i++) list.push(info);
+        });
+        const cmd = d.commander && CARDS.get(d.commander) ? classifyCard(CARDS.get(d.commander)) : null;
+        return { list, cmd, format: d.format };
+    }
+
+    // ---- TOOL 1: Turn-4 Auto-Goldfish & Mana Stress-Tester ----
+    function runStressTest(d, opts = {}) {
+        const trials = opts.trials || 200;
+        const baseSeed = opts.seed || 20261214;
+        const { list, cmd, format } = expandDeck(d, opts.swaps);
+        if (list.length < 10) return null;
+
+        const freeFirstMull = format === 'commander';
+        let keepFirst = 0, totalMulls = 0, onCurveT3 = 0, onCurveT4 = 0;
+        let colorScrewedGames = 0, manaScrewedGames = 0, cmdOnCurve = 0, cmdEligible = 0;
+        let totalPlaysByT4 = 0;
+        const turnManaSum = [0, 0, 0, 0];
+        const turnCastSum = [0, 0, 0, 0];
+        const colorShortCounts = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+
+        for (let t = 0; t < trials; t++) {
+            const rng = labRng(baseSeed + t * 7919);
+            const shuffle = (arr) => {
+                const a = arr.slice();
+                for (let i = a.length - 1; i > 0; i--) {
+                    const j = Math.floor(rng() * (i + 1));
+                    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+                }
+                return a;
+            };
+
+            let mulls = 0, lib = [], hand = [];
+            for (let attempt = 0; attempt <= 2; attempt++) {
+                lib = shuffle(list);
+                hand = lib.splice(0, 7);
+                const lands = hand.filter(c => c.isLand).length;
+                if ((lands >= 2 && lands <= 5) || attempt === 2) {
+                    if (attempt === 0) keepFirst++;
+                    break;
+                }
+                mulls++;
+            }
+            totalMulls += mulls;
+            const toBottom = freeFirstMull ? Math.max(0, mulls - 1) : mulls;
+            for (let b = 0; b < toBottom && hand.length > 1; b++) {
+                // Bottom highest-CMC nonland, or excess land if >4 lands
+                const lands = hand.filter(c => c.isLand);
+                let idx = -1;
+                if (lands.length > 4) idx = hand.findIndex(c => c.isLand);
+                else {
+                    let maxCmc = -1;
+                    hand.forEach((c, i) => { if (!c.isLand && c.cmc > maxCmc) { maxCmc = c.cmc; idx = i; } });
+                }
+                if (idx < 0) idx = hand.length - 1;
+                lib.push(hand.splice(idx, 1)[0]);
+            }
+
+            const sources = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+            let landsInPlay = 0, extraMana = 0, playsByT4 = 0;
+            let hadColorScrew = false, cmdCast = false;
+            const cmdTurnTarget = cmd ? Math.max(2, Math.min(4, Math.round(cmd.cmc))) : 0;
+            if (cmd && cmd.cmc <= 5) cmdEligible++;
+
+            for (let turn = 1; turn <= 4; turn++) {
+                if (turn > 1 && lib.length) hand.push(lib.shift());
+                // Play best land (prefer untapped land that fills missing color)
+                const landIdx = hand.findIndex(c => c.isLand && !c.entersTapped);
+                const anyLandIdx = landIdx >= 0 ? landIdx : hand.findIndex(c => c.isLand);
+                let tappedPenalty = 0;
+                if (anyLandIdx >= 0) {
+                    const L = hand.splice(anyLandIdx, 1)[0];
+                    landsInPlay++;
+                    if (L.entersTapped) tappedPenalty = 1;
+                    L.prod.forEach(col => { if (sources[col] !== undefined) sources[col]++; });
+                }
+                let avail = Math.max(0, landsInPlay + extraMana - tappedPenalty);
+                turnManaSum[turn - 1] += landsInPlay + extraMana;
+
+                // Greedily cast playable spells (prioritize ramp first, then highest CMC <= avail)
+                let castsThisTurn = 0;
+                let progressed = true;
+                while (progressed) {
+                    progressed = false;
+                    const candidates = hand
+                        .map((c, idx) => ({ c, idx }))
+                        .filter(x => x.c.isSpell && x.c.cmc <= avail);
+                    // Check color screw on affordable spells
+                    for (const x of candidates) {
+                        const chk = canCast(x.c, sources, avail);
+                        if (!chk.ok && chk.reason === 'color') {
+                            hadColorScrew = true;
+                            chk.missing.forEach(m => { colorShortCounts[m]++; });
+                        }
+                    }
+                    const castable = candidates.filter(x => canCast(x.c, sources, avail).ok);
+                    if (!castable.length) break;
+                    castable.sort((a, b) => (b.c.isRamp - a.c.isRamp) || (b.c.cmc - a.c.cmc));
+                    const pick = castable[0];
+                    hand.splice(pick.idx, 1);
+                    avail -= pick.c.cmc;
+                    castsThisTurn++;
+                    playsByT4++;
+                    if (pick.c.isRamp) {
+                        extraMana += pick.c.rampAmt;
+                        pick.c.rampCols.forEach(col => { if (sources[col] !== undefined) sources[col]++; });
+                    }
+                    progressed = true;
+                }
+                if (cmd && !cmdCast && turn >= cmdTurnTarget && canCast(cmd, sources, landsInPlay + extraMana - tappedPenalty).ok) {
+                    cmdCast = true;
+                }
+                turnCastSum[turn - 1] += castsThisTurn;
+                if (turn === 3 && (landsInPlay + extraMana) >= 3) onCurveT3++;
+                if (turn === 4 && (landsInPlay + extraMana) >= 4) onCurveT4++;
+            }
+            if (landsInPlay <= 2) manaScrewedGames++;
+            if (hadColorScrew) colorScrewedGames++;
+            if (cmdCast) cmdOnCurve++;
+            totalPlaysByT4 += playsByT4;
+        }
+
+        const pct = (v, n = trials) => Math.round((v / n) * 1000) / 10;
+        const worstColor = COLS
+            .map(c => ({ c, n: colorShortCounts[c] }))
+            .filter(x => x.n > 0)
+            .sort((a, b) => b.n - a.n);
+
+        return {
+            trials,
+            keepFirstPct: pct(keepFirst),
+            avgMulls: Math.round((totalMulls / trials) * 100) / 100,
+            onCurveT3Pct: pct(onCurveT3),
+            onCurveT4Pct: pct(onCurveT4),
+            manaScrewPct: pct(manaScrewedGames),
+            colorScrewPct: pct(colorScrewedGames),
+            cmdName: cmd ? cmd.name : '',
+            cmdCmc: cmd ? cmd.cmc : 0,
+            cmdOnCurvePct: cmdEligible ? pct(cmdOnCurve, cmdEligible) : null,
+            avgPlaysByT4: Math.round((totalPlaysByT4 / trials) * 100) / 100,
+            avgManaByTurn: turnManaSum.map(v => Math.round((v / trials) * 100) / 100),
+            avgCastByTurn: turnCastSum.map(v => Math.round((v / trials) * 100) / 100),
+            worstColor
+        };
+    }
+
+    // ---- TOOL 2: Live Engine Auto-Gauntlet (Real AI vs AI Matches) ----
+    async function buildOppForGauntlet(d, idx) {
+        await loadBasics();
+        if (LAB.gauntletOpp.startsWith('saved:')) {
+            const sIdx = Number(LAB.gauntletOpp.slice(6));
+            if (typeof savedToOppDeck === 'function') return await savedToOppDeck(accounts.current, sIdx);
+        }
+        if (d.format === 'commander' && typeof VERIFIED_DECKS !== 'undefined' && VERIFIED_DECKS.length && typeof buildVerifiedDeck === 'function') {
+            const pool = VERIFIED_DECKS.filter(v => v && v.key && v.text);
+            const pick = pool[idx % pool.length];
+            const built = await buildVerifiedDeck(pick.key);
+            if (built) return built;
+        }
+        if (typeof MODERN_THEMES !== 'undefined' && MODERN_THEMES.length && typeof buildThemeDeck === 'function') {
+            const th = MODERN_THEMES[idx % MODERN_THEMES.length];
+            return await buildThemeDeck(th);
+        }
+        // Fallback: mirror match
+        return deckToEntries(d);
+    }
+
+    async function runGauntlet() {
+        if (LAB.gauntletRunning || !editing) return;
+        const d = editing;
+        if (deckCount(d) < 20) { toast('Add at least 20 cards to run an AI Gauntlet.'); return; }
+
+        LAB.gauntletRunning = true;
+        LAB.gauntletStop = false;
+        LAB.gauntlet = null;
+        const total = LAB.gauntletCount || 5;
+        LAB.gauntletProg = { i: 0, total, oppName: 'Loading decks…', turn: 0 };
+        renderDeckLab();
+
+        const prevAuto = AUTOPLAY;
+        const prevLab = window.__LAB;
+        const prevSilent = window.__DECKLAB_SILENT;
+        const prevRng = typeof GAME_RNG !== 'undefined' ? GAME_RNG : null;
+        const prevG = typeof G !== 'undefined' ? G : null;
+
+        const cardStats = new Map(); // name -> { seen, cast, stranded, winsWhenCast, winsWhenSeen }
+        const noteCard = (name) => {
+            if (!cardStats.has(name)) cardStats.set(name, { name, seen: 0, cast: 0, stranded: 0, winsWhenCast: 0, winsWhenSeen: 0, cmc: 0 });
+            return cardStats.get(name);
+        };
+
+        let wins = 0, losses = 0, draws = 0, totalTurns = 0, winTurns = 0, screwGames = 0;
+        const matchLog = [];
+        const notablePlays = [];
+        const cmdCard = d.commander && CARDS.get(d.commander);
+        const cmdName = cmdCard ? cmdCard.name : '';
+
+        try {
+            await loadBasics();
+            await cardsByIds([...Object.keys(d.cards || {}), d.commander, d.commander2].filter(Boolean));
+            const myDeck = deckToEntries(d);
+            myDeck.name = d.name || 'Your Deck';
+
+            AUTOPLAY = true;
+            window.__LAB = true;
+            window.__DECKLAB_SILENT = true;
+
+            for (let i = 0; i < total; i++) {
+                if (LAB.gauntletStop) break;
+                const oppDeck = await buildOppForGauntlet(d, i);
+                LAB.gauntletProg = { i: i + 1, total, oppName: oppDeck.name || 'AI Opponent', turn: 1 };
+                renderDeckLab();
+
+                if (typeof liveRng === 'function') GAME_RNG = liveRng(91000 + i * 131);
+                window.lastResult = null;
+                const seenThisGame = new Set();
+                const castThisGame = new Set();
+
+                // Kick off real rules-enforced AI vs AI game silently
+                const gamePromise = newGame(myDeck, oppDeck, null);
+                const startMs = Date.now();
+                let landsByT4 = null;
+
+                // Poll progress cleanly until G.over or timeout (25s per game max)
+                while (!LAB.gauntletStop) {
+                    await new Promise(r => setTimeout(r, 90));
+                    if (typeof G !== 'undefined' && G && G.players && G.players[0]) {
+                        const P0 = G.players[0];
+                        [...P0.hand, ...P0.bf, ...P0.gy, ...(P0.exile || [])].forEach(o => {
+                            if (o && o.card && !o.token) {
+                                seenThisGame.add(o.card.name);
+                                const st = noteCard(o.card.name);
+                                st.cmc = o.card.cmc || 0;
+                                if (P0.bf.includes(o) || P0.gy.includes(o)) {
+                                    if (!/\bLand\b/.test(o.card.type || '')) castThisGame.add(o.card.name);
+                                }
+                            }
+                        });
+                        if (G.turn >= 4 && landsByT4 === null) {
+                            landsByT4 = P0.bf.filter(o => /\bLand\b/.test((o.card && o.card.type) || '')).length;
+                        }
+                        if (G.turn !== LAB.gauntletProg.turn) {
+                            LAB.gauntletProg.turn = G.turn;
+                            renderDeckLab();
+                        }
+                        if (G.over || G.turn > 35 || Date.now() - startMs > 25000) {
+                            if (!G.over) endGame(null, 'Turn cap reached in Deck Lab.');
+                            break;
+                        }
+                    }
+                }
+                try { await Promise.race([gamePromise, new Promise(r => setTimeout(r, 250))]); } catch (e) { /* ok */ }
+
+                if (LAB.gauntletStop) break;
+                const res = window.lastResult || { winner: null, turns: (G && G.turn) || 0, reason: 'Draw' };
+                const won = res.winner === 0;
+                if (won) { wins++; winTurns += res.turns || 0; }
+                else if (res.winner === null || res.winner === undefined) draws++;
+                else losses++;
+                totalTurns += res.turns || 0;
+
+                const P0 = G && G.players && G.players[0];
+                const finalLands = P0 ? P0.bf.filter(o => /\bLand\b/.test((o.card && o.card.type) || '')).length : 3;
+                if ((landsByT4 !== null ? landsByT4 : finalLands) <= 2) screwGames++;
+
+                // Record per-card MVP & Dead-Card telemetry
+                seenThisGame.forEach(name => {
+                    const st = noteCard(name);
+                    st.seen++;
+                    if (won) st.winsWhenSeen++;
+                });
+                castThisGame.forEach(name => {
+                    const st = noteCard(name);
+                    st.cast++;
+                    if (won) st.winsWhenCast++;
+                });
+                if (P0 && P0.hand) {
+                    const strandedNames = new Set();
+                    P0.hand.forEach(o => {
+                        if (o && o.card && !/\bLand\b/.test(o.card.type || '')) strandedNames.add(o.card.name);
+                    });
+                    strandedNames.forEach(name => { noteCard(name).stranded++; });
+                }
+
+                matchLog.push({
+                    opp: oppDeck.name || 'AI Opponent',
+                    res: won ? 'W' : res.winner === null ? 'D' : 'L',
+                    turns: res.turns || 0,
+                    reason: res.reason || ''
+                });
+                if (G && Array.isArray(G.log)) {
+                    notablePlays.push(...extractNotablePlays(G.log, cmdName, i + 1, won, oppDeck.name || 'AI'));
+                }
+            }
+
+            const played = wins + losses + draws;
+            const allCards = [...cardStats.values()];
+            const mvps = allCards
+                .filter(c => c.cast > 0)
+                .sort((a, b) => (b.winsWhenCast / b.cast - a.winsWhenCast / a.cast) || (b.cast - a.cast))
+                .slice(0, 5);
+            const deadCards = allCards
+                .filter(c => c.stranded > 0)
+                .sort((a, b) => (b.stranded - a.stranded) || (b.cmc - a.cmc))
+                .slice(0, 5);
+            const cardMap = {};
+            allCards.forEach(c => { cardMap[c.name] = { seen: c.seen, cast: c.cast, stranded: c.stranded, winsWhenCast: c.winsWhenCast, cmc: c.cmc }; });
+
+            LAB.gauntlet = {
+                deckName: d.name || '',
+                sig: deckSig(d),
+                played, wins, losses, draws,
+                winRate: played ? Math.round((wins / played) * 100) : 0,
+                avgTurns: played ? Math.round((totalTurns / played) * 10) / 10 : 0,
+                avgWinTurn: wins ? Math.round((winTurns / wins) * 10) / 10 : null,
+                screwPct: played ? Math.round((screwGames / played) * 100) : 0,
+                mvps, deadCards, matchLog, cardMap,
+                notablePlays: notablePlays.sort((a, b) => b.score - a.score).slice(0, 10)
+            };
+            saveGauntlet(d, LAB.gauntlet);
+        } catch (e) {
+            console.error('Deck Lab Gauntlet error:', e);
+            toast('Deck Lab Gauntlet stopped: ' + (e.message || e));
+        } finally {
+            AUTOPLAY = prevAuto;
+            window.__LAB = prevLab;
+            window.__DECKLAB_SILENT = prevSilent;
+            if (typeof GAME_RNG !== 'undefined') GAME_RNG = prevRng;
+            G = prevG;
+            if ($('game')) $('game').classList.add('hidden');
+            document.body.style.overflow = '';
+            LAB.gauntletRunning = false;
+            LAB.gauntletProg = null;
+            if (typeof renderDeckPanel === 'function' && editing) renderDeckPanel();
+            else renderDeckLab();
+        }
+    }
+
+    // ---- TOOL 3: Seeded A/B Card Swap Tester ----
+    function runABSwap() {
+        if (!editing || !LAB.abCut || !LAB.abAdd) {
+            toast('Pick both a card to cut and a card to try.');
+            return;
+        }
+        const a = runStressTest(editing, { trials: 200, seed: 551122 });
+        const b = runStressTest(editing, { trials: 200, seed: 551122, swaps: { cut: LAB.abCut, add: LAB.abAdd } });
+        if (!a || !b) return;
+        const cutCard = CARDS.get(LAB.abCut), addCard = CARDS.get(LAB.abAdd);
+        const dKeep = Math.round((b.keepFirstPct - a.keepFirstPct) * 10) / 10;
+        const dT4 = Math.round((b.onCurveT4Pct - a.onCurveT4Pct) * 10) / 10;
+        const dColor = Math.round((a.colorScrewPct - b.colorScrewPct) * 10) / 10; // positive = less color screw!
+        const dPlays = Math.round((b.avgPlaysByT4 - a.avgPlaysByT4) * 100) / 100;
+        const score = dKeep * 0.4 + dT4 * 0.5 + dColor * 0.8 + dPlays * 12;
+        const verdict = score >= 1.5 ? 'upgrade' : score <= -1.5 ? 'worse' : 'sidegrade';
+        LAB.abRes = {
+            cutId: LAB.abCut, addId: LAB.abAdd,
+            cutName: cutCard ? cutCard.name : LAB.abCut,
+            addName: addCard ? addCard.name : LAB.abAdd,
+            a, b, dKeep, dT4, dColor, dPlays, verdict
+        };
+        renderDeckLab();
+    }
+
+    function applyABSwap() {
+        if (!editing || !LAB.abRes) return;
+        const { cutId, addId, cutName, addName } = LAB.abRes;
+        if (!editing.cards[cutId]) { toast('That card is no longer in the deck.'); return; }
+        editing.cards[cutId]--;
+        if (editing.cards[cutId] <= 0) delete editing.cards[cutId];
+        editing.cards[addId] = (editing.cards[addId] || 0) + 1;
+        LAB.abRes = null;
+        LAB.stressSig = '';
+        LAB.tuneSig = '';
+        toast(`✅ Swapped ${cutName} → ${addName}`);
+        if (typeof renderDeckPanel === 'function') renderDeckPanel();
+    }
+
+    // ---- TOOL 4: Rule-Parsed Role & Synergy Audit (#3) ----
+    function analyzeRoles(d) {
+        const isCmd = d.format === 'commander';
+        const roles = [
+            { key: 'ramp', icon: '💎', name: 'Ramp & Mana', min: isCmd ? 10 : 0, max: isCmd ? 14 : 6, cards: [] },
+            { key: 'removal', icon: '🎯', name: 'Removal & Counters', min: isCmd ? 8 : 6, max: isCmd ? 12 : 12, cards: [] },
+            { key: 'wipes', icon: '💥', name: 'Board Wipes', min: isCmd ? 2 : 0, max: isCmd ? 4 : 3, cards: [] },
+            { key: 'draw', icon: '📚', name: 'Card Draw & Advantage', min: isCmd ? 10 : 4, max: isCmd ? 14 : 10, cards: [] },
+            { key: 'protect', icon: '🛡️', name: 'Protection & Recursion', min: isCmd ? 3 : 0, max: isCmd ? 7 : 4, cards: [] },
+            { key: 'synergy', icon: '⚡', name: 'Engines & Tokens', min: isCmd ? 8 : 4, max: isCmd ? 20 : 16, cards: [] },
+            { key: 'finish', icon: '🏆', name: 'Finishers & Threats', min: isCmd ? 5 : 8, max: isCmd ? 12 : 24, cards: [] }
+        ];
+        const byKey = Object.fromEntries(roles.map(r => [r.key, r]));
+        const addRole = (k, name, n) => {
+            const r = byKey[k];
+            const prev = r.cards.find(x => x.name === name);
+            if (prev) prev.n += n; else r.cards.push({ name, n });
+        };
+
+        const all = Object.entries(d.cards || {}).map(([id, n]) => ({ c: CARDS.get(id), n })).filter(x => x.c);
+        if (d.commander && CARDS.get(d.commander)) all.push({ c: CARDS.get(d.commander), n: 1 });
+        if (d.commander2 && CARDS.get(d.commander2)) all.push({ c: CARDS.get(d.commander2), n: 1 });
+
+        let totalNonlands = 0, instantSpeedAnswers = 0;
+        all.forEach(({ c, n }) => {
+            const R = typeof rulesFor === 'function' ? rulesFor(c) : { kind: /\bLand\b/.test(c.type || '') ? 'land' : 'other' };
+            if (R.kind === 'land' || /\bLand\b/.test(c.type || '')) return;
+            totalNonlands += n;
+            const txt = [c.text, c.back && c.back.text].filter(Boolean).join(' ');
+            const type = String(c.type || '');
+            const isInst = /\bInstant\b/i.test(type) || /\bFlash\b/i.test(txt);
+
+            // 1. Ramp & Mana
+            if (R.mana || /search your library for (?:a|up to \w+) (?:basic )?land|create (?:a|\w+) Treasure token|add \{[WUBRGC]\}/i.test(txt)) {
+                addRole('ramp', c.name, n);
+            }
+            // 2. Board Wipes
+            const isWipe = /(?:destroy|exile) all (?:creatures|nonland|artifacts|enchantments|permanents)|each creature gets -\d+\/-\d+|deals? (?:\d+|X) damage to each creature/i.test(txt);
+            if (isWipe) addRole('wipes', c.name, n);
+            // 3. Targeted Removal & Counters
+            if (!isWipe && (R.counter || /\b(?:destroy|exile) target (?:creature|artifact|enchantment|permanent|planeswalker|nonland)|counter target (?:spell|noncreature|creature)|return target (?:creature|nonland|permanent) to its owner's hand|deals? (?:\d+|X) damage to (?:any target|target creature)/i.test(txt))) {
+                addRole('removal', c.name, n);
+                if (isInst) instantSpeedAnswers += n;
+            }
+            // 4. Card Draw & Advantage
+            if (R.draw || /\bdraw (?:a|two|three|four|X|\d+) cards?|look at the top \w+ cards? of your library.*put .* into your hand|exile the top \w+ cards? of your library.*you may play/i.test(txt)) {
+                addRole('draw', c.name, n);
+            }
+            // 5. Protection & Recursion
+            if (/\b(?:hexproof|indestructible|shroud|ward|phase out|regenerate)\b|return target .* card from your graveyard to/i.test(txt)) {
+                addRole('protect', c.name, n);
+            }
+            // 6. Engines & Tokens
+            if (/create (?:a|X|\w+) .* tokens?|\+1\/\+1 counter|whenever (?:you cast|a creature|another creature|a land)/i.test(txt)) {
+                addRole('synergy', c.name, n);
+            }
+            // 7. Finishers & Threats
+            if (/\b(?:extra turn|extra combat|you win the game|double|triple)\b/i.test(txt) || (/\b(?:Creature|Planeswalker)\b/i.test(type) && (Number(c.cmc) || 0) >= (isCmd ? 5 : 3)) || /\b(?:Creature)\b/i.test(type) && !isCmd) {
+                addRole('finish', c.name, n);
+            }
+        });
+
+        const gaps = [];
+        roles.forEach(r => {
+            r.count = r.cards.reduce((a, x) => a + x.n, 0);
+            r.status = r.count < r.min ? 'low' : r.count > r.max + 4 ? 'high' : 'ok';
+            if (r.count < r.min) {
+                gaps.push(`${r.icon} <strong>Low on ${r.name}</strong> (${r.count} vs. ${r.min}–${r.max} target) — consider adding +${r.min - r.count}.`);
+            }
+        });
+        if (isCmd && instantSpeedAnswers < 4) {
+            gaps.push(`⚡ <strong>Low Instant-Speed Interaction</strong> (${instantSpeedAnswers} instant-speed answers) — vulnerable to combos on opponents' turns.`);
+        }
+        return { roles, gaps, totalNonlands, instantSpeedAnswers };
+    }
+
+    // ---- TOOL 5: 1-Click Auto-Tuned Mana Base (#4) ----
+    async function runManaTuner() {
+        if (!editing) return;
+        if (typeof loadBasics === 'function') await loadBasics();
+        const d = editing;
+        const basicMap = {}; // col -> id
+        const curBasics = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+        const usedCols = new Set();
+
+        Object.entries(d.cards || {}).forEach(([id, n]) => {
+            const c = CARDS.get(id);
+            if (!c) return;
+            const info = classifyCard(c);
+            if (info.isLand && typeof isBasic === 'function' && isBasic(c)) {
+                const col = COLS.find(k => (c.name || '') === (typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : '') || info.prod.includes(k));
+                if (col) { curBasics[col] += n; basicMap[col] = id; usedCols.add(col); }
+            } else if (!info.isLand) {
+                COLS.forEach(k => { if (info.req[k] > 0) usedCols.add(k); });
+            }
+        });
+        if (d.commander && CARDS.get(d.commander)) {
+            const cmdInfo = classifyCard(CARDS.get(d.commander));
+            COLS.forEach(k => { if (cmdInfo.req[k] > 0) usedCols.add(k); });
+        }
+        COLS.forEach(k => {
+            if (!basicMap[k] && typeof BASIC_IDS !== 'undefined' && BASIC_IDS[k] && CARDS.get(BASIC_IDS[k])) {
+                basicMap[k] = BASIC_IDS[k];
+            }
+        });
+
+        const cols = COLS.filter(k => usedCols.has(k) && basicMap[k]);
+        const totalBasics = COLS.reduce((a, k) => a + curBasics[k], 0);
+        if (cols.length < 2 || totalBasics < 4) {
+            toast('Add at least 2 colors and 4 basic lands to auto-tune your mana base.');
+            return;
+        }
+
+        // Helper: clone deck with a candidate basic-land split
+        const withBasics = (split) => {
+            const nextCards = { ...(d.cards || {}) };
+            COLS.forEach(k => {
+                Object.keys(nextCards).forEach(id => {
+                    const c = CARDS.get(id);
+                    if (c && typeof isBasic === 'function' && isBasic(c) && (c.name === (typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : '') || (basicMap[k] === id))) {
+                        delete nextCards[id];
+                    }
+                });
+            });
+            cols.forEach(k => { if (split[k] > 0) nextCards[basicMap[k]] = split[k]; });
+            return { ...d, cards: nextCards };
+        };
+
+        const scoreOf = (st) => st ? (st.colorScrewPct * 1.6 - st.keepFirstPct * 0.35 - st.onCurveT4Pct * 0.45 - st.avgPlaysByT4 * 4) : 9999;
+        const seed = 773311;
+        const baseStress = runStressTest(d, { trials: 150, seed });
+        let bestSplit = { ...curBasics };
+        let bestStress = baseStress;
+        let bestScore = scoreOf(baseStress);
+
+        // Coordinate ascent: move 1 basic at a time between colors until local optimum
+        for (let step = 0; step < 12; step++) {
+            let improved = false;
+            for (const from of cols) {
+                if (bestSplit[from] <= 1) continue;
+                for (const to of cols) {
+                    if (from === to) continue;
+                    const cand = { ...bestSplit, [from]: bestSplit[from] - 1, [to]: bestSplit[to] + 1 };
+                    const st = runStressTest(withBasics(cand), { trials: 150, seed });
+                    const sc = scoreOf(st);
+                    if (sc < bestScore - 0.15) {
+                        bestScore = sc;
+                        bestSplit = cand;
+                        bestStress = st;
+                        improved = true;
+                    }
+                }
+            }
+            if (!improved) break;
+        }
+
+        const changed = cols.some(k => bestSplit[k] !== curBasics[k]);
+        LAB.tuneRes = { cols, curBasics, bestSplit, basicMap, baseStress, bestStress, changed };
+        LAB.tuneSig = deckSig(d);
+        renderDeckLab();
+    }
+
+    function applyManaTune() {
+        if (!editing || !LAB.tuneRes || !LAB.tuneRes.changed) return;
+        const { cols, bestSplit, basicMap } = LAB.tuneRes;
+        COLS.forEach(k => {
+            Object.keys(editing.cards).forEach(id => {
+                const c = CARDS.get(id);
+                if (c && typeof isBasic === 'function' && isBasic(c) && (c.name === (typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : '') || basicMap[k] === id)) {
+                    delete editing.cards[id];
+                }
+            });
+        });
+        cols.forEach(k => { if (bestSplit[k] > 0) editing.cards[basicMap[k]] = bestSplit[k]; });
+        LAB.tuneRes = null;
+        LAB.tuneSig = '';
+        LAB.stressSig = '';
+        const summary = cols.map(k => `${bestSplit[k]} ${typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : COL_NAME[k]}`).join(' · ');
+        toast(`✨ Applied optimal basics: ${summary}`);
+        if (typeof renderDeckPanel === 'function') renderDeckPanel();
+    }
+
+    function rolesManaTabHTML(d) {
+        const audit = analyzeRoles(d);
+        const sig = deckSig(d);
+        const t = LAB.tuneRes && LAB.tuneSig === sig ? LAB.tuneRes : null;
+        const roleRows = audit.roles.map(r => {
+            const pct = Math.min(100, Math.round((r.count / Math.max(1, r.max)) * 100));
+            const badge = r.status === 'low' ? '⚠ Low' : r.status === 'high' ? 'ℹ Heavy' : '✓ Good';
+            const cardList = r.cards.slice(0, 8).map(x => `${x.n > 1 ? `${x.n}× ` : ''}${esc(x.name)}`).join(', ') + (r.cards.length > 8 ? ` +${r.cards.length - 8} more` : '');
+            return `<div class="dl-role ${r.status}">
+                <div class="dl-role-top">
+                    <span>${r.icon} <strong>${r.name}</strong></span>
+                    <span class="dl-role-cnt">${r.count} <small>(target ${r.min}–${r.max})</small> <em class="dl-rtag ${r.status}">${badge}</em></span>
+                </div>
+                <div class="dl-role-bar"><i style="width:${pct}%"></i></div>
+                ${cardList ? `<div class="dl-role-cards">${cardList}</div>` : '<div class="dl-role-cards empty">None found in this deck</div>'}
+            </div>`;
+        }).join('');
+
+        const tuneHTML = t ? (t.changed ? `<div class="dl-tune-res">
+            <div class="dl-ab-head">
+                <span><strong>Optimal Basic Split Found</strong> (tested on 150 shared Turn-4 seeds)</span>
+                <span class="dl-verdict ok">✨ ${Math.round((t.baseStress.colorScrewPct - t.bestStress.colorScrewPct) * 10) / 10}% Less Color-Screw</span>
+            </div>
+            <div class="dl-tune-grid">
+                <div><small>Current Basics</small><strong>${t.cols.map(k => `${t.curBasics[k]} ${typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : COL_NAME[k]}`).join(' · ')}</strong><span>Color-Screw: ${t.baseStress.colorScrewPct}% · T4 Mana: ${t.baseStress.onCurveT4Pct}%</span></div>
+                <div><small>Auto-Tuned Basics</small><strong class="ok">${t.cols.map(k => `${t.bestSplit[k]} ${typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : COL_NAME[k]}`).join(' · ')}</strong><span>Color-Screw: ${t.bestStress.colorScrewPct}% ${deltaPill(Math.round((t.bestStress.colorScrewPct - t.baseStress.colorScrewPct) * 10) / 10, '%', true)}</span></div>
+            </div>
+            <div class="row" style="margin-top:8px; justify-content:flex-end;">
+                <button type="button" class="btn primary small" onclick="deckLabApplyTune()">✨ Apply Optimal Basics</button>
+            </div>
+        </div>` : `<div class="dl-tip" style="margin-top:8px;">✅ <strong>Your basic land split is already optimal!</strong> (${t.cols.map(k => `${t.curBasics[k]} ${typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : COL_NAME[k]}`).join(' · ')} — ${t.baseStress.colorScrewPct}% color-screw across 150 seeds.)</div>`) : '';
+
+        return `
+            <div class="dl-roles-grid">${roleRows}</div>
+            ${audit.gaps.length ? `<div class="dl-gaps"><h4>🔎 Engine Role Callouts</h4>${audit.gaps.map(g => `<div class="dl-gap">${g}</div>`).join('')}</div>` : '<div class="dl-tip">✅ <strong>Well-balanced deck roles!</strong> Every core category hits its format target.</div>'}
+            <div class="dl-tuner-box">
+                <div class="dl-tuner-head">
+                    <div><h4>🗺️ 1-Click Auto-Tuned Mana Base</h4><p class="note" style="margin:2px 0 0;">Optimizes your basic land split by simulating 150 Turn-4 hands per permutation to minimize color-screw.</p></div>
+                    <button type="button" class="btn primary" onclick="deckLabRunTune()">✨ Auto-Tune Basics</button>
+                </div>
+                ${tuneHTML}
+            </div>`;
+    }
+
+    // ---- Rendering ----
+    function deltaPill(val, suffix = '%', invert = false) {
+        const good = invert ? val < 0 : val > 0;
+        const cls = Math.abs(val) < 0.05 ? 'flat' : good ? 'up' : 'down';
+        const sign = val > 0 ? '+' : '';
+        return `<span class="dl-delta ${cls}">${sign}${val}${suffix}</span>`;
+    }
+
+    function stressTabHTML(d) {
+        const sig = deckSig(d);
+        if (!LAB.stress || LAB.stressSig !== sig) {
+            LAB.stress = runStressTest(d);
+            LAB.stressSig = sig;
+        }
+        const s = LAB.stress;
+        if (!s) return `<p class="note">Add at least 10 cards to run the Turn-4 Auto-Goldfish Stress Test.</p>`;
+        const keepTone = s.keepFirstPct >= 75 ? 'ok' : s.keepFirstPct >= 62 ? 'gold' : 'warn';
+        const curveTone = s.onCurveT4Pct >= 72 ? 'ok' : s.onCurveT4Pct >= 55 ? 'gold' : 'warn';
+        const screwTone = s.colorScrewPct <= 15 ? 'ok' : s.colorScrewPct <= 30 ? 'gold' : 'warn';
+        const topShort = s.worstColor[0];
+        const fixHint = topShort
+            ? `💡 <strong>Mana Base Tip:</strong> <strong>${COL_NAME[topShort.c]}</strong> was your #1 color bottleneck (${topShort.n} blocked cast checks across ${s.trials} hands). Consider adding +2 ${COL_NAME[topShort.c]} sources.`
+            : `✅ <strong>Mana Base Looking Solid:</strong> Low color-screw across ${s.trials} simulated opening hands!`;
+
+        return `
+            <div class="dl-kpis">
+                <div class="dl-kpi ${keepTone}"><span>Keepable Openers</span><strong>${s.keepFirstPct}%</strong><small>Avg ${s.avgMulls} mulls</small></div>
+                <div class="dl-kpi ${curveTone}"><span>4+ Mana by Turn 4</span><strong>${s.onCurveT4Pct}%</strong><small>Turn 3: ${s.onCurveT3Pct}%</small></div>
+                <div class="dl-kpi ${screwTone}"><span>Color-Screw Rate</span><strong>${s.colorScrewPct}%</strong><small>Mana screw (≤2): ${s.manaScrewPct}%</small></div>
+                <div class="dl-kpi ok">${s.cmdOnCurvePct !== null
+                    ? `<span>Commander on Curve</span><strong>${s.cmdOnCurvePct}%</strong><small>${esc(s.cmdName.split(',')[0])} (${s.cmdCmc} MV)</small>`
+                    : `<span>Avg Spells by T4</span><strong>${s.avgPlaysByT4}</strong><small>Auto-goldfished</small>`}</div>
+            </div>
+            <div class="dl-turns">
+                ${[1, 2, 3, 4].map((t, i) => `<div class="dl-tbox"><span>Turn ${t}</span><strong>${s.avgManaByTurn[i]} mana</strong><small>${s.avgCastByTurn[i]} spells/turn</small></div>`).join('')}
+            </div>
+            <div class="dl-tip">${fixHint}</div>
+            <div class="row" style="margin-top:8px; justify-content:space-between; align-items:center;">
+                <span class="note" style="margin:0;">Simulated <strong>${s.trials}</strong> London-mulligan hands through Turn 4 using the live rules parser.</span>
+                <button type="button" class="btn small" onclick="deckLabRerunStress()">🔄 Resimulate</button>
+            </div>`;
+    }
+
+    function gauntletTabHTML(d) {
+        const saved = (profile && profile.decks || [])
+            .map((dk, idx) => ({ dk, idx }))
+            .filter(x => x.dk.format === d.format && x.dk.name !== d.name);
+        const oppOpts = `<option value="verified"${LAB.gauntletOpp === 'verified' ? ' selected' : ''}>🤖 Automated ${d.format === 'commander' ? 'Commander Precons' : 'Modern Themes'}</option>`
+            + saved.map(x => `<option value="saved:${x.idx}"${LAB.gauntletOpp === `saved:${x.idx}` ? ' selected' : ''}>⚔️ Spar vs: ${esc(x.dk.name)}</option>`).join('');
+
+        const controls = `<div class="dl-controls">
+            <label class="dl-ctl"><span>Games</span>
+                <div class="seg" role="group">${[3, 5, 10].map(n => `<button type="button" aria-pressed="${LAB.gauntletCount === n}" onclick="deckLabSet({gauntletCount:${n}})">${n}</button>`).join('')}</div>
+            </label>
+            <label class="dl-ctl" style="flex:1 1 200px;"><span>Opponents</span>
+                <select onchange="deckLabSet({gauntletOpp:this.value})">${oppOpts}</select>
+            </label>
+            ${LAB.gauntletRunning
+                ? `<button type="button" class="btn" onclick="deckLabStopGauntlet()">⏹ Stop</button>`
+                : `<button type="button" class="btn primary" onclick="deckLabRunGauntlet()">🤖 Run AI Gauntlet</button>`}
+        </div>`;
+
+        if (LAB.gauntletRunning && LAB.gauntletProg) {
+            const p = LAB.gauntletProg;
+            const pct = Math.round(((p.i - 0.5) / p.total) * 100);
+            return `${controls}
+                <div class="dl-prog">
+                    <div class="dl-prog-top"><strong>Simulating Game ${p.i} of ${p.total}</strong><span>vs. ${esc(p.oppName)} · Turn ${p.turn}</span></div>
+                    <div class="dl-prog-bar"><i style="width:${Math.max(8, pct)}%"></i></div>
+                </div>`;
+        }
+
+        const g = loadSavedGauntlet(d);
+        if (!g) {
+            return `${controls}<p class="note" style="margin-top:8px;">Plays real rules-enforced AI vs. AI games in the background using your exact decklist, then lights up your decklist with <strong>🏆 MVP</strong> badges, <strong>💀 Dead-Card</strong> flags, and <strong>🎬 Notable Plays</strong>.</p>`;
+        }
+
+        const plays = g.notablePlays || [];
+        return `${controls}
+            <div class="dl-kpis" style="margin-top:10px;">
+                <div class="dl-kpi ${g.winRate >= 55 ? 'ok' : g.winRate >= 40 ? 'gold' : 'warn'}"><span>Win Rate</span><strong>${g.winRate}%</strong><small>${g.wins}W – ${g.losses}L${g.draws ? ` – ${g.draws}D` : ''}</small></div>
+                <div class="dl-kpi ok"><span>Avg Win Turn</span><strong>${g.avgWinTurn !== null ? `T${g.avgWinTurn}` : '—'}</strong><small>Avg game: T${g.avgTurns}</small></div>
+                <div class="dl-kpi ${g.screwPct <= 15 ? 'ok' : 'warn'}"><span>Real Mana Screw</span><strong>${g.screwPct}%</strong><small>≤2 lands by T4</small></div>
+                <div class="dl-kpi"><span>Games Simulated</span><strong>${g.played}</strong><small>Full rules engine</small></div>
+            </div>
+            <div class="dl-lists">
+                <div class="dl-list-box">
+                    <h4>🏆 MVP Cards (Cast in Wins)</h4>
+                    ${g.mvps.length ? g.mvps.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong>${Math.round((c.winsWhenCast / c.cast) * 100)}% WR · ${c.cast}×</strong></div>`).join('') : '<p class="note">No nonland casts recorded.</p>'}
+                </div>
+                <div class="dl-list-box">
+                    <h4>💀 Dead-Card Detector (Stranded in Hand)</h4>
+                    ${g.deadCards.length ? g.deadCards.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong class="warn">${c.stranded}/${g.played} games · ${c.cmc} MV</strong></div>`).join('') : '<p class="note">No cards stranded in hand!</p>'}
+                </div>
+            </div>
+            ${plays.length ? `<div class="dl-plays"><h4>🎬 Notable Plays From Simulated Games</h4>${plays.slice(0, 6).map(p => `<div class="dl-play"><span class="dl-ptag">${p.icon} ${esc(p.tag)} · G${p.game} T${p.turn}</span><span class="dl-ptxt">${esc(p.text)}</span></div>`).join('')}</div>` : ''}
+            <div class="dl-matches">${g.matchLog.map((m, i) => `<span class="dl-mpill r-${m.res}">G${i + 1}: ${m.res} (T${m.turns}) vs ${esc(m.opp.split(',')[0])}</span>`).join('')}</div>`;
+    }
+
+    function abTabHTML(d) {
+        const deckCards = Object.keys(d.cards || {})
+            .map(id => CARDS.get(id))
+            .filter(Boolean)
+            .sort((a, b) => a.name.localeCompare(b.name));
+        if (!LAB.abCut && deckCards.length) LAB.abCut = deckCards[0].id;
+
+        // Candidate replacements: basics + cards in collection/CARDS not currently maxed
+        const candMap = new Map();
+        ['W', 'U', 'B', 'R', 'G'].forEach(col => {
+            const bid = typeof BASIC_IDS !== 'undefined' && BASIC_IDS[col];
+            if (bid && CARDS.get(bid)) candMap.set(bid, CARDS.get(bid));
+        });
+        Object.keys((profile && profile.collection) || {}).slice(0, 120).forEach(id => {
+            const c = CARDS.get(id);
+            if (c) candMap.set(id, c);
+        });
+        deckCards.forEach(c => candMap.set(c.id, c));
+        const cands = [...candMap.values()].sort((a, b) => a.name.localeCompare(b.name));
+        if (!LAB.abAdd && cands.length) LAB.abAdd = (cands.find(c => c.id !== LAB.abCut) || cands[0]).id;
+
+        const r = LAB.abRes;
+        const vMap = { upgrade: ['✅ Clear Upgrade', 'ok'], sidegrade: ['⚖️ Sidegrade / Even', 'gold'], worse: ['⚠️ Step Back', 'warn'] };
+        return `
+            <div class="dl-controls">
+                <label class="dl-ctl" style="flex:1 1 180px;"><span>Cut 1× from deck</span>
+                    <select onchange="deckLabSet({abCut:this.value, abRes:null})">${deckCards.map(c => `<option value="${esc(c.id)}"${c.id === LAB.abCut ? ' selected' : ''}>${esc(c.name)} (${c.cmc || 0} MV)</option>`).join('')}</select>
+                </label>
+                <label class="dl-ctl" style="flex:1 1 180px;"><span>Try 1× instead</span>
+                    <select onchange="deckLabSet({abAdd:this.value, abRes:null})">${cands.map(c => `<option value="${esc(c.id)}"${c.id === LAB.abAdd ? ' selected' : ''}>${esc(c.name)} (${c.cmc || 0} MV)</option>`).join('')}</select>
+                </label>
+                <button type="button" class="btn primary" onclick="deckLabRunAB()">⚖️ Compare (200 Seeds)</button>
+            </div>
+            ${r ? `<div class="dl-ab-res">
+                <div class="dl-ab-head">
+                    <span><strong>−1</strong> ${esc(r.cutName)} → <strong>+1</strong> ${esc(r.addName)}</span>
+                    <span class="dl-verdict ${vMap[r.verdict][1]}">${vMap[r.verdict][0]}</span>
+                </div>
+                <div class="dl-kpis">
+                    <div class="dl-kpi"><span>Keepable Hands</span><strong>${r.b.keepFirstPct}%</strong>${deltaPill(r.dKeep, '%')}</div>
+                    <div class="dl-kpi"><span>4+ Mana by T4</span><strong>${r.b.onCurveT4Pct}%</strong>${deltaPill(r.dT4, '%')}</div>
+                    <div class="dl-kpi"><span>Color-Screw</span><strong>${r.b.colorScrewPct}%</strong>${deltaPill(-r.dColor, '%', true)}</div>
+                    <div class="dl-kpi"><span>Avg Plays by T4</span><strong>${r.b.avgPlaysByT4}</strong>${deltaPill(r.dPlays, '')}</div>
+                </div>
+                <div class="row" style="margin-top:8px; justify-content:flex-end;">
+                    <button type="button" class="btn primary small" onclick="deckLabApplyAB()">✔ Apply Swap to Deck</button>
+                </div>
+            </div>` : `<p class="note" style="margin-top:8px;">Runs both lists through the <strong>exact same 200 shuffled seeds</strong> so you can measure whether a cut or land swap genuinely improves your curve and color consistency.</p>`}`;
+    }
+
+    function deckLabHTML(d) {
+        if (!d) return '';
+        const tabs = [
+            ['stress', '⚡ Turn-4 Stress Test'],
+            ['gauntlet', '🤖 AI Gauntlet'],
+            ['ab', '⚖️ A/B Swap Tester'],
+            ['roles', '🧭 Roles & Mana Tuner']
+        ];
+        const body = LAB.tab === 'stress' ? stressTabHTML(d)
+            : LAB.tab === 'gauntlet' ? gauntletTabHTML(d)
+            : LAB.tab === 'roles' ? rolesManaTabHTML(d)
+            : abTabHTML(d);
+        return `
+            <div class="dl-head">
+                <div><h3>🧪 Deck Lab <span class="dl-badge">ENGINE-POWERED</span></h3><p class="note" style="margin:2px 0 0;">Empirical simulation using the real rules engine — not just static math.</p></div>
+                <div class="seg" role="tablist" aria-label="Deck Lab tools">
+                    ${tabs.map(([k, lbl]) => `<button type="button" role="tab" aria-pressed="${LAB.tab === k}" onclick="deckLabSet({tab:'${k}'})">${lbl}</button>`).join('')}
+                </div>
+            </div>
+            <div class="dl-body">${body}</div>`;
+    }
+
+    function renderDeckLab() {
+        const el = $('mxDeckLab');
+        if (!el || typeof editing === 'undefined' || !editing) return;
+        el.innerHTML = deckLabHTML(editing);
+    }
+
+    // ---- Inline Deckbuilder Telemetry Strip & Per-Card Badges ----
+    function deckLabCardBadge(d, c) {
+        if (!d || !c) return '';
+        const g = loadSavedGauntlet(d);
+        if (!g || !g.cardMap || !g.played) return '';
+        const st = g.cardMap[c.name];
+        if (!st) return '';
+        const isDead = st.stranded >= Math.max(1, Math.ceil(g.played * 0.4));
+        const isMvp = st.cast > 0 && (g.mvps || []).slice(0, 3).some(m => m.name === c.name) && (g.wins === 0 ? st.cast >= 2 : st.winsWhenCast > 0);
+        const pills = [];
+        if (isMvp) {
+            const wr = Math.round((st.winsWhenCast / st.cast) * 100);
+            pills.push(`<span class="dl-ibadge dl-mvp" title="Deck Lab MVP: cast ${st.cast}× across ${g.played} games (${wr}% WR when cast)">🏆 MVP</span>`);
+        }
+        if (isDead) {
+            pills.push(`<button type="button" class="dl-ibadge dl-dead" onclick="event.stopPropagation(); deckLabTestCut('${esc(c.id)}')" title="Stranded uncast in hand in ${st.stranded}/${g.played} simulated games. Tap to test cutting it in A/B Swap Tester.">💀 Dead ${st.stranded}/${g.played}</button>`);
+        }
+        return pills.join('');
+    }
+
+    function deckLabInlineStrip(d) {
+        if (!d || deckCount(d) < 10) return '';
+        const sig = deckSig(d);
+        if (!LAB.stress || LAB.stressSig !== sig) {
+            LAB.stress = runStressTest(d);
+            LAB.stressSig = sig;
+        }
+        const s = LAB.stress;
+        const g = loadSavedGauntlet(d);
+        if (!s) return '';
+        const deadN = g && g.deadCards ? g.deadCards.filter(x => x.stranded >= Math.max(1, Math.ceil(g.played * 0.4))).length : 0;
+        const topPlay = g && g.notablePlays && g.notablePlays[0];
+        const stale = g && g.sig && g.sig !== sig;
+        return `<div class="dl-inline-strip">
+            <div class="dl-is-stats">
+                <span class="dl-is-pill">⚡ Keepable <strong>${s.keepFirstPct}%</strong></span>
+                <span class="dl-is-pill">🗺️ T4 Mana <strong>${s.onCurveT4Pct}%</strong></span>
+                <span class="dl-is-pill${s.colorScrewPct > 25 ? ' warn' : ''}">🎨 Color-Screw <strong>${s.colorScrewPct}%</strong></span>
+                ${g ? `<span class="dl-is-pill${g.winRate >= 50 ? ' ok' : ' warn'}">🤖 Gauntlet <strong>${g.wins}W–${g.losses}L</strong>${stale ? ' (edited)' : ''}</span>` : ''}
+                ${deadN ? `<span class="dl-is-pill warn">💀 <strong>${deadN}</strong> Dead Card${deadN === 1 ? '' : 's'}</span>` : ''}
+            </div>
+            <div class="dl-is-act">
+                ${topPlay ? `<button type="button" class="btn small" onclick="deckLabJump('gauntlet')" title="${esc(topPlay.text)}">🎬 ${g.notablePlays.length} Notable Plays</button>` : ''}
+                <button type="button" class="btn small primary" onclick="deckLabQuickGauntlet()">${g ? '🔄 Re-run Gauntlet' : '🤖 Test vs AI (3 Games)'}</button>
+            </div>
+        </div>`;
+    }
+
+    window.deckLabHTML = deckLabHTML;
+    window.renderDeckLab = renderDeckLab;
+    window.deckLabCardBadge = deckLabCardBadge;
+    window.deckLabInlineStrip = deckLabInlineStrip;
+    window.deckLabSet = function (patch) { Object.assign(LAB, patch); renderDeckLab(); };
+    window.deckLabRerunStress = function () {
+        if (!editing) return;
+        LAB.stress = runStressTest(editing, { seed: (Date.now() & 0xffffff) || 1337 });
+        LAB.stressSig = deckSig(editing);
+        renderDeckLab();
+    };
+    window.deckLabRunGauntlet = runGauntlet;
+    window.deckLabQuickGauntlet = function () {
+        LAB.tab = 'gauntlet';
+        LAB.gauntletCount = 3;
+        window.deckLabJump('gauntlet');
+        runGauntlet();
+    };
+    window.deckLabStopGauntlet = function () { LAB.gauntletStop = true; };
+    window.deckLabRunAB = runABSwap;
+    window.deckLabApplyAB = applyABSwap;
+    window.deckLabRunTune = runManaTuner;
+    window.deckLabApplyTune = applyManaTune;
+    window.deckLabTestCut = function (cardId) {
+        LAB.tab = 'ab';
+        LAB.abCut = cardId;
+        LAB.abRes = null;
+        window.deckLabJump('ab');
+    };
+    window.deckLabJump = function (tab) {
+        if (tab) LAB.tab = tab;
+        if (typeof bxSetMob === 'function') bxSetMob('stats');
+        renderDeckLab();
+        const el = $('mxDeckLab');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+})();

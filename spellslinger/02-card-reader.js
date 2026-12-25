@@ -26,7 +26,7 @@ function parseCost(str) {
         if (/^\d+$/.test(s)) c.generic += Number(s);
         else if (s === 'X') { c.x = true; c.xn = (c.xn || 0) + 1; }
         else if ('WUBRGC'.includes(s) && s.length === 1) c[s]++;
-        else if (/^[WUBRG]\/P$/.test(s) || /^[WUBRG]\/[WUBRG]$/.test(s)) c[s[0]]++; // hybrid / Phyrexian: pay the first color
+        else if (/^[WUBRG]\/P$/.test(s) || /^[WUBRG]\/[WUBRG]$/.test(s)) { c[s[0]]++; if (s[2] === 'P') (c.phy = c.phy || []).push(s[0]); } // hybrid: pay the first color; Phyrexian: that color, or 2 life when mana can't (15zw-eoc0.js)
         else if (/^C\/[WUBRG]$/.test(s)) { c.C++; (c.hyb = c.hyb || []).push(s[2]); } // {C/W}: colorless or white; paid with {C} first, the planPayment wrapper (15zj-sevendecks.js) tries the color
         else if (/^2\/[WUBRG]$/.test(s)) c.generic += 2;
         else c.odd = true;
@@ -106,7 +106,7 @@ const EFFECTS = [
     [/^return (?:up to one )?target (creature|instant or sorcery|instant|sorcery|artifact|enchantment|permanent|land|nonland permanent|artifact or enchantment|creature or planeswalker)? ?card from your graveyard to (your hand|the battlefield(?: under your control)?|the battlefield tapped)$/, m => ({ t: 'regrow', what: m[1] || 'card', bf: !m[2].includes('hand') })],
     // Artifact tokens (each comes with its real rules text, read by rulesFor)
     [/^create (\w+) (treasure|food|clue|blood|map|powerstone|gold|vibranium) tokens?$/, m => ({ t: 'artToken', n: num(m[1]), kind: m[2] })],
-    [/^investigate$/, () => ({ t: 'artToken', n: 1, kind: 'clue' })],
+    [/^investigate$/, () => ({ t: 'artToken', n: 1, kind: 'clue', inv: true })],
     [/^create (\w+) (\d+)\/(\d+) ([a-z ]+?) (artifact )?creature tokens? (?:with|that (?:have|has)) ([a-z ,]+)$/, m => ({ t: 'token', n: num(m[1]), p: +m[2], q: +m[3], name: m[4], kw: splitKw(m[6]), artifact: !!m[5] })],
     [/^create (\w+) (\d+)\/(\d+) ([a-z ]+?) artifact creature tokens?$/, m => ({ t: 'token', n: num(m[1]), p: +m[2], q: +m[3], name: m[4], kw: [], artifact: true })],
     [/^target creature(?: an opponent controls| you don't control)? gets ([+-]\d+)\/([+-]\d+) until end of turn$/, m => ({ t: 'pump', p: +m[1], q: +m[2], kw: [], target: 'creature', good: +m[1] + +m[2] >= 0 })],
@@ -149,6 +149,7 @@ const EFFECTS = [
     [/^target creature(?: an opponent controls| you don't control)? gets -(\d+)\/-(\d+) until end of turn$/, m => ({ t: 'pump', p: -m[1], q: -m[2], kw: [], target: 'creature', good: false })],
     [/^target creature(?: you control)? gains (?!protection from the color)([a-z ,]+?) until end of turn$/, m => ({ t: 'pump', p: 0, q: 0, kw: splitKw(m[1]), target: 'creature', good: true })],
     [/^create (\w+) (\d+)\/(\d+) ([a-z ]+?) creature tokens?(?: with ([a-z ,]+))?$/, m => ({ t: 'token', n: num(m[1]), p: +m[2], q: +m[3], name: m[4], kw: m[5] ? splitKw(m[5]) : [] })],
+    [/^put (\w+) \+1\/\+1 counters? on target land you control$/, m => ({ t: 'counters', n: num(m[1]), target: 'perm', filter: 'land', mine: true, good: true })],
     [/^put (\w+) \+1\/\+1 counters? on target creature(?: you control)?$/, m => ({ t: 'counters', n: num(m[1]), target: 'creature', good: true })],
     [/^put (\w+) \+1\/\+1 counters? on ~$/, m => ({ t: 'counters', n: num(m[1]), target: 'self' })],
     [/^tap target (?:creature|creature an opponent controls|creature you don't control)$/, () => ({ t: 'tap', target: 'creature', good: false })],
@@ -771,6 +772,8 @@ function rulesRead(card, norm) {
                     if (prevMana) p.colors = [...new Set([...prevMana.colors, ...p.colors])];
                 }
                 else if (m[5] && (lm = m[5].match(/^ Spend this mana only to cast an? ([A-Za-z]+) spells?(?: or activate abilities of [A-Z][a-z]+s)?\.$/))) p.onlyType = lm[1][0].toUpperCase() + lm[1].slice(1); // Giada, Orb of Dragonkind (2026-10-15)
+                else if (m[5] && /^ Spend this mana only to activate abilities\.$/.test(m[5])) p.onlyType = 'AbilityPay';
+                else if (m[5] && /^ Spend this mana only to cast Aura and\/or Equipment spells\.$/.test(m[5])) p.onlyType = 'Aura|Equipment'; // Codsworth, Handy Helper // James, Wandering Dad (2026-12-23)
                 else if (m[5]) R.approx = 'The "spend this mana only" limit isn\'t checked.';
                 continue;
             }
@@ -833,13 +836,14 @@ function rulesRead(card, norm) {
     if (R.cost.x) xMarkRules(R);
     if ((R.spell || []).some(e => e.t === 'detonate')) R.xFromTarget = true; // Detonate: X is the artifact's mana value
     if (R._kwBefore) { R.backupKw = [...R.kw].filter(k => !R._kwBefore.has(k)); delete R._kwBefore; }
+    if (R._trigBefore !== undefined) { R.backupTrig = R.trig.slice(R._trigBefore); delete R._trigBefore; } // Backup also grants the triggered abilities that follow it (Mirror-Style Master, Conclave Sledge-Captain)
     if (R.cloneX && R.cost.x) R.etbCounters = R.etbCounters || 0;
     // Basic land types tap for their color (the reminder text was stripped)
     if (R.kind === 'land' || /\bLand\b/.test(t)) {
         const types = { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' };
         const cols = Object.keys(types).filter(k => new RegExp(`\\b${k}\\b`).test(t)).map(k => types[k]);
         if (cols.length) R.mana = { colors: [...new Set([...(R.mana ? R.mana.colors : []), ...cols])], n: 1 };
-        if (/\bWastes\b/.test(card.name)) R.mana = { colors: ['C'], n: 1 };
+        if (card.name === 'Wastes') R.mana = { colors: ['C'], n: 1 };
     }
     // Prepared (Secrets of Strixhaven): while the creature is prepared, its owner may pay the back spell's cost to cast a copy of it (the creature is then unprepared)
     if (card.layout === 'prepare' && card.back) {
@@ -851,16 +855,16 @@ function rulesRead(card, norm) {
     }
     // How much of it works
     const numeric = v => v !== undefined && /^\d+$/.test(String(v));
-    const xOk = R.cost.x && (((R.kind === 'instant' || R.kind === 'sorcery') && (R.spell || []).some(e => e.n === 'X' || e.p === 'X')) || R.etbCounters === 'X' || R.etbCounters === 'X2' || R.etbNamedX || R.etb.some(e => e.n === 'X') || R.cloneX || hasXMark([R.spell, R.modes, R.etb, R.etbModes, R.trig.map(t => t.effects), R.castTrig]));
+    const xOk = R.cost.x && (((R.kind === 'planeswalker' && card.loyalty === 'X') || (R.kind === 'instant' || R.kind === 'sorcery') && (R.spell || []).some(e => e.n === 'X' || e.p === 'X')) || R.etbCounters === 'X' || R.etbCounters === 'X2' || R.etbNamedX || R.etb.some(e => e.n === 'X') || R.cloneX || hasXMark([R.spell, R.modes, R.etb, R.etbModes, R.trig.map(t => t.effects), R.castTrig]));
     if (R.saga && Object.keys(R.saga).length && Object.keys(R.saga).length < Math.max(...Object.keys(R.saga).map(Number))) R.unhandled.push('(some Saga chapters)');
     if (R.isEquipment && R.equip === null && R.equipCheap) { R.equip = R.equipCheap.cost; R.equipOnly = R.equipCheap.type; R.equipText = costSymbols(R.equip); } // "Equip legendary creature {2}" only (Excalibur)
     if (R.kind === 'battle' && !/\bSiege\b/.test(t)) { R.support = 'none'; R.why = 'Only Siege battles are in the game so far.'; }
-    else if (R.kind === 'planeswalker' && !(R.acts.length && numeric(card.loyalty))) { R.support = 'none'; R.why = 'This planeswalker\'s abilities aren\'t in the game yet.'; }
+    else if (R.kind === 'planeswalker' && !(R.acts.length && (numeric(card.loyalty) || (card.loyalty === 'X' && R.cost.x)))) { R.support = 'none'; R.why = 'This planeswalker\'s abilities aren\'t in the game yet.'; }
     else if ((R.cost.x && !xOk) || R.cost.odd) { R.support = 'none'; R.why = 'This X cost (or mana symbol) isn\'t in the game yet.'; }
     else if (R.kind === 'creature' && ((!numeric(card.power) && !(R.cdaSet && R.cdaSet.p)) || (!numeric(card.toughness) && !(R.cdaSet && R.cdaSet.q)))) { R.support = 'none'; R.why = 'Power or toughness that changes (like */*) isn\'t in the game yet.'; }
     else if ((R.kind === 'instant' || R.kind === 'sorcery') && !R.spell && !R.modes) { R.support = 'none'; R.why = 'The game can\'t read what this spell does yet.'; }
     else if (R.isAura && !R.aura) { R.support = 'none'; R.why = 'Only Auras that enchant a creature work so far.'; }
-    else if (R.isEquipment && R.equip === null) { R.support = 'none'; R.why = 'Only Equipment with a plain Equip cost works so far.'; }
+    else if (R.isEquipment && R.equip === null && !R.p0NoEquip) { R.support = 'none'; R.why = 'Only Equipment with a plain Equip cost works so far.'; }
     else if (R.unhandled.length) { R.support = 'partial'; R.why = `Not automated: "${R.unhandled.join(' / ')}"`; }
     if (R.approx) { if (R.support === 'full') R.support = 'partial'; R.why = [R.approx, R.why].filter(Boolean).join(' '); }
     if (R.kw.has('flash') && R.kind !== 'instant') R.flash = true;

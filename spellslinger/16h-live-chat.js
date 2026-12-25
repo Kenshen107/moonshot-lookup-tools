@@ -70,7 +70,9 @@ function liveDockEl() {
     return el;
 }
 function liveDockUpdate() {
-    const show = liveChatHere() && !(G && G.over);
+    const lp = document.getElementById('liveLobbyPing');
+    if (lp && typeof livePingLabel === 'function') lp.textContent = livePingLabel();
+    const show = liveChatHere();
     const el = liveDockEl(); el.classList.toggle('hidden', !show);
     const lb = document.getElementById('liveLinkBtn'); if (lb) lb.classList.toggle('hidden', !liveInRoom());
     if (!show) { if (LIVE.chatOpen && !liveChatHere()) liveChatToggle(false); return; }
@@ -81,21 +83,33 @@ function liveDockUpdate() {
     const btn = document.getElementById('liveLinkBtn'); if (btn) btn.title = LIVE.link === 'ok' ? `Connected to room ${LIVE.code}${LIVE.rtt ? ` (${LIVE.rtt} ms)` : ''}` : LIVE.link === 'wait' ? 'Connection lost, trying to get back' : 'Not connected';
 }
 function liveLinkInfo() {
+    const auth = typeof authIsOn === 'function' && authIsOn();
     const state = LIVE.link === 'ok' ? `Connected to room <strong>${esc(LIVE.code)}</strong>${LIVE.rtt ? ` · ${LIVE.rtt} ms to the room server` : ''}.` : LIVE.link === 'wait' ? 'The connection dropped. Trying to get back...' : 'Not connected to the room.';
-    menuSheet('☰ Table', `<p class="note">${state}</p><div class="menu-list">
-        <button class="btn" onclick="closeSheet(); liveDead('asked for')">🔌 Reconnect now</button>
-        <button class="btn" onclick="closeSheet(); liveInviteShare()">🔗 Share the invite link</button>
-        ${LIVE.on && !LIVE.viewer && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me to respond</button>' : ''}
-        ${LIVE.on && !LIVE.viewer && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveDealsPanel()">🤝 Make a deal with another player</button>' : ''}
-        ${LIVE.on && !LIVE.viewer ? '<button class="btn" onclick="closeSheet(); liveAskTakeBack()">↶ Ask to take back my last move</button>' : ''}
-        ${LIVE.on ? '<button class="btn" onclick="closeSheet(); liveReloadInto(LIVE.code)">🔄 Reload the page and catch up from the saved moves</button>' : ''}</div>
-        <p class="note">If the game ever looks different on the two screens, the reload rebuilds it from the room's saved moves. The game also does this by itself once if it notices a difference.</p>`);
+    const privNote = auth ? '<p class="note" style="color:var(--color-success); margin-top:4px;">🔒 Private server mode: your opponent\'s hidden cards are never sent to your browser.</p>' : '';
+    const undoBtn = auth
+        ? '<button class="btn" onclick="closeSheet(); authUndo()">↶ Undo my last move</button>'
+        : '<button class="btn" onclick="closeSheet(); liveAskTakeBack()">↶ Ask to take back my last move</button>';
+    const footNote = auth
+        ? 'The room server runs the rules and sends each player only what they are allowed to see. Reloading pulls the latest snapshot directly from the server.'
+        : 'If the game ever looks different on the two screens, the reload rebuilds it from the room\'s saved moves. The game also does this by itself once if it notices a difference.';
+    menuSheet('☰ Table', `<div data-live-menu="1"><p class="note">${state}</p>${privNote}<div class="menu-list">
+        <button class="btn" onclick="closeSheet(); liveInviteShare()">🔗 Share invite link</button>
+        ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me</button>' : ''}
+        ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveDealsPanel()">🤝 Make a deal with another player</button>' : ''}
+        ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); toggleFullControl()">🎛️ Full Control: ${LIVE.fullControl ? 'ON (always stop)' : 'OFF (smart auto-pass)'}</button>` : ''}
+        ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); livePauseToggle()">${LIVE.paused ? '▶ Resume game' : '⏸️ Pause 5-min AI takeover'}</button>` : ''}
+        ${LIVE.on && !LIVE.viewer ? undoBtn : ''}
+        ${LIVE.on && !LIVE.viewer && auth && LIVE.seat === 0 ? '<button class="btn" onclick="closeSheet(); authUnstick()">🔧 Unstick / Recover Turn</button>' : ''}
+        <button class="btn" onclick="closeSheet(); ${LIVE.on ? 'liveReloadInto(LIVE.code)' : "liveDead('asked for')"}">🔌 Having trouble? Reconnect</button></div>
+        <p class="note">${footNote}</p></div>`);
 }
 
 // ---- Invite links and joining a room from one
 function liveInviteUrl(code) {
+    const c = encodeURIComponent(code || LIVE.code);
+    if (/^(www\.)?spellslingerduels\.app$/i.test(location.hostname)) return `https://spellslingerduels.app/?join=${c}`;
     const base = location.href.split('#')[0].split('?')[0], v = typeof SPV === 'string' && SPV ? SPV.slice(3) : Date.now().toString(36); // the fresh-copy stamp makes a friend's browser load the same game files as this one
-    return `${base}?v=${encodeURIComponent(v)}&join=${encodeURIComponent(code || LIVE.code)}`;
+    return `${base}?v=${encodeURIComponent(v)}&join=${c}`;
 }
 async function liveInviteShare() {
     if (!LIVE.code) return;
@@ -118,6 +132,14 @@ async function liveReloadInto(code) {
 }
 function liveInviteCheck() {
     if (window.__TEST || AUTOPLAY) return;
+    const wm = location.search.match(/[?&]watch=([A-Za-z0-9]{3,8})(?:&|$)/);
+    if (wm) {
+        const code = wm[1].toUpperCase();
+        LIVE.inviteJoining = true;
+        try { history.replaceState(null, '', location.href.replace(/([?&])watch=[^&#]*&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* ignore */ }
+        if (typeof liveWatch === 'function') liveWatch(code);
+        return;
+    }
     const m = location.search.match(/[?&]join=([A-Za-z0-9]{3,8})(?:&|$)/);
     if (!m) return;
     const code = m[1].toUpperCase();
@@ -125,7 +147,15 @@ function liveInviteCheck() {
     try { history.replaceState(null, '', location.href.replace(/([?&])join=[^&#]*&?/, '$1').replace(/[?&]$/, '')); } catch (e) { /* the address stays as it is */ }
     livePanel();
     const c = document.getElementById('liveCode'); if (c) c.value = code;
-    const note = document.getElementById('liveNote'); if (note) note.textContent = `Joining room ${code}...`;
+    const nm = document.getElementById('liveName');
+    const note = document.getElementById('liveNote');
+    // If this is a first-time friend with the default "Player" name, let them type their name before joining!
+    if (nm && (!nm.value.trim() || nm.value.trim() === 'Player')) {
+        if (note) note.textContent = `Room ${code} is ready — enter your display name above, then tap Join!`;
+        nm.focus(); nm.select();
+        return;
+    }
+    if (note) note.textContent = `Joining room ${code}...`;
     liveGo(code);
 }
 
@@ -249,6 +279,7 @@ function liveChatSetTab(tab) {
     if (el) { el.remove(); LIVE.chatOpen = false; liveChatToggle(true); }
 }
 function liveChatIsBotMsg(e) {
+    if (e && typeof e.isBot === 'boolean') return e.isBot;
     if (!G || !G.players) return false;
     if (e.from >= 0 && G.players[e.from] && G.players[e.from].isAI) return true;
     if (e.to !== undefined && e.to !== null && G.players[e.to] && G.players[e.to].isAI) return true;
@@ -259,7 +290,8 @@ function liveChatAdd(e, quiet) {
     const key = e.n === undefined ? `x${LIVE.chat.length}:${e.from}:${e.text}` : e.n;
     if (LIVE.chatSeen.has(key)) return;
     LIVE.chatSeen.add(key);
-    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now(), ...(e.offer ? { offer: e.offer } : {}), ...(e.counter ? { counter: e.counter, forSeat: e.forSeat } : {}) });
+    const isBot = typeof e.isBot === 'boolean' ? e.isBot : liveChatIsBotMsg(e);
+    LIVE.chat.push({ n: e.n, from: e.from, to: e.to, text: e.text, at: e.at || Date.now(), isBot, ...(e.offer ? { offer: e.offer } : {}), ...(e.counter ? { counter: e.counter, forSeat: e.forSeat } : {}) });
     if (LIVE.chat.length > 500) LIVE.chat.shift();
     if (e.offer && liveHasMixedChat()) LIVE.chatTab = 'bots';
     const mine = e.from === LIVE.seat;
@@ -314,7 +346,7 @@ function liveChatToggle(force) {
             <div class="lc-list" id="liveChatList" aria-live="polite"></div>
             <div class="lc-quick">${typeof bcQuickHTML === 'function' && showBotControls ? bcQuickHTML() : ['🤝 Want to make a deal?', '👍 Deal!', '👎 No deal', '⚔️ I am coming for you', '😇 I will leave you alone'].map(t => `<button type="button" class="btn small" onclick="liveChatQuick(this.textContent)">${t}</button>`).join('')}</div>
             <div class="lc-form"><select id="liveChatTo" aria-label="Send to"></select><input type="text" id="liveChatIn" maxlength="300" autocomplete="off" placeholder="${tab === 'players' ? 'Chat with players...' : 'Say something...'}" aria-label="Message"><button type="button" class="btn primary small" onclick="liveChatSend()">Send</button></div>
-            <p class="lc-note">${tab === 'players' ? 'Players-only channel: bots ignore messages here.' : liveInRoom() ? 'The chat is saved with the game, private messages too, with names replaced by seat numbers, to help teach the computer players how people bargain.' : 'Type in your own words (try "help"). What you say to the computer players is saved with the game record, to help teach them.'}</p>`;
+            <p class="lc-note">${tab === 'players' ? 'Players-only channel: bots ignore messages here.' : liveInRoom() ? 'Public table chat is saved with the game (names replaced by seat numbers) to help teach the bots. Private whispers between players are not saved.' : 'Type in your own words (try "help"). What you say to the computer players is saved with the game record, to help teach them.'}</p>`;
         document.body.appendChild(el);
         const inp = el.querySelector('#liveChatIn');
         inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); liveChatSend(); } else if (ev.key === 'Escape') liveChatToggle(false); });

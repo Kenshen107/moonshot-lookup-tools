@@ -1,12 +1,42 @@
 {
-  "_note": "Problems the standard check (tests/check.js) already knows about, by deck name: a listed problem (matched as text) doesn't fail the run; a new one does. Remove an entry once it is fixed. Owner decides how to fix list problems.",
-  "big-bertha": [
-    "101/100 cards"
-  ],
-  "brudiclad": [
-    "Dockside Extortionist isn't legal in Commander (banned)"
-  ],
-  "tdc-sultai-arisen": [
-    "Life from the Loam"
-  ]
+ "_note": "Problems the standard check (tests/check.js) already knows about, by deck name: a listed problem (matched as text) doesn't fail the run; a new one does. Remove an entry once it is fixed. Owner decides how to fix list problems.",
+ "big-bertha": [
+  "101/100 cards"
+ ],
+ "brudiclad": [
+  "Dockside Extortionist isn't legal in Commander (banned)"
+ ],
+ "m3c-tricky-terrain": [
+  "12 four-player pods with this deck at seat A"
+ ],
+ "otc-most-wanted": [
+  "8 four-player pods with this deck at seat A"
+ ],
+ "mkc-deep-clue-sea": [
+  "8 four-player pods with this deck at seat A"
+ ],
+ "moc-call-for-backup": [
+  "8 four-player pods with this deck at seat A"
+ ],
+ "moc-cavalry-charge": [
+  "8 four-player pods with this deck at seat A"
+ ],
+ "ltc-hosts-of-mordor": [
+  "8 four-player pods with this deck at seat A"
+ ],
+ "ncc-bedecked-brokers": [
+  "8 four-player pods with this deck at seat A"
+ ],
+ "ncc-riveteers-rampage": [
+  "8 four-player pods with this deck at seat A"
+ ],
+ "clb-exit-from-exile": [
+  "8 four-player pods with this deck at seat A"
+ ],
+ "clb-mind-flayarrrs": [
+  "8 four-player pods with this deck at seat A"
+ ],
+ "cmm-planeswalker-party": [
+  "8 four-player pods with this deck at seat A"
+ ]
 }

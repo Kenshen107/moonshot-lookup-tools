@@ -2,7 +2,7 @@
 // The 🎨 button opens the Locker (it replaced the Looks panel; Looks and Playmats are two of its tabs). Coins come from the main bucket
 // (Campaign and Shop Simulator share it; Sandbox coins can be added for free, so they can't buy cosmetics). Nothing costs real money.
 // What a player owns and wears is saved in profile.cosmetics: { owned: [ids], sleeve, companion, deckSleeves: { deckName: id } }.
-// Art is optional: a sleeve with `css` is drawn in code from the theme tokens; one with `img` uses spellslinger/art/sleeves/<id>.png.
+// Art is optional: a sleeve with `css` is drawn in code from the theme tokens; one with `img` uses spellslinger/art/sleeves/<id>.webp.
 
 const COS_PRICES = { common: 300, rare: 1000, epic: 3000, legendary: 8000 };
 const COS_RARITY_LABEL = { free: 'Free', common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
@@ -11,24 +11,44 @@ const weave = (c, rot = 45) => `radial-gradient(circle at 50% 50%, var(--gold) 0
 const COSMETICS = [
     // Sleeves (card backs)
     { id: 'classic', slot: 'sleeve', rarity: 'free', name: 'Arena Classic', note: 'The ornate gold card back the table has always used.', img: 'spellslinger/art/ui/arena-cardback.jpg', classic: true },
+    { id: 'aether-core', slot: 'sleeve', rarity: 'free', name: 'Aether Core', note: 'Obsidian enamel and antique gold filigree framing a luminous cyan mana prism.', img: 'spellslinger/art/sleeves/aether-core.webp' },
+    { id: 'storm-coil', slot: 'sleeve', rarity: 'rare', name: 'Storm Coil', note: 'Indigo and crimson enamel etched with glowing copper-gold lightning coils.', img: 'spellslinger/art/sleeves/storm-coil.webp' },
+    { id: 'celestial-astrolabe', slot: 'sleeve', rarity: 'rare', name: 'Celestial Astrolabe', note: 'Starfield obsidian with brass astrolabe rings and cyan constellation circuits.', img: 'spellslinger/art/sleeves/celestial-astrolabe.webp' },
+    { id: 'etherium-dragon', slot: 'sleeve', rarity: 'epic', name: 'Etherium Dragon', note: 'A geometric gold-filigree cyber-arcane dragon coiled around a glowing crystal.', img: 'spellslinger/art/sleeves/etherium-dragon.webp' },
+    { id: 'dimir-cipher', slot: 'sleeve', rarity: 'rare', name: 'Dimir Cipher', note: 'Midnight sapphire enamel with glowing violet-cyan cipher grid filigree.', img: 'spellslinger/art/sleeves/dimir-cipher.webp' },
+    { id: 'rakdos-furnace', slot: 'sleeve', rarity: 'rare', name: 'Rakdos Furnace', note: 'Volcanic crimson and obsidian filigree framing a molten arcane core.', img: 'spellslinger/art/sleeves/rakdos-furnace.webp' },
+    { id: 'gruul-surge', slot: 'sleeve', rarity: 'rare', name: 'Gruul Surge', note: 'Dark basalt and emerald primal lightning root-circuits.', img: 'spellslinger/art/sleeves/gruul-surge.webp' },
+    { id: 'selesnya-citadel', slot: 'sleeve', rarity: 'rare', name: 'Selesnya Citadel', note: 'Jade and ivory obsidian cathedral filigree framing a sun-leaf seal.', img: 'spellslinger/art/sleeves/selesnya-citadel.webp' },
+    { id: 'orzhov-reliquary', slot: 'sleeve', rarity: 'rare', name: 'Orzhov Reliquary', note: 'Onyx and alabaster cathedral filigree around a silver-violet prism.', img: 'spellslinger/art/sleeves/orzhov-reliquary.webp' },
+    { id: 'golgari-spore', slot: 'sleeve', rarity: 'rare', name: 'Golgari Spore', note: 'Deep moss obsidian with bioluminescent emerald-violet spore circuits.', img: 'spellslinger/art/sleeves/golgari-spore.webp' },
+    { id: 'boros-blade', slot: 'sleeve', rarity: 'rare', name: 'Boros Solar Blade', note: 'Crimson-white enamel etched with radiant antique gold blade circuits.', img: 'spellslinger/art/sleeves/boros-blade.webp' },
+    { id: 'simic-prism', slot: 'sleeve', rarity: 'rare', name: 'Simic Prism', note: 'Deep teal and emerald geometric spiral arcane prism filigree.', img: 'spellslinger/art/sleeves/simic-prism.webp' },
+    { id: 'five-color-champ', slot: 'sleeve', rarity: 'legendary', name: 'Aether Championship', note: 'Iridescent five-color mana prism inlaid inside antique gold astrolabe rings.', img: 'spellslinger/art/sleeves/five-color-champ.webp' },
+    { id: 'eldrazi-void', slot: 'sleeve', rarity: 'epic', name: 'Eldrazi Void', note: 'Fractured obsidian glass stitched with bismuth geometric void traces.', img: 'spellslinger/art/sleeves/eldrazi-void.webp' },
     { id: 'ember-weave', slot: 'sleeve', rarity: 'common', name: 'Ember Weave', note: 'Red woven stripes with a gold stud.', css: weave('R') },
     { id: 'tide-weave', slot: 'sleeve', rarity: 'common', name: 'Tide Weave', note: 'Blue woven stripes with a gold stud.', css: weave('U', -45) },
     { id: 'grave-weave', slot: 'sleeve', rarity: 'common', name: 'Grave Weave', note: 'Dark woven stripes with a gold stud.', css: weave('B') },
     { id: 'grove-weave', slot: 'sleeve', rarity: 'common', name: 'Grove Weave', note: 'Green woven stripes with a gold stud.', css: weave('G', -45) },
     { id: 'dawn-weave', slot: 'sleeve', rarity: 'common', name: 'Dawn Weave', note: 'Pale gold woven stripes.', css: weave('W') },
-    { id: 'gilded-sanctum', slot: 'sleeve', rarity: 'rare', name: 'Gilded Sanctum', note: 'Art-deco navy and gold around a glowing crystal.', img: 'spellslinger/art/sleeves/gilded-sanctum.png' },
-    { id: 'ember-crest', slot: 'sleeve', rarity: 'common', name: 'Ember Crest', note: 'Deep red with a gold flame crest.', img: 'spellslinger/art/sleeves/ember-crest.png' },
-    { id: 'dragon-coil', slot: 'sleeve', rarity: 'rare', name: 'Dragon Coil', note: 'A gold dragon coiled on dark red.', img: 'spellslinger/art/sleeves/dragon-coil.png' },
-    { id: 'koi-pair', slot: 'sleeve', rarity: 'rare', name: 'Koi Pair', note: 'Two gold koi circling in deep blue water.', img: 'spellslinger/art/sleeves/koi-pair.png' },
-    { id: 'night-owl', slot: 'sleeve', rarity: 'rare', name: 'Night Owl', note: 'A gold owl under a crescent moon on violet.', img: 'spellslinger/art/sleeves/night-owl.png' },
-    { id: 'tide-crest', slot: 'sleeve', rarity: 'common', name: 'Tide Crest', note: 'Deep blue with an embossed wave crest.', img: 'spellslinger/art/sleeves/tide-crest.png' },
-    { id: 'grave-crest', slot: 'sleeve', rarity: 'common', name: 'Grave Crest', note: 'Dark violet with an embossed skull crest.', img: 'spellslinger/art/sleeves/grave-crest.png' },
-    { id: 'grove-crest', slot: 'sleeve', rarity: 'common', name: 'Grove Crest', note: 'Forest green with an embossed leaf crest.', img: 'spellslinger/art/sleeves/grove-crest.png' },
-    { id: 'dawn-crest', slot: 'sleeve', rarity: 'common', name: 'Dawn Crest', note: 'Pale gold with an embossed sun crest.', img: 'spellslinger/art/sleeves/dawn-crest.png' },
-    { id: 'onyx-plain', slot: 'sleeve', rarity: 'common', name: 'Onyx Plain', note: 'Plain black with a thin silver border.', img: 'spellslinger/art/sleeves/onyx-plain.png' },
-    { id: 'pearl-plain', slot: 'sleeve', rarity: 'common', name: 'Pearl Plain', note: 'Pearl white with a silver pinstripe.', img: 'spellslinger/art/sleeves/pearl-plain.png' },
+    { id: 'gilded-sanctum', slot: 'sleeve', rarity: 'rare', name: 'Gilded Sanctum', note: 'Art-deco navy and gold around a glowing crystal.', img: 'spellslinger/art/sleeves/gilded-sanctum.webp' },
+    { id: 'ember-crest', slot: 'sleeve', rarity: 'common', name: 'Ember Crest', note: 'Deep red with a gold flame crest.', img: 'spellslinger/art/sleeves/ember-crest.webp' },
+    { id: 'dragon-coil', slot: 'sleeve', rarity: 'rare', name: 'Dragon Coil', note: 'A gold dragon coiled on dark red.', img: 'spellslinger/art/sleeves/dragon-coil.webp' },
+    { id: 'koi-pair', slot: 'sleeve', rarity: 'rare', name: 'Koi Pair', note: 'Two gold koi circling in deep blue water.', img: 'spellslinger/art/sleeves/koi-pair.webp' },
+    { id: 'night-owl', slot: 'sleeve', rarity: 'rare', name: 'Night Owl', note: 'A gold owl under a crescent moon on violet.', img: 'spellslinger/art/sleeves/night-owl.webp' },
+    { id: 'tide-crest', slot: 'sleeve', rarity: 'common', name: 'Tide Crest', note: 'Deep blue with an embossed wave crest.', img: 'spellslinger/art/sleeves/tide-crest.webp' },
+    { id: 'grave-crest', slot: 'sleeve', rarity: 'common', name: 'Grave Crest', note: 'Dark violet with an embossed skull crest.', img: 'spellslinger/art/sleeves/grave-crest.webp' },
+    { id: 'grove-crest', slot: 'sleeve', rarity: 'common', name: 'Grove Crest', note: 'Forest green with an embossed leaf crest.', img: 'spellslinger/art/sleeves/grove-crest.webp' },
+    { id: 'dawn-crest', slot: 'sleeve', rarity: 'common', name: 'Dawn Crest', note: 'Pale gold with an embossed sun crest.', img: 'spellslinger/art/sleeves/dawn-crest.webp' },
+    { id: 'onyx-plain', slot: 'sleeve', rarity: 'common', name: 'Onyx Plain', note: 'Plain black with a thin silver border.', img: 'spellslinger/art/sleeves/onyx-plain.webp' },
+    { id: 'pearl-plain', slot: 'sleeve', rarity: 'common', name: 'Pearl Plain', note: 'Pearl white with a silver pinstripe.', img: 'spellslinger/art/sleeves/pearl-plain.webp' },
     // Table companions (08i-companion.js draws and moves them)
     { id: 'none', slot: 'companion', rarity: 'free', name: 'No companion', note: 'Keep your corner of the table empty.' },
+    { id: 'holo-owl', slot: 'companion', rarity: 'free', name: 'Holo-Owl', note: 'An obsidian-and-gold cyber-arcane owl whose holographic eyes watch every play.', thumb: 'spellslinger/art/companions/holo-owl/thumb.webp' },
+    { id: 'dragonling', slot: 'companion', rarity: 'rare', name: 'Clockwork Dragonling', note: 'A miniature gold-filigree dragonling with glowing cyan crystal horns.', thumb: 'spellslinger/art/companions/dragonling/thumb.webp' },
+    { id: 'prism-sprite', slot: 'companion', rarity: 'rare', name: 'Prism Sprite', note: 'A levitating cyan mana crystal wrapped in antique gold astrolabe rings.', thumb: 'spellslinger/art/companions/prism-sprite/thumb.webp' },
+    { id: 'neon-koi', slot: 'companion', rarity: 'rare', name: 'Neon Koi', note: 'A luminous obsidian-and-gold koi swimming through holographic ripples.', thumb: 'spellslinger/art/companions/neon-koi/thumb.webp' },
+    { id: 'void-raven', slot: 'companion', rarity: 'epic', name: 'Void Raven', note: 'A sleek obsidian raven with violet holographic eyes that cheers big removals.', thumb: 'spellslinger/art/companions/void-raven/thumb.webp' },
+    { id: 'cyber-slime', slot: 'companion', rarity: 'common', name: 'Cyber-Slime', note: 'A bouncy translucent emerald-cyan crystal slime with a floating gold rune core.', thumb: 'spellslinger/art/companions/cyber-slime/thumb.webp' },
     { id: 'ember-drake', slot: 'companion', rarity: 'rare', name: 'Ember Drake', note: 'A dragon whelp who cheers your hits, flinches when you are hurt and naps when nothing happens. Tap it to pet it.', thumb: 'spellslinger/art/companions/ember-drake/thumb.png' },
     { id: 'lantern-wisp', slot: 'companion', rarity: 'rare', name: 'Lantern Wisp', note: 'A little spirit that floats above its lantern. Its flame flickers, it glares at a big hit and dozes when the table is quiet.', thumb: 'spellslinger/art/companions/lantern-wisp/thumb.png' },
     { id: 'moss-golem', slot: 'companion', rarity: 'rare', name: 'Moss Golem', note: 'A sleepy stone friend with a sprout on its head. Slow, heavy arm swings and a big grin when you win.', thumb: 'spellslinger/art/companions/moss-golem/thumb.png' },

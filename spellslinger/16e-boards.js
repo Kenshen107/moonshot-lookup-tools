@@ -185,12 +185,12 @@ function boardsPanel(tab) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('#modalHost .boards')) closeModal(); });
 
-// A Home tile next to "Play a game"
+// A Home tile right after the twin Play cards
 function boardsHomeTile() {
     try {
-        const play = document.querySelector('#view-home .home-tile.t-play');
-        if (!play || document.querySelector('#view-home .t-chal')) return;
-        play.insertAdjacentHTML('afterend', '<button class="home-tile t-chal" data-needs="play" onclick="boardsPanel(\'chal\')"><span class="ht-ico">🏆</span><span class="ht-name">Weekly challenge</span><span class="ht-sub">Same deck for everyone &amp; leaderboards</span></button>');
+        const anchor = document.querySelector('#view-home .home-tile.t-online') || document.querySelector('#view-home .home-tile.t-play');
+        if (!anchor || document.querySelector('#view-home .t-chal')) return;
+        anchor.insertAdjacentHTML('afterend', '<button class="home-tile t-chal" data-needs="play" onclick="boardsPanel(\'chal\')"><span class="ht-ico">🏆</span><span class="ht-name">Weekly challenge</span><span class="ht-sub">Same deck for everyone &amp; leaderboards</span></button>');
         if (typeof applyModeUI === 'function') { try { applyModeUI(); } catch (e) { /* modes not ready */ } }
     } catch (e) { /* Home still works */ }
 }

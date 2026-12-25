@@ -17,7 +17,7 @@
 //    merged or lost silently). Another device joins the same account with a 6-character code made on a linked device.
 //    Settings, the card cache and game records stay on each device.
 // =====================================================================
-const CLOUD_BASE = (typeof window !== 'undefined' && window.__CLOUD_BASE) || 'https://spellslinger-cloud.herroovi.workers.dev'; // tests point it at a local copy
+const CLOUD_BASE = (typeof window !== 'undefined' && window.__CLOUD_BASE) || 'https://cloud.spellslingerduels.app'; // tests point it at a local copy
 const CLOUD = { busy: false, timer: null, applying: false, pending: null, status: {}, paused: {} };
 
 // ---------------------------------------------------------------- 1. shared cache
@@ -28,7 +28,7 @@ function cloudCacheOn() {
         if (q.has('nocache') || store.get('cloudCache', true) === false) return false;
         if (q.get('cloudcache') === '1') return true;
         if (window.__TEST || window.__LAB || (typeof AUTOPLAY !== 'undefined' && AUTOPLAY)) return false;
-        return location.origin === 'https://kenshen107.github.io';
+        return location.origin === 'https://spellslingerduels.app' || location.origin === 'https://www.spellslingerduels.app' || location.origin === 'https://kenshen107.github.io';
     } catch (e) { return false; }
 }
 (function wrapFetch() {

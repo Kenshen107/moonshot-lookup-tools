@@ -19,7 +19,7 @@ const REPORT_KINDS = [
 ];
 const REPORT_MAX = 2000;
 const RPT = { kind: 'trigger', card: '', uid: null };
-const reportBase = () => (typeof CLOUD_BASE === 'string' ? CLOUD_BASE : 'https://spellslinger-cloud.herroovi.workers.dev');
+const reportBase = () => (typeof CLOUD_BASE === 'string' ? CLOUD_BASE : 'https://cloud.spellslingerduels.app');
 const reportInGame = () => typeof G !== 'undefined' && G && G.players && G.players.length;
 
 // Every card in the current game, the one asked about first, then cards named in the last 40 log lines, then the rest A to Z
@@ -116,6 +116,99 @@ async function reportSend() {
         if (e.final) { toast(e.message); if (btn) { btn.disabled = false; btn.textContent = 'Send report'; } return; }
         const q = store.get('reportQueue', []) || []; q.push(body); store.set('reportQueue', q.slice(-20));
         closeModal(); toast('🐞 Saved on this device: it will be sent the next time you are online.');
+    }
+}
+
+// ---- Submit a deck's Partly / Not-yet automated cards to the dev queue (2026-12-17) ----
+function deckSupportSummary(d) {
+    if (!d) return { total: 0, full: 0, partial: [], none: [], pct: 100 };
+    const seen = new Set(), partial = [], none = [];
+    let total = 0, full = 0;
+    const check = (id, qty = 1) => {
+        if (!id) return;
+        const c = typeof CARDS !== 'undefined' && CARDS.get(id);
+        if (!c) return;
+        total += qty;
+        let sup = 'full';
+        try { sup = (typeof rulesFor === 'function' ? rulesFor(c).support : 'full') || 'full'; } catch (e) { sup = 'full'; }
+        if (sup === 'full') full += qty;
+        else if (!seen.has(c.name)) {
+            seen.add(c.name);
+            if (sup === 'none') none.push(c.name);
+            else partial.push(c.name);
+        }
+    };
+    if (d.commander) check(d.commander, 1);
+    if (d.commander2) check(d.commander2, 1);
+    Object.entries(d.cards || {}).forEach(([id, n]) => check(id, Number(n) || 1));
+    partial.sort(); none.sort();
+    const pct = total ? Math.round((full / total) * 100) : 100;
+    return { total, full, partial, none, pct };
+}
+let _rptDeckRef = null;
+function reportDeckSupportPanel(d) {
+    if (!d) return;
+    _rptDeckRef = d;
+    const s = deckSupportSummary(d);
+    const missingN = s.none.length + s.partial.length;
+    const who = (typeof accounts !== 'undefined' && accounts.current) || '';
+    const cmdName = d.commander && CARDS.get(d.commander) ? CARDS.get(d.commander).name : '';
+    const noneList = s.none.length ? `<div style="margin:8px 0;"><strong class="badge sup-none">Not yet (${s.none.length})</strong><p class="note" style="margin:4px 0 0;">${esc(s.none.join(', '))}</p></div>` : '';
+    const partList = s.partial.length ? `<div style="margin:8px 0;"><strong class="badge sup-partial">Partly (${s.partial.length})</strong><p class="note" style="margin:4px 0 0;">${esc(s.partial.join(', '))}</p></div>` : '';
+    showModal(`<div class="report-panel">
+        <h2>🛠️ Request Card Automation</h2>
+        <p class="note">Send <strong>${esc(d.name)}</strong>${cmdName ? ` (${esc(cmdName)})` : ''} so the dev can prioritize programming its ${missingN ? `${missingN} missing/partial card${missingN === 1 ? '' : 's'}` : 'cards'}.</p>
+        <p class="note" style="margin:6px 0;">Current automation: <strong>${s.pct}%</strong> (${s.full}/${s.total} cards fully automated)</p>
+        ${noneList}${partList}
+        ${!missingN ? '<p class="note" style="color:var(--color-success);">✓ Every card in this deck is already 100% automated! You can still send a note if a specific interaction feels off.</p>' : ''}
+        <label class="rpt-l" for="rptDeckNote">Optional note <span class="note">(favorite combo or priority cards)</span></label>
+        <textarea id="rptDeckNote" rows="3" maxlength="800" placeholder="e.g. Please prioritize my commander's attack trigger first!"></textarea>
+        <label class="rpt-l" for="rptDeckWho">Your name <span class="note">(optional)</span></label>
+        <input id="rptDeckWho" type="text" maxlength="40" value="${esc(who)}">
+        <div class="actions">
+            <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+            <button type="button" class="btn primary" id="rptDeckSend" onclick="reportDeckSupportSend()">🛠️ Send Deck Request</button>
+        </div>
+    </div>`);
+}
+async function reportDeckSupportSend() {
+    const d = _rptDeckRef;
+    if (!d) return;
+    const s = deckSupportSummary(d);
+    const cmd = d.commander && CARDS.get(d.commander) ? CARDS.get(d.commander).name : '';
+    const cmd2 = d.commander2 && CARDS.get(d.commander2) ? CARDS.get(d.commander2).name : '';
+    const note = (($('rptDeckNote') || {}).value || '').trim();
+    const who = (($('rptDeckWho') || {}).value || '').trim();
+    const lines = [
+        `Deck: ${d.name} (${d.format || 'casual'}, ${s.pct}% automated)`,
+        cmd ? `Commander: ${cmd}${cmd2 ? ' + ' + cmd2 : ''}` : '',
+        s.none.length ? `Not yet (${s.none.length}): ${s.none.join(', ')}` : '',
+        s.partial.length ? `Partly (${s.partial.length}): ${s.partial.join(', ')}` : '',
+        note ? `Player note: ${note}` : ''
+    ].filter(Boolean);
+    const deckCards = {};
+    Object.entries(d.cards || {}).forEach(([id, n]) => { const c = CARDS.get(id); if (c) deckCards[c.name] = n; });
+    const body = {
+        card: `[Deck Support] ${d.name}`.slice(0, 140),
+        kind: 'other',
+        text: lines.join('\n').slice(0, REPORT_MAX),
+        name: who,
+        build: (typeof SPV === 'string' && SPV) ? SPV.replace('?v=', '') : 'no-version',
+        rules: typeof CARD_COVERAGE !== 'undefined' ? CARD_COVERAGE.measured : '',
+        where: 'deck-support',
+        format: d.format || '',
+        game: { deckSupport: { name: d.name, format: d.format || '', commander: [cmd, cmd2].filter(Boolean), pct: s.pct, notYet: s.none, partly: s.partial, cards: deckCards } }
+    };
+    const btn = $('rptDeckSend'); if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+        await reportFlush();
+        const id = await reportPost(body);
+        reportRemember(id, body);
+        closeModal(); toast('🛠️ Deck automation request sent — thanks for helping grow the roster!');
+    } catch (e) {
+        if (e.final) { toast(e.message); if (btn) { btn.disabled = false; btn.textContent = '🛠️ Send Deck Request'; } return; }
+        const q = store.get('reportQueue', []) || []; q.push(body); store.set('reportQueue', q.slice(-20));
+        closeModal(); toast('🛠️ Saved on this device: it will send the next time you are online.');
     }
 }
 // Reports that couldn't be sent wait here and go with the next one (and when the page opens)

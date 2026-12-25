@@ -147,7 +147,7 @@ Object.assign(CMD, {
         if (picks.length === 2 && rk3Human(P)) { const i = await askMode(P, `${src.card.name}: which one goes into your hand?`, picks.map(c => c.card.name)); toHand = picks[i] || picks[0]; toGy = picks[1 - (picks.indexOf(toHand))]; }
         picks.forEach(c => pull(P.library, c));
         libShuffle(P); fire('rk3Search', { P });
-        if (toHand) { P.hand.push(toHand); log(`${rk3Pr(P, ['You put', 'puts'])} ${you(P) ? toHand.card.name : 'a card'} into ${you(P) ? 'your' : 'their'} hand.`); }
+        if (toHand) { P.hand.push(toHand); const pub = `${P.name} puts a card into their hand.`, own = `${rk3Pr(P, ['You put', 'puts'])} ${toHand.card.name} into ${you(P) ? 'your' : 'their'} hand.`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); }
         if (toGy) { P.gy.push(toGy); log(`${rk3Pr(P, ['You put', 'puts'])} ${toGy.card.name} into ${you(P) ? 'your' : 'their'} graveyard.`); }
     },
     async rk3_visions(P, e, t, src) { const X = G.ctxRaw && G.ctxRaw.P; if (X && !X.out) { damage(X, 1, src); log(`${src.card.name} deals 1 damage to ${X.name}.`); } },
@@ -156,7 +156,7 @@ Object.assign(CMD, {
     async rk3_necro(P, e, t, src) {
         const c = P.library.pop(); if (!c) return;
         c.faceDown = true; P.exile.push(c); log(`${rk3Pr(P, ['You exile', 'exiles'])} the top card of ${you(P) ? 'your' : 'their'} library face down.`);
-        const back = () => { if (P.exile.includes(c)) { pull(P.exile, c); c.faceDown = false; P.hand.push(c); log(`${P.name} ${you(P) ? 'put' : 'puts'} ${you(P) ? c.card.name : 'the exiled card'} into ${you(P) ? 'your' : 'their'} hand (Necropotence).`); } };
+        const back = () => { if (P.exile.includes(c)) { pull(P.exile, c); c.faceDown = false; P.hand.push(c); const pub = `${P.name} puts the exiled card into their hand (Necropotence).`, own = `${P.name} ${you(P) ? 'put' : 'puts'} ${c.card.name} into ${you(P) ? 'your' : 'their'} hand (Necropotence).`; if (typeof logFor === 'function') logFor(P, own, pub); else log(you(P) ? own : pub); } };
         if (G.active === P.i && G.phase !== 'end') (G.endQ = G.endQ || []).push({ fn: back });
         else { const n = G.players.length; (G.endAt = G.endAt || []).push({ turn: G.turn + ((P.i - G.active + n) % n || n), fn: back }); }
     },

@@ -492,27 +492,7 @@
         if (b) b.dataset.mobTab = t;
         document.querySelectorAll('#mobDeckTabs [data-mt]').forEach(el => el.classList.toggle('on', el.dataset.mt === t));
     };
-    if (typeof window.renderBuilderHead === 'function') {
-        const origBH = window.renderBuilderHead;
-        window.renderBuilderHead = function () {
-            const res = origBH.apply(this, arguments);
-            try {
-                const b = $('builder');
-                if (!b) return res;
-                b.dataset.mobTab = mobDeckTab;
-                if (!$('mobDeckTabs')) {
-                    const bar = document.createElement('div');
-                    bar.id = 'mobDeckTabs';
-                    bar.className = 'chips phone-only mob-deck-tabs';
-                    bar.innerHTML = `<button type="button" class="chip on" data-mt="deck" onclick="setMobDeckTab('deck')">🗂️ Decklist</button><button type="button" class="chip" data-mt="browse" onclick="setMobDeckTab('browse')">➕ Collection</button><button type="button" class="chip" data-mt="stats" onclick="setMobDeckTab('stats')">📊 Curve &amp; Hand</button>`;
-                    const head = $('mxHead');
-                    if (head) head.after(bar);
-                }
-                window.setMobDeckTab(mobDeckTab);
-            } catch (e) { /* ok */ }
-            return res;
-        };
-    }
+    // Duplicate #mobDeckTabs removed (2026-12-13): Deckbuilder has its own native mobile tab strip.
 
     // ---- 9. Locker "Live Setup Preview" Banner ----
     function injectLockerPreview() {
@@ -614,4 +594,109 @@
         if (packDrag && packDrag.el) packDrag.el.style.removeProperty('--tear-pct');
         packDrag = null;
     }, { passive: true });
+
+    // ---- 12. Creature Damage Popups + Daily Quest Match Hook (3D card tilt removed for performance) ----
+
+    // Track creature damage deltas & game-end quest credit after renderGame
+    const prevDmg = new Map();
+    let questGameRef = null;
+    if (typeof window.renderGame === 'function') {
+        const origRG = window.renderGame;
+        window.renderGame = function () {
+            const ret = origRG.apply(this, arguments);
+            try {
+                if (typeof G !== 'undefined' && G && G.players) {
+                    if (G.over && questGameRef !== G && typeof questProgress === 'function' && !silent()) {
+                        questGameRef = G;
+                        questProgress('games', 1);
+                        const mySeat = typeof seatNow === 'function' ? seatNow() : 0;
+                        if (G.winner === mySeat) questProgress('wins', 1);
+                    }
+                    if (!reduced() && !silent()) {
+                        const seen = new Set();
+                        G.players.forEach(P => (P.bf || []).forEach(o => {
+                            seen.add(o.uid);
+                            const prev = prevDmg.get(o.uid) || 0;
+                            const cur = o.dmg || 0;
+                            if (cur > prev) {
+                                const el = document.querySelector(`#game .perm[data-uid="${o.uid}"]`);
+                                if (el) {
+                                    const pop = document.createElement('span');
+                                    pop.className = 'gf-dmg-pop';
+                                    pop.textContent = `-${cur - prev}`;
+                                    el.appendChild(pop);
+                                    setTimeout(() => pop.remove(), 900);
+                                }
+                            }
+                            prevDmg.set(o.uid, cur);
+                        }));
+                        for (const k of prevDmg.keys()) if (!seen.has(k)) prevDmg.delete(k);
+                    }
+                }
+            } catch (e) { /* non-fatal */ }
+            return ret;
+        };
+    }
+
+    // ---- 13. Native Phone Touch Gestures (Long-Press Card Inspect & Swipe Hand Drawer) ----
+    let lpTimer = null, lpStart = null, lpFired = false;
+    let handSwipe = null;
+    function clearLP() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } lpStart = null; }
+
+    document.addEventListener('pointerdown', e => {
+        if (e.pointerType !== 'touch') return;
+        const game = $('game');
+        if (!game || game.classList.contains('hidden')) return;
+
+        // Track swipe-up/down on the hand dock or toggle pill
+        const dock = e.target.closest && e.target.closest('#game .dock, #game .phone-hand-toggle');
+        if (dock) handSwipe = { x: e.clientX, y: e.clientY, t: Date.now() };
+
+        // 380ms long-press on any battlefield permanent or hand card opens full card inspection safely
+        const cardEl = e.target.closest && e.target.closest('#game .perm[data-uid], #game .hc[data-uid]');
+        if (cardEl && typeof window.showGameCard === 'function') {
+            const uid = Number(cardEl.dataset.uid);
+            if (!uid) return;
+            lpStart = { x: e.clientX, y: e.clientY };
+            lpFired = false;
+            lpTimer = setTimeout(() => {
+                lpTimer = null;
+                lpFired = true;
+                try { if (navigator.vibrate) navigator.vibrate(14); } catch (err) { /* ok */ }
+                window.showGameCard(uid);
+            }, 380);
+        }
+    }, { passive: true });
+
+    document.addEventListener('pointermove', e => {
+        if (lpStart && (Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10)) clearLP();
+    }, { passive: true });
+
+    document.addEventListener('pointerup', e => {
+        clearLP();
+        if (handSwipe && e.pointerType === 'touch') {
+            const dy = e.clientY - handSwipe.y;
+            const dx = Math.abs(e.clientX - handSwipe.x);
+            const dt = Date.now() - handSwipe.t;
+            const game = $('game');
+            if (game && dt < 500 && Math.abs(dy) >= 28 && Math.abs(dy) > dx * 1.2) {
+                const wantOpen = dy < 0;
+                const isOpen = game.classList.contains('phone-hand-open');
+                if (wantOpen !== isOpen && typeof window.togglePhoneHand === 'function') window.togglePhoneHand();
+                else if (wantOpen !== isOpen) game.classList.toggle('phone-hand-open', wantOpen);
+            }
+        }
+        handSwipe = null;
+    }, { passive: true });
+
+    document.addEventListener('pointercancel', () => { clearLP(); handSwipe = null; }, { passive: true });
+
+    // Suppress accidental click right after a long-press card inspection
+    document.addEventListener('click', e => {
+        if (lpFired) {
+            lpFired = false;
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
 })();

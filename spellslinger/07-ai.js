@@ -6,8 +6,12 @@
 const creatureValueCard = o => (Number(o.card.power) || 0) + (Number(o.card.toughness) || 0) + (o.card.cmc || 0);
 function creatureValue(o) {
     const reachBlocks = has(o, 'reach') && !has(o, 'flying') && G && G.players && G.players.some(X => X.i !== o.owner && X.bf.some(c => isCreature(c) && has(c, 'flying'))); // reach is the answer to their fliers
+    const txt = String((o && o.card && o.card.text) || '');
+    const engineBonus = /\b(whenever|at the beginning of)\b/i.test(txt) && /\b(draw|create|add \{|put a \+1\/\+1|search your library)\b/i.test(txt) ? 2.0 : 0;
     return (reachBlocks ? 1.5 : 0) + adm(o) * 1.5 + tou(o) + (has(o, 'flying') ? 2 : 0) + (has(o, 'deathtouch') ? 2 : 0) + (has(o, 'lifelink') ? 1 : 0)
-        + (has(o, 'first strike') || has(o, 'double strike') ? 1.5 : 0) + (has(o, 'trample') ? 1 : 0) + (o.card.cmc || 0) * 0.3 + (o.isCommander ? 3 : 0);
+        + (has(o, 'first strike') || has(o, 'double strike') ? 1.5 : 0) + (has(o, 'trample') ? 1 : 0)
+        + (has(o, 'menace') ? 1.2 : 0) + (has(o, 'indestructible') ? 2.5 : 0) + (has(o, 'hexproof') ? 1.5 : 0)
+        + engineBonus + (o.card.cmc || 0) * 0.3 + (o.isCommander ? 4 : 0);
 }
 
 function aiPickTarget(P, e, source, valid) {
@@ -45,6 +49,8 @@ function aiPickTarget(P, e, source, valid) {
             return best || null;
         }
         case 'dmg': {
+            const lethalPlayer = valid.filter(v => v.p && v.p.i !== P.i && v.p.life <= e.n).sort((a, b) => a.p.life - b.p.life)[0];
+            if (lethalPlayer) return lethalPlayer;
             if (e.target === 'player') return { p: O };
             const killable = byValue(theirs.filter(v => tou(v.o) - v.o.dmg <= e.n && !has(v.o, 'indestructible')));
             if (e.target === 'any' && O.life <= e.n) return { p: O };
@@ -69,7 +75,7 @@ function aiPickTarget(P, e, source, valid) {
             if (e.backup) return byValue(mine.filter(v => v.o !== source && isCreature(v.o)))[0] || byValue(mine)[0] || null;
             return byValue(mine)[0] || null;
         case 'counter':
-            return valid.filter(v => v.item && v.item.P !== P).pop() || null;
+            return valid.filter(v => v.item && v.item.P !== P).sort((a, b) => stackThreat(b.item, P) - stackThreat(a.item, P))[0] || null;
         case 'chaosWarp': return theirs.sort((a, b) => permValue(b.o) - permValue(a.o))[0] || null;
         case 'bounceAllOf': case 'commandersHome': return { p: O };
         case 'reflection': case 'tempt': return byValue(mine.filter(v => isCreature(v.o)))[0] || null;
@@ -87,7 +93,7 @@ function aiPickTarget(P, e, source, valid) {
         case 'freeze': return byValue(theirs)[0] || null;
         case 'stealWhile': return byValue(theirs)[0] || null;
         case 'tokenCopy': return valid.slice().sort((a, b) => permValue(b.o) - permValue(a.o))[0] || null;
-        case 'bounceSpell': return valid.filter(v => v.item && v.item.P !== P).pop() || null;
+        case 'bounceSpell': return valid.filter(v => v.item && v.item.P !== P).sort((a, b) => stackThreat(b.item, P) - stackThreat(a.item, P))[0] || null;
         case 'peer': return P.life >= 10 && P.library.length > 12 ? { p: P } : { p: O };
         case 'topdeck': return theirs.sort((a, b) => permValue(b.o) - permValue(a.o))[0] || null;
         case 'steal': case 'stealPerm': return byValue(theirs)[0] || null;
@@ -555,9 +561,12 @@ function aiPickDefender0(P) {
     if (fs.length === 1) return G.players.length > 2 && !P.aiRand && (P.aiStyle || P.aiLevel !== 'easy') ? podPickDefender(P) : fs[0]; // may be null: at peace with the last opponent
     if (P.aiRand && P.aiRand.def) return fs[rand(fs.length)];
     if (P.aiStyle || P.aiLevel !== 'easy') return podPickDefender(P);
-    const power = P.bf.filter(canAttackWith).reduce((a, o) => a + Math.max(0, adm(o)), 0);
+    const atks = P.bf.filter(canAttackWith);
+    const power = atks.reduce((a, o) => a + Math.max(0, adm(o)), 0);
+    const cmdPow = G.format === 'commander' ? atks.filter(o => o.isCommander).reduce((a, o) => a + Math.max(0, adm(o)), 0) : 0;
     const blockers = F => F.bf.filter(o => isCreature(o) && !o.tapped).length;
-    const lethal = fs.filter(F => F.life <= power && !blockers(F)).sort((a, b) => a.life - b.life)[0];
+    const cmdLethal = F => cmdPow > 0 && ((F.cmdBy && F.cmdBy[P.i]) || 0) + cmdPow >= 21;
+    const lethal = fs.filter(F => (F.life <= power || cmdLethal(F)) && !blockers(F)).sort((a, b) => a.life - b.life)[0];
     if (lethal) return lethal;
     const threat = F => F.bf.filter(isCreature).reduce((a, o) => a + Math.max(0, adm(o)), 0) + F.bf.length * 0.25 + (F.bf.some(o => o.isCommander) ? 2 : 0);
     return fs.slice().sort((a, b) => threat(b) - threat(a) || a.life - b.life || a.i - b.i)[0];
@@ -604,11 +613,14 @@ function aiChooseAttackersFree(P) {
     const seen = new Set(), blockReps = blockers.length > 12 ? blockers.filter(b => { const k = sigOf(b); if (seen.has(k)) return false; seen.add(k); return true; }) : blockers;
     const canBeCache = new Map(), blockedBy = a => { const k = blockers.length > 12 ? sigOf(a) : a.uid; if (!canBeCache.has(k)) canBeCache.set(k, blockReps.filter(b => canBlock(b, a))); return canBeCache.get(k); };
     const canBeBlocked = a => blockedBy(a).length > 0;
-    // Lethal on board? Assume they block our biggest blockable attackers.
+    // Lethal on board (life <= 0 OR 21 Commander damage)? Assume they block our biggest blockable attackers.
     const unblockable = cands.filter(a => !canBeBlocked(a));
     const blockable = cands.filter(a => canBeBlocked(a)).sort((a, b) => adm(b) - adm(a));
-    const through = unblockable.reduce((s, a) => s + dmgVs(a, D), 0) + blockable.slice(blockers.length).reduce((s, a) => s + dmgVs(a, D), 0);
-    if (through >= D.life && !(P.aiLevel === 'easy' && grand() < 0.3)) return cands;
+    const unblocked = [...unblockable, ...blockable.slice(blockers.length)];
+    const through = unblocked.reduce((s, a) => s + dmgVs(a, D), 0);
+    const cmdThrough = G.format === 'commander' ? unblocked.filter(a => a.isCommander).reduce((s, a) => s + dmgVs(a, D), 0) : 0;
+    const isCmdLethal = cmdThrough > 0 && ((D.cmdBy && D.cmdBy[P.i]) || 0) + cmdThrough >= 21;
+    if ((through >= D.life || isCmdLethal) && !(P.aiLevel === 'easy' && grand() < 0.3)) return cands;
     if (P.aiLevel === 'easy') return cands.filter(a => !canBeBlocked(a) || grand() < 0.5);
     return cands.filter(a => {
         if (!canBeBlocked(a)) return true;
@@ -762,6 +774,7 @@ async function aiCombatRounds(P, attackers) {
         await combatWindow('Blockers declared'); // respond before damage
         if (G.over) return false;
         G.phase = 'combatDamage';
+        if (typeof bandChoices === 'function') await bandChoices();
         combatDamage(P);
         await settle();
         renderGame();

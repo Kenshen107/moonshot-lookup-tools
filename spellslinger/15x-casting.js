@@ -54,7 +54,7 @@ async function preChoose(P, src, effects) {
     if (P.isAI || (AUTOPLAY && !window.__PRE_FORCE)) { // the computer chooses at the same moment (only for the cards that give it a rule: AI_PRE, 15zp-blc3.js)
         if (typeof AI_PRE === 'undefined') return null;
         const o2 = { pre: [], cmd: {}, list: [] }; let any2 = false;
-        for (const e of effects) if (e && e.t === 'cmd' && AI_PRE[e.id]) { o2.cmd[e.id] = AI_PRE[e.id](P, src, e); any2 = true; }
+        for (const e of effects) if (e && e.t === 'cmd' && AI_PRE[e.id]) { o2.cmd[e.id] = await AI_PRE[e.id](P, src, e); any2 = true; } // (a choice may be asked of another player: Volcanic Offering)
         return any2 ? o2 : null;
     }
     const out = { pre: [], cmd: {}, list: [] }; let any = false;
@@ -71,6 +71,15 @@ async function preChoose(P, src, effects) {
                 out.pre.push(pick || null); any = true;
                 if (!pick) break;
             }
+        } else if (e.t === 'modal' && e.modes) {
+            // "Choose one —" on a trigger or spell: the mode, and a target in it, are chosen as it goes on the stack (rules 601.2b-c, 603.3c),
+            // not as it resolves (player report 2026-12-15, The Unicomplex). Cancelling leaves the choice to resolution.
+            const i = await pickModes(P, { modeN: { min: e.min ?? 1, max: e.n || 1 } }, e.modes, src);
+            if (i === null || i === undefined) continue;
+            const sub = await preChoose(P, src, [].concat(i).flatMap(k => e.modes[k] || []));
+            if (sub === false) continue;
+            (out.modal = out.modal || {})[effects.indexOf(e)] = i; any = true;
+            if (sub) { out.pre.push(...(sub.pre || [])); Object.assign(out.cmd, sub.cmd || {}); }
         } else if ((DRY_KINDS.has(e.t) || (e.t === 'cmd' && DRY_CMD.has(e.id) && !PRE_CMD[e.id])) && !e.target) {
             const picks = await slDryPicks(P, src, e);
             if (picks) { (out.tq = out.tq || {})[effects.indexOf(e)] = picks; any = true; }
@@ -145,13 +154,15 @@ async function slDryPicks(P, src, e) {
     const picks = [];
     for (let guard = 0; guard < 6; guard++) {
         const ck = slCheckpoint(); if (!ck) return null;
-        window.__DRY = { replay: picks.slice(), picks: [] };
+        const dry = { replay: picks.slice(), picks: [] };
+        window.__DRY = dry;
         let done = false, aborted = false;
         try { await applyEffect(P, e, null, src); done = true; }
-        catch (err) { if (err instanceof SlDryAbort) aborted = true; else { window.__DRY = null; slRestore(ck); return picks.length ? picks : null; } }
-        const d = window.__DRY; window.__DRY = null; slRestore(ck);
-        if (d.picks.length) picks.push(...d.picks);
-        if (done || !aborted || !d.picks.length) break;
+        catch (err) { if (err instanceof SlDryAbort) aborted = true; else { if (window.__DRY === dry) window.__DRY = null; slRestore(ck); return picks.length ? picks : null; } }
+        if (window.__DRY === dry) window.__DRY = null;
+        slRestore(ck);
+        if (dry.picks.length) picks.push(...dry.picks);
+        if (done || !aborted || !dry.picks.length) break;
     }
     return picks.length ? picks : null;
 }

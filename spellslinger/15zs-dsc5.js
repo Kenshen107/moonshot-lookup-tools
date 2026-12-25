@@ -1,6 +1,6 @@
 // Spellslinger Duels - engine pieces for Duskmourn Commander round 5 (2026-12-11). Wordings: rules/dsc5.js. CMD ids start with ds_.
 
-TRIG_FN.ds_firstAttacker = (o, ctx) => { if (!ctx.o || ctx.o.owner !== o.owner) return false; const k = `${G.turn}:${G.extraCombatOn ? 1 : 0}:${o.uid}`; if (o.dsDevKey === k) return false; o.dsDevKey = k; return true; };
+TRIG_FN.ds_firstAttacker = (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner); // the 'attacks' event carries the whole list of attackers (once per declaration)
 TRIG_FN.ds_cellarCast = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && !!ctx.o && ctx.o.manaSpent !== undefined && ctx.o.manaSpent < (ctx.o.card.cmc || 0);
 TRIG_FN.ds_myEnchantEnters = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && /\bEnchantment\b/.test(ctx.o.card.type) && !ctx.o.dsOnduCopy && o.dsOnduTurn !== G.turn && (o.dsOnduTurn = G.turn, true);
 

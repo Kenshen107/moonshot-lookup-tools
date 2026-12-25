@@ -1,0 +1,127 @@
+// Spellslinger Duels - rules pack mkc1 (2026-12-23): Murders at Karlov Manor Commander decks (MKC): Blame Game, Deadly Disguise, Deep Clue Sea, Revenant Recon. Engine: 15zz-mkc1.js (CMD ids start with mk_).
+const mkAct = (R, line, costText, effects, patch) => { const a = parseActivated(`${costText}: Draw a card.`, R); a.effects = effects; a.text = line; if (patch) patch(a); R.acts.push(a); return a; };
+
+// ===== Surveil =====
+clx('Whenever you surveil, put a +1/+1 counter on ~.', R => { R.trig.push({ ev: 'surveiled', fn: 'mk_mySurv', effects: [cmd('mk_selfCtr')] }); });
+clx('As long as ~ has three or more +1/+1 counters on it, it can attack as though it didn\'t have defender.', R => { R.mkPhantasm = true; });
+clx('At the beginning of your end step, you may return target creature card with power less than ~\'s from your graveyard to the battlefield with a finality counter on it.', R => { R.trig.push({ ev: 'end', fn: 'mk_myEnd', effects: [cmd('mk_mirko')] }); });
+clx('Whenever you surveil for the first time each turn, ~ deals 1 damage to each opponent and you gain 1 life.', R => { R.trig.push({ ev: 'surveiled', fn: 'mk_firstSurv', effects: [cmd('mk_snitch')] }); });
+clx('Whenever you surveil, return ~ to its owner\'s hand.', R => { R.trig.push({ ev: 'surveiled', fn: 'mk_mySurv', effects: [cmd('mk_bounceSelf')] }); });
+clx('Whenever you surveil, you may pay {1}{U}. If you do, create a token that\'s a copy of ~.', R => { R.trig.push({ ev: 'surveiled', fn: 'mk_mySurv', effects: [cmd('mk_catchers')] }); });
+clx('You may look at an additional two cards each time you surveil.', R => { R.mkSurvPlus = true; });
+clx('Exile ~: Shuffle your graveyard into your library.', (R, m, ctx) => { mkAct(R, ctx.line, 'Exile ~', [cmd('mk_shuffleGy')]); });
+clx('When ~ enters and at the beginning of your upkeep, surveil 1.', R => { R.etb.push({ t: 'surveil', n: 1 }); R.trig.push({ ev: 'upkeep', fn: 'mk_myUpkeep', effects: [{ t: 'surveil', n: 1 }] }); });
+clx('Whenever one or more creature cards are put into your graveyard from your library, investigate.', R => { R.trig.push({ ev: 'libToGy', fn: 'mk_libCreatureGy', effects: [{ t: 'artToken', n: 1, kind: 'clue' }] }); R.trig.push({ ev: 'milled', fn: 'mk_milledCreature', effects: [{ t: 'artToken', n: 1, kind: 'clue' }] }); });
+clx('You may play lands and cast spells from among cards in your graveyard you\'ve surveilled this turn. If you cast a spell this way, you pay life equal to its mana value rather than paying its mana cost.', R => { R.mkEye = true; });
+clx('Surveil 2, then choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it instead.', R => { R.spell = [cmd('mk_briefing')]; });
+clx('Surveil 3, then return a creature card from your graveyard to the battlefield with a finality counter on it. Exile ~ with three time counters on it.', R => { R.spell = [cmd('mk_serenade')]; });
+clx('Whenever you remove a time counter from ~ while it\'s exiled, surveil 1.', R => { R.mkWatcher = true; });
+
+// ===== Dimir and blue-black cards =====
+clx('{X}: ~ becomes a copy of target creature card in your graveyard with mana value X, except its name is ~, it\'s legendary in addition to its other types, and it has this ability.', (R, m, ctx) => { const a = parseActivated('{X}: Draw X cards.', R); a.effects = [cmd('mk_lazav', { n: 'X' })]; a.text = ctx.line; R.acts.push(a); });
+clx('At the beginning of your upkeep, if ~ is in your graveyard, you may pay 1 life. If you do, return it to your hand.', R => { const a = parseActivated('Pay 1 life: Draw a card. Activate only during your upkeep.', R); a.effects = [cmd('mk_masterBack')]; a.upkeepOnly = true; a.text = 'At the beginning of your upkeep, if ~ is in your graveyard, you may pay 1 life. If you do, return it to your hand.'; R.gyActs = R.gyActs || []; R.gyActs.push(a); });
+clx('{3}{U}{B}{B}, {T}, Sacrifice ~: Mill four cards, then return a creature card from your graveyard to the battlefield tapped.', (R, m, ctx) => { mkAct(R, ctx.line, '{3}{U}{B}{B}, {T}, Sacrifice ~', [cmd('mk_karfell')]); });
+clx('{2}, Exile a land card from your graveyard: ~ becomes a 3/4 Elemental creature until end of turn. It\'s still a land.', (R, m, ctx) => { mkAct(R, ctx.line, '{2}', [cmd('mk_hostile')], a => { a.cost.mkGy = 'Land'; }); });
+clx('Whenever a nontoken creature an opponent controls dies, create a tapped 2/2 black Zombie creature token.', R => { R.trig.push({ ev: 'creatureDies', fn: 'mk_oppNontokenDies', effects: [cmd('mk_zombie')] }); });
+clx('At the beginning of your upkeep, if you have the city\'s blessing, reveal the top card of your library and put it into your hand. Each opponent loses X life and you gain X life, where X is that card\'s mana value.', R => { R.trig.push({ ev: 'upkeep', fn: 'mk_blessedUpkeep', effects: [cmd('mk_prophet')] }); });
+clx('As long as you have the city\'s blessing, Detectives you control can\'t be blocked.', R => { R.mkDetectiveBless = true; });
+clx('Gain control of target creature with power 2 or less.', R => { R.spell = [cmd('mk_connive', { target: 'creature', good: false })]; R.mkConnive = true; });
+clx('Counter target spell. You may cast a creature, instant, sorcery, or planeswalker spell from your graveyard with mana value less than or equal to that spell\'s mana value without paying its mana cost.', R => { R.spell = [cmd('mk_counterpoint', { target: 'spell', filter: 'any', good: false })]; });
+clx('You may cast ~ as though it had flash. If you cast it any time a sorcery couldn\'t have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step.', R => { R.flash = true; R.mkNecromancy = true; });
+clx('When ~ enters, if it\'s on the battlefield, it becomes an Aura with "enchant creature put onto the battlefield with ~." Put target creature card from a graveyard onto the battlefield under your control and attach ~ to it. When ~ leaves the battlefield, that creature\'s controller sacrifices it.', R => { R.etb.push(cmd('mk_necromancy')); });
+clx('During each opponent\'s end step, you may cast spells as though they had flash.', R => { R.mkFinalWord = true; });
+clx('There are fifteen or more cards in your graveyard.', R => { R.mkCaseVisage = true; R.trig.push({ ev: 'end', who: 'your', effects: [cmd('mk_caseSolve')] }); });
+clx('Whenever you cast a nonlegendary creature spell, copy that spell.', R => { R.castTrig = R.castTrig || []; R.mkCaseCopy = true; R.trig.push({ ev: 'cast', fn: 'mk_castNonlegCreature', effects: [cmd('mk_caseCopy')] }); });
+clx('At the beginning of each of your postcombat main phases, there is an additional beginning phase after this phase.', R => { R.trig.push({ ev: 'main2', fn: 'mk_myMain2', effects: [cmd('mk_extraBeginning')] }); });
+clx('When ~ enters, each player chooses two nontoken, non-Vehicle creatures they control. Exile them until ~ leaves the battlefield.', R => { R.etb.push(cmd('mk_steamboatEnter')); });
+clx('Whenever ~ attacks, put a card exiled with it into its owner\'s graveyard. If you do, investigate.', R => { R.trig.push({ ev: 'attacks', fn: 'mk_selfAttacks', effects: [cmd('mk_steamboatAttack')] }); });
+
+// ===== Face-down creatures: cloak, manifest and turning face up =====
+clx('Whenever ~ or another permanent you control is turned face up, scry 1, then draw a card. This ability triggers only once each turn.', R => { R.trig.push({ ev: 'turnedUp', fn: 'mk_trueIdent', effects: [cmd('mk_trueIdent')] }); });
+clx('When ~ enters, put a flying counter on each face-down creature you control.', R => { R.etb.push(cmd('mk_flyingDown')); });
+clx('Face-down creatures you control enter with a flying counter on them.', R => { R.mkDownFlying = true; });
+clx('At the beginning of your upkeep, you may cloak the top card of your library.', R => { R.trig.push({ ev: 'upkeep', fn: 'mk_myUpkeep', effects: [cmd('mk_cloakMay')] }); });
+clx('When ~ is turned face up, you may choose new targets for any number of other spells and/or abilities.', R => { R.trig.push({ ev: 'turnedUp', fn: 'selfTurned', effects: [cmd('mk_boltbender')] }); });
+clx('Whenever ~ or another creature you control is turned face up, put +1/+1 counters on that creature equal to its power.', R => { R.trig.push({ ev: 'turnedUp', fn: 'mk_myCreatureUp', effects: [cmd('mk_experiment12')] }); });
+clx('Whenever ~ or another creature you control is turned face up, create a 0/0 green Ooze creature token with trample. The token enters with X +1/+1 counters on it, where X is the number of other creatures you control.', R => { R.trig.push({ ev: 'turnedUp', fn: 'mk_myCreatureUp', effects: [cmd('mk_printlifter')] }); });
+clx('{T}: The next face-down creature spell you cast this turn costs {3} less to cast.', (R, m, ctx) => { mkAct(R, ctx.line, '{T}', [cmd('mk_projektor')]); });
+clx('If turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.', R => { R.mkProjektorDouble = true; });
+clx('Whenever you cast a colorless creature spell, manifest the top card of your library.', R => { R.trig.push({ ev: 'cast', fn: 'mk_castColorlessCreature', effects: [cmd('mk_manifestTop')] }); });
+clx('Whenever you attack with creatures with total power 6 or greater, you may turn a face-down creature you control face up.', R => { R.trig.push({ ev: 'attacks', fn: 'mk_attackPower6', effects: [cmd('mk_turnOneUp')] }); });
+clx('Whenever a permanent you control is turned face up, you gain 1 life for each creature you control.', R => { R.trig.push({ ev: 'turnedUp', fn: 'mk_myTurnedUp', effects: [cmd('mk_masteryLife')] }); });
+clx('{3}{W}: Manifest the top card of your library.', (R, m, ctx) => { mkAct(R, ctx.line, '{3}{W}', [cmd('mk_manifestTop')]); });
+clx('When ~ dies, return it to the battlefield face down under your control.', R => { R.trig.push({ ev: 'creatureDies', fn: 'selfDies', effects: [cmd('mk_phoenixBack')] }); });
+clx('As ~ is turned face up, put five +1/+1 counters on it.', R => { R.mkHydra = true; });
+clx('Face-down creature spells you cast cost {1} less to cast.', R => { R.mkDownCostLess = true; });
+clx('{1}{G}: Turn ~ face down.', (R, m, ctx) => { mkAct(R, ctx.line, '{1}{G}', [cmd('mk_turnDown')]); });
+clx('When ~ is turned face up, search your library for a land card with a basic land type, reveal it, put it into your hand, then shuffle.', R => { R.trig.push({ ev: 'turnedUp', fn: 'selfTurned', effects: [cmd('mk_gardener')] }); });
+clx('Whenever another permanent you control is turned face up, if it\'s a creature, put two +1/+1 counters on it.', R => { R.trig.push({ ev: 'turnedUp', fn: 'mk_otherCreatureUp', effects: [cmd('mk_saltRoad')] }); });
+clx('When ~ is turned face up, add two mana of any one color. Until end of turn, you don\'t lose this mana as steps and phases end.', R => { R.trig.push({ ev: 'turnedUp', fn: 'selfTurned', effects: [cmd('mk_branch')] }); });
+clx('Whenever a creature you control that was turned face up this turn deals combat damage to a player, draw a card.', R => { R.trig.push({ ev: 'hitPlayer', fn: 'mk_upTurnHit', effects: [{ t: 'draw', n: 1 }] }); });
+clx('{T}: Turn target face-down attacking creature you control face up.', (R, m, ctx) => { mkAct(R, ctx.line, '{T}', [cmd('mk_kaustTurn', { target: 'perm', filter: 'creature', mine: true, good: true })], a => { a.mkFaceDownAttacker = true; }); });
+clx('For each player, exile up to one target nonland permanent that player controls. For each permanent exiled this way, its controller cloaks the top card of their library.', R => { R.spell = [cmd('mk_absence')]; });
+clx('Choose target creature you control. Turn it face up if it\'s face down. Then it deals damage equal to its power to each other creature.', R => { R.spell = [cmd('mk_showstopping', { target: 'creature', good: true, mine: true })]; });
+
+// ===== Goad, suspect and investigate =====
+clx('When ~ enters, suspect target creature an opponent controls. As long as ~ remains on the battlefield, that creature is also goaded.', R => { R.etb.push(cmd('mk_hotPursuit')); });
+clx('At the beginning of combat on your turn, if two or more players have lost the game, gain control of all goaded and/or suspected creatures until end of turn. Untap them. They gain haste until end of turn.', R => { R.trig.push({ ev: 'combat', fn: 'mk_twoLost', effects: [cmd('mk_hotCombat')] }); });
+clx('Whenever ~ attacks, suspect target creature. Then goad all suspected creatures.', R => { R.trig.push({ ev: 'attacks', fn: 'mk_selfAttacks', effects: [cmd('mk_nelly')] }); });
+clx('Whenever one or more creatures an opponent controls deal combat damage to one or more of your opponents, you and the controller of those creatures each draw a card.', R => { R.trig.push({ ev: 'hitPlayer', fn: 'mk_nellyHit', effects: [cmd('mk_nellyDraw')] }); });
+clx('At the beginning of combat on your turn, investigate for each goaded creature you control. Then each creature you control is no longer goaded.', R => { R.trig.push({ ev: 'combat', fn: 'mk_myCombat', effects: [cmd('mk_sleuth')] }); });
+clx('Put a double strike counter on target creature, then goad each creature that had a double strike counter put on it this way.', R => { R.spell = [cmd('mk_showdown', { target: 'creature', good: false })]; });
+clx('Overload {4}{R}{R}{R}', R => { R.overload = { cost: parseCost('{4}{R}{R}{R}'), spell: [cmd('mk_showdownAll')], text: 'Overload {4}{R}{R}{R}' }; });
+clx('Return target creature card from an opponent\'s graveyard to the battlefield under their control with a duty counter on it. For as long as that creature has a duty counter on it, it is goaded, can\'t attack you or a permanent you control, and can\'t block creatures you control.', R => { R.spell = [cmd('mk_obligation')]; });
+clx('Cast ~ only during combat on an opponent\'s turn.', R => { R.mkBait = true; });
+clx('Prevent all combat damage that would be dealt to you and planeswalkers you control this turn. Untap all attacking creatures and goad them. After this phase, there is an additional combat phase.', R => { R.spell = [cmd('mk_bait')]; });
+clx('Whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn.', R => { R.trig.push({ ev: 'attacks', fn: 'mk_attacksOpp', effects: [cmd('mk_warmonger')] }); });
+clx('Whenever you investigate for the first time each turn, investigate an additional time.', R => { R.trig.push({ ev: 'investigated', fn: 'mk_firstInv', effects: [{ t: 'artToken', n: 1, kind: 'clue', inv: true }] }); });
+clx('{1}{G}, Exile a creature card from your graveyard: Investigate. You gain 2 life.', (R, m, ctx) => { mkAct(R, ctx.line, '{1}{G}', [{ t: 'artToken', n: 1, kind: 'clue', inv: true }, { t: 'gain', n: 2 }], a => { a.cost.mkGy = 'Creature'; }); });
+clx('When ~ enters, investigate X times, where X is the number of opponents you have.', R => { R.etb.push(cmd('mk_investOpps')); });
+clx('Whenever ~ attacks, clash with defending player.', R => { R.trig.push({ ev: 'attacks', fn: 'mk_selfAttacks', effects: [cmd('mk_marvoClash')] }); });
+clx('Whenever you win a clash, draw a card. Then you may cast a spell from your hand with mana value 8 or less without paying its mana cost.', R => { R.trig.push({ ev: 'clash', fn: 'mk_iWonClash', effects: [cmd('mk_marvoWin')] }); });
+clx('Parley — Whenever ~ attacks, each player reveals the top card of their library. For each nonland card revealed this way, you investigate. Then each player draws a card.', R => { R.trig.push({ ev: 'attacks', fn: 'mk_selfAttacks', effects: [cmd('mk_parley')] }); });
+clx('Whenever ~ attacks, each player reveals the top card of their library. For each nonland card revealed this way, you investigate. Then each player draws a card.', R => { R.trig.push({ ev: 'attacks', fn: 'mk_selfAttacks', effects: [cmd('mk_parley')] }); });
+clx('At the beginning of your end step, you may untap all lands you control. If you do, you can\'t cast spells until your next turn.', R => { R.trig.push({ ev: 'end', fn: 'mk_myEnd', effects: [cmd('mk_untapLands')] }); });
+clx('When ~ enters, create Tiny, a legendary 2/2 green Dog Detective creature token with trample.', R => { R.etb.push(cmd('mk_tiny')); });
+clx('{1}, Sacrifice an artifact token: Put a +1/+1 counter on each Dog you control.', (R, m, ctx) => { mkAct(R, ctx.line, '{1}, Sacrifice a token', [cmd('mk_sophia')], a => { a.cost.sacPerm = 'artifact token'; }); });
+clx('Clues you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0" and equip {2}.', R => { R.mkArmed = true; });
+clx('At the beginning of each combat, other Clues you control become 6/6 Plant creatures in addition to their other types until end of turn.', R => { R.trig.push({ ev: 'combat', fn: 'mk_always', effects: [cmd('mk_kelp')] }); });
+clx('Creatures you control get +X/+X, where X is the number of cards you\'ve drawn this turn.', R => { R.mkKnowledge = true; });
+clx('Whenever ~ enters or deals combat damage to a player, exile up to one target nonland permanent. For as long as that card remains exiled, its owner may cast it.', R => { R.etb.push(cmd('mk_extortion')); R.trig.push({ ev: 'hitPlayer', fn: 'mk_selfHit', effects: [cmd('mk_extortion')] }); });
+clx('Whenever another player casts a spell from anywhere other than their hand, draw a card.', R => { R.trig.push({ ev: 'cast', fn: 'otc_oppCastNotHand', effects: [{ t: 'draw', n: 1 }] }); });
+clx('At the beginning of your end step, you may pay {2} and sacrifice a token. If you do, create a 4/4 green Rhino Warrior creature token.', R => { R.trig.push({ ev: 'end', fn: 'mk_myEnd', effects: [cmd('mk_killerService')] }); });
+clx('Exile 97 target creatures, then investigate 97 times. Return the exiled cards to the battlefield tapped under their owners\' control at the beginning of the next end step.', R => { R.spell = [cmd('mk_disorder', { n: 'X' })]; });
+
+// ===== Damage, secrets, votes and tokens =====
+clx('Whenever you cast a noncreature spell that targets only ~, you may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy targets that creature.', R => { R.trig.push({ ev: 'cast', fn: 'mk_featherCast', effects: [cmd('mk_feather')] }); });
+clx('When ~ dies, if it\'s not a Spirit, return it to the battlefield under its owner\'s control with four charge counters on it. It\'s a Spirit Detective.', R => { R.trig.push({ ev: 'creatureDies', fn: 'mk_escortDies', effects: [cmd('mk_escortBack')] }); });
+clx('{1}{W}, {T}, Remove a charge counter from ~: Destroy target creature that dealt damage to you this turn.', (R, m, ctx) => { mkAct(R, ctx.line, '{1}{W}, {T}', [cmd('mk_escortKill', { target: 'creature', good: false, mkDmgToMe: true })], a => { a.cost.mkRemoveCharge = 1; }); });
+clx('If an opponent would begin an extra turn, that player skips that turn instead.', R => { R.mkTroubleExtra = true; });
+clx('Whenever an opponent attacks you with two or more creatures, draws their second card each turn, or casts their second spell each turn, you draw a card.', R => { R.trig.push({ ev: 'attacks', fn: 'mk_troubleAttack', effects: [{ t: 'draw', n: 1 }] }); R.trig.push({ ev: 'draw', fn: 'mk_troubleDraw', effects: [{ t: 'draw', n: 1 }] }); R.trig.push({ ev: 'cast', fn: 'mk_troubleCast', effects: [{ t: 'draw', n: 1 }] }); });
+clx('Each player secretly votes for another player, then those votes are revealed. For each vote an opponent received, ~ deals 2 damage to that player and each creature that player controls. For each vote you received, draw a card.', R => { R.spell = [cmd('mk_verdict')]; });
+clx('Each opponent secretly chooses silence or snitch, then the choices are revealed. If each opponent chose silence, ~ deals 4 damage to each of them. If each opponent chose snitch, ~ deals 8 damage to each of them. Otherwise, ~ deals 12 damage to each opponent who chose silence.', R => { R.spell = [cmd('mk_dilemma')]; });
+clx('Prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you don\'t control. If damage from a creature source is prevented this way, ~ deals that much damage to that creature. If damage from a noncreature source is prevented this way, ~ deals that much damage to the source\'s controller.', R => { R.spell = [cmd('mk_comeuppance')]; });
+clx('When ~ enters, prevent all damage that would be dealt to you this turn.', R => { R.etb.push(cmd('mk_squireEnter')); });
+clx('Whenever damage that would be dealt to you is prevented, put that many +1/+1 counters on ~.', R => { R.mkSquire = true; });
+clx('At the beginning of each end step, draw a card for each opponent who drew two or more cards this turn, then create a Treasure token for each opponent who had two or more lands enter the battlefield under their control this turn.', R => { R.trig.push({ ev: 'end', fn: 'mk_always', effects: [cmd('mk_smuggler')] }); });
+clx('When ~ enters, secretly choose an opponent.', R => { R.etb.push(cmd('mk_leoninChoose')); });
+clx('Reveal the player you chose: Exile target creature that\'s attacking you if it\'s controlled by the chosen player. Activate only once.', (R, m, ctx) => { mkAct(R, ctx.line, '{0}', [cmd('mk_leoninExile', { target: 'creature', good: false, mkLeonin: true })], a => { a.onceEver = true; }); });
+clx('If a source would deal damage to an opponent, it deals double that damage to that player instead.', R => { R.mkDuo = true; });
+clx('Whenever ~ is dealt damage, it deals that much damage to any target.', R => { R.trig.push({ ev: 'dealtDamage', fn: 'mk_selfDamaged', effects: [cmd('mk_reckoner', { target: 'any', good: false })] }); });
+clx('{4}, {T}: Remove target attacking or blocking creature from combat.', (R, m, ctx) => { mkAct(R, ctx.line, '{4}, {T}', [cmd('mk_removeCombat', { target: 'creature', good: false, mkCombatOnly: true })]); });
+clx('Choose a creature or planeswalker you control. All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead .', R => { R.spell = [cmd('mk_gideonSac')]; });
+clx('Creatures named Lightning Rager can\'t attack you or planeswalkers you control.', R => { R.mkRiteNoAtk = true; });
+clx('At the beginning of each player\'s upkeep, that player creates a 5/1 red Elemental creature token named Lightning Rager. It has trample, haste, and "At the beginning of the end step, sacrifice ~."', R => { R.trig.push({ ev: 'upkeep', fn: 'mk_always', effects: [cmd('mk_rager')] }); });
+clx('When ~ enters, draw a card for each creature you control with base power and toughness 2/2.', R => { R.etb.push(cmd('mk_duskanaDraw')); });
+clx('Whenever a creature you control with base power and toughness 2/2 attacks, it gets +3/+3 until end of turn.', R => { R.trig.push({ ev: 'attacks', fn: 'mk_duskanaAtk', effects: [cmd('mk_duskanaPump')] }); });
+clx('The first time you would create one or more tokens during each of your turns, you may instead choose a creature other than ~ and create that many tokens that are copies of that creature.', R => { R.mkEsix = true; });
+clx('At the beginning of each upkeep, create a 3/3 blue Serpent creature token named ~\'s Coil.', R => { R.trig.push({ ev: 'upkeep', fn: 'mk_always', effects: [cmd('mk_komaCoil')] }); });
+clx('Other tapped creatures you control have deathtouch.', R => { R.mkSarythTapped = true; });
+clx('Other untapped creatures you control have hexproof.', R => { R.mkSarythUntapped = true; });
+clx('{1}, {T}: Untap another target creature or land you control.', (R, m, ctx) => { mkAct(R, ctx.line, '{1}, {T}', [cmd('mk_saryth', { target: 'perm', filter: 'creature or land', mine: true, mkOther: true, good: true })]); });
+clx('Enchant artifact you control', R => { R.aura = true; R.auraTarget = 'artifact'; R.auraMine = true; });
+clx('At the beginning of your upkeep, create a token that\'s a copy of enchanted artifact. Then if you control eight or more artifacts with the same name as one another, you win the game.', R => { R.trig.push({ ev: 'upkeep', fn: 'mk_myUpkeep', effects: [cmd('mk_mechanized')] }); });
+clx('The first activated ability of an artifact you activate each turn costs {2} less to activate.', R => { R.mkTezzCost = true; });
+clx('+1: Draw two cards. Then discard two cards unless you discard an artifact card.', (R, m, ctx) => { R.acts.push({ loyalty: 1, effects: [cmd('mk_tezzPlus')], text: ctx.line, sorcery: true }); });
+clx('−2: Target artifact becomes an artifact creature. If it isn\'t a Vehicle, it has base power and toughness 4/4.', (R, m, ctx) => { R.acts.push({ loyalty: -2, effects: [cmd('mk_tezzMinus', { target: 'perm', good: true, mine: false, filter: 'artifact' })], text: ctx.line, sorcery: true }); });
+clx('−6: You get an emblem with "Whenever an artifact you control becomes tapped, draw a card."', (R, m, ctx) => { R.acts.push({ loyalty: -6, effects: [cmd('mk_tezzEmblem')], text: ctx.line, sorcery: true }); });

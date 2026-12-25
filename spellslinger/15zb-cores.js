@@ -37,6 +37,7 @@ const dcCheapest = (a, b) => (a.card.cmc || 0) - (b.card.cmc || 0);
 }
 // Extra activation costs: tap N untapped permanents of a type (Captivating Vampire), discard a creature card (Fauna Shaman)
 function dcExtraCostOk(P, o, a) {
+    if (o && o.dcPaying) return true; // the extra cost has just been paid (the creatures are tapped now): don't check it again (found 2026-12-16 with Nullmage Shepherd)
     const c = a && a.cost; if (!c) return true;
     if (c.dcTapN && P.bf.filter(x => !x.tapped && hasType(x, c.dcTapN.sub)).length < c.dcTapN.n) return false;
     if (c.dcDiscard && !P.hand.some(x => x !== o && dcIsCreatureCard(x))) return false;
@@ -73,7 +74,8 @@ async function dcPayExtra(P, o, a) {
         const extra = a && a.cost && (a.cost.dcTapN || a.cost.dcDiscard);
         const paid = extra ? await dcPayExtra(P, o, a) : null;
         if (extra && !paid) return false;
-        const r = await ac.call(this, P, o, a, ...rest);
+        if (paid) o.dcPaying = true;
+        let r; try { r = await ac.call(this, P, o, a, ...rest); } finally { delete o.dcPaying; }
         if (!r && paid) paid.undo();
         return r;
     };

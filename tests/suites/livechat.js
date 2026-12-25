@@ -92,17 +92,17 @@ const PREP = async ({ LIST }) => {
         await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck, code: 'deadbeef' } }));
         await A.page.waitForFunction(() => LIVE.players.length === 2 && LIVE.players.every(p => p.ready), null, { timeout: 15000 });
         ok('the lobby names the player on other files', JSON.stringify(await A.page.evaluate(() => liveVersionOdd())) === '["Bo"]');
-        await A.page.evaluate(() => liveStartClick()); await wait(1500);
+        await A.page.evaluate(() => (LIVE.authMode = false, liveStartClick())); await wait(1500);
         ok('the game does not start while the files differ', await A.page.evaluate(() => !LIVE.on && !LIVE.loading));
         // a page with no fingerprint at all (opened before the update) counts as an old copy
         await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck } }));
         await A.page.waitForFunction(() => LIVE.infos.some(x => x.seat === 1 && x.info && !x.info.code), null, { timeout: 15000 });
         ok('a page with no fingerprint is named as an old copy', JSON.stringify(await A.page.evaluate(() => liveVersionOdd())) === '["Bo"]');
-        await A.page.evaluate(() => liveStartClick()); await wait(1200);
+        await A.page.evaluate(() => (LIVE.authMode = false, liveStartClick())); await wait(1200);
         ok('and it holds the start too', await A.page.evaluate(() => !LIVE.on && !LIVE.loading));
         await B.page.evaluate(() => liveSend({ t: 'info', info: { deck: window.__deck, code: LIVE.codeHash } }));
         await A.page.waitForFunction(() => liveVersionOdd().length === 0 && LIVE.infos.every(x => x.info && x.info.code), null, { timeout: 15000 });
-        await A.page.evaluate(() => liveStartClick());
+        await A.page.evaluate(() => (LIVE.authMode = false, liveStartClick()));
         await Promise.all([A, B].map(p => p.page.waitForFunction(() => typeof G !== 'undefined' && G && G.players && LIVE.on, null, { timeout: 150000 })));
         ok('with the same files the game starts', true);
         ok('the card text matched before turn 1 (nobody was told otherwise)', await A.page.evaluate(() => LIVE.cardsHash.length === 8 && LIVE.desyncs === 0));

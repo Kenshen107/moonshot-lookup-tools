@@ -109,6 +109,87 @@ function liveCancelResume() {
     if (typeof closeModal === 'function') closeModal();
     if (typeof toast === 'function') toast('Stopped rejoining that game. You can resume or forget it under Play online.');
 }
+// ---- Periodic state checkpoints (Phase 3A: fast reconnects without replaying from Turn 0)
+function liveCkptCardIds() {
+    const infos = [...(LIVE.infos || [])].sort((a, b) => a.seat - b.seat);
+    const decks = infos.map(x => x.info && x.info.deck).filter(Boolean);
+    const bots = (LIVE.cfg && LIVE.cfg.bots) || [];
+    return [...decks, ...bots].flatMap(d => [...Object.keys(d.cards || {}), d.commander, d.commander2]).filter(Boolean);
+}
+function liveMaybeSaveCkpt() {
+    if (!LIVE.on || LIVE.seat !== 0 || LIVE.fast || LIVE.viewer || !G || G.over) return;
+    if (G.turn < 5 || G.turn % 5 !== 0) return;
+    if (G.phase !== 'main1' || G.busy || G.mode || (G.stack && G.stack.length) || (G.trigQ && G.trigQ.length)) return;
+    if (LIVE.queue.length || LIVE.pend.size || LIVE.nextSeq <= (LIVE.lastCkptSeq || 0)) return;
+    const knownIds = new Set(liveCkptCardIds());
+    const snap = {
+        v: 1, seq: LIVE.nextSeq, turn: G.turn, nPrompt: LIVE.nPrompt,
+        mana: (LIVE.mana || []).slice(), taken: [...(LIVE.taken || [])],
+        rng: GAME_RNG && GAME_RNG.getState ? GAME_RNG.getState() : 0,
+        uidSeq: typeof uidSeq !== 'undefined' ? uidSeq : 1,
+        stackSeq: typeof stackSeq !== 'undefined' ? stackSeq : 1,
+        G: { ...G, log: (G.log || []).slice(-40) }
+    };
+    const data = JSON.stringify(snap, (k, v) => {
+        if (v instanceof Set) return { __set: [...v] };
+        if (k === 'card' && v && typeof v === 'object' && v.id && knownIds.has(v.id)) return { __cid: v.id };
+        if (typeof v === 'function') return undefined;
+        return v;
+    });
+    if (!data || data.length > 110000) return;
+    const digest = typeof liveDigest === 'function' ? liveDigest().h : '';
+    LIVE.lastCkptSeq = snap.seq;
+    liveSend({ t: 'ckpt', seq: snap.seq, turn: snap.turn, digest, data });
+}
+async function liveReplayFromCkpt(ckpt, dec) {
+    const out = { ok: true, error: '', applied: dec.length, total: dec.length, warn: '', fromCkpt: true };
+    liveFast(true);
+    try {
+        const ids = liveCkptCardIds();
+        const cardMap = await cardsByIds(ids);
+        await loadBasics();
+        const parsed = JSON.parse(ckpt.data, (k, v) => {
+            if (v && typeof v === 'object' && Array.isArray(v.__set)) return new Set(v.__set);
+            if (v && typeof v === 'object' && typeof v.__cid === 'string') {
+                const c = cardMap[v.__cid];
+                if (!c) throw new Error('missing card ' + v.__cid);
+                return c;
+            }
+            return v;
+        });
+        if (!parsed || parsed.v !== 1 || !parsed.G || !Array.isArray(parsed.G.players)) throw new Error('bad checkpoint');
+        liveInstall();
+        G = parsed.G;
+        if (typeof uidSeq !== 'undefined') uidSeq = parsed.uidSeq;
+        if (typeof stackSeq !== 'undefined') stackSeq = parsed.stackSeq;
+        const seed = LIVE.cfg && Number.isFinite(LIVE.cfg.seed) ? LIVE.cfg.seed : 1;
+        GAME_RNG = liveRng(seed);
+        if (GAME_RNG.setState) GAME_RNG.setState(parsed.rng >>> 0);
+        LIVE.nPrompt = parsed.nPrompt || 0;
+        LIVE.answers.clear(); LIVE.answerFns.clear(); LIVE.waiters.clear(); LIVE.queue = []; LIVE.pend.clear(); LIVE.pendTake.clear();
+        LIVE.mana = (parsed.mana || ['auto', 'auto', 'auto', 'auto']).slice();
+        manaMode = LIVE.mana[LIVE.seat] || 'auto';
+        if (typeof applyManaMode === 'function') applyManaMode();
+        LIVE.taken = new Set(parsed.taken || []);
+        LIVE.sigPrev = ''; LIVE.stableN = 0; LIVE.outbox = []; LIVE.pendingActCid = null;
+        LIVE.on = true;
+        if (ckpt.digest && typeof liveDigest === 'function' && liveDigest().h !== ckpt.digest) throw new Error('checkpoint digest mismatch');
+        LIVE.log = dec.slice();
+        LIVE.seqSeen = new Set(dec.map(x => x.seq));
+        LIVE.nextSeq = Math.max(ckpt.seq, ...dec.map(x => x.seq + 1));
+        LIVE.logTakes = new Set(parsed.taken || []);
+        dec.forEach(x => { if (!x.d) return; if (x.d.k === 't') LIVE.logTakes.add(x.d.seat); else if (x.d.k === 'r') LIVE.logTakes.delete(x.d.seat); });
+        LIVE.buffered.forEach(m => { if (m.seq >= ckpt.seq) { LIVE.seqSeen.add(m.seq); LIVE.log.push(m); } });
+        dec.forEach(m => liveFeed(m, true));
+        if (typeof showView === 'function') { try { showView('play'); } catch (e) { /* ok */ } }
+        Object.assign(out, await liveReplayRun(20000));
+    } catch (e) {
+        out.ok = false; out.error = String((e && e.message) || e);
+        console.warn('live: checkpoint restore failed, will fall back to full replay:', out.error);
+    }
+    liveFast(false);
+    return out;
+}
 async function liveResumeGo() {
     if (LIVE.replaying) return;
     const r = LIVE.resume; LIVE.resume = null;
@@ -122,8 +203,19 @@ async function liveResumeGo() {
         }
     }
     const dec = r.log.slice().sort((a, b) => a.seq - b.seq);
-    showModal(`<h2>Catching up...</h2><p class="loading">Replaying ${dec.length} move${dec.length === 1 ? '' : 's'}...</p><div class="row" style="margin-top:10px;"><button class="btn" onclick="liveCancelResume()">Cancel &amp; leave</button></div>`);
-    const res = await liveReplayGame({ cfg: LIVE.cfg, infos: LIVE.infos, decisions: dec });
+    let res;
+    if (r.ckpt) {
+        showModal(`<h2>Catching up...</h2><p class="loading">Restoring turn ${r.ckpt.turn} checkpoint + ${dec.length} move${dec.length === 1 ? '' : 's'}...</p><div class="row" style="margin-top:10px;"><button class="btn" onclick="liveCancelResume()">Cancel &amp; leave</button></div>`);
+        res = await liveReplayFromCkpt(r.ckpt, dec);
+        if (!res.ok && !res.cancelled && !r.fullFallback) {
+            // Seamless automatic fallback to full Turn-0 replay if checkpoint ever mismatches
+            LIVE.on = false; LIVE.loading = true;
+            try { await liveJoin(code, LIVE.name, '&full=1'); return; } catch (e) { /* fall through to error modal */ }
+        }
+    } else {
+        showModal(`<h2>Catching up...</h2><p class="loading">Replaying ${dec.length} move${dec.length === 1 ? '' : 's'}...</p><div class="row" style="margin-top:10px;"><button class="btn" onclick="liveCancelResume()">Cancel &amp; leave</button></div>`);
+        res = await liveReplayGame({ cfg: LIVE.cfg, infos: LIVE.infos, decisions: dec });
+    }
     LIVE.loading = false;
     if (res.cancelled) { LIVE.on = false; return; }
     if (!res.ok) {

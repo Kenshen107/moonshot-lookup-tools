@@ -677,7 +677,7 @@ Object.assign(CMD, {
         }
         log(`${a.card.name} fights ${b.card.name}.`);
         const pa = Math.max(0, pow(a)), pb = Math.max(0, pow(b));
-        damage(b, pa, a); damage(a, pb, b);
+        damage(b, pa, a); damage(a, pb, b); p1Fight(a, b);
         a.foughtTurn = b.foughtTurn = G.turn; a.foughtBy = b.foughtBy = P.i;
     },
     // The Guardian of Forever: sacrifice another nontoken creature; it returns at the next end step

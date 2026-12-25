@@ -8957,9 +8957,9 @@
             <!-- Buy from a TCGplayer Quicklist printout (2026-11-14, owner's request) -->
             <section class="qlb" id="qlBuy">
                 <h2>📄 Buy from a TCGplayer Quicklist</h2>
-                <p class="qlb-note"><b>1.</b> Load the Quicklist printout (in TCGplayer's Quicklist, choose Print and save it as a PDF). Every column is read: card, set, condition, printing, language, quantity, line number, Market and Low Price. <b>2.</b> Each card is valued at the <b>lower of Market and Low Price</b> × quantity and offered at 50% unless you change it; any card can have its own %. A card you're not sure about can go in the <b>Maybe pile</b>, which stays out of the totals. <b>3.</b> Add the seller's and your name, tick how the seller wants to be paid, and print the buy slip to be signed.</p>
+                <p class="qlb-note"><b>1.</b> Load the TCGplayer Quicklist <b>PDF</b> (and optionally select the matching 3-column <b>TCGplayer Import Log .csv</b> at the same time — or load a full Quicklist CSV — to attach TCGplayer SKU IDs for <b>tcg.moonshotbackend.com</b> export). <b>2.</b> Each card is valued at the <b>lower of Market and Low Price</b> × quantity and offered at the cash payout % unless overridden or checked on the <b>Hotlist checklist</b>. <b>3.</b> Move unsure cards to <b>Maybe</b>, print the buy slip, and click <b>Export Backend CSV</b> to download only the bought cards.</p>
                 <div class="qlb-load">
-                    <label class="qlb-file">📂 Choose the Quicklist PDF<input type="file" id="qlbFile" accept=".pdf,application/pdf" onchange="qlbLoadFile(this.files[0]); this.value='';"></label>
+                    <label class="qlb-file">📂 Choose Quicklist PDF &amp;/or CSV<input type="file" id="qlbFile" accept=".pdf,.csv,application/pdf,text/csv" multiple onchange="qlbLoadFiles(this.files); this.value='';"></label>
                     <details id="qlbPasteBox"><summary>…or paste the printout's text</summary>
                         <textarea id="qlbPaste" placeholder="Open the PDF, select all (Ctrl+A), copy and paste here"></textarea>
                         <button type="button" style="width:auto;margin-top:6px;" onclick="qlbLoadText(document.getElementById('qlbPaste').value, 'pasted text')">Read pasted text</button>
@@ -24636,7 +24636,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     const qlbCents = n => { n = Number(n) || 0; return Math.sign(n) * Math.round(Number((Math.abs(n) * 100).toPrecision(12))) / 100; };
 
     let QLB = qlbDefaults();
-    function qlbDefaults() { return { rows: [], cart: [], printMaybe: true, meta: {}, cashPct: 50, bumpPct: 0, seller: '', employee: '', pay: '', payDetail: '', cashOk: false, splitCash: null, splitHow: 'cash', splitOk: false, quote: false, caseChecked: '' }; }
+    function qlbDefaults() { return { rows: [], cart: [], printMaybe: true, meta: {}, cashPct: 50, bumpPct: 0, hotlistPct: 60, seller: '', employee: '', pay: '', payDetail: '', cashOk: false, splitCash: null, splitHow: 'cash', splitOk: false, quote: false, caseChecked: '' }; }
     try { const s = JSON.parse(localStorage.getItem(QLB_KEY) || 'null'); if (s && Array.isArray(s.rows)) QLB = Object.assign(qlbDefaults(), s); } catch (e) {}
     function qlbSave() { try { localStorage.setItem(QLB_KEY, JSON.stringify(QLB)); } catch (e) {} }
     // Undo (2026-11-14, owner): a snapshot is taken before anything is deleted or replaced; ↶ Undo puts it back.
@@ -24795,12 +24795,136 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         return lines;
     }
 
+    // TCGplayer Category IDs for tcg.moonshotbackend.com Import Log CSV (<categoryId>,<skuId>,<qty>)
+    const QLB_CAT_IDS = [
+        [/^magic/i, 1], [/yu-?gi-?oh/i, 2], [/pok[eé]mon/i, 3], [/lorcana/i, 71], [/one piece/i, 68],
+        [/flesh and blood/i, 62], [/star wars/i, 79], [/digimon/i, 63], [/dragon ball/i, 27],
+        [/weiss schwarz/i, 20], [/final fantasy/i, 24], [/vanguard/i, 16], [/union arena/i, 81],
+        [/grand archive/i, 74], [/sorcery/i, 77], [/altered/i, 82], [/gundam/i, 86], [/metazoo/i, 65]
+    ];
+    function qlbCategoryId(game) {
+        const g = String(game || '').trim();
+        for (const [re, id] of QLB_CAT_IDS) if (re.test(g)) return id;
+        return 1;
+    }
+    function qlbSplitCSVLine(line) {
+        const out = []; let cur = '', q = false;
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+            else { if (ch === '"') q = true; else if (ch === ',') { out.push(cur.trim()); cur = ''; } else cur += ch; }
+        }
+        out.push(cur.trim());
+        return out;
+    }
+    function qlbNormCond(raw, printCol) {
+        let s = String(raw || '').trim(), pr = String(printCol || '').trim();
+        const conds = [[/\bnear mint\b|^nm\b/i, 'NM'], [/\blightly played\b|^lp\b/i, 'LP'], [/\bmoderately played\b|^mp\b/i, 'MP'], [/\bheavily played\b|^hp\b/i, 'HP'], [/\bdamaged\b|^dmg\b|^d$/i, 'DMG'], [/\bsealed\b/i, 'Sealed']];
+        let cond = '';
+        for (const [re, code] of conds) if (re.test(s)) { cond = code; s = s.replace(re, '').trim(); break; }
+        if (!pr && s) pr = s;
+        if (!pr) pr = 'Normal';
+        return { cond: cond || 'NM', printing: pr };
+    }
+    function qlbParseCSV(text) {
+        const rawLines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+        if (!rawLines.length) return { rows: [], meta: {} };
+        const hdr = qlbSplitCSVLine(rawLines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+        const col = (...names) => {
+            for (const n of names) { const idx = hdr.indexOf(n); if (idx >= 0) return idx; }
+            return -1;
+        };
+        const iName = col('product name', 'name', 'card name', 'title');
+        const iSet = col('set name', 'set', 'edition');
+        const iGame = col('product line', 'game', 'category');
+        const iSku = col('tcgplayer id', 'tcgplayer sku', 'sku', 'sku id', 'product id');
+        const iCond = col('condition', 'cond');
+        const iPrint = col('printing', 'finish', 'foil');
+        const iLang = col('language', 'lang');
+        const iQty = col('add to quantity', 'total quantity', 'quantity', 'qty');
+        const iMkt = col('tcg market price', 'market price', 'market');
+        const iLow = col('tcg low price', 'low price', 'low', 'tcg direct low', 'tcg low price with shipping');
+        const numOrNull = v => { if (v == null || v === '') return null; const n = parseFloat(String(v).replace(/[$,]/g, '')); return isNaN(n) ? null : n; };
+        const rows = [];
+        if (iName < 0) return { rows: [], meta: {} };
+        for (let k = 1; k < rawLines.length; k++) {
+            const c = qlbSplitCSVLine(rawLines[k]);
+            const name = (c[iName] || '').trim();
+            if (!name) continue;
+            const qty = Math.max(1, parseInt(iQty >= 0 ? c[iQty] : '1', 10) || 1);
+            const game = iGame >= 0 ? c[iGame] : '';
+            const cp = qlbNormCond(iCond >= 0 ? c[iCond] : 'NM', iPrint >= 0 ? c[iPrint] : '');
+            const sku = iSku >= 0 ? String(c[iSku] || '').replace(/\D/g, '') : '';
+            rows.push({
+                num: rows.length + 1,
+                name,
+                set: iSet >= 0 ? c[iSet] : '',
+                game,
+                categoryId: qlbCategoryId(game),
+                sku: sku || '',
+                cond: cp.cond,
+                printing: cp.printing,
+                lang: iLang >= 0 && c[iLang] ? c[iLang] : 'EN',
+                qty,
+                market: iMkt >= 0 ? numOrNull(c[iMkt]) : null,
+                low: iLow >= 0 ? numOrNull(c[iLow]) : null,
+                pct: null,
+                hotlist: false,
+                maybe: false
+            });
+        }
+        return { rows, meta: { source: 'csv' } };
+    }
+    function qlbParseImportLog(text) {
+        const rawLines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+        if (!rawLines.length) return null;
+        const out = [];
+        for (const l of rawLines) {
+            const m = l.match(/^\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*$/);
+            if (!m) return null;
+            out.push({ categoryId: Number(m[1]), sku: m[2], qty: Math.max(1, parseInt(m[3], 10) || 1) });
+        }
+        return out.length ? out : null;
+    }
+    let qlbPendingLog = null;
+    function qlbAttachImportLog(log, label) {
+        const qlRows = QLB.rows.filter(r => !r.custom);
+        if (!qlRows.length) {
+            qlbPendingLog = { log, label };
+            qlbStatus(`Loaded ${log.length} SKU${log.length === 1 ? '' : 's'} from ${label}. Now choose the matching Quicklist PDF to pair them with card names & prices.`);
+            return;
+        }
+        const n = Math.min(qlRows.length, log.length);
+        for (let i = 0; i < n; i++) {
+            qlRows[i].categoryId = log[i].categoryId;
+            qlRows[i].sku = log[i].sku;
+        }
+        QLB.meta = Object.assign({}, QLB.meta, { logFile: label });
+        qlbSave();
+        qlbRender();
+        const warn = qlRows.length !== log.length ? ` (PDF had ${qlRows.length} rows, CSV had ${log.length} — paired first ${n})` : '';
+        qlbStatus(`Paired ${n} TCGplayer SKU${n === 1 ? '' : 's'} from ${label}${warn} — ready to export for tcg.moonshotbackend.com.`);
+    }
+    async function qlbLoadFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        // Load PDF(s) before 3-column Import Log CSV(s) when both are selected together
+        files.sort((a, b) => (/\.pdf$/i.test(a.name) ? 0 : 1) - (/\.pdf$/i.test(b.name) ? 0 : 1));
+        for (const f of files) await qlbLoadFile(f);
+    }
     async function qlbLoadFile(file) {
         if (!file) return;
         qlbStatus('Reading ' + file.name + '…');
         try {
             if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') qlbApply(qlbParseLines(await qlbPdfLines(file)), file.name);
-            else qlbApply(qlbParseLines(qlbTextToLines(await file.text())), file.name);
+            else if (/\.csv$/i.test(file.name) || file.type === 'text/csv') {
+                const txt = await file.text();
+                const impLog = qlbParseImportLog(txt);
+                if (impLog) { qlbAttachImportLog(impLog, file.name); return; }
+                const parsed = qlbParseCSV(txt);
+                if (parsed.rows.length) qlbApply(parsed, file.name);
+                else qlbApply(qlbParseLines(qlbTextToLines(txt)), file.name);
+            } else qlbApply(qlbParseLines(qlbTextToLines(await file.text())), file.name);
         } catch (e) { qlbStatus(e.message || 'That file could not be read.', true); }
     }
     function qlbLoadText(text, label) {
@@ -24815,9 +24939,14 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         // A buy started by hand keeps its seller and payment; a fresh printout over an old one starts clean.
         if (oldQl.length) qlbSnap('replaced the loaded printout');
         const keep = oldQl.length
-            ? { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, employee: QLB.employee, cart: QLB.cart }
-            : { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, employee: QLB.employee, cart: QLB.cart, seller: QLB.seller, pay: QLB.pay, payDetail: QLB.payDetail, splitCash: QLB.splitCash, splitHow: QLB.splitHow };
+            ? { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistPct: QLB.hotlistPct, employee: QLB.employee, cart: QLB.cart }
+            : { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistPct: QLB.hotlistPct, employee: QLB.employee, cart: QLB.cart, seller: QLB.seller, pay: QLB.pay, payDetail: QLB.payDetail, splitCash: QLB.splitCash, splitHow: QLB.splitHow };
         QLB = Object.assign(qlbDefaults(), keep, { rows: res.rows.concat(customs), meta: Object.assign({ file: label, loaded: new Date().toISOString() }, res.meta) });
+        if (qlbPendingLog && !res.rows.some(r => r.sku)) {
+            const pend = qlbPendingLog; qlbPendingLog = null;
+            qlbAttachImportLog(pend.log, pend.label);
+            return;
+        }
         qlbSave();
         const skipped = res.leftover && res.leftover.length > 3 ? ' Some text at the end could not be read as a line: "' + res.leftover.slice(0, 80) + '".' : '';
         qlbStatus('Read ' + res.rows.length + ' lines from ' + label + '.' + skipped, !!skipped);
@@ -24829,7 +24958,11 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     // ---- Math ----
     function qlbUnit(r) { if (r.custom) return r.price != null && !isNaN(r.price) ? Number(r.price) : null; const p = [r.market, r.low].filter(v => v != null); return p.length ? Math.min(...p) : null; }
     function qlbUsed(r) { if (r.custom) return 'custom'; const u = qlbUnit(r); if (u == null) return null; return r.market != null && r.low != null ? (r.low < r.market ? 'low' : 'market') : (r.market != null ? 'market' : 'low'); }
-    function qlbPct(r) { return r.pct != null && r.pct !== '' && !isNaN(r.pct) ? Number(r.pct) : QLB.cashPct; }
+    function qlbPct(r) {
+        if (r.pct != null && r.pct !== '' && !isNaN(r.pct)) return Number(r.pct);
+        if (r.hotlist) return QLB.hotlistPct != null && !isNaN(QLB.hotlistPct) ? Number(QLB.hotlistPct) : QLB.cashPct;
+        return QLB.cashPct;
+    }
     function qlbLine(r) {
         // Lines keep their exact amounts; only the sums are rounded (owner, 2026-11-14). A line is shown to the cent.
         const unit = qlbUnit(r), value = unit == null ? 0 : unit * (r.qty || 1);
@@ -24887,14 +25020,14 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             const priceCells = r.custom
                 ? `<td colspan="2" class="num qlb-each">each $<input type="number" class="qlb-mini qlb-mini-price" min="0" step="0.01" value="${r.price != null ? qlbEsc(r.price) : ''}" aria-label="Value of one ${qlbEsc(r.name)}" onchange="qlbSetCustom(${i}, 'price', this.value)"></td>`
                 : `<td class="num">${pc(r.market, 'market')}</td><td class="num">${pc(r.low, 'low')}</td>`;
-            return `<tr id="qlbRow-${i}" class="${r.pct != null ? 'buylist-own-rate' : ''}${r.custom ? ' qlb-custom' : ''}">
+            return `<tr id="qlbRow-${i}" class="${r.pct != null || r.hotlist ? 'buylist-own-rate' : ''}${r.custom ? ' qlb-custom' : ''}">
                 <td class="num">${qlbEsc(r.num)}</td><td class="num">${qtyCell}</td>
-                <td class="qlb-name">${qlbEsc(r.name)}${qlbCaseTag(r)}${r.slab ? ' <span class="qlb-tag qlb-tag-slab">🔖 graded slab</span>' : r.custom ? ' <span class="qlb-tag">added by hand</span>' : ''}${r.slab && qlbSlabSub(r) ? `<div class="qlb-slab-sub">${qlbEsc(qlbSlabSub(r))}</div>` : ''}</td><td>${qlbEsc(r.set)}</td>
+                <td class="qlb-name">${qlbEsc(r.name)}${qlbCaseTag(r, i)}${r.slab ? ' <span class="qlb-tag qlb-tag-slab">🔖 graded slab</span>' : r.custom ? ' <span class="qlb-tag">added by hand</span>' : ''}${r.slab && qlbSlabSub(r) ? `<div class="qlb-slab-sub">${qlbEsc(qlbSlabSub(r))}</div>` : ''}</td><td>${qlbEsc(r.set)}</td>
                 <td>${r.cond ? `<span class="qlb-cond${r.slab ? ' slab' : r.cond !== 'NM' && r.cond !== 'Sealed' ? ' worn' : ''}" title="${qlbEsc(QLB_CONDS[r.cond] || r.cond)}">${qlbEsc(r.cond)}</span>` : ''}</td>
                 <td class="${/foil|etched/i.test(r.printing) ? 'qlb-foil' : ''}">${qlbEsc(r.printing)}</td><td>${qlbEsc(r.lang)}</td>
                 ${priceCells}
                 <td class="num" id="qlbVal-${i}">${l.unit == null ? '<span class="qlb-other">no price</span>' : qlbMoney(l.value)}</td>
-                <td><input type="number" class="buylist-pct" min="0" max="200" step="1" value="${r.pct != null ? qlbEsc(r.pct) : ''}" placeholder="${qlbEsc(QLB.cashPct)}" aria-label="Percentage for ${qlbEsc(r.name)} (blank uses ${qlbEsc(QLB.cashPct)}%)" oninput="qlbSetPct(${i}, this.value)"></td>
+                <td><input type="number" class="buylist-pct" min="0" max="200" step="1" value="${r.pct != null ? qlbEsc(r.pct) : ''}" placeholder="${qlbEsc(r.hotlist ? QLB.hotlistPct : QLB.cashPct)}" aria-label="Percentage for ${qlbEsc(r.name)} (blank uses ${qlbEsc(r.hotlist ? QLB.hotlistPct : QLB.cashPct)}%)" oninput="qlbSetPct(${i}, this.value)"></td>
                 <td class="num buylist-cash-val" id="qlbCash-${i}">${qlbMoney(l.cash)}</td>
                 <td class="num buylist-credit-val" id="qlbCredit-${i}">${qlbMoney(l.credit)}</td>
                 <td class="qlb-row-btns"><button type="button" class="qlb-maybe-btn" title="${r.maybe ? 'Move this card back into the buy' : 'Not sure yet? Put it in the Maybe pile. It stays out of the totals until you move it back.'}" onclick="qlbToggleMaybe(${i})">${r.maybe ? '↩ Back to buy' : '🤔 Maybe'}</button><button type="button" class="buylist-remove-btn" title="Remove this item (Undo can bring it back)" onclick="qlbRemove(${i})">✕</button></td></tr>`;
@@ -24927,6 +25060,8 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                     <div><input type="number" id="qlbCashPct" value="${qlbEsc(QLB.cashPct)}" min="0" max="200" step="1" onchange="qlbSetRate('cashPct', this.value)"> % of each card's value</div></div>
                 <div class="buylist-rate-field"><label>Store credit bump</label>
                     <div>+<input type="number" id="qlbBumpPct" value="${qlbEsc(QLB.bumpPct)}" min="0" max="500" step="1" onchange="qlbSetRate('bumpPct', this.value)"> % on top of the cash amount</div></div>
+                <div class="buylist-rate-field"><label>🔥 Hotlist payout</label>
+                    <div><input type="number" id="qlbHotlistPct" value="${qlbEsc(QLB.hotlistPct)}" min="0" max="200" step="1" onchange="qlbSetRate('hotlistPct', this.value)"> % when checked on the hotlist</div></div>
             </div>
             <p class="qlb-note">Value = the lower of Market and Low Price (shown in green) × quantity. Type a % in a card's row to pay a different rate on that card (blank uses ${qlbEsc(QLB.cashPct)}%); rows with their own % are highlighted. Prices are TCGplayer's${m.printed ? ' as of ' + qlbEsc(m.printed) : ''}, for the condition printed on each line.</p>
             <div class="buylist-table-wrap"><table class="buylist-table">${head}
@@ -24945,14 +25080,18 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             <div class="qlb-actions">
                 <label class="qlb-chk"><input type="checkbox" id="qlbQuote" ${QLB.quote ? 'checked' : ''} onchange="qlbSetQuote(this.checked)"> 📝 Make a quote (no signatures)</label>
                 <button type="button" id="qlbPrintBtn" onclick="qlbPrint()">🖨️ ${QLB.quote ? 'Print quote' : 'Print buy slip'}</button>
+                <button type="button" id="qlbCsvBtn" onclick="qlbExportBackendCSV()" title="Export bought items (with TCGplayer SKU IDs) as 3-column TCGplayer Import Log.csv for tcg.moonshotbackend.com">📥 Backend CSV</button>
+                <button type="button" id="qlbFullCsvBtn" onclick="qlbExportFullCSV()" title="Export a full spreadsheet CSV with card names, sets, conditions, prices, hotlist flags, payout rates, cash/credit offers, and totals">📊 Full Buylist CSV</button>
                 <button type="button" class="clear-history" onclick="qlbClear()">Start over</button>
             </div>${QLB.quote ? '<p class="qlb-quote-note">A quote prints the same prices and offer for the customer to take home, with no signature lines and a note that it is for reference only and prices can change on a later visit. Nothing is bought.</p>' : ''}`;
         qlbRenderPay(t);
     }
-    function qlbCaseTag(r) {
+    function qlbCaseTag(r, i) {
         if (r.slab || r.cond !== 'NM') return '';
         const spots = qlbCaseSpots(r.name);
-        return spots ? ` <span class="qlb-tag qlb-tag-case" title="In the hotlist case: ${qlbEsc(spots.map(qlbSpotLong).join('; '))}">🔥 Hotlist case · ${qlbEsc(spots.map(qlbSpotShort).join(', '))}</span>` : '';
+        if (!spots) return '';
+        const on = !!r.hotlist;
+        return ` <label class="qlb-tag qlb-tag-case" style="cursor:pointer;user-select:none;" title="In the hotlist case: ${qlbEsc(spots.map(qlbSpotLong).join('; '))}. Check to apply ${qlbEsc(QLB.hotlistPct)}% hotlist rate."><input type="checkbox" style="margin:0 4px 0 0;vertical-align:middle;" ${on ? 'checked' : ''} onchange="qlbToggleHotlist(${i}, this.checked)">🔥 Hotlist${on ? ' (' + qlbEsc(QLB.hotlistPct) + '%)' : ' · ' + qlbEsc(spots.map(qlbSpotShort).join(', '))}</label>`;
     }
     function qlbFootCells(t, label) {
         return `<td></td><td class="num">${t.cards}</td><td colspan="5">${label || 'Total'} (${t.lines} line${t.lines === 1 ? '' : 's'})${t.noPrice ? ` · ${t.noPrice} with no price` : ''}</td>
@@ -25019,16 +25158,113 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             const l = qlbLine(r);
             const c = document.getElementById('qlbCash-' + i), d = document.getElementById('qlbCredit-' + i), row = document.getElementById('qlbRow-' + i);
             if (c) c.textContent = qlbMoney(l.cash); if (d) d.textContent = qlbMoney(l.credit);
-            if (row) row.classList.toggle('buylist-own-rate', r.pct != null);
-            const inp = row && row.querySelector('input.buylist-pct'); if (inp) inp.placeholder = QLB.cashPct;
+            if (row) row.classList.toggle('buylist-own-rate', r.pct != null || !!r.hotlist);
+            const inp = row && row.querySelector('input.buylist-pct'); if (inp) inp.placeholder = r.hotlist ? QLB.hotlistPct : QLB.cashPct;
         });
         const f = document.getElementById('qlbFoot'); if (f) f.innerHTML = qlbFootCells(t);
         const mf = document.getElementById('qlbMaybeFoot'); if (mf) mf.innerHTML = qlbFootCells(qlbTotals('maybe'), 'Maybe items');
         const cp = document.getElementById('qlbCompare'); if (cp) cp.innerHTML = qlbCompareHTML();
+        const cn = document.getElementById('qlbCaseNote'); if (cn) cn.outerHTML = qlbCaseNoteHTML();
         qlbRenderPay(t); qlbRenderCartSum();
     }
+    function qlbToggleHotlist(i, on) {
+        const r = QLB.rows[i]; if (!r) return;
+        r.hotlist = !!on;
+        qlbSave();
+        qlbRender();
+    }
+    function qlbToggleAllHotlist(on) {
+        qlbCaseHits().forEach(h => { h.r.hotlist = !!on; });
+        qlbSave();
+        qlbRender();
+    }
+    function qlbCSVCell(v) {
+        const s = v == null ? '' : String(v);
+        return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    function qlbDownloadCSV(filename, text) {
+        const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }
+    function qlbExportBackendCSV() {
+        const firm = QLB.rows.filter(r => !r.maybe);
+        const withSku = firm.filter(r => r.sku);
+        if (!withSku.length) {
+            qlbStatus('No TCGplayer SKU IDs found on these rows. Load a Quicklist .csv or pair the 3-column TCGplayer Import Log.csv to export for tcg.moonshotbackend.com.', true);
+            return;
+        }
+        const skipped = firm.length - withSku.length;
+        const lines = withSku.map(r => `${r.categoryId || qlbCategoryId(r.game)},${r.sku},${Math.max(1, parseInt(r.qty, 10) || 1)}`);
+        qlbDownloadCSV('TCGplayer Import Log.csv', lines.join('\r\n') + '\r\n');
+        qlbStatus(`Exported ${withSku.length} row${withSku.length === 1 ? '' : 's'} to TCGplayer Import Log.csv for tcg.moonshotbackend.com${skipped ? ` (${skipped} row${skipped === 1 ? '' : 's'} without a SKU skipped)` : ''}.`);
+    }
+    function qlbBuildFullCSV() {
+        const m = QLB.meta || {}, t = qlbTotals(), tm = qlbTotals('maybe');
+        const pay = qlbPay(t);
+        const sp = pay === 'split' ? qlbSplit(t) : null;
+        const payLabel = pay === 'split' ? `Split (${sp.how === 'digital' ? 'Digital' : 'Cash'} $${qlbDollars(sp.cash)} + Store credit $${qlbDollars(sp.credit)})`
+            : pay === 'credit' ? 'Store credit' : pay === 'digital' ? 'Digital payment' : pay === 'cash' ? 'Cash' : (QLB.quote ? 'Quote' : '');
+        const money = n => n == null || isNaN(n) ? '' : Number(n).toFixed(2);
+        const row = arr => arr.map(qlbCSVCell).join(',');
+        const out = [];
+        out.push(row(['Project', m.project || m.file || 'Quicklist Buy', 'Date', new Date().toISOString().slice(0, 10)]));
+        out.push(row(['Seller', QLB.seller || '', 'Employee', QLB.employee || '', 'Payment', payLabel]));
+        out.push(row(['Cash Payout %', QLB.cashPct, 'Store Credit Bump %', QLB.bumpPct, 'Hotlist Payout %', QLB.hotlistPct]));
+        out.push('');
+        out.push(row(['#', 'Qty', 'Card Name', 'Set', 'Game', 'Condition', 'Printing', 'Language', 'TCGplayer SKU', 'Category ID', 'Market', 'Low Price', 'Price Used', 'Unit Value', 'Line Value', 'Hotlist', 'Hotlist Spot', 'Rate %', 'Cash Offer', 'Store Credit Offer', 'Status', 'Notes']));
+        const ordered = [...QLB.rows.filter(r => !r.maybe), ...QLB.rows.filter(r => r.maybe)];
+        ordered.forEach((r, idx) => {
+            const l = qlbLine(r), used = qlbUsed(r);
+            const spots = !r.slab && r.cond === 'NM' ? qlbCaseSpots(r.name) : null;
+            const spotStr = spots ? spots.map(qlbSpotLong).join('; ') : '';
+            const notes = r.slab ? ('Graded slab' + (qlbSlabSub(r) ? ': ' + qlbSlabSub(r) : '')) : (r.custom ? 'Added by hand' : '');
+            out.push(row([
+                r.num || (idx + 1),
+                r.qty || 1,
+                r.name || '',
+                r.set || '',
+                r.game || (r.categoryId === 3 ? 'Pokémon' : r.categoryId === 1 ? 'Magic' : ''),
+                r.cond || '',
+                r.printing || '',
+                r.lang || '',
+                r.sku || '',
+                r.categoryId || '',
+                money(r.market),
+                money(r.low),
+                used || '',
+                money(l.unit),
+                money(l.value),
+                r.hotlist ? 'Yes' : 'No',
+                spotStr,
+                qlbPct(r),
+                money(l.cash),
+                money(l.credit),
+                r.maybe ? 'Maybe' : 'Bought',
+                notes
+            ]));
+        });
+        out.push('');
+        out.push(row(['', t.cards, `Bought Totals (${t.lines} lines)`, '', '', '', '', '', '', '', money(t.market), money(t.low), '', '', money(t.value), '', '', '', money(t.cash), money(t.credit), 'Bought', payLabel]));
+        if (tm.lines) {
+            out.push(row(['', tm.cards, `Maybe Totals (${tm.lines} lines)`, '', '', '', '', '', '', '', money(tm.market), money(tm.low), '', '', money(tm.value), '', '', '', money(tm.cash), money(tm.credit), 'Maybe', 'Excluded from buy']));
+        }
+        return out.join('\r\n') + '\r\n';
+    }
+    function qlbExportFullCSV() {
+        if (!QLB.rows.length) { qlbStatus('Load a Quicklist file or add items before exporting.', true); return; }
+        const m = QLB.meta || {};
+        const slug = String(m.project || 'buylist').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'buylist';
+        const fname = `Buylist_${slug}_${new Date().toISOString().slice(0, 10)}.csv`;
+        qlbDownloadCSV(fname, qlbBuildFullCSV());
+        qlbStatus(`Exported full buylist (${QLB.rows.length} line${QLB.rows.length === 1 ? '' : 's'}) to ${fname}.`);
+    }
     function qlbSetPct(i, v) { const r = QLB.rows[i]; if (!r) return; const n = parseFloat(v); r.pct = v === '' || isNaN(n) ? null : n; qlbSave(); qlbRefreshNumbers(); }
-    function qlbSetRate(k, v) { const n = parseFloat(v); QLB[k] = isNaN(n) ? (k === 'cashPct' ? 50 : 0) : n; qlbSave(); qlbRefreshNumbers(); }
+    function qlbSetRate(k, v) { const n = parseFloat(v); QLB[k] = isNaN(n) ? (k === 'cashPct' ? 50 : k === 'hotlistPct' ? 60 : 0) : n; qlbSave(); qlbRefreshNumbers(); }
     function qlbSet(k, v) { QLB[k] = v; qlbSave(); }
     // Tick or untick one payment box. Ticking cash unticks digital and the other way round; store credit
     // pairs with either (a split: the employee types the cash / digital part, the rest is store credit).
@@ -25215,13 +25451,18 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     }
     function qlbCaseSig(hits) { return hits.map(h => qlbCaseKey(h.r.name) + 'x' + h.r.qty).sort().join('|'); }
     function qlbCaseNoteHTML() {
-        if (QLB.quote) return '';
         const hits = qlbCaseHits();
         if (!hits.length) return '';
         const ok = QLB.caseChecked === qlbCaseSig(hits);
-        return `<div class="qlb-case-note${ok ? ' ok' : ''}" id="qlbCaseNote">${ok ? '✅ Case checked. ' : '🔥 Check the hotlist case first. '}${hits.length === 1 ? 'This NM card is' : 'These ' + hits.length + ' NM cards are'} in the case map:
-            <ul>${hits.map(h => `<li><b>${qlbEsc(h.r.name)}</b>${h.r.qty > 1 ? ' ×' + qlbEsc(h.r.qty) : ''}: ${h.spots.map(d => qlbEsc(qlbSpotLong(d))).join('; ')}</li>`).join('')}</ul>
-            ${ok ? '' : '<div>The first press of Print shows this reminder; press Print again once the case is checked.</div>'}</div>`;
+        const checkedN = hits.filter(h => h.r.hotlist).length;
+        const allOn = checkedN === hits.length;
+        return `<div class="qlb-case-note${ok ? ' ok' : ''}" id="qlbCaseNote">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                <span>${ok ? '✅ Case checked. ' : '🔥 Hotlist checklist — '}check items to apply the <b>${qlbEsc(QLB.hotlistPct)}%</b> hotlist rate (${checkedN}/${hits.length} checked):</span>
+                ${hits.length > 1 ? `<button type="button" class="qlb-maybe-btn" onclick="qlbToggleAllHotlist(${!allOn})">${allOn ? 'Uncheck all' : 'Check all'}</button>` : ''}
+            </div>
+            <ul style="list-style:none;padding-left:0;margin:6px 0;">${hits.map(h => `<li style="margin:4px 0;"><label style="display:inline-flex;align-items:baseline;gap:6px;cursor:pointer;"><input type="checkbox" ${h.r.hotlist ? 'checked' : ''} onchange="qlbToggleHotlist(${h.i}, this.checked)"><span><b>${qlbEsc(h.r.name)}</b>${h.r.qty > 1 ? ' ×' + qlbEsc(h.r.qty) : ''} — ${h.spots.map(d => qlbEsc(qlbSpotLong(d))).join('; ')}</span></label></li>`).join('')}</ul>
+            ${ok || QLB.quote ? '' : '<div>The first press of Print shows this reminder; press Print again once the case is checked.</div>'}</div>`;
     }
     function qlbSetQuote(on) { QLB.quote = !!on; qlbSave(); qlbRender(); }
 

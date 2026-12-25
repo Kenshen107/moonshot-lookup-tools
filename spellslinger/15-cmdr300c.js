@@ -417,7 +417,7 @@ Object.assign(CMD, {
         const pool = foes(P).flatMap(F => F.bf.filter(x => isCreature(x) && !has(x, 'hexproof') && !has(x, 'shroud')));
         const good = pool.filter(x => pow(src) >= tou(x) - x.dmg && pow(x) < tou(src) - src.dmg);
         const x = await pickOwn(P, (P.isAI || AUTOPLAY) ? good : pool, `${src.card.name}: fight up to one target creature you don't control?`, { optional: true, rank: (a, b) => creatureValue(b) - creatureValue(a) }); if (!x) return;
-        log(`${src.card.name} fights ${x.card.name}.`); damage(x, Math.max(0, pow(src)), src); damage(src, Math.max(0, pow(x)), x);
+        log(`${src.card.name} fights ${x.card.name}.`); damage(x, Math.max(0, pow(src)), src); damage(src, Math.max(0, pow(x)), x); p1Fight(src, x);
     },
     // Ultron, Artificial Malevolence
     async c_ultron(P, e, t, src) {
