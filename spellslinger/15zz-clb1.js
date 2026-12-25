@@ -79,7 +79,7 @@ async function cbCopyAbility(P, item) {
         const r = fr.apply(this, arguments);
         try {
             if (G && ev === 'cast' && ctx && ctx.P && (ctx.P.emblems || []).includes('cbWill') && ctx.o && /\b(Instant|Sorcery)\b/.test(ctx.o.card.type)) { const it = [...G.stack].reverse().find(i => i.o === ctx.o && i.kind !== 'trigger'); if (it) (G.cbQ = G.cbQ || []).push({ P: ctx.P, item: it, spell: true }); }
-            if (G && ev === 'activated' && ctx && ctx.P && (ctx.P.emblems || []).includes('cbRowan') && ctx.o) { const it = [...G.stack].reverse().find(i => i.o === ctx.o && i.kind !== 'spell' && !i.copy); if (it && it.kind !== 'trigger') (G.cbQ = G.cbQ || []).push({ P: ctx.P, item: it }); }
+            if (G && ev === 'activated' && ctx && ctx.P && (ctx.P.emblems || []).includes('cbRowan') && ctx.o) { const it = [...G.stack].reverse().find(i => i.o === ctx.o && i.ability && !i.copy); if (it) (G.cbQ = G.cbQ || []).push({ P: ctx.P, item: it }); }
         } catch (er) { }
         return r;
     };

@@ -676,7 +676,7 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.once && o.actTurn && o.actTurn[a.text] === G.turn) return null;
     if (a.maxTurn && o.actCount && o.actCount[a.text] && o.actCount[a.text].turn === G.turn && o.actCount[a.text].n >= a.maxTurn) return null;
     if (a.loyalty !== undefined) {
-        if (o.loyaltyTurn === G.turn) return null;
+        if (o.loyaltyTurn === G.turn && !(typeof cmLoyAgain === 'function' && cmLoyAgain(P, o))) return null; // Oath of Teferi and The Chain Veil allow more than one a turn (15zz-cmm1.js)
         if ((o.ctr.loyalty || 0) + a.loyalty < 0) return null;
         return [];
     }
@@ -875,7 +875,7 @@ async function activate(P, o, a, presetTarget, presetX) {
     }
     G.actTarget = target;
     let preMulti = null; if (typeof preChoose === 'function') { preMulti = await preChoose(P, o, a.effects); if (preMulti === false) { renderGame(); return false; } } // targets chosen with the activation (15x-casting.js)
-    if (a.loyalty !== undefined) { o.ctr.loyalty = (o.ctr.loyalty || 0) + a.loyalty; o.loyaltyTurn = G.turn; }
+    if (a.loyalty !== undefined) { o.ctr.loyalty = (o.ctr.loyalty || 0) + a.loyalty; o.loyaltyTurn = G.turn; o.loyN = (o.loyNTurn === G.turn ? o.loyN : 0) + 1; o.loyNTurn = G.turn; }
     else {
         if (manual(P) && !(await humanPay(P, actCost(o, a), xExtra, { forType: o.card.type + ' NotHand AbilityPay', exclude: a.cost && a.cost.tap ? o : null }, o.card.name))) { renderGame(); return false; }
         // The creature tapped for "Tap an untapped creature you control" is chosen first, so mana sources can't use it up
