@@ -912,8 +912,19 @@ function planPayment(P, cost, extra = 0, exclude = null, opts = {}) {
     // symbols of that color; one that makes mana of different colors (a fixed {R}{G}) pays for one symbol and the rest goes to generic costs
     const sameColor = s => s.n > 1 && !s.o.pool && (!s.fixed || new Set(s.colors).size === 1);
     const take = new Map(); // source -> how many colored symbols it pays so far
+    // With many flexible sources and a cost that can't be paid, trying every order takes practically forever (a big board of mana creatures froze the game).
+    // After a while, remember the situations that failed: the symbols left, the unused sources by what they can make, and part-used sources. Only dead ends are skipped, so the payment found is the same.
+    let tries = 0, dead = null, kinds = null;
+    const situation = k => {
+        const free = {}, part = [];
+        srcs.forEach((s, i) => { if (!used.includes(s)) free[kinds[i]] = (free[kinds[i]] || 0) + 1; else if (sameColor(s) && take.get(s) < s.n) part.push(s.payColor + (s.n - take.get(s))); });
+        return k + '|' + Object.keys(free).sort().map(x => x + '*' + free[x]).join() + '|' + part.sort().join();
+    };
     const assign = k => {
         if (k === need.length) return true;
+        if (++tries === 200) { dead = new Set(); kinds = srcs.map(s => [...new Set(s.colors)].sort().join('') + (sameColor(s) ? s.n : 1)); }
+        const spot = dead ? situation(k) : null;
+        if (spot && dead.has(spot)) return false;
         const c = need[k];
         const cands = srcs.filter(s => s.colors.includes(c) && (!used.includes(s) || (sameColor(s) && s.payColor === c && take.get(s) < s.n))).sort((a, b) => (used.includes(b) - used.includes(a)) || (a.rank - b.rank) || (painFor(a, c) - painFor(b, c)) || (a.colors.length - b.colors.length));
         for (const s of cands) {
@@ -924,6 +935,7 @@ function planPayment(P, cost, extra = 0, exclude = null, opts = {}) {
             take.set(s, take.get(s) - 1);
             if (!was) { used.pop(); s.payColor = oldColor; }
         }
+        if (spot) dead.add(spot);
         return false;
     };
     if (!assign(0)) return null;
