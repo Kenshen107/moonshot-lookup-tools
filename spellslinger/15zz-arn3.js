@@ -4,10 +4,18 @@
 
 // ---- City in a Bottle: the names first printed in Arabian Nights (its Mountain was first printed in Alpha) ----
 const ARN_NAMES = new Set(("Abu Ja'far|Aladdin|Aladdin's Lamp|Aladdin's Ring|Ali Baba|Ali from Cairo|Army of Allah|Bazaar of Baghdad|Bird Maiden|Bottle of Suleiman|Brass Man|Camel|City in a Bottle|City of Brass|Cuombajj Witches|Cyclone|Dancing Scimitar|Dandân|Desert|Desert Nomads|Desert Twister|Diamond Valley|Drop of Honey|Ebony Horse|El-Hajjâj|Elephant Graveyard|Erg Raiders|Erhnam Djinn|Eye for an Eye|Fishliver Oil|Flying Carpet|Flying Men|Ghazbán Ogre|Giant Tortoise|Guardian Beast|Hasran Ogress|Hurr Jackal|Ifh-Bíff Efreet|Island Fish Jasconius|Island of Wak-Wak|Jandor's Ring|Jandor's Saddlebags|Jeweled Bird|Jihad|Junún Efreet|Juzám Djinn|Khabál Ghoul|King Suleiman|Kird Ape|Library of Alexandria|Magnetic Mountain|Merchant Ship|Metamorphosis|Mijae Djinn|Moorish Cavalry|Nafs Asp|Oasis|Old Man of the Sea|Oubliette|Piety|Pyramids|Repentant Blacksmith|Ring of Ma'rûf|Rukh Egg|Sandals of Abdallah|Sandstorm|Serendib Djinn|Serendib Efreet|Shahrazad|Sindbad|Singing Tree|Sorceress Queen|Stone-Throwing Devils|Unstable Mutation|War Elephant|Wyluli Wolf|Ydwen Efreet").split('|'));
-const arnBottled = o => !!G && !!o && !!o.card && ARN_NAMES.has(o.card.name) && allPerms().some(a => Rx(a).arnCityBan && !lostAbilities(a));
+// these checks run constantly: the board is searched for the Bottle and the Beast once per change to it (allPerms() gives a new list then)
+const arn3Statics = new WeakMap();
+function arn3Board() {
+    const list = allPerms();
+    let v = arn3Statics.get(list);
+    if (!v) arn3Statics.set(list, v = { city: list.filter(a => Rx(a).arnCity || Rx(a).arnCityBan), beasts: list.filter(a => Rx(a).arnGuardian) });
+    return v;
+}
+const arnBottled = o => !!G && !!o && !!o.card && ARN_NAMES.has(o.card.name) && arn3Board().city.some(a => Rx(a).arnCityBan && !lostAbilities(a));
 
 // ---- Guardian Beast ----
-const arnGuards = i => G.players[i] && G.players[i].bf.some(b => Rx(b).arnGuardian && !b.tapped && !lostAbilities(b));
+const arnGuards = i => arn3Board().beasts.some(b => b.owner === i && !b.tapped && !lostAbilities(b));
 const arnGuardable = o => /\bArtifact\b/.test(o.card.type) && !isCreature(o);
 const arnGuarded = o => !!G && !!o && !!o.card && onBf(o.uid) && arnGuardable(o) && arnGuards(o.owner);
 
@@ -116,7 +124,7 @@ async function arnEndCombatStep() {
     const bo = buffsOn;
     buffsOn = function (o) {
         const b = bo.apply(this, arguments);
-        if (G && o.uid && /\bArtifact\b/.test(o.card.type) && G.players[o.owner] && G.players[o.owner].bf.some(x => Rx(x).arnGuardian) && arnGuarded(o)) b.kw = [...(b.kw || []), 'indestructible'];
+        if (G && o.uid && arn3Board().beasts.length && arnGuarded(o)) b.kw = [...(b.kw || []), 'indestructible'];
         return b;
     };
     const gc = giveControl;
