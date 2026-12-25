@@ -770,7 +770,7 @@ function sacCandidates(P, src, kind) {
     if (/ or /.test(kind)) return [...new Set(kind.split(' or ').flatMap(k => sacCandidates(P, src, k)))];
     if (kind === 'token') return P.bf.filter(x => x.token && x !== src);
     if (/^creature:[WUBRG]$/.test(kind)) return P.bf.filter(x => isCreature(x) && x !== src && (x.card.colors || []).includes(kind.slice(9)));
-    const fits = x => kind === 'creature' ? isCreature(x) : kind === 'artifact' ? /Artifact/.test(x.card.type) : kind === 'land' ? /\bLand\b/.test(x.card.type) : new RegExp(`\\b${kind}\\b`).test(x.card.type);
+    const fits = x => kind === 'creature' ? isCreature(x) : kind === 'artifact' ? /Artifact/.test(x.card.type) : kind === 'land' ? /\bLand\b/.test(x.card.type) : new RegExp(`\\b${kind}\\b`, 'i').test(x.card.type);
     return P.bf.filter(fits);
 }
 // The player chooses what to sacrifice (rule 701.21a); the computer takes its least valuable

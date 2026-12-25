@@ -740,6 +740,7 @@ Archon of Coronation
 Archon of Cruelty
 Archon of Falling Stars
 Archon of Justice
+Archon of Redemption
 Archon of Sun's Grace
 Archon of the Triumvirate
 Archpriest of Iona
@@ -1052,6 +1053,7 @@ Aven Fisher
 Aven Fleetwing
 Aven Flock
 Aven Fogbringer
+Aven Gagglemaster
 Aven Initiate
 Aven Liberator
 Aven Mimeomancer
@@ -3443,6 +3445,7 @@ Cruel
 Cruel Celebrant
 Cruel Edict
 Cruel Finality
+Cruel Revival
 Cruel Somnophage // Can't Wake Up
 Cruel Truths
 Cruel Tutor
@@ -3545,6 +3548,7 @@ Curious Pair // Treats to Share
 Currency Converter
 Curse of Bounty
 Curse of Chains
+Curse of Disturbance
 Curse of Obsession
 Curse of Opulence
 Curse of Surveillance
@@ -5199,6 +5203,7 @@ Evasive Maneuvers
 Evendo Brushrazer
 Evendo, Waking Haven
 Eventide's Shadow
+Ever-Watching Threshold
 Evercoat Ursine
 Everdawn Champion
 Everett K. Ross, Hapless Attaché
@@ -6980,9 +6985,11 @@ Graven Cairns
 Gravepurge
 Graverobber Spider
 Graveshifter
+Gravespawn Sovereign
 Gravestone Strider
 Gravewaker
 Graveyard Shovel
+Gravitational Shift
 Graviton, Fundamental Force
 Gravity Negator
 Gray Merchant of Asphodel
@@ -7079,6 +7086,7 @@ Grim Tutor
 Grimclaw Bats
 Grime Gorger
 Grimgrin, Corpse-Born
+Grimoire of the Dead
 Grind // Dust
 Grinning Demon
 Grinning Ignus
@@ -7379,6 +7387,7 @@ Haunting Echoes
 Haunting Voyage
 Haven of the Spirit Dragon
 Havengul Laboratory // Havengul Mystery
+Havengul Lich
 Havengul Vampire
 Havenwood Battleground
 Havenwood Wurm
@@ -8166,6 +8175,7 @@ Inspired Charge
 Inspired Insurgent
 Inspired Inventor
 Inspired Skypainter // Maestro's Gift
+Inspired Sphinx
 Inspired Tinkering
 Inspiring Bard
 Inspiring Call
@@ -8535,6 +8545,7 @@ Joven
 Joyful Stormsculptor
 Joyous Respite
 Jubilant Mascot
+Jubilant Skybonder
 Jubilation
 Judge Magister Gabranth
 Judge's Familiar
@@ -8639,6 +8650,8 @@ Kang Prime
 Kang the Conqueror
 Kang, Suspicious Captain
 Kang, Temporal Tyrant
+Kangee's Lieutenant
+Kangee, Sky Warden
 Kapow!
 Kappa Cannoneer
 Kapsho Kitefins
@@ -9087,6 +9100,7 @@ La Forge, Thoughtful as Ever
 La'An Noonien-Singh, Security
 Lab Rats
 Laboratory Brute
+Laboratory Drudge
 Laboratory Maniac
 Labyrinth Adversary
 Labyrinth Champion
@@ -9194,6 +9208,7 @@ Lazav, the Multifarious
 Lazotep Archway
 Lazotep Behemoth
 Lazotep Chancellor
+Lazotep Plating
 Lazotep Quarry
 Lazotep Reaver
 Lazotep Sliver
@@ -9400,6 +9415,7 @@ Liliana's Steward
 Liliana, Death Wielder
 Liliana, Death's Majesty
 Liliana, Heretical Healer // Liliana, Defiant Necromancer
+Liliana, Untouched by Death
 Lily Bowen, Raging Grandma
 Lim-Dûl's High Guard
 Limestone Golem
@@ -9563,6 +9579,7 @@ Lost to Legend
 Lothlórien Blade
 Lothlórien Lookout
 Lotho, Corrupt Shirriff
+Lotleth Giant
 Lotus Bloom
 Lotus Cobra
 Lotus Field
@@ -10535,6 +10552,7 @@ Moopsy
 Moor Fiend
 Moorish Cavalry
 Moorland Drifter
+Moorland Haunt
 Moorland Inquisitor
 Morale
 Moraug, Fury of Akoum
@@ -12569,6 +12587,7 @@ Ral's Reinforcements
 Ral, Caller of Storms
 Ral, Monsoon Mage // Ral, Leyline Prodigy
 Rally Maneuver
+Rally of Wings
 Rally the Peasants
 Rally the Ranks
 Rally the Troops
@@ -13773,6 +13792,7 @@ Scoured Barrens
 Scourge Devil
 Scourge Servant
 Scourge Wolf
+Scourge of Nel Toth
 Scourge of Numai
 Scourge of Valkas
 Scourge of the Throne
@@ -14636,6 +14656,7 @@ Skyblade of the Legion
 Skyboon Evangelist
 Skybox Ferry
 Skybridge Towers
+Skycat Sovereign
 Skyclave Aerialist // Skyclave Invader
 Skyclave Apparition
 Skyclave Cleric // Skyclave Basilica
@@ -15007,6 +15028,7 @@ Spark Double
 Spark Elemental
 Spark Harvest
 Spark Jolt
+Spark Reaper
 Spark Spray
 Spark Trooper
 Sparkcaster
@@ -15330,6 +15352,7 @@ Staff of the Mind Magus
 Staff of the Storyteller
 Staff of the Wild Magus
 Stagecoach Security
+Staggering Insight
 Staggering Size
 Staggershock
 Stalker Hag
@@ -15431,6 +15454,7 @@ Steel Leaf Paladin
 Steel Overseer
 Steel Wall
 Steel Wrecking Ball
+Steel-Plume Marshal
 Steelbane Hydra
 Steelburr Champion
 Steelclaw Lance
@@ -16800,6 +16824,7 @@ Ticket Tortoise
 Ticking Gnomes
 Tidal Kraken
 Tidal Surge
+Tide Skimmer
 Tidecaller Mentor
 Tidehollow Strix
 Tidepool Turtle
@@ -17422,6 +17447,7 @@ Unbender Tine
 Unbound Flourishing
 Unbounded Potential
 Unbreakable Formation
+Unbreathing Horde
 Unbridled Growth
 Unburden
 Unburial Rites
@@ -18034,6 +18060,7 @@ Vivisurgeon's Insight
 Vizier of Many Faces
 Vizier of Tumbling Sands
 Vizier of the Menagerie
+Vizier of the Scorpion
 Vizkopa Vampire
 Vizzerdrix
 Vnwxt, Verbose Host
@@ -18286,6 +18313,7 @@ Warcry Phoenix
 Ward Sliver
 Ward of Lights
 Warded Battlements
+Warden of Evos Isle
 Warden of Geometries
 Warden of the Eye
 Warden of the Grove
@@ -18620,6 +18648,7 @@ Winding Constrictor
 Winding Way
 Winding Wurm
 Windmill Slam
+Windreader Sphinx
 Windreaper Falcon
 Windrider Eel
 Windrider Patrol
@@ -19056,6 +19085,7 @@ Zoetic Cavern
 Zof Consumption // Zof Bloodbog
 Zof Shade
 Zog, Triceraton Castaway
+Zombie Apocalypse
 Zombie Goliath
 Zombie Master
 Zombie Outlander
