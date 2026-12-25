@@ -2360,6 +2360,7 @@ async function resolveEffects(P, effects, presetTarget, source) {
         }
         if (['reorderTop', 'fetchLand', 'tutor', 'regrow', 'brainstorm', 'cultivate', 'dig', 'scry', 'surveil', 'discardPick', 'millPick', 'keepTop', 'populate', 'connive', 'etali', 'digLand', 'topLandOrHand', 'consumingTide', 'gollum', 'pumpChoice', 'becomeCopy', 'tutorNamed', 'castFreeHand', 'reboundCast'].includes(e.t)) await applyChoiceEffect(P, e, source, target);
         else await applyEffect(P, e, target, source);
+        if (G.arnDraws && G.arnDraws.length) await arnFlushDraws(); // Aladdin's Lamp: the card arrives before what follows
         if (target && e.t !== 'biteDmg' && e.t !== 'fightLast') G.lastTargets = [target];
         // "up to N targets": choose the others now, one at a time (you can stop)
         if (e.multi && target) {

@@ -642,9 +642,12 @@ async function flushTriggers() {
 // Put waiting triggers on the stack and resolve everything
 async function settle() {
     if (!G || G.over) return;
+    if (G.arnDraws && G.arnDraws.length) await arnFlushDraws(); // Aladdin's Lamp (15zz-arn3.js): a replaced draw waits for its choice
     await flushTriggers();
     await runStack();
     await commanderChoices();
+    if (G.arnDraws && G.arnDraws.length) await arnFlushDraws();
+    if (G.arnEoc) await arnEndCombatStep(); // Desert: the end of combat step
 }
 
 // ---- Activated abilities ----

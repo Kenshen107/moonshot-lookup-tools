@@ -156,9 +156,9 @@ async function arnEndCombatStep() {
     const cl2 = canPlayLand;
     canPlayLand = function (P, o) { if (arnBottled(o)) return false; return cl2.apply(this, arguments); };
     const cs = castSpell;
-    castSpell = async function (P, o) { if (arnBottled(o)) { if (!P.isAI) toast('City in a Bottle: that card can\'t be cast.'); return false; } return cs.apply(this, arguments); };
+    castSpell = function (P, o) { if (arnBottled(o)) { if (!P.isAI) toast('City in a Bottle: that card can\'t be cast.'); return Promise.resolve(false); } return cs.apply(this, arguments); };
     const pl = playLand;
-    playLand = async function (P, o) { if (arnBottled(o)) { if (!P.isAI) toast('City in a Bottle: that land can\'t be played.'); return false; } return pl.apply(this, arguments); };
+    playLand = function (P, o) { if (arnBottled(o)) { if (!P.isAI) toast('City in a Bottle: that land can\'t be played.'); return Promise.resolve(false); } return pl.apply(this, arguments); };
 
     const ca = canActivate;
     canActivate = function (P, o, a) {
@@ -168,9 +168,9 @@ async function arnEndCombatStep() {
         return ca.apply(this, arguments);
     };
     const av = activate;
-    activate = async function (P, o, a, presetTarget, presetX) {
-        if (a.arnAspPay) return canActivate(P, o, a) && arnAspPayNow(P); // a special action: it doesn't use the stack
-        if (a.arnLamp && presetX === 0) return false;
+    activate = function (P, o, a, presetTarget, presetX) {
+        if (a.arnAspPay) return canActivate(P, o, a) ? arnAspPayNow(P) : Promise.resolve(false); // a special action: it doesn't use the stack
+        if (a.arnLamp && presetX === 0) return Promise.resolve(false);
         return av.apply(this, arguments);
     };
     // abilities any player may activate: a person sees the button on a permanent that isn't theirs, and is stopped for it
@@ -213,8 +213,10 @@ async function arnEndCombatStep() {
 
     // Cuombajj Witches: both targets are chosen as the ability is activated, the second one by an opponent
     const pc = preChoose;
-    preChoose = async function (P, src, effects) {
-        if (!(effects || []).some(e => e && e.id === 'arn_witches')) return pc.apply(this, arguments);
+    preChoose = function (P, src, effects) {
+        return (effects || []).some(e => e && e.id === 'arn_witches') ? arnWitchTargets(P, src) : pc.apply(this, arguments);
+    };
+    async function arnWitchTargets(P, src) {
         const any = { t: 'damage', target: 'any', good: false };
         const mine = validTargets(P, any, src);
         if (!mine.length) return false;
@@ -278,18 +280,9 @@ async function arnEndCombatStep() {
         return s0.apply(this, arguments);
     };
 
-    const st = settle;
-    settle = async function () {
-        await arnFlushDraws();
-        const r = await st.apply(this, arguments);
-        await arnFlushDraws();
-        if (G && G.arnEoc) await arnEndCombatStep();
-        return r;
-    };
-    const ae = applyEffect;
-    applyEffect = async function () { const r = await ae.apply(this, arguments); await arnFlushDraws(); return r; };
+    // These wrappers add no await of their own unless there is something to do: an extra tick changes the order of the combat flow
     const cdis = chooseDiscard;
-    chooseDiscard = async function () { await arnFlushDraws(); return cdis.apply(this, arguments); };
+    chooseDiscard = function (...args) { return (G.arnDraws || []).length ? arnFlushDraws().then(() => cdis.apply(this, args)) : cdis.apply(this, args); };
     const dc = drawCards;
     arnDrawFn = dc;
     drawCards = function (P, n, quiet) {
@@ -303,15 +296,19 @@ async function arnEndCombatStep() {
         return dc.apply(this, arguments);
     };
     const sl = slLibraryDrawStep;
-    slLibraryDrawStep = async function () { await arnFlushDraws(); return sl.apply(this, arguments); };
+    slLibraryDrawStep = function (...args) { return (G.arnDraws || []).length ? arnFlushDraws().then(() => sl.apply(this, args)) : sl.apply(this, args); };
 
     const sanct = leaSanctuary;
-    leaSanctuary = async function (P) { await arnAspDrawStep(P); if (G.over) return true; return sanct.apply(this, arguments); };
+    leaSanctuary = function (P) {
+        if (!arnOwes(P.i).length) return sanct.apply(this, arguments);
+        return arnAspDrawStep(P).then(() => G.over || sanct.call(this, P));
+    };
     const esw = endStepWindow;
-    endStepWindow = async function (P) {
+    endStepWindow = function (P) {
         // the last moment before their lands untap: a person who owes for a bite is asked
-        for (const X of G.players) if (!X.out && X !== P && arnOwes(X.i).length) while (arnOwes(X.i).length && await arnAspSettleOne(X, true)) { /* pay while they want to */ }
-        return esw.apply(this, arguments);
+        const debtors = G.players.filter(X => !X.out && X !== P && arnOwes(X.i).length);
+        if (!debtors.length) return esw.apply(this, arguments);
+        return (async () => { for (const X of debtors) while (arnOwes(X.i).length && await arnAspSettleOne(X, true)) { /* pay while they want to */ } return esw.call(this, P); })();
     };
 }
 
