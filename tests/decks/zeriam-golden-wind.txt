@@ -1,0 +1,73 @@
+1 Abbey Griffin
+1 Adaptive Automaton
+1 Always Watching
+1 Arcane Signet
+1 Assault Griffin
+1 Banishing Light
+1 Bladegriff Prototype
+1 Castle Ardenvale
+1 Cleansing Nova
+1 Commander's Sphere
+1 Courier Griffin
+1 Crib Swap
+1 Dazzling Angel
+1 Diving Griffin
+1 Duelist's Heritage
+1 Ekundu Griffin
+1 Emeria, the Sky Ruin
+1 Fearless Fledgling
+1 Fell the Mighty
+1 Fledgling Griffin
+1 Generous Gift
+1 Glorious Anthem
+1 Goldnight Commander
+1 Griffin Dreamfinder
+1 Griffin Guide
+1 Griffin Protector
+1 Griffin Rider
+1 Griffin Sentinel
+1 Herald of Amity
+1 Herald's Horn
+1 Heraldic Banner
+1 Icon of Ancestry
+1 Inspiring Overseer
+1 Kinsbaile Cavalier
+1 Kor Cartographer
+1 Makindi Griffin
+1 Mangara, the Diplomat
+1 Marshal's Anthem
+1 Mentor of the Meek
+1 Metallic Mimic
+1 Mind Stone
+1 Obelisk of Urd
+1 Patchwork Banner
+1 Path of Ancestry
+1 Path to Exile
+1 Peregrine Griffin
+1 Prized Griffin
+1 Roaming Throne
+1 Rogue's Passage
+1 Secluded Courtyard
+1 Secluded Steppe
+1 Selfless Spirit
+1 Sephara, Sky's Blade
+1 Serra's Guardian
+1 Silverbeak Griffin
+1 Sol Ring
+1 Solemn Simulacrum
+1 Sunspire Griffin
+1 Swiftfoot Boots
+1 Swords to Plowshares
+1 Thraben Watcher
+1 Transcendent Envoy
+1 Unclaimed Territory
+1 Valorous Stance
+1 Vanquisher's Banner
+1 Wall of Omens
+1 Welcoming Vampire
+1 Windborn Muse
+1 Windbrisk Heights
+1 Winds of Rath
+29 Plains
+
+1 Zeriam, Golden Wind

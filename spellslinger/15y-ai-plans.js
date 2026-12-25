@@ -120,6 +120,103 @@ function stormPlan(P) {
 }
 
 const DECK_PLANS = {
+    // ---- Ten rarely played commanders (2026-12-25, owner: "unique low ranking commanders ... various power levels but fun and interesting to play against") ----
+    'Zeriam, Golden Wind': {
+        win: 'Griffins: get a flier or two through early, every Griffin that connects makes another one, then anthems turn the flock lethal.',
+        style: 'tokens', cmdr: 6,
+        engine: ['Fearless Fledgling', 'Griffin Rider', 'Transcendent Envoy', 'Silverbeak Griffin', 'Fledgling Griffin', 'Metallic Mimic', 'Adaptive Automaton', 'Herald\'s Horn', 'Sol Ring', 'Arcane Signet', 'Mind Stone', 'Patchwork Banner', 'Heraldic Banner'],
+        payoff: ['Sephara, Sky\'s Blade', 'Marshal\'s Anthem', 'Thraben Watcher', 'Serra\'s Guardian', 'Kinsbaile Cavalier'], payoffNeed: 2
+    },
+    'Tuktuk the Explorer': {
+        win: 'Let Tuktuk die: every sacrifice outlet turns a 1/1 into a 5/5 Golem, and recasting (or copying) him does it again.',
+        style: 'midrange', cmdr: 8,
+        engine: ['Goblin Bombardment', 'Altar of Dementia', 'Blasting Station', 'Trading Post', 'Makeshift Munitions', 'Impact Tremors', 'Goblin Chirurgeon', 'Skirk Prospector', 'Dark-Dweller Oracle', 'Skullclamp', 'Mimic Vat', 'Feldon of the Third Path', 'Helm of the Host', 'Sol Ring', 'Arcane Signet', 'Mind Stone'],
+        payoff: ['Fling', 'Kazuul\'s Fury'], payoffNeed: 2,
+        // Tuktuk is worth more dead: after combat he goes to any sacrifice outlet, unless the last Golem is still around (it is legendary)
+        async abilities(P) {
+            const t = onBfNamed(P, 'Tuktuk the Explorer');
+            if (!t || lostAbilities(t) || onBfNamed(P, 'Tuktuk the Returned') || (G.phase === 'main1' && canAttackWith(t))) return;
+            for (const o of P.bf.slice()) for (const a of actsOf(o)) {
+                if (!a.cost || !(a.cost.sacCreature || /creature/.test(a.cost.sacPerm || '')) || !canActivate(P, o, a)) continue;
+                const te = a.effects.find(needsTarget), target = te ? aiPickTarget(P, te, o) : null; if (te && !target) continue;
+                P.sacPrefer = t; let did; try { did = await activate(P, o, a, target); } finally { P.sacPrefer = null; }
+                await settle(); if (did && !onBf(t.uid)) { plPol('tuktukFed'); return; }
+            }
+        }
+    },
+    'Skeleton Ship': {
+        win: 'Shrink the table one -1/-1 counter at a time, untap the Ship to do it twice, proliferate, and steal what dies with Necroskitter.',
+        style: 'control', cmdr: 6, protect: ['Skeleton Ship'],
+        gate: P => P.bf.some(x => /\bIsland\b/.test(x.card.type)), // it is sacrificed when its controller has no Islands
+        engine: ['Thousand-Year Elixir', 'Umbral Mantle', 'Freed from the Real', 'Thrummingbird', 'Flux Channeler', 'Necroskitter', 'Blowfly Infestation', 'Contagion Clasp', 'Kelpie Guide', 'Sol Ring', 'Arcane Signet', 'Dimir Signet', 'Talisman of Dominance'],
+        payoff: ['Midnight Banshee', 'Carnifex Demon', 'Tekuthal, Inquiry Dominus'], payoffNeed: 2
+    },
+    'Chorus of the Conclave': {
+        win: 'Ramp hard, then every creature arrives as big as the mana you have left: a late Llanowar Elves is a 10/10.',
+        style: 'ramp', cmdr: 9, protect: ['Chorus of the Conclave'],
+        engine: ['Llanowar Elves', 'Elvish Mystic', 'Fyndhorn Elves', 'Wood Elves', 'Farhaven Elf', 'Sakura-Tribe Elder', 'Cultivate', 'Kodama\'s Reach', 'Explosive Vegetation', 'Gilded Lotus', 'Heartbeat of Spring', 'Hardened Scales', 'Sol Ring', 'Arcane Signet'],
+        payoff: ['Inspiring Call', 'Armorcraft Judge', 'Abzan Falconer', 'Shamanic Revelation'], payoffNeed: 4
+    },
+    'Koloth, Tribble Hunter': {
+        win: 'Everybody gets Tribbles, and all of them are goaded: the other players chew on each other while Impact Tremors and Purphoros count every new Tribble.',
+        style: 'midrange', cmdr: 8, protect: ['Koloth, Tribble Hunter'],
+        engine: ['Impact Tremors', 'Purphoros, God of the Forge', 'Witty Roastmaster', 'Molten Gatekeeper', 'Agate Instigator', 'Goblin Bombardment', 'Curse of Opulence', 'Sol Ring', 'Arcane Signet', 'Mind Stone', 'Fire Diamond', 'Ruby Medallion'],
+        payoff: ['Shared Animosity', 'Insurrection', 'Coat of Arms', 'Avatar of Slaughter'], payoffNeed: 2
+    },
+    'M\'Baku, Jabari Chieftain': {
+        win: 'Hand the crown to somebody else and let the whole table fight over it: creatures that attack the monarch get bigger and trample.',
+        style: 'midrange', cmdr: 8,
+        engine: ['Llanowar Elves', 'Elvish Mystic', 'Fanatic of Rhonas', 'Sakura-Tribe Elder', 'Toski, Bearer of Secrets', 'Garruk\'s Uprising', 'Beastmaster Ascension', 'Sol Ring', 'Arcane Signet'],
+        payoff: ['Overwhelming Stampede', 'Pathbreaker Ibex', 'Rishkar\'s Expertise', 'Return of the Wildspeaker'], payoffNeed: 2
+    },
+    'Tibor and Lumia': {
+        win: 'Blue spells lift a friend into the air, red spells sweep the ground for 1: stay above the storm with fliers and burn everybody else out.',
+        style: 'spellslinger', cmdr: 6, protect: ['Tibor and Lumia'],
+        engine: ['Guttersnipe', 'Talrand, Sky Summoner', 'Murmuring Mystic', 'Harmonic Prodigy', 'Archmage of Runes', 'Stormcatch Mentor', 'Basilisk Collar', 'Thermo-Alchemist', 'Sol Ring', 'Arcane Signet', 'Izzet Signet', 'Talisman of Creativity'],
+        payoff: ['Rite of the Dragoncaller', 'Magma Opus', 'Grapeshot'], payoffNeed: 2
+    },
+    'Adun Oakenshield': {
+        win: 'Nothing stays buried: creatures that kill something when they enter are sacrificed and bought back every turn with Adun.',
+        style: 'midrange', cmdr: 7, protect: ['Adun Oakenshield'],
+        engine: ['Stitcher\'s Supplier', 'Satyr Wayfinder', 'Sakura-Tribe Elder', 'Viscera Seer', 'Goblin Bombardment', 'Thousand-Year Elixir', 'Lightning Greaves', 'Grisly Salvage', 'Sol Ring', 'Arcane Signet', 'Fellwar Stone'],
+        payoff: ['Living Death', 'Victimize', 'Greater Good'], payoffNeed: 2
+    },
+    'Vish Kal, Blood Arbiter': {
+        win: 'Feed Vish Kal: a board of tokens becomes +1/+1 counters on a flying lifelinker, or the counters come off to shoot a creature.',
+        style: 'midrange', cmdr: 7,
+        engine: ['Bitterblossom', 'Ophiomancer', 'Pawn of Ulamog', 'Blood Artist', 'Zulaport Cutthroat', 'Cruel Celebrant', 'Bastion of Remembrance', 'Crypt Ghast', 'Thran Dynamo', 'Sol Ring', 'Arcane Signet', 'Orzhov Signet', 'Talisman of Hierarchy'],
+        payoff: ['Victimize', 'Dictate of Erebos', 'Butcher of Malakir', 'Sanguine Bond'], payoffNeed: 2,
+        // His two abilities are free, so the computer uses them for a reason: feed him for a lethal swing, or feed him just enough to shoot the best creature it can reach
+        async abilities(P) {
+            const v = onBfNamed(P, 'Vish Kal, Blood Arbiter'); if (!v || lostAbilities(v)) return;
+            const grow = actsOf(v).find(a => a.cost && a.cost.sacPerm), kill = actsOf(v).find(a => a.p3RemoveAll); if (!grow || !kill) return;
+            const cheap = () => P.bf.filter(x => x !== v && isCreature(x) && !x.isCommander && pow(x) > 0 && (x.token || creatureValue(x) <= 4 || /^(Bloodghast|Nether Traitor|Reassembling Skeleton|Bloodsoaked Champion|Kokusho, the Evening Star)$/.test(x.card.name))).sort((a, b) => pow(b) / permValue(b) - pow(a) / permValue(a));
+            const feed = async need => { // sacrifice until he has `need` counters
+                for (let i = 0; i < 25 && !G.over && onBf(v.uid) && v.counters < need; i++) {
+                    const f = cheap()[0]; if (!f) return false;
+                    P.sacPrefer = f; const did = await activate(P, v, grow); P.sacPrefer = null; await settle(); if (!did) return false;
+                }
+                return !G.over && onBf(v.uid) && v.counters >= need;
+            };
+            const food = cheap().reduce((a, x) => a + pow(x), 0);
+            P.vishGo = G.turn;
+            try {
+                if (G.phase === 'main1' && canAttackWith(v)) { // a flying lifelinker nobody can block, big enough to finish somebody
+                    const open = foes(P).filter(F => !F.bf.some(c => isCreature(c) && !c.tapped && canBlock(c, v)) && !(typeof hasPeace === 'function' && hasPeace(P.i, F.i))).sort((a, b) => a.life - b.life)[0];
+                    if (open && open.life > pow(v) && open.life <= pow(v) + food) { plPol('vishLethal'); P.vishKeep = G.turn; await feed(v.counters + open.life - pow(v)); return; }
+                }
+                const reach = Math.max(0, v.counters) + food;
+                const x = foes(P).flatMap(F => F.bf).filter(c => isCreature(c) && tou(c) - (c.dmg || 0) <= reach && creatureValue(c) >= 9 && validTargets(P, kill.effects[0], v).some(y => y.o === c)).sort((a, b) => creatureValue(b) - creatureValue(a))[0];
+                if (x && await feed(tou(x) - (x.dmg || 0)) && onBf(x.uid)) { plPol('vishShot'); await activate(P, v, kill, { o: x }); await settle(); }
+            } finally { P.vishGo = 0; P.sacPrefer = null; }
+        }
+    },
+    'Chief Kyle, Transporter Tech': {
+        win: 'Every land drop beams a creature out and back: Mulldrifter, Angel of Invention and Sower of Temptation all enter again and again.',
+        style: 'midrange', cmdr: 9, protect: ['Chief Kyle, Transporter Tech'],
+        engine: ['Wall of Omens', 'Spirited Companion', 'Cloudblazer', 'Mulldrifter', 'Panharmonicon', 'Conjurer\'s Closet', 'Land Tax', 'Archaeomancer\'s Map', 'Sword of the Animist', 'Burnished Hart', 'Claim Jumper', 'Sol Ring', 'Arcane Signet', 'Azorius Signet'],
+        payoff: ['Moonshaker Cavalry', 'Eerie Interlude', 'Brago, King Eternal'], payoffNeed: 2
+    },
     'Doc Samson, Super Psychiatrist': {
         win: 'Combo: Doc Samson taps for mana equal to his power. With an untapper (Staff of Domination: {3},{T} untap, {1} untap itself; or Umbral Mantle: {3},{Q} +2/+2) and power 5 (or 3 with the Mantle) every tap makes more than it costs: infinite mana. Cast and activate everything, then attack with a huge Samson or Kalonian Hydra.',
         style: 'ramp',

@@ -517,7 +517,9 @@ Object.assign(CMD, {
 // ===== Wakanda Forever =====
 TRIG_FN.jewelUnblocked = (o, ctx) => { const a = ctx.o; return !!a && a.owner !== o.owner && gAttackDefender(a.owner) === o.owner; };
 TRIG_FN.artifactEnters = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && /\bArtifact\b/.test(ctx.o.card.type);
-TRIG_FN.attacksMonarch = (o, ctx) => { const a = (ctx.list || [])[0]; if (!a) return false; const d = gAttackDefender(a.owner); return d != null && d !== o.owner && G.monarch === d; };
+// M'Baku: only the creatures that attack the monarch count (in a pod each attacker has its own target), and the monarch must be an opponent of M'Baku's controller
+const mbakuAimed = list => G.monarch == null ? [] : (list || []).filter(x => attackAimedAt(x, G.monarch) || (G.defender == null && gAttackDefender(x.owner) === G.monarch));
+TRIG_FN.attacksMonarch = (o, ctx) => G.monarch !== o.owner && mbakuAimed(ctx.list).length > 0;
 TRIG_FN.okoyeAttack = (o, ctx) => (ctx.list || []).some(x => x.okoyeMark === G.turn && G.monarch != null && gAttackDefender(x.owner) === G.monarch);
 TRIG_FN.flierAttacksMe = (o, ctx) => (ctx.list || []).some(x => x.owner !== o.owner && has(x, 'flying') && gAttackDefender(x.owner) === o.owner);
 TRIG_FN.artifactMv4 = (o, ctx) => !!ctx.o && ctx.P.i === o.owner && (ctx.o.card.cmc || 0) >= 4;
@@ -574,8 +576,11 @@ Object.assign(CMD, {
             if (pick) { log(`${pick.card.name} is exiled.`); leaveBattlefield(pick, 'exile'); drawCards(F, 1); }
         }
     },
-    mbakuMonarch(P, e, t, src) { const F = oppsOf(P)[0]; if (F) { G.monarch = F.i; log(`${F.name} ${you(F) ? 'become' : 'becomes'} the monarch.`); } },
-    mbakuBoost(P) { const list = (G.ctxRaw && G.ctxRaw.list) || []; list.forEach(a => { if (onBf(a.uid)) { a.tp += 1; a.tq += 1; a.tkw.push('trample'); } }); log('Attackers get +1/+1 and trample until end of turn (the monarch is attacked).'); },
+    mbakuMonarch(P, e, t, src) {
+        if (G.monarch != null) return; // "if there is no monarch" is checked again as it resolves
+        const sel = slPre('mbakuMonarch'), F = sel ? sel.v : oppsOf(P).slice().sort((a, b) => podThreat(b) - podThreat(a))[0]; // the computer crowns the biggest threat, so the table goes after them
+        if (F && !F.out) { G.monarch = F.i; log(`${F.name} ${you(F) ? 'become' : 'becomes'} the monarch.`); } },
+    mbakuBoost(P) { const list = mbakuAimed(G.ctxRaw && G.ctxRaw.list).filter(a => onBf(a.uid)); list.forEach(a => { a.tp += 1; a.tq += 1; a.tkw.push('trample'); }); if (list.length) log(`${list.map(a => a.card.name).join(', ')} ${list.length === 1 ? 'gets' : 'get'} +1/+1 and trample until end of turn (attacking the monarch).`); },
     async nyamiShip(P, e, t, src) {
         const c = P.library[P.library.length - 1]; if (!c) return;
         const perm = !['instant', 'sorcery'].includes(Rx(c).kind);
