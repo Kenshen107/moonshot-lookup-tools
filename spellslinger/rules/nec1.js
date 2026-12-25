@@ -1,0 +1,64 @@
+// Spellslinger Duels - rules pack nec1 (2026-12-25): the two Kamigawa: Neon Dynasty Commander decks (NEC): Buckle Up and Upgrades Unleashed. Engine: 15zz-nec1.js (CMD ids start with nk_).
+const nkAct = (R, line, costText, effects, patch) => { const a = parseActivated(`${costText}: Draw a card.`, R); a.effects = effects; a.text = line; if (patch) patch(a); R.acts.push(a); return a; };
+const nkChap = (n, fx) => R => { R.saga = R.saga || {}; (R.saga[n] = R.saga[n] || []).push(...fx); };
+// ===== Buckle Up =====
+clx('Vehicles you control have crew 2.', R => { R.nkCrew2 = true; });
+clx('At the beginning of combat on your turn, target artifact creature you control gains lifelink and vigilance until end of turn.', R => { R.trig.push({ ev: 'combat', fn: 'nk_myTurn', effects: [cmd('nk_kotori')] }); });
+clx('+1: Until your next turn, whenever a creature an opponent controls attacks, it gets -1/-0 until end of turn.', (R, m, ctx) => { R.acts.push({ loyalty: 1, effects: [cmd('nk_jacePlus')], text: ctx.line, sorcery: true }); });
+clx('\u22122: Reveal the top three cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other on the bottom of your library in any order.', (R, m, ctx) => { R.acts.push({ loyalty: -2, effects: [cmd('nk_jaceMinus')], text: ctx.line, sorcery: true }); });
+clx('\u22128: For each player, search that player\'s library for a nonland card and exile it, then that player shuffles. You may cast those cards without paying their mana costs.', (R, m, ctx) => { R.acts.push({ loyalty: -8, effects: [cmd('nk_jaceUlt')], text: ctx.line, sorcery: true }); });
+clx('{2}{U}: Until end of turn, target noncreature artifact you control becomes an artifact creature and gains flying. If it\'s not a Vehicle, it has base power and toughness 1/1 until end of turn.', (R, m, ctx) => { nkAct(R, ctx.line, '{2}{U}', [cmd('nk_katsumasaAnimate')]); });
+clx('At the beginning of your upkeep, put a +1/+1 counter on each of up to three target noncreature artifacts.', R => { R.trig.push({ ev: 'upkeep', who: 'your', effects: [cmd('nk_katsumasaCounters')] }); });
+clx('{T}: Add two mana of any one color. Spend this mana only to cast artifact spells or activate abilities of artifacts.', R => { R.mana = { colors: ['W', 'U', 'B', 'R', 'G'], n: 2, onlyType: 'Artifact' }; });
+clx('You may cast historic spells as though they had flash.', R => { R.nkRaff = true; });
+clx('Return up to 97 target artifact and/or non-Aura enchantment cards each with mana value 97 or less from your graveyard to the battlefield. If 97 is 6 or more, those permanents are 4/4 creatures in addition to their other types.', R => { R.spell = [cmd('nk_dance', { x: 97 })]; });
+clx('Exile target opponent\'s graveyard. For each creature card exiled this way, create a 1/1 colorless Spirit creature token.', R => { R.spell = [cmd('nk_release')]; });
+clx('Counter target spell. Create X 1/1 colorless Thopter artifact creature tokens with flying, where X is that spell\'s mana value.', R => { R.spell = [{ t: 'counter', target: 'spell', filter: 'any' }, cmd('nk_access')]; });
+clx('Vehicles you control become artifact creatures until end of turn. Choose a Dwarf you control. Attach any number of Equipment you control to it.', R => { R.spell = [cmd('nk_armed')]; });
+clx('You may have ~ enter as a copy of a creature an opponent controls, except it\'s a Vehicle artifact with crew 3 and it loses all other card types.', R => { R.clone = { what: 'wcOppCreature', nkVehicle: true }; });
+clx('Whenever ~ attacks, return target creature or Vehicle card with mana value 2 or less from your graveyard to your hand.', R => { R.trig.push({ ev: 'attacks', fn: 'nk_selfAttacks', effects: [cmd('nk_recoveryUnit')] }); });
+clx('Whenever ~ becomes crewed, up to one other target Vehicle you control becomes an artifact creature until end of turn.', R => { R.trig.push({ ev: 'crewed', fn: 'nk_selfCrewed', effects: [cmd('nk_mobilizer')] }); });
+clx('When ~ enters, it deals damage equal to twice the number of Vehicles you control to target creature or planeswalker an opponent controls.', R => { R.etb.push(cmd('nk_surgehacker')); });
+clx('{1}{W}: Another target Vehicle you control becomes an artifact creature until end of turn.', (R, m, ctx) => { nkAct(R, ctx.line, '{1}{W}', [cmd('nk_peacewalker')]); });
+clx('Whenever ~ attacks, look at the top card of your library. If it\'s a land card, you may put it onto the battlefield tapped.', R => { R.trig.push({ ev: 'attacks', fn: 'nk_selfAttacks', effects: [cmd('nk_karve')] }); });
+clx('Whenever ~ deals combat damage to a player, look at the top five cards of your library. You may reveal a historic card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.', R => { R.trig.push({ ev: 'hitPlayer', fn: 'nk_selfHit', effects: [cmd('nk_weatherlight')] }); });
+// ===== Upgrades Unleashed =====
+clx('At the beginning of your end step, goad each creature your opponents control that\'s enchanted by an Aura you control. Put a +1/+1 counter on ~ for each creature goaded this way.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('nk_kaima')] }); });
+clx('When ~ enters, discard your hand, then draw three cards.', R => { R.etb.push(cmd('nk_ox')); });
+clx('Escape\u2014{R}{R}, Exile eight other cards from your graveyard.', R => { R.escape = { cost: parseCost('{R}{R}'), n: 8 }; });
+clx('Whenever one or more modified creatures you control attack, untap all modified creatures you control. After this phase, there is an additional combat phase. This ability triggers only once each turn.', R => { R.trig.push({ ev: 'attacks', fn: 'nk_modAttack', effects: [cmd('nk_akki')] }); });
+clx('Whenever a modified creature you control attacks, exile the top card of your library. You may play that card this turn.', R => { R.nkKamiCeleb = true; });
+clx('Whenever you cast a spell from exile, put a +1/+1 counter on target creature you control.', R => { R.trig.push({ ev: 'cast', fn: 'nk_myExileCast', filter: 'any', effects: [cmd('nk_kamiCounter')] }); });
+clx('Whenever ~ or equipped creature deals combat damage to a player, goad each creature that player controls.', R => { R.nkKomainu = true; });
+clx('Whenever ~ or equipped creature attacks, add an amount of {G} equal to its power. Until end of turn, you don\'t lose this mana as steps and phases end.', R => { R.nkTanuki = true; });
+clx('Reconfigure {4}', R => { nkReconf(R, '{4}'); });
+clx('Reconfigure {3}', R => { nkReconf(R, '{3}'); });
+clx('~ enters with a +1/+1 counter on it for each +1/+1 counter among other creatures you control.', R => { R.etbCountersPer = 'nkCountersAmong'; });
+clx('As long as ~ is enchanted, equipped, and has a counter on it, ~ has "Whenever ~ deals combat damage to an opponent, you draw that many cards and ~ deals that much damage to each other opponent."', R => { R.nkKosei = true; });
+clx('As long as ~ is modified, it has "{T}: Add {G}{G}."', R => { R.nkMerge = true; });
+clx('{4}, {T}: Draw a card. This ability costs {1} less to activate for each modified creature you control.', (R, m, ctx) => { nkAct(R, ctx.line, '{4}, {T}', [{ t: 'draw', n: 1 }], a => { a.lessPer = { n: 1, what: 'nkModified' }; }); });
+clx('~ costs {1} less to cast for each modified creature you control.', R => { R.nkSkyscraper = true; });
+clx('At the beginning of your end step, you may have ~ deal damage equal to the number of +1/+1 counters on it to target player or planeswalker.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('nk_razerunners')] }); });
+clx('~ costs {1} less to cast for each creature your opponents control.', R => { R.nkProtector = true; });
+clx('Each player shuffles all creatures they own into their library. Each player who shuffled a nontoken creature into their library this way reveals cards from the top of their library until they reveal a creature card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order.', R => { R.spell = [cmd('nk_collision')]; });
+clx('For each of up to 97 target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature and "When enchanted creature dies, it deals 1 damage to its controller and you create a Treasure token."', R => { R.spell = [cmd('nk_smoke', { x: 97 })]; });
+clx('When enchanted creature dies, it deals 1 damage to its controller and you create a Treasure token.', R => { R.trig.push({ ev: 'dies', host: true, effects: [cmd('nk_smokeDies')] }); });
+clx('Whenever equipped creature attacks, it deals damage equal to its power to the player or planeswalker it\'s attacking.', R => { R.nkMageSlayer = true; });
+clx('Equipped creature gets +X/+X, where X is the number of creature cards in all graveyards.', R => { R.nkBonehoard = true; });
+clx('Enchanted creature has "Whenever ~ attacks, it deals X damage to defending player, where X is the number of cards in their hand."', R => { R.nkFury = true; });
+clx('When ~ is put into your graveyard from the battlefield, return it to your hand.', R => { R.trig.push({ ev: 'enchantToGy', fn: 'nk_selfToGy', effects: [cmd('nk_furyBack')] }); });
+clx('At the beginning of your end step, choose one or more \u2014', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('nk_concord')] }); });
+clx('\u2022 Put a +1/+1 counter on target creature with a counter on it.', R => { R.nkConcord = true; });
+clx('\u2022 Draw a card if you control an enchanted creature.', R => { R.nkConcord = true; });
+clx('\u2022 Create a 1/1 colorless Spirit creature token if you control an equipped creature.', R => { R.nkConcord = true; });
+clx('Whenever enchanted creature or another modified creature you control dies, create X 1/1 colorless Spirit creature tokens, where X is that creature\'s power.', R => { R.trig.push({ ev: 'creatureDies', fn: 'nk_oneWithDies', effects: [cmd('nk_oneWith')] }); });
+clx('Enchanted creature has "{T}: Create X 1/1 red Elemental creature tokens with haste, where X is ~\'s power. Exile them at the beginning of the next end step."', R => { R.nkElemMastery = true; });
+clx('Enchanted creature has haste and "At the beginning of your upkeep, destroy ~. Reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and attach ~ to it, then put all other cards revealed this way on the bottom of your library in a random order."', R => { R.nkShadow = true; R.trig.push({ ev: 'upkeep', who: 'each', fn: 'nk_shadowUpkeep', effects: [cmd('nk_shadow')] }); R.buff = { kw: ['haste'] }; });
+clx('Whenever enchanted creature attacks, put a +1/+1 counter on it. Then if it has three or more +1/+1 counters on it, sacrifice ~.', R => { R.trig.push({ ev: 'attacks', host: true, effects: [cmd('nk_ordeal')] }); });
+clx('When you sacrifice ~, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.', R => { R.nkOrdealSac = true; });
+function nkReconf(R, cost) {
+    R.ceReconf = true; R.p0NoEquip = true;
+    const mk = (c, what, effect, kind) => { const a = parseActivated(`${c}: Draw a card. Activate only as a sorcery.`, R); a.effects = [effect]; a.text = `Reconfigure ${cost}: ${what}`; a.ceReconf = kind; R.acts.push(a); };
+    mk(cost, 'Attach to target creature you control.', cmd('ce_reattach', { target: 'creature', filter: 'ce:mine', good: true }), 'attach');
+    mk(cost, 'Unattach from a creature.', cmd('ce_unattach'), 'unattach');
+}
