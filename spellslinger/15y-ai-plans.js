@@ -379,6 +379,32 @@ const DECK_PLANS = {
     'The Borg Queen': {
         win: 'Assimilate creatures, make Borg tokens and build Spacecraft, then overwhelm with the assimilated board.', style: 'midrange', engine: ['Sol Ring'], payoff: [], cmdr: 5,
     },
+    // The five Aetherdrift "Tyrant" commanders, version 2 lists (2026-12-25, owner: "make each deck more exciting and more strong"). Plans go by commander name, so the original lists use the cards they share.
+    'Tyrox, Saurid Tyrant': {
+        win: 'Mono-red: rocks and Treasures into hasty Dragons, then double the damage (Fiery Emancipation, City on Fire, Gratuitous Violence, Torbran) and swing with Embercleave.',
+        engine: ['Sol Ring', 'Mana Vault', 'Arcane Signet', 'Ruby Medallion', 'Thran Dynamo', 'Neheb, the Eternal', 'Purphoros, God of the Forge', 'Krenko, Mob Boss', 'Karlach, Fury of Avernus', 'Etali, Primal Storm', 'Goldspan Dragon', 'Bonehoard Dracosaur', 'Torbran, Thane of Red Fell', 'Outpost Siege'],
+        payoff: [],
+    },
+    'Terrian, World Tyrant': {
+        win: 'Mono-green: mana creatures, then Terrian and other huge bodies that draw cards, then one overrun turn (Craterhoof, Overwhelming Stampede, End-Raze Forerunners, Triumph of the Hordes).',
+        engine: ['Sol Ring', 'Arcane Signet', 'Emerald Medallion', 'Elvish Archdruid', 'Priest of Titania', 'Bloom Tender', 'Zendikar Resurgent', 'Garruk\'s Uprising', 'The Great Henge', 'Ouroboroid', 'Unnatural Growth', 'The Skullspore Nexus', 'Old Gnawbone', 'Defense of the Heart', 'Ohran Frostfang'],
+        payoff: ['Craterhoof Behemoth', 'Overwhelming Stampede', 'End-Raze Forerunners', 'Triumph of the Hordes'], payoffNeed: 3, mana: 9,
+    },
+    'Kalakscion, Hunger Tyrant': {
+        win: 'Mono-black: remove or tax everything the table plays, land a Demon every turn, and drain the table out (Sheoldred, Bloodletter, Gray Merchant, Exsanguinate).',
+        engine: ['Sol Ring', 'Mana Vault', 'Arcane Signet', 'Jet Medallion', 'Thran Dynamo', 'Crypt Ghast', 'Nirkana Revenant', 'Sheoldred, the Apocalypse', 'Bloodletter of Aclazotz', 'Bloodthirsty Conqueror', 'Vito, Thorn of the Dusk Rose', 'Archon of Cruelty', 'Archfiend of Despair', 'Razaketh, the Foulblooded', 'Dictate of Erebos', 'Grave Pact'],
+        payoff: ['Exsanguinate', 'Gray Merchant of Asphodel'], payoffNeed: 2, mana: 8,
+    },
+    'Sundial, Dawn Tyrant': {
+        win: 'Mono-white artifacts: a fast artifact board, an anthem or two (Tempered Steel, Cathars\' Crusade, Elesh Norn), then Angels in the air.',
+        engine: ['Sol Ring', 'Arcane Signet', 'Thran Dynamo', 'Pearl Medallion', 'Foundry Inspector', 'Smothering Tithe', 'Tempered Steel', 'Chief of the Foundry', 'Cathars\' Crusade', 'Elesh Norn, Grand Cenobite', 'Avacyn, Angel of Hope', 'Mondrak, Glory Dominus', 'Nettlecyst', 'Ghostly Prison', 'Welcoming Vampire'],
+        payoff: ['Akroma\'s Will'], payoffNeed: 2, mana: 8,
+    },
+    'Caelorna, Coral Tyrant': {
+        win: 'Mono-blue: hide behind Caelorna\'s 8 toughness while the rocks come down, then a sea monster every turn, extra turns to attack twice, and stolen creatures.',
+        engine: ['Sol Ring', 'Mana Vault', 'Arcane Signet', 'Sapphire Medallion', 'Basalt Monolith', 'Grim Monolith', 'Thran Dynamo', 'Gilded Lotus', 'Caged Sun', 'Urza, Lord High Artificer', 'Rhystic Study', 'Reconnaissance Mission', 'Consecrated Sphinx', 'Hullbreaker Horror', 'Nadir Kraken', 'Shark Typhoon', 'Propaganda'],
+        payoff: ['Time Warp', 'Temporal Manipulation', 'Capture of Jingzhou', 'Nexus of Fate', 'Alrund\'s Epiphany'], payoffNeed: 2, mana: 9,
+    },
 };
 
 // Auto plans (2026-11-19, owner: "use EDHREC synergy"): for a commander with no hand-written plan, the cards EDHREC says its decks play far more than other decks (synergy 0.25+,
