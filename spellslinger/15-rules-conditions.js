@@ -662,7 +662,7 @@ function actCost(o, a) {
     return cut ? { ...mana, generic: Math.max(0, mana.generic - cut) } : mana;
 }
 function actPlan(P, o, a, xExtra = 0) {
-    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : a.exile ? !P.exile.includes(o) : (a.oppOnly ? !onBf(o.uid) : !P.bf.includes(o))) return null; // Oft-Nabbed Goat: only an opponent of its controller activates it
+    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : a.exile ? !P.exile.includes(o) : (a.oppOnly || a.anyPlayer ? !onBf(o.uid) : !P.bf.includes(o))) return null; // Oft-Nabbed Goat: only an opponent of its controller activates it
     if (o.detainedUntil > G.turn) return null;
     if (a.needPrepared && !o.prepared) return null;
     if (a.cost && a.cost.sacSelf && o.token && /\bTreasure\b/.test(o.card.type) && allPerms().some(x => Rx(x).noSacTreasure && !lostAbilities(x))) return null; // Quark: you can't sacrifice Treasure tokens

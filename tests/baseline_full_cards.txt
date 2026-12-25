@@ -336,6 +336,7 @@ Alaborn Trooper
 Alaborn Veteran
 Alacrian Jaguar
 Aladdin
+Aladdin's Lamp
 Aladdin's Ring
 Alandra, Sky Dreamer
 Alania's Pathmaker
@@ -2834,6 +2835,7 @@ Citanul Hierophants
 Citanul Woodreaders
 Citizen's Crowbar
 City Pigeon
+City in a Bottle
 City of Brass
 City of Death
 City on Fire
@@ -3511,6 +3513,7 @@ Cunning Maneuver
 Cunning Rhetoric
 Cunning Sparkmage
 Cunning Strike
+Cuombajj Witches
 Curate
 Curator Beastie
 Curfew
@@ -4013,6 +4016,7 @@ Desculpting Blast
 Desdemona, Freedom's Edge
 Desecration Elemental
 Desecration Plague
+Desert
 Desert Cerodon
 Desert Drake
 Desert Nomads
@@ -5296,6 +5300,7 @@ Exultant Cultist
 Exultant Skymarcher
 Eye Gouge
 Eye Spy
+Eye for an Eye
 Eye of Duskmantle
 Eye of Malcator
 Eye of Nidhogg
@@ -7127,6 +7132,7 @@ Guard Gomazoa
 Guarded Heir
 Guardian Augmenter
 Guardian Automaton
+Guardian Beast
 Guardian Gladewalker
 Guardian Idol
 Guardian Kirin
@@ -7890,6 +7896,7 @@ Idolized
 Idyllic Beachfront
 Idyllic Grange
 Idyllic Tutor
+Ifh-Bíff Efreet
 Ifnir Deadlands
 Igneous Cur
 Igneous Golem
@@ -10110,6 +10117,7 @@ Metalspinner's Puzzleknot
 Metalwork Colossus
 Metamorphic Blast
 Metamorphic Wurm
+Metamorphosis
 Metamorphosis Fanatic
 Metastatic Evangel
 Metathran Soldier
@@ -10706,6 +10714,7 @@ Nacre Talisman
 Nadier's Nightblade
 Nadier, Agent of the Duskenel
 Nadir Kraken
+Nafs Asp
 Naga Eternal
 Naga Oracle
 Naga Vitalist
@@ -11417,6 +11426,7 @@ Othelm, Sigardian Outcast
 Otherworldly Escort
 Otherworldly Gaze
 Otter-Penguin
+Oubliette
 Ouroboroid
 Out of Air
 Out of Bounds
@@ -12283,6 +12293,7 @@ Pygmy Troll
 Pyknite
 Pym Particles
 Pym Technologies
+Pyramids
 Pyre Charger
 Pyre Hound
 Pyre Spawn

@@ -4762,6 +4762,7 @@ function combatDamage(A) {
         sba();
         if (G.over) return;
     }
+    const finishCombat = () => {
     atks.forEach(a => { delete a.attackPW; delete a.atkTo; });
     if (typeof leaEndCombat === 'function') leaEndCombat(); // Clockwork Beast
     [...new Set([...G.attackers, ...Object.values(G.blocks || {}).flat()])].map(onBf).filter(x => x && Rx(x).clockwork && x.counters > 0 && !lostAbilities(x)).forEach(x => { x.counters--; log(`${x.card.name} loses a +1/+1 counter (end of combat).`); });
@@ -4769,6 +4770,9 @@ function combatDamage(A) {
     if (G.eocQ && G.eocQ.length) G.eocQ.splice(0).forEach(fn => { try { fn(); } catch (er) { /* a late effect must never stop combat */ } }); // "until end of combat" / "exile at end of combat" (Tahngarth, Flamerush Rider)
     G.attackers = [];
     G.blocks = {};
+    };
+    // Desert: somebody can act in the end of combat step, so settle() holds it open before the creatures leave combat (15zz-arn3.js)
+    if (typeof arnHoldCombat === 'function' && arnHoldCombat()) G.arnEoc = finishCombat; else finishCombat();
 }
 
 // ---- Turns ----
