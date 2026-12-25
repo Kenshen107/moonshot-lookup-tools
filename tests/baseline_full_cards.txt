@@ -2149,6 +2149,7 @@ Bronzebeak Moa
 Brood
 Brood Butcher
 Brood Monitor
+Brood Sliver
 Brood Weaver
 Broodbirth Viper
 Broodcaller Scourge
@@ -2918,6 +2919,7 @@ Cloistered Telepath
 Cloistered Youth // Unholy Fiend
 Clone
 Clone Legion
+Clot Sliver
 Cloud Crusader
 Cloud Djinn
 Cloud Dragon
@@ -3152,6 +3154,7 @@ Conspiracy Theorist
 Constable Odo
 Constable of the Realm
 Constellation
+Constricting Sliver
 Constricting Tendrils
 Constrictor Sage
 Consulate Dreadnought
@@ -3449,6 +3452,7 @@ Crypt Ghast
 Crypt Incursion
 Crypt Rats
 Crypt Ripper
+Crypt Sliver
 Crypt of Agadeem
 Crypt of the Eternals
 Cryptbreaker
@@ -4097,6 +4101,7 @@ Dictate of Karametra
 Dictate of Kruphix
 Dictate of the Twin Gods
 Didn't Say Please
+Diffusion Sliver
 Dig Site Inventory
 Dig Through Time
 Digsite Engineer
@@ -5728,6 +5733,7 @@ Fireshrieker
 Fireslinger
 Firespitter Whelp
 Firestorm Hellkite
+Firewake Sliver
 Firewing Phoenix
 Firion, Wild Rose Warrior
 Firja's Retribution
@@ -5937,6 +5943,7 @@ Footbottom Feast
 Footfall Crater
 Foothill Guide
 Footlight Fiend
+For the Ancestors
 For the Emperor!
 For the Family
 Foratog
@@ -6321,6 +6328,7 @@ Geistwave
 Gelatinous Genesis
 Gelectrode
 Gemcutter Buccaneer
+Gemhide Sliver
 Gempalm Polluter
 Gemstone Array
 Gemstone Caverns
@@ -7288,6 +7296,7 @@ Harm's Way
 Harmattan Efreet
 Harmless Offering
 Harmonic Prodigy
+Harmonic Sliver
 Harmonious Archon
 Harmonious Grovestrider
 Harmonize
@@ -7306,6 +7315,7 @@ Harrow
 Harrowing Journey
 Harsh Annotation
 Harsh Mentor
+Harsh Mercy
 Harsh Scrutiny
 Haru, Hidden Talent
 Harvest Gwyllion
@@ -7315,6 +7325,7 @@ Harvestguard Alseids
 Hashaton, Scarab's Fist
 Hashep Oasis
 Hasran Ogress
+Hatchery Sliver
 Hatching Plans
 Hate Mirage
 Hate Weaver
@@ -7388,6 +7399,7 @@ Healing Technique
 Heap Doll
 Heap Gate
 Heaped Harvest
+Heart Sliver
 Heart Warden
 Heart of Ramos
 Heart-Piercer Manticore
@@ -7535,6 +7547,7 @@ Hexgold Halberd
 Hexing Squelcher
 Hexplate Golem
 Hexplate Wallbreaker
+Hibernation Sliver
 Hidden Blade
 Hidden Cataract
 Hidden Courtyard
@@ -7625,6 +7638,7 @@ Hold at Bay
 Holdout Settlement
 Hollow Dogs
 Hollow Scavenger // Bakery Raid
+Hollowhead Sliver
 Hollowhenge Beast
 Hollowhenge Scavenger
 Holo-Engineer
@@ -9110,6 +9124,7 @@ Lava Serpent
 Lava Spike
 Lava Zombie
 Lava-Field Overlord
+Lavabelly Sliver
 Lavacore Elemental
 Lavafume Invoker
 Lavakin Brawler
@@ -9134,6 +9149,7 @@ Lazotep Behemoth
 Lazotep Chancellor
 Lazotep Quarry
 Lazotep Reaver
+Lazotep Sliver
 Lead Astray
 Lead Golem
 Lead Pipe
@@ -9761,6 +9777,7 @@ Managorger Hydra
 Manakin
 Manalith
 Manamorphose
+Manaweft Sliver
 Mandible Justiciar
 Mandibular Kite
 Mandroid Squadron
@@ -10785,6 +10802,7 @@ Necropouncer
 Necrosavant
 Necroskitter
 Necrotic Hex
+Necrotic Sliver
 Need for Speed
 Needle Spires
 Needle Storm
@@ -12327,6 +12345,7 @@ Queen's Diamond
 Quench
 Quest for the Goblin Lord
 Queza, Augur of Agonies
+Quick Sliver
 Quick Study
 Quick-Draw Dagger
 Quickbeam, Upstart Ent
@@ -12744,6 +12763,7 @@ Reef Worm
 Referee Squad
 Reflecting Pool
 Reflections of Littjara
+Reflex Sliver
 Reflexes
 Refocus
 Reforge the Soul
@@ -12757,6 +12777,7 @@ Regal Behemoth
 Regal Bloodlord
 Regal Caracal
 Regal Imperiosaur
+Regal Sliver
 Regal Unicorn
 Regathan Firecat
 Regenerate
@@ -14157,6 +14178,7 @@ Shieldmate's Blessing
 Shields Up!
 Shifting Ceratops
 Shifting Shadow
+Shifting Sliver
 Shifting Wall
 Shigeki, Jukai Visionary
 Shiko and Narset, Unified
@@ -14659,6 +14681,7 @@ Slithering Cryptid
 Slithermuse
 Slithery Stalker
 Sliver Construct
+Sliver Gravemother
 Sliver Hive
 Sliver Hivelord
 Sliver Queen
@@ -15117,6 +15140,7 @@ Spiteflame Witch
 Spiteful Bully
 Spiteful Motives
 Spiteful Prankster
+Spiteful Sliver
 Spiteful Squad
 Spiteful Visions
 Spitemare
@@ -15890,6 +15914,7 @@ Symbiotic Elf
 Symbiotic Wurm
 Symbol of Unsummoning
 Synapse Necromage
+Synapse Sliver
 Synchronized Charge
 Syncopate
 Syndic of Tithes
@@ -16062,6 +16087,7 @@ Taunt from the Rampart
 Taunting Arbormage
 Taunting Challenge
 Taunting Elf
+Taunting Sliver
 Taurean Mauler
 Tawnos's Wand
 Tawnos, Solemn Survivor
@@ -17206,6 +17232,7 @@ Two-Headed Dragon
 Two-Headed Giant of Foriys
 Two-Headed Hellkite
 Two-Headed Hunter // Twice the Rage
+Two-Headed Sliver
 Two-Headed Zombie
 Ty Lee, Artful Acrobat
 Tymaret, the Murder King
@@ -18521,6 +18548,7 @@ Wingbeat Warrior
 Winged Boots
 Winged Coatl
 Winged Shepherd
+Winged Sliver
 Winged Words
 Wingmantle Chaplain
 Wingmate Roc
