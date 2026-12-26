@@ -149,7 +149,7 @@ let coachShown = null;
 function coachTick() {
     if (TUT || typeof profile === 'undefined' || !profile) return;
     const t = tutProfile();
-    const open = !!(G && !G.over && !G.hotseat && !AUTOPLAY && $('game') && !$('game').classList.contains('hidden'));
+    const open = !!(G && !G.over && !G.hotseat && !AUTOPLAY && !/[?&]uilab=/.test(location.search) && $('game') && !$('game').classList.contains('hidden'));
     if (!open || t.coachOff || t.coachGames > 5) { if (coachShown) { coachShown = null; tutHideBubble(); } return; }
     const type = G.mode && G.mode.type;
     if (coachShown && coachShown !== type) { coachShown = null; tutHideBubble(); }

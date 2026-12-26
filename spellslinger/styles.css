@@ -5615,6 +5615,7 @@ html[data-shapes="on"] .arw-line.target-lock { stroke-dasharray: 18 5 3 5; }
 .tut-panel .a11y-opt { margin-top: 6px; }
 #tutBubble { position: fixed; z-index: var(--z-banner); top: 64px; left: 50%; transform: translateX(-50%); width: min(430px, calc(100vw - 20px)); background: var(--bg-panel-raised); color: var(--text-primary); border: 2px solid var(--brand-light); border-radius: var(--radius-lg); padding: 10px 14px; font-size: 0.9rem; line-height: 1.4; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
 #tutBubble .tut-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+#tutBubble { pointer-events: none; } #tutBubble .tut-btns button { pointer-events: auto; }
 #tutBubble strong { color: var(--text-heading); }
 .tut-spot { outline: 3px solid var(--brand-light); outline-offset: 3px; animation: tutPulse 1.3s ease-in-out infinite; }
 @keyframes tutPulse { 50% { outline-offset: 7px; } }
