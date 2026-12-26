@@ -12,7 +12,7 @@ function m11Watch() {
     G.players.forEach(X => {
         if (X.gy.m11Watched) return;
         Object.defineProperty(X.gy, 'm11Watched', { value: true, enumerable: false, writable: true });
-        ['push', 'unshift'].forEach(fn => Object.defineProperty(X.gy, fn, {
+        ['push', 'unshift'].forEach(fn => { const was = X.gy[fn]; Object.defineProperty(X.gy, fn, { // keep what was there: trackGraveyard counts the cards for Fraying Sanity
             enumerable: false, writable: true, configurable: true,
             value: function (...cards) {
                 const keep = [];
@@ -21,9 +21,9 @@ function m11Watch() {
                     if (c && c.card && !c.token && m11Voided(X.i)) { X.exile.push(c); log(`${c.card.name} is exiled instead (Leyline of the Void).`); }
                     else keep.push(c);
                 }
-                return keep.length ? Array.prototype[fn].apply(this, keep) : this.length;
+                return keep.length ? was.apply(this, keep) : this.length;
             }
-        }));
+        }); });
     });
 }
 {
