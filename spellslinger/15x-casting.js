@@ -95,6 +95,8 @@ async function preChoose(P, src, effects) {
 const slAsk = (P, pool, prompt, required) => (pool.length ? pickCard(P, pool, prompt, { required: !!required }) : Promise.resolve(null));
 const slLegal = (P, x) => x && !has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i);
 Object.assign(PRE_CMD, {
+    // M'Baku: "target opponent becomes the monarch" is chosen as the ability goes on the stack
+    mbakuMonarch: P => chooseFoeTarget(P, 'M\'Baku: choose the opponent who becomes the monarch'),
     // Blood Beckoning: one creature card from your graveyard, two if it was kicked
     async sl_beckon(P, src) { const out = []; for (let k = 0; k < (src.kicked ? 2 : 1); k++) { const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && !out.includes(c)); if (!pool.length) break; const c = await slAsk(P, pool, `${src.card.name}: choose target creature card #${k + 1} in your graveyard`, true); out.push(c); } return out; },
     // Hapatra: up to one target creature each opponent controls
