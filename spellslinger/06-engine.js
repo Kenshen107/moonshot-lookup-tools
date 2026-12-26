@@ -112,13 +112,13 @@ function buffsOn(o) {
         if (!R.buff) continue;
         b.p += R.buff.p; b.q += R.buff.q; b.kw.push(...R.buff.kw);
         if (R.buffCmdr) { const x = Math.max(0, ...[...G.players[a.owner].command, ...G.players[a.owner].bf].filter(c => c.isCommander && c.owner === a.owner).map(c => c.card.cmc || 0)); b.p += x; b.q += x; } // Tangleweave Armor
-        if (R.buffPerAttached) { const k = allPerms().filter(x => x.attachedTo === o.uid && /\b(?:Aura|Equipment)\b/.test(x.card.type)).length; b.p += R.buffPerAttached.p * k; b.q += R.buffPerAttached.q * k; } // Mantle of the Ancients
+        if (R.buffPerAttached) { const k = attachmentsOf(o.uid).filter(x => /\b(?:Aura|Equipment)\b/.test(x.card.type)).length; b.p += R.buffPerAttached.p * k; b.q += R.buffPerAttached.q * k; } // Mantle of the Ancients
         if (R.buffPer) { const k = countFn(R.buffPer.what)(R.buffPer.host ? o : a); b.p += R.buffPer.p * k; b.q += R.buffPer.q * k; }
         if (R.eidolon) { const k = eidolonN(a); b.p += k; b.q += k; } // Eidolon of Countless Battles, on its host
     }
     if (G && !lostAbilities(o)) {
         if (Rx(o).eidolon) { const k = eidolonN(o); b.p += k; b.q += k; }
-        if (Rx(o).spiritdancer) { const k = allPerms().filter(a => a.attachedTo === o.uid && (hasType(a, 'Aura') || a.bestowed)).length; b.p += 2 * k; b.q += 2 * k; } // Kor Spiritdancer
+        if (Rx(o).spiritdancer) { const k = attachmentsOf(o.uid).filter(a => (hasType(a, 'Aura') || a.bestowed)).length; b.p += 2 * k; b.q += 2 * k; } // Kor Spiritdancer
     }
     const st = staticBuffs(o);
     b.p += st.p; b.q += st.q; b.kw.push(...st.kw);
@@ -167,7 +167,7 @@ function basePT(o, which) {
     if (G && isCreature(o) && ((G.players[o.owner].emblems) || []).includes('frNine')) return 9; // The Capitoline Triad's emblem
     if (G && isCreature(o)) { const lb = allPerms().find(a => a.owner === o.owner && a !== o && Rx(a).lordBase && !lostAbilities(a)); if (lb) return Rx(lb).lordBase[which]; } // Graaz: other creatures you control have base power and toughness 5/3
     if (R.duplicant && o.imprinted && /Creature/.test(o.imprinted.card.type)) return Number(which === 'p' ? o.imprinted.card.power : o.imprinted.card.toughness) || 0;
-    if (G) { const st = allPerms().find(a => a.attachedTo === o.uid && Rx(a).buffBase); if (st) return Rx(st).buffBase[which]; }
+    if (G) { const st = attachmentsOf(o.uid).find(a => Rx(a).buffBase); if (st) return Rx(st).buffBase[which]; }
     if (typeof leaLandCreature === 'function' && leaLandCreature(o)) return leaAnimPT(o); // Living Lands, Kormus Bell, Animate Artifact
     if (o.animated && G && o.animated.turn === G.turn) return o.animated[which];
     if (o.baseSet && G && o.baseSet.turn === G.turn) return o.baseSet[which];
@@ -185,7 +185,7 @@ const cdmgOf = o => (typeof sxToughDmg === 'function' && sxToughDmg(o)) ? tou(o)
 // The computer's estimate of the combat damage a creature deals in combat: its power, or toughness under High Alert / The Kingpin of Crime, plus Doran's +X/+X (sxAdm in 15v-sixdecks.js)
 const adm = o => (typeof sxAdm === 'function' ? sxAdm(o) : pow(o));
 const tou = o => basePT(o, 'q') + o.counters + o.tq + buffsOn(o).q + ptTimed(o, 'q');
-const hasBase = (o, k) => ((k === 'indestructible' && o.tkw.includes('-indestructible')) || (k === 'flying' && !!G && allPerms().some(a => a.attachedTo === o.uid && (a.leaBound || (Rx(a).buff && Rx(a).buff.kw.includes('-flying')))))) ? false : (!!G && o.uid !== undefined && G.players[o.owner] && G.players[o.owner].bf.some(a => a !== o && Rx(a).permKw && Rx(a).permKw.includes(k) && !lostAbilities(a))) || (k === 'indestructible' && o.aegisBy && (() => { const a = onBf(o.aegisBy); return a && a.owner === o.owner; })()) || (Rx(o).kw.has(k) && !lostAbilities(o)) || o.tkw.includes(k) || (k === 'indestructible' && !!o.ctr && o.ctr.indestructible > 0) || (!!o.animated && !!G && o.animated.turn === G.turn && o.animated.kw.includes(k)) || buffsOn(o).kw.includes(k);
+const hasBase = (o, k) => ((k === 'indestructible' && o.tkw.includes('-indestructible')) || (k === 'flying' && !!G && attachmentsOf(o.uid).some(a => (a.leaBound || (Rx(a).buff && Rx(a).buff.kw.includes('-flying')))))) ? false : (!!G && o.uid !== undefined && G.players[o.owner] && G.players[o.owner].bf.some(a => a !== o && Rx(a).permKw && Rx(a).permKw.includes(k) && !lostAbilities(a))) || (k === 'indestructible' && o.aegisBy && (() => { const a = onBf(o.aegisBy); return a && a.owner === o.owner; })()) || (Rx(o).kw.has(k) && !lostAbilities(o)) || o.tkw.includes(k) || (k === 'indestructible' && !!o.ctr && o.ctr.indestructible > 0) || (!!o.animated && !!G && o.animated.turn === G.turn && o.animated.kw.includes(k)) || buffsOn(o).kw.includes(k);
 const has = (o, k) => (k === 'defender' && !!G && (o.dcNoDefTurn === G.turn || (o.counters >= 3 && Rx(o).mkPhantasm && !lostAbilities(o)))) ? false : ((k === 'hexproof' && typeof tkHexproof === 'function' && tkHexproof(o)) || (k === 'hexproof' && o.card && !o.slDealt && Rx(o).slHexNoDmg)) ? true : (k === 'indestructible' && !!G && o.owner !== undefined && !!G.players[o.owner] && (G.players[o.owner].emblems || []).includes('indestructAll') && /Artifact|Creature|Enchantment|Land/.test(o.card.type)) ? true : (k === 'indestructible' && !!G && !!o.indUntil && G.turn <= o.indUntil) ? true : (!!o.ctr && o.ctr[k] > 0 && KW_COUNTERS.has(k)) ? true : (!!G && !!G.noHexproof && (k === 'hexproof' || k === 'shroud') && G.noHexproof.turn === G.turn && o.owner !== G.noHexproof.by) ? false : (!!G && typeof svHasOv === 'function' && svHasOv(o, k) !== null) ? svHasOv(o, k) : hasBase(o, k); // Arcane Lighthouse
 const lockedOut = o => !!o.lockedBy && (() => { const a = onBf(o.lockedBy); return !!a && a.owner === o.owner; })();
 let canAttackWith = o => isCreature(o) && !o.tapped && !(G && G.players[o.owner] && G.players[o.owner].pipNoAtk === G.turn + ':' + (G.extraCombatOn || 0)) && !preconCantAttack(o) && !(Rx(o).attackCond && !condOk(Rx(o).attackCond, ctrl(o), o)) && !(typeof cmdCantAttack === 'function' && cmdCantAttack(o)) && !(Rx(o).attackNeedsLand && !opp(ctrl(o)).bf.some(l => hasType(l, Rx(o).attackNeedsLand))) && (!o.sick || has(o, 'haste') || (typeof leaAttackHaste === 'function' && leaAttackHaste(o))) && !(has(o, 'defender') && !(typeof sxDefAttack === 'function' && sxDefAttack(o)) && !(typeof leaWallAttack === 'function' && leaWallAttack(o))) && !has(o, 'cantattack') && !(o.detainedUntil > G.turn) && !lockedOut(o) && !(Rx(o).attackCond && !lostAbilities(o) && !condOk(Rx(o).attackCond, ctrl(o), o));
@@ -596,7 +596,7 @@ async function commanderChoices() {
     }
 }
 function umbraSave(o) {
-    const a = allPerms().find(x => x.attachedTo === o.uid && Rx(x).umbra && !lostAbilities(x));
+    const a = attachmentsOf(o.uid).find(x => Rx(x).umbra && !lostAbilities(x));
     if (!a) return false;
     o.dmg = 0; o.dt = false;
     log(`${a.card.name}'s umbra armor saves ${o.card.name}: ${a.card.name} is destroyed instead.`);
@@ -628,7 +628,7 @@ function damage(target, n, src) {
     // Heroic Sacrifice: all damage to you and your creatures is dealt to the chosen creature instead
     { const owner = target.life !== undefined ? target : (target.card && target.uid !== undefined ? G.players[target.owner] : null);
       if (owner && owner.hsRedirect && owner.hsRedirect.turn === G.turn && target.uid !== owner.hsRedirect.uid && (target.life !== undefined || isCreature(target))) { const ch = onBf(owner.hsRedirect.uid); if (ch) { log(`${n} damage is dealt to ${ch.card.name} instead (Heroic Sacrifice).`); damage(ch, n, src); return; } } }
-    if (target.card && isCreature(target) && allPerms().some(a => a.attachedTo === target.uid && Rx(a).pantherHabit && !lostAbilities(a)) && G.noPrevent !== G.turn) { log(`${n} damage to ${target.card.name} is prevented and becomes ${n} +1/+1 counter${n === 1 ? '' : 's'} (Panther Habit).`); putCounters(target, n, G.players[target.owner]); return; }
+    if (target.card && isCreature(target) && attachmentsOf(target.uid).some(a => Rx(a).pantherHabit && !lostAbilities(a)) && G.noPrevent !== G.turn) { log(`${n} damage to ${target.card.name} is prevented and becomes ${n} +1/+1 counter${n === 1 ? '' : 's'} (Panther Habit).`); putCounters(target, n, G.players[target.owner]); return; }
     // Eerie Interference / Surge of Salvation (Odric deck), shield counters
     { const own = target.life !== undefined ? target : (target.card && target.uid !== undefined ? G.players[target.owner] : null);
       if (own && src && src.card && G.noPrevent !== G.turn && (target.life !== undefined || isCreature(target))) {
@@ -888,7 +888,7 @@ function srcColors(o, opts = {}) { const m = manaOf(o); return m && m.limit && !
 function limitTag(o) { const l = manaOf(o).limit; return l.test === 'legendary' ? 'Legendary' : /^type:/.test(l.test) ? l.test.slice(5) : /^kind:/.test(l.test) ? l.test.slice(5).split(' or ').map(w => w[0].toUpperCase() + w.slice(1)).join('|') : chosenTypeOf(o); }
 function landColorsOf(o) {
     if (o.tempMana && G && o.tempMana.turn === G.turn) return ['G'];
-    const aura = allPerms().find(a => a.attachedTo === o.uid && Rx(a).landBecomes);
+    const aura = attachmentsOf(o.uid).find(a => Rx(a).landBecomes);
     if (aura && Rx(aura).landBecomes === 'chosen') return [mirageColor(aura, o)];
     return aura ? [Rx(aura).landBecomes] : manaOf(o).colors;
 }
@@ -1486,16 +1486,16 @@ function protFrom(o, src) {
     if (!o || !src || !src.card || !o.card) return false;
     if (Rx(o).mirrorPro && o.imprinted && !lostAbilities(o) && ['Artifact', 'Creature', 'Enchantment', 'Instant', 'Land', 'Planeswalker', 'Sorcery', 'Battle'].some(k => new RegExp(`\\b${k}\\b`).test(o.imprinted.card.type) && new RegExp(`\\b${k}\\b`).test(src.card.type))) return true;
     const cols = src.card.colors || [];
-    if (G && cols.length && allPerms().some(a => a.attachedTo === o.uid && Rx(a).protChosen && a.chosenColor && cols.includes(a.chosenColor))) return true; // Flickering Ward
+    if (G && cols.length && attachmentsOf(o.uid).some(a => Rx(a).protChosen && a.chosenColor && cols.includes(a.chosenColor))) return true; // Flickering Ward
     if ((Rx(o).proTypes || []).some(t => hasType(src, t)) && !lostAbilities(o)) return true;
-    if (G && cols.length && allPerms().some(a => a.attachedTo === o.uid && Rx(a).plateProt) && cols.some(c => !cmdrIdentity(G.players[o.owner]).includes(c))) return true;
+    if (G && cols.length && attachmentsOf(o.uid).some(a => Rx(a).plateProt) && cols.some(c => !cmdrIdentity(G.players[o.owner]).includes(c))) return true;
     return (has(o, 'pro:everything')) || cols.some(c => has(o, `pro:${c}`)) || (cols.length > 1 && has(o, 'pro:multicolored'))
         || (has(o, 'pro:creatures') && /Creature/.test(src.card.type)) || (has(o, 'pro:artifacts') && /Artifact/.test(src.card.type));
 }
 function validTargets(P, e, src) {
     const out = [];
     const creatures = allPerms().filter(isCreature).filter(c => !has(c, 'shroud') && !(has(c, 'hexproof') && c.owner !== P.i) && !protFrom(c, src));
-    if (e.target === 'any' || e.target === 'creature') out.push(...creatures.filter(o => (!e.mine || o.owner === P.i) && !(e.theirs && o.owner === P.i) && !(e.notSelf && o === src) && (!e.only || permMatches(o, e.only, P)) && (!e.powLtSrc || pow(o) < pow(src)) && (!e.withCounters || o.counters > 0) && (!e.unenchanted || !allPerms().some(a => a.attachedTo === o.uid && /\bAura\b/.test(a.card.type)))).map(o => ({ o })));
+    if (e.target === 'any' || e.target === 'creature') out.push(...creatures.filter(o => (!e.mine || o.owner === P.i) && !(e.theirs && o.owner === P.i) && !(e.notSelf && o === src) && (!e.only || permMatches(o, e.only, P)) && (!e.powLtSrc || pow(o) < pow(src)) && (!e.withCounters || o.counters > 0) && (!e.unenchanted || !attachmentsOf(o.uid).some(a => /\bAura\b/.test(a.card.type)))).map(o => ({ o })));
     if (e.target === 'any') out.push(...allPerms().filter(o => isPlaneswalker(o) && !has(o, 'shroud') && !(has(o, 'hexproof') && o.owner !== P.i) && !protFrom(o, src)).map(o => ({ o })));
     if (e.target === 'perm') out.push(...allPerms().filter(o => !(e.notSelf && o === src) && (!e.mine || o.owner === P.i) && !(e.theirs && o.owner === P.i) && permMatches(o, e.filter, P) && !has(o, 'shroud') && !(has(o, 'hexproof') && o.owner !== P.i) && !protFrom(o, src)).map(o => ({ o })));
     if (e.target === 'spellOrPerm') { out.push(...allPerms().filter(o => !/\bLand\b/.test(o.card.type) && !has(o, 'shroud') && !(has(o, 'hexproof') && o.owner !== P.i) && !(e.theirs && o.owner === P.i)).map(o => ({ o }))); out.push(...G.stack.filter(it => it.kind === 'spell' && !(e.theirs && it.P === P)).map(item => ({ item }))); } // Commit, Sink into Stupor
@@ -2962,6 +2962,7 @@ async function applyEffect(P, e, t, src) {
     }
     const O = e._O || ((e.target === 'player' || e.tp) && t && t.p ? t.p : opp(P)); // "target player": the player that was chosen, yourself included
     if ((G.players.length > 2 || (G.deals && G.deals.length)) && t && t.o && t.o.owner !== P.i && ['destroy', 'exile', 'bounce', 'dmg', 'tap', 'steal'].includes(e.t)) politicsTargeted(P, G.players[t.o.owner], t.o);
+    if (!src) src = { card: { name: 'An effect', type: '', text: '' }, owner: P.i }; // an effect run by the rules, not by a card
     const name = src.card.name;
     switch (e.t) {
         case 'dmg':
@@ -4180,7 +4181,7 @@ async function applyEffect(P, e, t, src) {
         case 'oppHandToTop': { const X = (t && t.p) || O; if (!X.hand.length) break; const c = X.isAI ? X.hand.slice().sort((a, b) => aiKeepValue(X, a) - aiKeepValue(X, b))[0] : await pickCard(X, X.hand, `${name}: put a card from your hand on top of your library`) || X.hand[0]; pull(X.hand, c); X.library.push(c); log(`${X.name} ${you(X) ? 'put' : 'puts'} a card from hand on top of the library.`); break; }
         case 'noUntapNext': { const X = (t && t.p) || O; X.bf.filter(isCreature).forEach(x => { x.skipUntap = true; }); log(`${X.name}'s creatures don't untap during the next untap step.`); break; }
         case 'mustAttackAll': { const X = (t && t.p) || O; X.mustAttackTurn = G.turn + (G.active === X.i ? 0 : 1); log(`Creatures ${X.name} ${you(X) ? 'control' : 'controls'} attack ${G.active === X.i ? 'this' : 'next'} turn if able.`); break; }
-        case 'exileWithEquip': { const x = t && t.o; if (!x) break; const eq = allPerms().filter(a => a.attachedTo === x.uid && /\bEquipment\b/.test(a.card.type)); [x, ...eq].forEach(y => leaveBattlefield(y, 'exile')); log(`${name} exiles ${x.card.name}${eq.length ? ` and ${eq.map(a => a.card.name).join(', ')}` : ''}.`); break; }
+        case 'exileWithEquip': { const x = t && t.o; if (!x) break; const eq = attachmentsOf(x.uid).filter(a => /\bEquipment\b/.test(a.card.type)); [x, ...eq].forEach(y => leaveBattlefield(y, 'exile')); log(`${name} exiles ${x.card.name}${eq.length ? ` and ${eq.map(a => a.card.name).join(', ')}` : ''}.`); break; }
         case 'exileImprint': { const x = t && t.o; if (!x || !onBf(x.uid)) break; leaveBattlefield(x, 'exile'); if (onBf(src.uid)) src.imprinted = x; log(`${name} exiles ${x.card.name}.`); break; }
         case 'helixImprint': {
             const gyOf = G.players.map(X => X.gy.filter(x => Rx(x).kind === 'sorcery'));

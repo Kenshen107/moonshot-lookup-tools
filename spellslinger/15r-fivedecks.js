@@ -29,8 +29,8 @@ function frBlinkPerm(P, x, o = {}) {
     atEndStep(back, `${x.card.name} returns to the battlefield.`);
     return true;
 }
-function frAttached(o) { return allPerms().filter(x => x.attachedTo === o.uid && /\b(?:Aura|Equipment)\b/.test(x.card.type)); }
-function frModified(P) { return P.bf.filter(x => isCreature(x) && (x.counters !== 0 || Object.values(x.ctr || {}).some(v => v > 0) || allPerms().some(a => a.attachedTo === x.uid && (Rx(a).isEquipment || (a.owner === P.i && /\bAura\b/.test(a.card.type)))))); }
+function frAttached(o) { return attachmentsOf(o.uid).filter(x => /\b(?:Aura|Equipment)\b/.test(x.card.type)); }
+function frModified(P) { return P.bf.filter(x => isCreature(x) && (x.counters !== 0 || Object.values(x.ctr || {}).some(v => v > 0) || attachmentsOf(x.uid).some(a => (Rx(a).isEquipment || (a.owner === P.i && /\bAura\b/.test(a.card.type)))))); }
 
 Object.assign(TRIG_FN, {
     fr_selfAttacks: (o, ctx) => (ctx.list || []).includes(o),

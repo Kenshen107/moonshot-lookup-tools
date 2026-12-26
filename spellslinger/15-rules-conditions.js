@@ -154,7 +154,7 @@ function countFn(phrase) {
     if (/^cards? in all graveyards$/.test(p)) return () => G.players.reduce((a, P) => a + P.gy.length, 0);
     if (/^creature cards? in all graveyards$/.test(p)) return () => G.players.reduce((a, P) => a + P.gy.filter(x => /Creature/.test(x.card.type)).length, 0);
     if (/^untapped permanents? your opponents control$/.test(p)) return o => G.players.filter(X => X.i !== o.owner).reduce((a, X) => a + X.bf.filter(x => !x.tapped).length, 0);
-    if (/^Equipment attached to (?:it|~)$/.test(p)) return o => allPerms().filter(a => a.attachedTo === o.uid && /\bEquipment\b/.test(a.card.type)).length;
+    if (/^Equipment attached to (?:it|~)$/.test(p)) return o => attachmentsOf(o.uid).filter(a => /\bEquipment\b/.test(a.card.type)).length;
     if (/^card types among cards in all graveyards$/.test(p)) return () => new Set(G.players.flatMap(P => P.gy.flatMap(x => (x.card.type.split(' — ')[0].match(/\b(Artifact|Battle|Creature|Enchantment|Instant|Kindred|Land|Planeswalker|Sorcery)\b/g) || [])))).size;
     if (/^creatures? on the battlefield$/.test(p)) return () => allPerms().filter(isCreature).length;
     // Top-1000 round 2: "Elves on the battlefield", "+1/+1 counters on ~"
@@ -177,7 +177,7 @@ function countFn(phrase) {
     if ((mm = p.match(/^(enchantments|lands|creatures|artifacts) you control$/))) { /* falls through below */ }
     // Starter kits (2026-10-06)
     if (/^equipped creatures you control$/.test(p)) return o => ctl(o).bf.filter(x => isCreature(x) && isEquipped(x) && !(other && x === o)).length;
-    if (/^modified creatures you control$/.test(p)) return o => ctl(o).bf.filter(x => isCreature(x) && !(other && x === o) && (x.counters > 0 || Object.values(x.ctr || {}).some(v => v > 0) || allPerms().some(a => a.attachedTo === x.uid && (Rx(a).isEquipment || (Rx(a).isAura && a.owner === x.owner))))).length;
+    if (/^modified creatures you control$/.test(p)) return o => ctl(o).bf.filter(x => isCreature(x) && !(other && x === o) && (x.counters > 0 || Object.values(x.ctr || {}).some(v => v > 0) || attachmentsOf(x.uid).some(a => (Rx(a).isEquipment || (Rx(a).isAura && a.owner === x.owner))))).length;
     if (/^legendary creatures? you control$/.test(p)) return o => ctl(o).bf.filter(x => isCreature(x) && /Legendary/.test(x.card.type) && !(other && x === o)).length;
     if (/^(?:creature )?tokens you control$/.test(p)) return o => ctl(o).bf.filter(x => x.token && (!/^creature/.test(p) || isCreature(x))).length;
     if (/^noncreature, nonland cards? in your graveyard$/.test(p)) return o => ctl(o).gy.filter(x => !/Creature|\bLand\b/.test(x.card.type)).length;
@@ -360,7 +360,7 @@ function hasType(o, type) {
     // "... and is a Cleric in addition to its other types" (Equipment, Auras) and "As long as ..., it is an Assassin"
     return attachmentsOf(o.uid).some(a => Rx(a).addType === type) || (Rx(o).selfCond || []).some(c => c.addType === type && condOk(c.cond, ctrl(o), o));
 }
-const isEquipped = o => allPerms().some(a => a.attachedTo === o.uid && Rx(a).isEquipment);
+const isEquipped = o => attachmentsOf(o.uid).some(a => Rx(a).isEquipment);
 // "Enchanted creature ... loses all other abilities" (Stasis Field)
 function lostAbilities(o) { if (!G || !o || o.uid === undefined) return false; if (o.noAbilBy && allPerms().some(a => a.uid === o.noAbilBy)) return true; const ps = attachmentsOf(o.uid); for (let i = 0; i < ps.length; i++) if (Rx(ps[i]).buffLose) return true; return false; }
 function staticMatch(o, what) {
@@ -401,7 +401,7 @@ function staticBuffs(o) {
             if (s.colorChosen && !(a.chosenColor && (o.card.colors || []).includes(a.chosenColor))) continue;
             if (s.lvl && (a.level || 1) < s.lvl) continue;
             if (s.cond && !condOk(s.cond, G.players[a.owner], a)) continue;
-            { const mult = s.perSpeed ? (G.players[a.owner].speed || 0) : s.perCmdCast ? commanderCasts(G.players[a.owner]) : s.perCtr ? ((a.ctr && a.ctr[s.perCtr]) || 0) : s.perAttached ? allPerms().filter(x => x.attachedTo === a.uid && /\b(?:Aura|Equipment)\b/.test(x.card.type)).length : 1; b.p += s.p * mult; b.q += s.q * mult; } b.kw.push(...s.kw);
+            { const mult = s.perSpeed ? (G.players[a.owner].speed || 0) : s.perCmdCast ? commanderCasts(G.players[a.owner]) : s.perCtr ? ((a.ctr && a.ctr[s.perCtr]) || 0) : s.perAttached ? attachmentsOf(a.uid).filter(x => /\b(?:Aura|Equipment)\b/.test(x.card.type)).length : 1; b.p += s.p * mult; b.q += s.q * mult; } b.kw.push(...s.kw);
         }
     }
     } finally { staticDepth--; }
@@ -661,7 +661,7 @@ function actCost(o, a) {
     const cut = (a.lessIf && condOk(a.lessIf.cond, ctrl(o), o) ? a.lessIf.n : 0) + (a.lessPer ? a.lessPer.n * countFn(a.lessPer.what)(o) : 0);
     if (a.powerUp && o.enteredTurn === G.turn) { const c = Rx(o).cost; mana = { ...mana }; ['W', 'U', 'B', 'R', 'G', 'C'].forEach(k => { mana[k] = Math.max(0, (mana[k] || 0) - (c[k] || 0)); }); mana.generic = Math.max(0, mana.generic - c.generic); }
     if (Rx(o).blueAny) { const col = ['W', 'B', 'R', 'G'].reduce((a, k) => a + (mana[k] || 0), 0); if (col) mana = { ...mana, W: 0, B: 0, R: 0, G: 0, generic: mana.generic + col }; }
-    { const more = allPerms().filter(x => x.attachedTo === o.uid && Rx(x).actTax && !lostAbilities(x)).reduce((s, x) => s + Rx(x).actTax, 0); if (more) mana = { ...mana, generic: mana.generic + more }; }
+    { const more = attachmentsOf(o.uid).filter(x => Rx(x).actTax && !lostAbilities(x)).reduce((s, x) => s + Rx(x).actTax, 0); if (more) mana = { ...mana, generic: mana.generic + more }; }
     if (a.chosenColorOnly && o.chosenColor && mana.generic > 0) mana = { ...mana, generic: 0, [o.chosenColor]: (mana[o.chosenColor] || 0) + mana.generic };
     return cut ? { ...mana, generic: Math.max(0, mana.generic - cut) } : mana;
 }

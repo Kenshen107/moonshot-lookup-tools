@@ -156,8 +156,10 @@ function scoreEffects(P, effects, target, src) {
         if (e.t in sk) { score += sk[e.t]; continue; }
         if (e.t === 'cmd' && typeof CMD_SCORE !== 'undefined' && CMD_SCORE[e.id]) { score += CMD_SCORE[e.id](P, e, target, src); continue; } // commander precons (15d-cmdr-*.js)
         { const u = uldScore(P, e, O, target); if (u !== undefined) { score += u; continue; } } // the Uldaros Theorix deck (15c-uldaros-effects.js)
-        const t = needsTarget(e) ? target : null;
+        let t = needsTarget(e) ? target : null;
         if (needsTarget(e) && !t) return 0;
+        // A card with several targets: the one passed in is the first effect's. A player can't be another effect's creature, so that effect is scored on its own best target
+        if (t && !t.o && !t.item && t.p && !/^(any|player|opponent|opponents|playerOrPw|creatureOrPlayer)$/.test(e.target || '') && !e.tp) { t = aiPickTarget(P, e, src) || null; if (!t || !(t.o || t.item)) continue; }
         switch (e.t) {
             case 'dmg':
                 if (e.target === 'opponents' || (t && t.p)) score += O.life <= e.n ? 1000 : (G.phase === 'main2' && !O.bf.some(isCreature) ? 4 : 1);
