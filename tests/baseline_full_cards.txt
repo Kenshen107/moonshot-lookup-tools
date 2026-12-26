@@ -1348,6 +1348,7 @@ Battle at the Bridge
 Battle at the Helvault
 Battle for Bretagard
 Battle of Hoover Dam
+Battle of Wits
 Battle of Wolf 359
 Battle-Mad Ronin
 Battle-Rage Blessing
@@ -2034,6 +2035,7 @@ Bound in Silence
 Boundary Lands Ranger
 Bounding Krasis
 Bounding Wolf
+Boundless Realms
 Bountiful Harvest
 Bountiful Landscape
 Bountiful Promenade
@@ -3382,6 +3384,7 @@ Court of Ambition
 Court of Embereth
 Court of Grace
 Court of Ire
+Courtly Provocateur
 Covenant of Blood
 Covert Operative
 Coveted Jewel
@@ -4193,6 +4196,7 @@ Dhund Operative
 Diabolic Edict
 Diabolic Intent
 Diabolic Machine
+Diabolic Revelation
 Diabolic Tutor
 Diabolic Vision
 Diamond City
@@ -4426,6 +4430,7 @@ Doomskar
 Doomskar Titan
 Doomwake Giant
 Door of Destinies
+Door to Nothingness
 Doppelgang
 Dora Milaje Elite
 Doran, Besieged by Time
@@ -4871,6 +4876,7 @@ Elder Gargaroth
 Elder Owyn Lyons
 Elderfang Disciple
 Elderleaf Mentor
+Elderscale Wurm
 Eldrazi
 Eldrazi Aggressor
 Eldrazi Confluence
@@ -5490,6 +5496,7 @@ Fairgrounds Patrol
 Fairgrounds Trumpeter
 Fairgrounds Warden
 Faith Unbroken
+Faith's Reward
 Faithbearer Paladin
 Faithful Mending
 Faithful Pikemaster
@@ -6289,6 +6296,7 @@ Funeral Room // Awakening Hall
 Fungal Colossus
 Fungal Infection
 Fungal Rebirth
+Fungal Sprouting
 Fungusaur
 Funnel-Web Recluse
 Furious Assault
@@ -6471,6 +6479,7 @@ Geistflame
 Geistwave
 Gelatinous Genesis
 Gelectrode
+Gem of Becoming
 Gemcutter Buccaneer
 Gemhide Sliver
 Gempalm Polluter
@@ -7624,6 +7633,7 @@ Hell to Pay
 Hell's Caretaker
 Hell's Kitchen
 Hell's Thunder
+Hellion Crucible
 Hellkite Charger
 Hellkite Courser
 Hellkite Igniter
@@ -8526,6 +8536,7 @@ Jace Beleren
 Jace's Archivist
 Jace's Erasure
 Jace's Ingenuity
+Jace's Phantasm
 Jace's Sanctum
 Jace's Scrutiny
 Jace's Sentinel
@@ -9552,6 +9563,7 @@ Lightwielder Paladin
 Lignify
 Liliana
 Liliana Vess
+Liliana of the Dark Realms
 Liliana the Faultless
 Liliana's Caress
 Liliana's Devotee
@@ -10082,6 +10094,7 @@ Marisi, Breaker of the Coil
 Maritime Guard
 Mark for Death
 Mark of Fury
+Mark of Mutiny
 Mark of the Oni
 Mark of the Vampire
 Marked by Honor
@@ -10444,6 +10457,7 @@ Mind's Dilation
 Mind's Eye
 Mindblade Render
 Mindbreak Trap
+Mindclaw Shaman
 Mindcrank
 Mindeye Drake
 Mindful Biomancer
@@ -10883,6 +10897,7 @@ Mutilate
 Muxus, Goblin Grandee
 Muzzio, Visionary Architect
 Mwonvuli Acid-Moss
+Mwonvuli Beast Tracker
 Mycoloth
 Myconid Spore Tender
 Mycosynth Fiend
@@ -11167,6 +11182,7 @@ Niblis of the Urn
 Nicanzil, Current Conductor
 Nick Valentine, Private Eye
 Nicol Bolas
+Nicol Bolas, Planeswalker
 Night // Day
 Night Clubber
 Night Incarnate
@@ -12313,6 +12329,7 @@ Predator, Flagship
 Predators' Hour
 Predatory
 Predatory Nightstalker
+Predatory Rampage
 Predatory Sliver
 Predatory Urge
 Predatory Wurm
@@ -12359,6 +12376,7 @@ Priest of the Crossing
 Priests of Norn
 Primal
 Primal Beyond
+Primal Clay
 Primal Cocoon
 Primal Druid
 Primal Empathy
@@ -12519,6 +12537,7 @@ Pteramander
 Pterodon Knight
 Pteron Ghost
 PuPu UFO
+Public Execution
 Puca's Covenant
 Pugnacious Hammerskull
 Pull Under
@@ -12634,6 +12653,7 @@ Queen's Commission
 Queen's Diamond
 Quench
 Quest for the Goblin Lord
+Questing Druid // Seek the Beast
 Queza, Augur of Agonies
 Quick Sliver
 Quick Study
@@ -12662,6 +12682,7 @@ Quintorius, Field Historian
 Quintorius, History Chaser
 Quintorius, Loremaster
 Quirion Beastcaller
+Quirion Dryad
 Quirion Elves
 Quirion Explorer
 Quirion Sentinel
@@ -13337,7 +13358,9 @@ Rimefur Reindeer
 Rimeshield Frost Giant
 Rimewood Falls
 Rimrock Knight // Boulder Rush
+Ring of Evos Isle
 Ring of Gix
+Ring of Kalonia
 Ring of Ma'rûf
 Ring of Three Wishes
 Ring of Thune
@@ -14318,6 +14341,7 @@ Serpentine Kavu
 Serra Advocate
 Serra Angel
 Serra Ascendant
+Serra Avatar
 Serra Avenger
 Serra Disciple
 Serra Paladin
@@ -14510,6 +14534,7 @@ Shifting Wall
 Shigeki, Jukai Visionary
 Shiko and Narset, Unified
 Shiko, Paragon of the Way
+Shimian Specter
 Shimmer Dragon
 Shimmer Myr
 Shimmer of Possibility
@@ -15031,6 +15056,7 @@ Sluggishness
 Sluiceway Scorpion
 Slum Reaper
 Slumbering Cerberus
+Slumbering Dragon
 Slumbering Keepguard
 Slumbering Waterways
 Slurrk, All-Ingesting
@@ -15224,6 +15250,7 @@ Soul Snare
 Soul Snuffers
 Soul Swallower
 Soul Warden
+Soul of Eternity
 Soul of Migration
 Soul of New Phyrexia
 Soul of Ravnica
@@ -15352,6 +15379,7 @@ Spellscorn Coven // Take It Back
 Spellseeker
 Spellshock
 Spellskite
+Spelltwine
 Spellweaver Duo
 Spellweaver Eternal
 Spellweaver Helix
@@ -16224,6 +16252,7 @@ Swiftfoot Boots
 Swiftwater Cliffs
 Swirling Sandstorm
 Swirling Torrent
+Switcheroo
 Swooping Lookout
 Swooping Protector
 Sword Dancer
@@ -17167,6 +17196,7 @@ Timberland Ancient
 Timberland Guide
 Timberland Ruins
 Timbermaw Larva
+Timberpack Wolf
 Time Beetle
 Time Ebb
 Time Lord Regeneration
@@ -17333,6 +17363,7 @@ Toucan-Puffin
 Touch of Brilliance
 Touch of Death
 Touch of Invisibility
+Touch of the Eternal
 Touch of the Void
 Touchstone
 Tourach, Dread Cantor
@@ -18431,6 +18462,7 @@ Void Rend
 Void Shatter
 Void Snare
 Void Squall
+Void Stalker
 Voidmage Apprentice
 Voidmage Husher
 Voidmage Prodigy
@@ -18627,6 +18659,7 @@ War Behemoth
 War Chariot
 War Elemental
 War Elephant
+War Falcon
 War Horn
 War Machine, Avenging Arsenal
 War Machine, James Rhodes
@@ -19052,6 +19085,7 @@ Wishcoin Crab
 Wispmare
 Wistful Selkie
 Wistful Thinking
+Wit's End
 Witch Enchanter // Witch-Blessed Meadow
 Witch Hunter
 Witch of the Moors
@@ -19160,6 +19194,7 @@ World Map
 World Shaper
 World at War
 World-Weary
+Worldfire
 Worldly Tutor
 Worldslayer
 Worldsoul Colossus
