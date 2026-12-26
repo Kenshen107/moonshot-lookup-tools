@@ -169,7 +169,7 @@ Object.assign(CMD, {
         const pre = slPre('ff_detour'); const c = pre ? pre.v : AI_PRE.ff_detour(P); if (!c) return;
         let card, owner;
         if (c.kind === 'spell') { const it = c.it; if (G.stack.indexOf(it) < 0) return; G.stack.splice(G.stack.indexOf(it), 1); card = it.o; owner = G.players[card.owner]; removeFromZones(card); }
-        else if (c.kind === 'perm') { const x = c.o; if (!onBf(x.uid)) return; owner = G.players[x.owner]; card = x; if (x.token) { leaveBattlefield(x, 'gy'); return; } leaveBattlefield(x, 'library'); pull(owner.library, x); }
+        else if (c.kind === 'perm') { const x = c.o; if (!onBf(x.uid)) return; owner = G.players[x.owner]; card = x; if (x.token) { leaveBattlefield(x, 'gy'); return; } leaveBattlefield(x, 'library'); if (owner.command.includes(x)) { sba(); return; } /* a commander went to the command zone instead (903.9) */ pull(owner.library, x); }
         else { owner = c.X; card = c.o; if (!owner.gy.includes(card)) return; pull(owner.gy, card); }
         const top = owner.isAI || AUTOPLAY ? permValue(card) >= 3 : await askYes(owner, `${src.card.name}: put ${card.card.name} on top of your library? (No = bottom)`, { card: card.card, yes: 'Top', no: 'Bottom' });
         if (top) owner.library.push(card); else owner.library.unshift(card);

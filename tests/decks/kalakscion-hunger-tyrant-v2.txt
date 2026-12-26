@@ -1,0 +1,77 @@
+1 Accursed Marauder
+1 Ancient Tomb
+1 Animate Dead
+1 Arcane Signet
+1 Archfiend of Despair
+1 Archon of Cruelty
+1 Bastion of Remembrance
+1 Batterskull
+1 Black Market Connections
+1 Blood Artist
+1 Bloodletter of Aclazotz
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Braids, Arisen Nightmare
+1 Butcher of Malakir
+1 Cabal Coffers
+1 Cabal Ritual
+1 Cabal Stronghold
+1 Cat-Gator
+1 Charcoal Diamond
+1 Crypt Ghast
+1 Dark Ritual
+1 Deadly Dispute
+1 Demonic Tutor
+1 Dictate of Erebos
+1 Disciple of Bolas
+1 Doom Whisperer
+1 Dread Presence
+1 Exsanguinate
+1 Falthis, Shadowcat Familiar
+1 Feed the Swarm
+1 Go for the Throat
+1 Grave Pact
+1 Grave Titan
+1 Gray Merchant of Asphodel
+1 High Market
+1 Infernal Grasp
+1 Jet Medallion
+1 Kaldra Compleat
+1 Kokusho, the Evening Star
+1 Lightning Greaves
+1 Loxodon Warhammer
+1 Massacre Wurm
+1 Metamorphosis Fanatic
+1 Midnight Reaper
+1 Mind Stone
+1 Morbid Opportunist
+1 Myriad Landscape
+1 Necromancy
+1 Night's Whisper
+1 Nirkana Revenant
+1 Nykthos, Shrine to Nyx
+1 Orcish Bowmasters
+1 Phyresis
+1 Phyrexian Obliterator
+1 Phyrexian Tower
+1 Quietus Spike
+1 Razaketh, the Foulblooded
+1 Reanimate
+1 Rogue's Passage
+1 Rune-Scarred Demon
+1 Sheoldred, Whispering One
+1 Sheoldred, the Apocalypse
+1 Sol Ring
+25 Swamp
+1 Sword of Feast and Famine
+1 Thought Vessel
+1 Thran Dynamo
+1 Trailblazer's Boots
+1 Urborg, Tomb of Yawgmoth
+1 Victimize
+1 Whispersilk Cloak
+1 Withering Torment
+1 Worn Powerstone
+1 Yargle, Glutton of Urborg
+
+1 Kalakscion, Hunger Tyrant

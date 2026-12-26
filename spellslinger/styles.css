@@ -5621,3 +5621,7 @@ html[data-shapes="on"] .arw-line.target-lock { stroke-dasharray: 18 5 3 5; }
 @keyframes tutPulse { 50% { outline-offset: 7px; } }
 @media (max-width: 600px) { #tutBubble { top: 120px; font-size: 0.85rem; padding: 8px 10px; } }
 @media (prefers-reduced-motion: reduce) { .tut-spot { animation: none; } }
+/* Very narrow phones (360px): the creature row's top gap pushed your lands 2px past your side */
+@media (max-width: 400px) {
+    #game #meSide .row-front { margin-top: 10px; }
+}

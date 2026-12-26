@@ -152,12 +152,14 @@ COND_EXTRA.push([/^it is combat on your turn$/, () => P => G.active === P.i && [
     const la = lostAbilities;
     lostAbilities = function (o) { return !!(o && G && o.rk4NoAbil === G.turn) || la.apply(this, arguments); };
 }
+// "Up to one target creature": a person may choose none; the computer only ever aims at an opponent's creature
+function legolasHit(P, n) { return { t: 'dmg', n, target: 'creature', good: false, may: !P.isAI, theirs: !!P.isAI }; }
 {   // Legolas's Quick Reflexes: the creature deals damage equal to its power when it becomes tapped; Twinferno: copy the next instant or sorcery
     const f1 = fire;
     fire = function (ev, ctx) {
         const r = f1.apply(this, arguments);
         if (G && ctx) {
-            if (ev === 'tapped' && ctx.o && ctx.o.rk4Legolas === G.turn && onBf(ctx.o.uid)) (G.trigQ = G.trigQ || []).push({ P: G.players[ctx.o.owner], o: ctx.o, effects: [{ t: 'dmg', n: Math.max(0, pow(ctx.o)), target: 'creature', good: false }] });
+            if (ev === 'tapped' && ctx.o && ctx.o.rk4Legolas === G.turn && onBf(ctx.o.uid)) (G.trigQ = G.trigQ || []).push({ P: G.players[ctx.o.owner], o: ctx.o, effects: [legolasHit(G.players[ctx.o.owner], Math.max(0, pow(ctx.o)))] });
             if (ev === 'cast' && ctx.P && ctx.o && ctx.P.rk4Twin === G.turn && ['instant', 'sorcery'].includes(Rx(ctx.o).kind)) { ctx.P.rk4Twin = null; (G.trigQ = G.trigQ || []).push({ P: ctx.P, o: ctx.o, ctxObj: ctx.o, effects: [cmd('rk4_copyStackSpell')] }); }
         }
         return r;
@@ -187,7 +189,7 @@ Object.assign(CMD, {
     rk4_legolas(P, e, t, src) {
         const o = t && t.o; if (!o) return;
         o.tapped = false; o.tkw.push('reach', 'hexproof'); o.rk4Legolas = G.turn;
-        log(`${o.card.name} untaps and gains reach, hexproof and "Whenever this creature becomes tapped, it deals damage equal to its power to any target" until end of turn.`);
+        log(`${o.card.name} untaps and gains reach, hexproof and "Whenever this creature becomes tapped, it deals damage equal to its power to up to one target creature" until end of turn.`);
     },
     rk4_loseAbilities() { allPerms().filter(isCreature).forEach(c => { c.rk4NoAbil = G.turn; }); log('All creatures lose all abilities until end of turn.'); },
     rk4_twinfernoCopy(P) { P.rk4Twin = G.turn; log(`${P.name}'s next instant or sorcery spell this turn will be copied.`); },
@@ -265,9 +267,9 @@ Object.assign(CMD, {
     },
     rk4_lastRetMinus() { }
 });
-{   // Persist: the returned creature gets a -1/-1 counter
-    const ae = applyEffect;
-    applyEffect = async function (P, e, t, src, O, name) {
+{   // Persist: the returned creature gets a -1/-1 counter (a return-from-graveyard is a choice effect, so wrap that dispatcher)
+    const ae = applyChoiceEffect;
+    applyChoiceEffect = async function (P, e, src, t) {
         if (e && e.rk4Minus) G.lastReturned = null;
         const r = await ae.apply(this, arguments);
         if (e && e.rk4Minus && G.lastReturned && onBf(G.lastReturned.uid)) { G.lastReturned.counters -= 1; log(`${G.lastReturned.card.name} gets a -1/-1 counter.`); }
