@@ -87,6 +87,8 @@ Accursed Centaur
 Accursed Duneyard
 Accursed Marauder
 Accursed Spirit
+Ace's Baseball Bat
+Ace, Fearless Rebel
 Achilles Davenport
 Acid Web Spider
 Acidic Slime
@@ -128,6 +130,7 @@ Admiral's Order
 Adorned Crocodile
 Adorned Pouncer
 Adriana, Captain of the Guard
+Adric, Mathematical Genius
 Adrix and Nev, Twincasters
 Adult Gold Dragon
 Adun Oakenshield
@@ -465,6 +468,7 @@ Amulet of Vigor
 Amy Rose
 Amzu, Swarm's Hunger
 An Offer You Can't Refuse
+An Unearthly Child
 An Unexpected Party // At the Door
 An-Havva Township
 Ana Disciple
@@ -1212,6 +1216,7 @@ Banehound
 Baneslayer Angel
 Banewasp Affliction
 Banish from Edoras
+Banish to Another Universe
 Banisher Priest
 Banishing Betrayal
 Banishing Knack
@@ -1228,6 +1233,7 @@ Bar the Door
 Barad-dûr
 Baral and Kari Zev
 Baral's Expertise
+Barbara Wright
 Barbarian General
 Barbarian Horde
 Barbarian Lunatic
@@ -1490,6 +1496,7 @@ Bespoke Battlegarb
 Bespoke Battlewagon
 Bespoke Bō
 Bess, Soul Nourisher
+Bessie, the Doctor's Roadster
 Bestial Bloodline
 Bestial Incursion
 Bestial Menace
@@ -3436,6 +3443,7 @@ Crimson Wisps
 Crippling Blight
 Crippling Chill
 Crippling Fear
+Crisis of Conscience
 Crocanura
 Crook of Condemnation
 Crooked Custodian
@@ -4630,6 +4638,7 @@ Duelist's Heritage
 Duergar Assailant
 Duergar Cave-Guard
 Duergar Hedge-Mage
+Duggan, Private Detective
 Duke Ulder Ravengard
 Dukhara Peafowl
 Dundoolin Weaver
@@ -6303,7 +6312,9 @@ Gallant Citizen
 Gallant Pie-Wielder
 Gallant Strike
 Gallantry
+Gallifrey Council Chamber
 Gallifrey Falls // No More
+Gallifrey Stands
 Gallows Warden
 Galuf's Final Act
 Galvanic Arc
@@ -7950,6 +7961,7 @@ Hystrodon
 I Am Iron Man
 I'm a Doctor, Not a . . .
 I.K.S. Negh'Var, Imperial Flagship
+Ian Chesterton
 Ian the Reckless
 Icatian Crier
 Icatian Infantry
@@ -8482,6 +8494,7 @@ Jailbreak
 Jake Sisko, War Correspondent
 Jalum Tome
 James, Wandering Dad // Follow Him
+Jamie McCrimmon
 Jamuraan Lion
 Jandor's Ring
 Jandor's Saddlebags
@@ -8561,6 +8574,7 @@ Jinxed Ring
 Jirina Kudro
 Jirina, Dauntless General
 Jiwari, the Earth Aflame
+Jo Grant
 Jocasta, Automaton Avenger
 Jodah, Archmage Eternal
 Johnny, Combo Player
@@ -9302,6 +9316,7 @@ Leech Fanatic
 Leech Gauntlet
 Leeching Bite
 Leechridden Swamp
+Leela, Sevateem Warrior
 Leering Emblem
 Leery Fogbeast
 Legacy Weapon
@@ -11248,6 +11263,7 @@ Nylea, God of the Hunt
 Nylea, Keen-Eyed
 Nymris, Oona's Trickster
 Nyota Uhura, Communications
+Nyssa of Traken
 Nyx Lotus
 Nyx Weaver
 Nyx-Fleece Ram
@@ -11408,6 +11424,7 @@ Omen of the Sun
 Omenpath to Naya
 Omenspeaker
 Ominous Asylum
+Ominous Cemetery
 Ominous Harvest
 Ominous Parcel
 Ominous Seas
@@ -11832,6 +11849,7 @@ Peregrine Griffin
 Peregrine Mask
 Perennial Behemoth
 Perfected Theory
+Peri Brown
 Perilous Landscape
 Perilous Myr
 Perilous Shadow
@@ -13133,6 +13151,7 @@ Revered Dead
 Reverent Howl
 Reverse Damage
 Reverse Engineer
+Reverse the Polarity
 Revitalize
 Revitalizing Repast // Old-Growth Grove
 Revival // Revenge
@@ -13366,6 +13385,7 @@ Rolling Hamsphere
 Rolling Temblor
 Rolling Thunder
 Rom and Leeta, Unlikely Pair
+Romana II
 Romantic Rendezvous
 Romulan Bird-of-Prey
 Romulus
@@ -16008,6 +16028,7 @@ Survive the Night
 Survivor of Korlis
 Survivor's Med Kit
 Survivors' Encampment
+Susan Foreman
 Suspended Sentence
 Suspicious Bookcase
 Suspicious Shambler
@@ -16149,6 +16170,7 @@ T'Challa, the Black Panther
 T'Pol, Vulcan Representative
 T'Pring, Never Parted
 T-45 Power Armor
+TARDIS
 TCRI Building
 TVA Bureaucrat
 Tabaxi Toucaneers
@@ -16555,12 +16577,14 @@ The Boulder, Ready to Rumble
 The Brute
 The Capitoline Triad
 The Caretaker
+The Caves of Androzani
 The Chain Veil
 The Chase Is On
 The Circle of Loyalty
 The City on the Edge of Forever
 The Cruelty of Gix
 The Crystal's Chosen
+The Curse of Fenric
 The Cyber-Controller
 The Dawning Archaic
 The Destined Black Mage
@@ -16574,6 +16598,7 @@ The Duras Sisters
 The Earth Crystal
 The Earth King
 The Echoverse Fulcrum
+The Eighth Doctor
 The Elder Dragon War
 The Eldest Reborn
 The Eleventh Doctor
@@ -16592,7 +16617,9 @@ The First Doctor
 The First Iroan Games
 The First Sliver
 The First Tyrannic War
+The Five Doctors
 The Flesh Is Weak
+The Fourth Doctor
 The Frightful Four
 The Gaffer
 The Gitrog Monster
@@ -16670,11 +16697,15 @@ The Royal Scions
 The Ruinous Powers
 The Scarab God
 The Scorpion God
+The Sea Devils
+The Second Doctor
 The Sentry, Golden Guardian
 The Seriema
+The Seventh Doctor
 The Shattered States Era // Nameless Conqueror
 The Shire
 The Sibsig Ceremony
+The Sixth Doctor
 The Skullspore Nexus
 The Soul Stone
 The Spear of Bashenga
@@ -16689,6 +16720,7 @@ The Terror of Serpent's Pass
 The Theorist, Jace Beleren
 The Thing
 The Thing, Ben Grimm
+The Third Doctor
 The Torment of Gollum
 The Traveler
 The Tyrant
@@ -16703,6 +16735,7 @@ The Vision and Scarlet Witch
 The Walls of Ba Sing Se
 The Wanderer
 The Wandering Rescuer
+The War Games
 The War in Heaven
 The Warmonger
 The Warring Triad
@@ -16965,6 +16998,7 @@ Timberland Guide
 Timberland Ruins
 Timbermaw Larva
 Time Ebb
+Time Lord Regeneration
 Time Reversal
 Time Stop
 Time Vault
@@ -17227,6 +17261,7 @@ Travel Through Caradhras
 Traveler's Amulet
 Traveling Minister
 Traveling Philosopher
+Traverse Eternity
 Traverse the Outlands
 Traxos, Academy Guardian
 Traxos, Scourge of Kroog
@@ -17276,6 +17311,7 @@ Trench Wurm
 Trenching Steed
 Trenchpost
 Treno, Dark City
+Trenzalore Clocktower
 Trepanation Blade
 Trespasser il-Vec
 Trespasser's Curse
@@ -17286,6 +17322,7 @@ Treva's Attendant
 Treva's Charm
 Treva's Ruins
 Tri-Sentinel, Act of Vengeance
+Trial of a Time Lord
 Triangle of War
 Triarch Praetorian
 Triarch Stalker
@@ -17427,6 +17464,7 @@ Tuvok, Chief Tactical Officer
 Tuya Bearclaw
 Tweeze
 Twenty-Toed Toad
+Twice Upon a Time // Unlikely Meeting
 Twiddle
 Twilight Drover
 Twilight Mire
