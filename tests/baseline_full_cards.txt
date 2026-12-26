@@ -885,6 +885,7 @@ Asgardian Citadel
 Ash Barrens
 Ash, Party Crasher
 Asha's Favor
+Ashad, the Lone Cyberman
 Ashaya, Soul of the Wild
 Ashcloud Phoenix
 Ashcoat Bear
@@ -1035,6 +1036,7 @@ Autochthon Wurm
 Automated Assembly Line
 Automated Warfare System
 Automatic Librarian
+Auton Soldier
 Autumn Willow, Harmony
 Autumn's Veil
 Autumnal Gloom // Ancient of the Equinox
@@ -1701,6 +1703,7 @@ Blinding Souleater
 Blinding Spray
 Blink
 Blink
+Blink
 Blink Dog
 Blink of an Eye
 Blinking Spirit
@@ -1849,6 +1852,7 @@ Boarding Party
 Boartusk Liege
 Bob, Reluctant HYDRA Agent
 Body Count
+Body Dropper
 Body of Jukai
 Body of Knowledge
 Bofur, Reliable Guardian // Concerted Care
@@ -2963,6 +2967,7 @@ Clockwork Beetle
 Clockwork Condor
 Clockwork Dragon
 Clockwork Drawbridge
+Clockwork Droid
 Clockwork Hydra
 Clockwork Percussionist
 Clockwork Vorrac
@@ -3554,6 +3559,7 @@ Culling Scales
 Culling the Weak
 Cult Guildmage
 Cult of Rakdos
+Cult of Skaro
 Cultbrand Cinder
 Cultist's Staff
 Cultivate
@@ -3615,10 +3621,14 @@ Cutthroat Maneuver
 Cutthroat Negotiator
 Cutthroat il-Dal
 Cyan, Vengeful Samurai
+Cyber Conversion
 Cyberdrive Awakener
+Cyberman Patrol
 Cybermat
+Cybermen Squadron
 Cybernetic Specialist
 Cybernetica Datasmith
+Cybership
 Cycle of Renewal
 Cycling
 Cyclone
@@ -3790,6 +3800,7 @@ Dauthi Slayer
 Dauthi Trapper
 Dauthi Voidwalker
 David and Carol Marcus, Creators
+Davros, Dalek Creator
 Dawn Charm
 Dawn Elemental
 Dawn Gryff
@@ -3818,6 +3829,7 @@ Daxos's Torment
 Day of Black Sun
 Day of Destiny
 Day of Judgment
+Day of the Moon
 Daybreak Chaplain
 Daybreak Charger
 Daybreak Combatants
@@ -3875,6 +3887,7 @@ Death Speakers
 Death Stroke
 Death Ward
 Death Wind
+Death in Heaven
 Death in the Family
 Death's Approach
 Death's Caress
@@ -4363,6 +4376,7 @@ Domri's Nodorog
 Domri, Anarch of Bolas
 Domri, City Smasher
 Don Andres, the Renegade
+Don't Blink
 Don't Move
 Donal, Herald of Wings
 Donate
@@ -4380,6 +4394,7 @@ Doomed Dissenter
 Doomed Necromancer
 Doomed Traveler
 Doomgape
+Doomsday Confluence
 Doomsday Excruciator
 Doomskar
 Doomskar Titan
@@ -5090,6 +5105,7 @@ Ensign Harry Kim, Operations
 Ensign Pavel Chekov
 Enslaved Dwarf
 Enslaved Scout
+Ensnared by the Mara
 Ensouled Scimitar
 Entangling Vines
 Enter the Avatar State
@@ -5356,6 +5372,7 @@ Exquisite Huntmaster
 Exsanguinate
 Exsanguinator Cavalry
 Extended Absence
+Exterminate!
 Exterminator Magmarch
 Exterminatus
 Extinguish
@@ -7068,6 +7085,7 @@ Great Furnace
 Great Gilded Boat
 Great Goblin, Foul-Hearted
 Great Hart
+Great Intelligence's Plan
 Great Lakes Avengers
 Great Oak Guardian
 Great Sable Stag
@@ -7913,6 +7931,7 @@ Hunt the Weak
 Hunted Horror
 Hunted Witness
 Hunted Wumpus
+Hunted by The Family
 Hunter's Axe
 Hunter's Insight
 Hunter's Mark
@@ -9222,6 +9241,7 @@ Lapis Lazuli Talisman
 Larceny
 Large Bear
 Larger Than Life
+Laser Screwdriver
 Lash of Malice
 Lash of Thorns
 Lash of the Balrog
@@ -9260,6 +9280,7 @@ Lava Spike
 Lava Zombie
 Lava-Field Overlord
 Lavabelly Sliver
+Lavaclaw Reaches
 Lavacore Elemental
 Lavafume Invoker
 Lavakin Brawler
@@ -10293,6 +10314,7 @@ Midnight Banshee
 Midnight Charm
 Midnight Clock
 Midnight Covenant
+Midnight Crusader Shuttle
 Midnight Duelist
 Midnight Guard
 Midnight Haunting
@@ -10463,6 +10485,7 @@ Misleading Motes
 Misleading Signpost
 Misshapen Fiend
 Mission Briefing
+Missy
 Mist Dancer
 Mist Intruder
 Mist Leopard
@@ -12758,6 +12781,7 @@ Rapturous Moment
 Rashel, Fist of Torm
 Rashmi and Ragavan
 Rashmi, Eternities Crafter
+Rassilon, the War President
 Rat Colony
 Rat King, Pale Piper
 Ratadrabik of Urborg
@@ -13037,6 +13061,7 @@ Renegade Demon
 Renegade Firebrand
 Renegade Freighter
 Renegade Map
+Renegade Silent
 Renegade Tactics
 Renegade Troops
 Renegade Warlord
@@ -15063,6 +15088,7 @@ Songs of the Damned
 Songstitcher
 Sonic Assault
 Sonic Screwdriver
+Sontaran General
 Sootfeather Flock
 Soothing Balm
 Soothsayer Adept
@@ -16105,6 +16131,7 @@ Swordsman's Steel
 Swordwise Centaur
 Sworn Companions
 Sworn Guardian
+Sycorax Commander
 Sygg, River Cutthroat
 Sylvan Anthem
 Sylvan Basilisk
@@ -16568,6 +16595,7 @@ The Balrog of Moria
 The Balrog, Flame of Udûn
 The Beacon of Kahless
 The Beamtown Bullies
+The Beast, Deathless Prince
 The Best of Both Worlds
 The Binding of the Titans
 The Birth of Meletis
@@ -16586,6 +16614,7 @@ The Cruelty of Gix
 The Crystal's Chosen
 The Curse of Fenric
 The Cyber-Controller
+The Dalek Emperor
 The Dawning Archaic
 The Destined Black Mage
 The Destined White Mage
@@ -16619,6 +16648,7 @@ The First Sliver
 The First Tyrannic War
 The Five Doctors
 The Flesh Is Weak
+The Flood of Mars
 The Fourth Doctor
 The Frightful Four
 The Gaffer
@@ -16655,6 +16685,10 @@ The Lord of Pain
 The Lost and the Damned
 The Mary Janes
 The Master of Keys
+The Master, Formed Anew
+The Master, Gallifrey's End
+The Master, Mesmerist
+The Master, Multiplied
 The Master, Transcendent
 The Masters of Evil
 The Measure of a Man
@@ -16687,6 +16721,7 @@ The Protector
 The Prydwen, Steel Flagship
 The Queen of Dale
 The Rack
+The Rani
 The Raven Man
 The Reaper, King No More
 The Reaver Cleaver
@@ -16708,6 +16743,7 @@ The Sibsig Ceremony
 The Sixth Doctor
 The Skullspore Nexus
 The Soul Stone
+The Sound of Drums
 The Spear of Bashenga
 The Spirit Oasis
 The Spot's Portal
@@ -16722,6 +16758,7 @@ The Thing
 The Thing, Ben Grimm
 The Third Doctor
 The Torment of Gollum
+The Toymaker's Trap
 The Traveler
 The Tyrant
 The Unagi of Kyoshi Island
@@ -16730,6 +16767,7 @@ The Underworld Cookbook
 The Unicomplex
 The Unspeakable
 The Ur-Sphinx
+The Valeyard
 The Vision
 The Vision and Scarlet Witch
 The Walls of Ba Sing Se
@@ -16794,6 +16832,7 @@ Thirst for Meaning
 Thirsting Bloodlord
 Thirsting Roots
 Thirsting Shade
+This Is How It Ends
 This Town Ain't Big Enough
 Thistledown Duo
 Thistledown Liege
@@ -16999,6 +17038,7 @@ Timberland Ruins
 Timbermaw Larva
 Time Ebb
 Time Lord Regeneration
+Time Reaper
 Time Reversal
 Time Stop
 Time Vault
@@ -18192,6 +18232,7 @@ Vision, Synthezoid Avenger
 Visionary Augmenter
 Visions of Glory
 Visions of Villainy
+Vislor Turlough
 Vitalize
 Vitalizing Wind
 Vithian Renegades
@@ -19278,6 +19319,7 @@ Zurgo's Vanguard
 Zurgo, Thunder's Decree
 Zuri, Warrior of Wakanda
 Zurzoth, Chaos Rider
+Zygon Infiltrator
 Éomer, King of Rohan
 Éowyn, Fearless Knight
 Éowyn, Lady of Rohan
