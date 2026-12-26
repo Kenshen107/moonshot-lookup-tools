@@ -18,6 +18,7 @@
         const open = !!g && !g.classList.contains('hidden');
         if (open === isOpen()) return;
         document.body.classList.toggle(OPEN, open);
+        if (!open && typeof window.__wakeLobbyMotes === 'function') window.__wakeLobbyMotes(); // the lobby's drifting motes stop while the table is up
         videos().forEach(v => {
             try {
                 if (open) v.pause();
