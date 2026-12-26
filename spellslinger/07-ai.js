@@ -32,8 +32,9 @@ function aiPickTarget(P, e, source, valid) {
         if (e.t === 'discard') { const h = foesV.slice().sort((a, b) => b.p.hand.length - a.p.hand.length)[0]; if (!O.hand.length && h.p.hand.length) return h; }
         return foesV.find(v => v.p === O) || foesV[0];
     }
-    const podBias = o => G.players.length > 2 ? podThreat(ctrl(o)) * 0.15 : 0;
-    const byValue = list => list.slice().sort((a, b) => (creatureValue(b.o) + podBias(b.o)) - (creatureValue(a.o) + podBias(a.o)));
+    const threats = new Map(); // each player's threat and each creature's value are worked out once, not at every comparison
+    const podBias = o => { if (G.players.length < 3) return 0; const C = ctrl(o); if (!threats.has(C)) threats.set(C, podThreat(C) * 0.15); return threats.get(C); };
+    const byValue = list => list.length < 2 ? list.slice() : list.map(v => [creatureValue(v.o) + podBias(v.o), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
     switch (e.t) {
         // ---- Magic 2010 (2026-10-08) ----
         case 'harmsWay': return { p: O };
@@ -419,13 +420,13 @@ function aiBestPlay(P) {
     if (!reserve && typeof tableReserve === 'function') reserve = tableReserve(P); // table sense (07i): mana up for a counterspell or a trick
     const faces = [];
     const libTop = P.library[P.library.length - 1];
-    for (const o of [...P.hand, ...P.command, ...P.gy.filter(x => Rx(x).flashback || mayhemOk(P, x) || gyCastOk(P, x) || x.gyCastTurn === G.turn || (Rx(x).gyCast && Rx(x).gyCast.exile) || castAsOk(P, x, 'scScourge') || castAsOk(P, x, 'blitz') || castAsOk(P, x, 'disturb') || castAsOk(P, x, 'retrace') || castAsOk(P, x, 'beam') || lockerOk(P, x)), ...P.exile.filter(x => x.playUntil >= G.turn || x.advReady || (x.foretoldTurn && x.foretoldTurn < G.turn) || (x.warpedTurn && x.warpedTurn < G.turn)), ...(libTop && ((P.bf.some(x => Rx(x).castTopCreatures) && Rx(libTop).kind === 'creature') || pitTop(P) === libTop || (typeof t2cZefOk === 'function' && t2cZefOk(P, libTop))) ? [libTop] : [])]) {
+    for (const o of [...P.hand, ...P.command, ...P.gy.filter(x => Rx(x).flashback || mayhemOk(P, x) || gyCastOk(P, x) || x.gyCastTurn === G.turn || (Rx(x).gyCast && Rx(x).gyCast.exile) || castAsOk(P, x, 'scScourge') || castAsOk(P, x, 'k4Flash') || castAsOk(P, x, 'k4Helbrute') || castAsOk(P, x, 'blitz') || castAsOk(P, x, 'disturb') || castAsOk(P, x, 'retrace') || castAsOk(P, x, 'beam') || lockerOk(P, x)), ...P.exile.filter(x => x.playUntil >= G.turn || x.advReady || (x.foretoldTurn && x.foretoldTurn < G.turn) || (x.warpedTurn && x.warpedTurn < G.turn)), ...(libTop && ((P.bf.some(x => Rx(x).castTopCreatures) && Rx(libTop).kind === 'creature') || pitTop(P) === libTop || (typeof t2cZefOk === 'function' && t2cZefOk(P, libTop))) ? [libTop] : [])]) {
         faces.push([o, o.front || o.card]);
         if ((P.hand.includes(o) || P.command.includes(o)) && o.front && o.front.back && ['modal_dfc', 'adventure', 'split'].includes(o.front.layout) && rulesFor(o.front.back).kind !== 'land') faces.push([o, o.front.back]);
         if (P.hand.includes(o) && Rx(o).overload) faces.push([o, o.card, true]);
         if (P.hand.includes(o) && Rx(o).evoke && Rx(o).etb.length && !canPay(P, o)) faces.push([o, o.card, false, true]);
         if (Rx(o).alt && !canPay(P, o) && altOk(P, o)) faces.push([o, o.card, false, false, true]);
-        for (const md of ['warp', 'bestow', 'blitz', 'dash', 'impending', 'morph', 'disturb', 'retrace', 'beam', 'energy', 'dsLife', 'dsFree', 'dsAug', 'tdKotis', 'ffBanon', 'ffEdgar', 'escape', 'scScourge']) if (castAsOk(P, o, md)) faces.push([o, o.card, false, false, false, md]);
+        for (const md of ['warp', 'bestow', 'blitz', 'dash', 'impending', 'morph', 'disturb', 'retrace', 'beam', 'energy', 'dsLife', 'dsFree', 'dsAug', 'tdKotis', 'ffBanon', 'ffEdgar', 'escape', 'scScourge', 'k4Flash', 'k4Helbrute']) if (castAsOk(P, o, md)) faces.push([o, o.card, false, false, false, md]);
     }
     for (const [o, face, ov, ev, alt, md] of faces) {
         o.card = face;

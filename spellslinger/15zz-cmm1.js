@@ -507,7 +507,7 @@ const cmNearest = (X, dir) => { const n = G.players.length; for (let k = 1; k < 
             if (!x) return false;
             x.tapped = true; fire('tapped', { o: x });
         }
-        if (a && a.loyalty !== undefined && G) G.cmLoyPending = { P, o, a };
+        if (a && G && (a.loyalty !== undefined || (a.cost && a.cost.mana && a.cost.mana.x && typeof k4MagusReady === 'function' && k4MagusReady(P)))) G.cmLoyPending = { P, o, a };
         let r; try { r = await ac.apply(this, arguments); } finally { if (G) G.cmLoyPending = null; }
         if (r !== false && a && a.loyalty !== undefined && G) P.cmLoyTurn = G.turn;
         return r;
@@ -534,6 +534,7 @@ const cmNearest = (X, dir) => { const n = G.players.length; for (let k = 1; k < 
         const pend = G && G.cmLoyPending; if (!pend) return;
         const it = [...G.stack].reverse().find(i => i.o === pend.o && i.ability && !i.copy && !i.cmLoySeen); if (!it) return;
         G.cmLoyPending = null; it.cmLoySeen = true; const P = pend.P, o = pend.o;
+        if (pend.a && pend.a.loyalty === undefined) { if (typeof k4MagusTake === 'function' && k4MagusTake(P)) (G.cbQ = G.cbQ || []).push({ P, item: it }); return; }
         if (P.cmLeori && P.cmLeori.turn === G.turn && hasType(o, P.cmLeori.type)) (G.cbQ = G.cbQ || []).push({ P, item: it });
         if (P.cmCopyNext && P.cmCopyNext.length) { P.cmCopyNext.shift(); (G.cbQ = G.cbQ || []).push({ P, item: it }); }
         if (P.cmReverb === G.turn) { P.cmReverb = 0; (G.cbQ = G.cbQ || []).push({ P, item: it }); (G.cbQ = G.cbQ || []).push({ P, item: it }); log('Repeated Reverberation copies the ability twice.'); }

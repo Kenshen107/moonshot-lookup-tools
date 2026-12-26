@@ -38,10 +38,10 @@ const { launch, openTestPage, formatChecks, printResults, writeOut, ROOT } = req
             setLook('gilded');
             ok('the second tap buys it for 3,000 and puts it on', cosOwns('theme-gilded') && spLook.name === 'gilded' && document.documentElement.getAttribute('data-theme') === 'gilded', [spLook.name, profile.coins]);
             ok('its painted background and banner are set', document.documentElement.getAttribute('data-theme-art') === 'gilded' && /themes\/gilded-sanctum\/bg\.jpg/.test(getComputedStyle(document.body).backgroundImage), getComputedStyle(document.body).backgroundImage.slice(0, 160));
-            ok('Gilded Sanctum uses its own frame', /gilded-sanctum\/frame\.png/.test(document.documentElement.style.getPropertyValue('--sp-frame')));
+            ok('no frame is set (the pixel frames were removed on 2026-12-13)', !document.documentElement.style.getPropertyValue('--sp-frame'));
             setLook('classic');
             ok('back to Classic clears the art', !document.documentElement.hasAttribute('data-theme-art'));
-            // all seven painted themes (Batch 5, 2026-11-28): tokens with readable white-on-brand text, painted art, the UI kit while frames are on
+            // all seven painted themes (Batch 5, 2026-11-28): tokens with readable white-on-brand text, painted art; no frame or UI kit since 2026-12-13
             ok('there are 7 painted themes and still 7 free looks', PAINTED_THEMES.length === 7 && SP_LOOKS.filter(l => !l.painted).length === 7 && SP_LOOKS.length === 14, [PAINTED_THEMES.length, SP_LOOKS.length]);
             const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
             for (const t of PAINTED_THEMES) {
@@ -50,14 +50,11 @@ const { launch, openTestPage, formatChecks, printResults, writeOut, ROOT } = req
                 const root = document.documentElement, brand = getComputedStyle(root).getPropertyValue('--brand').trim();
                 ok(`${t.name}: on, with its own colors and painted background`, root.getAttribute('data-theme') === t.key && root.getAttribute('data-theme-art') === t.key && /themes\//.test(getComputedStyle(document.body).backgroundImage), [spLook.name]);
                 ok(`${t.name}: white on --brand is at least 5:1`, (1.05) / (lum(brand) + 0.05) >= 5, brand);
-                ok(`${t.name}: the theme's own frame, fill, button and divider are set`, ['--sp-frame', '--theme-fill', '--theme-button', '--theme-divider'].every(k => new RegExp(`themes/${t.dir}/`).test(root.style.getPropertyValue(k))), root.style.cssText.slice(0, 200));
+                ok(`${t.name}: no frame, fill, button or divider art is set`, ['--sp-frame', '--theme-fill', '--theme-button', '--theme-divider'].every(k => !root.style.getPropertyValue(k)), root.style.cssText.slice(0, 200));
             }
             setLook('gravelantern', true); showModal('<h2>Check</h2><button class="btn primary">Go</button>'); await wait(60);
             const box = document.querySelector('#modalHost .box');
-            ok('with frames on, the modal shows the theme frame, fill and a title divider', /frame\.png/.test(getComputedStyle(box).borderImageSource) && /fill\.png/.test(getComputedStyle(box).backgroundImage) && /divider\.png/.test(getComputedStyle(box.querySelector('h2'), '::after').backgroundImage), [getComputedStyle(box).borderImageSource.slice(0, 80)]);
-            ok('the primary button uses the theme button art', /button\.png/.test(getComputedStyle(box.querySelector('.btn.primary')).backgroundImage));
-            setLook('gravelantern', false); await wait(60);
-            ok('with frames off, no fill or divider is drawn', !/fill\.png/.test(getComputedStyle(box).backgroundImage) && getComputedStyle(box.querySelector('h2'), '::after').content === 'none');
+            ok('asking for frames draws none', getComputedStyle(box).borderImageSource === 'none' && !/fill\.png/.test(getComputedStyle(box).backgroundImage) && !/button\.png/.test(getComputedStyle(box.querySelector('.btn.primary')).backgroundImage), getComputedStyle(box).borderImageSource.slice(0, 80));
             closeModal(); setLook('classic', true); await wait(30);
             ok('Classic still has no panel frame', getComputedStyle(document.querySelector('.panel')).borderImageSource === 'none');
             // props

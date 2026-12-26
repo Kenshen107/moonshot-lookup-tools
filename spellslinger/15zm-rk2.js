@@ -120,7 +120,7 @@ TRIG_FN.rk2_ctrMine = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && isCreatu
     };
     // costs that discard N cards ("Discard two cards"): chosen first, handed back if the ability is cancelled
     const ap = actPlan;
-    actPlan = function (P, o, a) { if (a && a.rk2DiscardN && P.hand.filter(x => x !== o).length < a.rk2DiscardN) return null; return ap.apply(this, arguments); };
+    actPlan = function (P, o, a) { if (a && a.rk2DiscardN && !a.rk2Paid && P.hand.filter(x => x !== o).length < a.rk2DiscardN) return null; return ap.apply(this, arguments); };
     const av = activate;
     activate = async function (P, o, a) {
         if (a && a.rk2DiscardN) {
@@ -132,7 +132,8 @@ TRIG_FN.rk2_ctrMine = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && isCreatu
                 chosen.push(d);
             }
             chosen.forEach(d => { pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; });
-            const r = await av.call(this, P, o, { ...a, rk2DiscardN: 0 }, ...[].slice.call(arguments, 3)); // the cost is paid: don't ask for two more cards
+            a.rk2Paid = true; // the cards are already chosen: the check inside activate must not ask for two more
+            let r; try { r = await av.apply(this, arguments); } finally { a.rk2Paid = false; }
             if (r === false) { chosen.forEach(d => { pull(P.gy, d); P.hand.push(d); d.discardTurn = 0; }); return r; }
             noteDiscard(P, chosen.length); log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${chosen.map(d => d.card.name).join(' and ')}.`);
             return r;

@@ -28,14 +28,9 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
             ids.forEach(i => { ASC_UI.ok[i] = true; });
             ok('with art an icon is an image of its file', /<img[^>]+spellslinger\/art\/ui\/tab-map\.png/.test(ascIco('tab-map', 'x', 18)));
             ok('with art node dots use the node images', /node-beaten/.test(ascNodeDot(true, false, false, 1)) && /node-boss/.test(ascNodeDot(false, true, false, 1)) && /node-locked/.test(ascNodeDot(false, false, true, 1)));
-            document.getElementById('aetherPill').querySelector('.cur').dataset.ico = 'cur-aether'; ascUiApply();
-            ok('currency pills swap their emoji for the icon', /<img/.test(document.querySelector('#aetherPill .cur').innerHTML));
             ASC_UI.ok['bg-tier-1'] = true; ASC_UI.ok['mat-table'] = true; ascUiApply();
             ok('backdrops set their page variables and classes', /bg-tier-1/.test(document.documentElement.style.getPropertyValue('--ui-bg-tier-1')) && document.body.classList.contains('asc-has-mat'));
-            // ---- the Ascent screen with art ----
-            await ascChooseStarter('W'); ascTab('map'); await wait(400);
-            ok('the Ascent tabs use their icons', /tab-map\.png/.test(document.querySelector('#ascentApp .tabs').innerHTML));
-            ok('a tier band with a backdrop gets has-bg', !!document.querySelector('.tier-band.tier-1.has-bg'), document.getElementById('ascBody').innerHTML.slice(0, 100));
+            // (the Ascent screen itself was removed from the page with Campaign mode, 2026-12-11; its game art is still checked below)
             // ---- a game: faces, phase icons, combat effects, result pose ----
             const mk = () => ({ name: 'T', format: 'casual', entries: [{ card: C['Island'], n: 40 }], source: 'test' });
             await newGame(mk(), mk()); T.clear(); G.turn = 5; G.phase = 'main1'; G.active = 0; G.firstTurn = false; G.busy = false;

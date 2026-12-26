@@ -580,7 +580,7 @@ permsBy; // (defined by the engine)
             // Graywater's Fixer: outlaw creature cards in your graveyard have encore {X}
             const P = hasEnc && G.players.find(X => X.gy.includes(o));
             if (P && otcIsOutlawCard(o) && /\bCreature\b/.test(o.card.type) && P.bf.some(x => Rx(x).otcEncore && !lostAbilities(x))) {
-                o.otcEncoreAct = o.otcEncoreAct || rulesFor({ name: 'Encore', type: 'Creature', cost: '', text: `{${o.card.cmc || 0}}, Exile this card from your graveyard: Draw a card. Activate only as a sorcery.`, id: 'otc-encore-act', cmc: 0 }).acts[0];
+                o.otcEncoreAct = o.otcEncoreAct || rulesFor({ name: 'Encore', type: 'Creature', cost: '', text: `{${o.card.cmc || 0}}, Exile this card from your graveyard: Draw a card. Activate only as a sorcery.`, id: 'otc-encore-act', cmc: 0 }).gyActs[0]; // a "from your graveyard" cost is read into gyActs, not acts
                 const a = { ...o.otcEncoreAct, effects: [cmd('otc_encore')], gy: true, text: `Encore {${o.card.cmc || 0}}` };
                 return [...out, a];
             }

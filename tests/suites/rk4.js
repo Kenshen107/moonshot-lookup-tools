@@ -15,12 +15,12 @@ const NAMES = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'data', 'rk4_n
             const missing = names.filter(n => !C[n]); if (missing.length) ok('all cards found offline', false, missing);
             const mk = () => ({ name: 'T', format: 'commander', commander: C['Tyrox, Saurid Tyrant'], entries: [{ card: C['Island'], n: 98 }], source: 'test' });
             await newGame(mk(), mk()); T.clear(); G.turn = 9; G.firstTurn = false; G.busy = false; G.hotseat = null; G.view = 0; G.active = 0; G.phase = 'main1';
-            const [A, B] = G.players; A.isAI = false; T.answerTargets(); if (!window.__pcStub) { window.__pcStub = true; pickCard = async (P, list) => (list && list[0]) || null; } // nobody is at the table to answer
+            const [A, B] = G.players; A.isAI = true;
             const clear = () => { [A, B].forEach(P => { P.bf.length = 0; P.hand.length = 0; P.gy.length = 0; P.exile.length = 0; P.pool = []; }); G.trigQ = []; G.stack.length = 0; G.attackers = []; G.phase = 'main1'; G.active = 0; G.over = false; };
             const put = async (P, n, extra) => { const x = makeObj(C[n], P.i); putOntoBattlefield(P, x); x.sick = false; if (extra) Object.assign(x, extra); await settle(); return x; };
             const mkc = (P, n) => makeObj(C[n], P.i);
             const lib = (P, ...ns) => { P.library.length = 0; ns.forEach(n => P.library.push(mkc(P, n))); };
-            const step = async (label, fn) => { try { clear(); G.mode = null; try { closeModal(); } catch (e) {} A.isAI = false; await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out (a prompt was waiting?)')), 6000))]); } catch (er) { ok(label + ' (threw ' + er.message + ')', false, String(er.stack).slice(0, 300)); } };
+            const step = async (label, fn) => { try { clear(); G.mode = null; try { closeModal(); } catch (e) {} A.isAI = true; await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out (a prompt was waiting?)')), 6000))]); } catch (er) { ok(label + ' (threw ' + er.message + ')', false, String(er.stack).slice(0, 300)); } };
             const names_ = P => P.bf.map(x => x.card.name);
                         await step('Bowmasters', async () => {
                 const bear = await put(B, 'Grizzly Bears'); const l0 = B.life;
@@ -39,9 +39,8 @@ const NAMES = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'data', 'rk4_n
                 await put(A, 'Island'); await CMD.rk4_noCounter(A, {}, null, v);
                 const bolt = mkc(A, 'Lightning Bolt'); fire('cast', { P: A, o: bolt });
                 ok('Mistrise Village: the next spell cast is marked uncounterable', bolt.noCounter === true);
-                const ctr = await put(B, 'Sol Ring'); // before the spell is on the stack: put() settles, which would resolve it
-                const it = { id: 9001, kind: 'spell', o: bolt, P: A, target: { p: B }, name: 'Lightning Bolt', effects: [] }; G.stack.push(it);
-                await applyEffect(B, { t: 'counter', target: 'spell', filter: 'any' }, { item: it }, ctr);
+                const ctr = await put(B, 'Sol Ring');
+                const it = { id: 9001, kind: 'spell', o: bolt, P: A, target: { p: B }, name: 'Lightning Bolt', effects: [] }; G.stack.push(it); await applyEffect(B, { t: 'counter', target: 'spell', filter: 'any' }, { item: it }, ctr);
                 ok('Mistrise Village: a counterspell does nothing to it', G.stack.includes(it), G.stack.length);
                 const b2 = mkc(A, 'Lightning Bolt'); fire('cast', { P: A, o: b2 });
                 ok('Mistrise Village: only the next spell', !b2.noCounter);
@@ -250,10 +249,10 @@ const NAMES = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'data', 'rk4_n
                 ok('Kabira Takedown: damage equal to the number of creatures you control (3)', foe.dmg === 3 || !onBf(foe.uid), foe.dmg);
             });
             await step('Neoform', async () => {
-                const o = mkc(A, 'Neoform'); lib(A, 'Island', 'Hill Giant', 'Serra Angel'); const bear = await put(A, 'Grizzly Bears'); A.library.find(x => x.card.name === 'Hill Giant').card = { ...C['Hill Giant'], cmc: 3 }; // the real one costs 4
+                const o = mkc(A, 'Neoform'); lib(A, 'Island', 'Boromir, Warden of the Tower', 'Serra Angel'); const bear = await put(A, 'Grizzly Bears');
                 fire('sacrificed', { o: bear }); G.rk4LastSac = bear; dieOrLeave(bear, 'gy');
-                await resolveEffects(A, Rx(o).spell, null, o); await settle();
-                const x = A.bf.find(c => c.card.name === 'Hill Giant');
+                await applyEffect(A, Rx(o).spell[0], null, o); await settle();
+                const x = A.bf.find(c => c.card.name === 'Boromir, Warden of the Tower');
                 ok('Neoform: finds a creature with mana value one higher (3) and gives it a +1/+1 counter', !!x && x.counters === 1, names_(A));
             });
             await step('Twinferno', async () => {
