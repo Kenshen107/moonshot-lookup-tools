@@ -226,3 +226,13 @@ The owner pasted a Golgari Commander list (9 Forest, 9 Swamp, 84 different cards
 ## Arabian Nights, batch 2 (2026-12-24)
 
 15 cards: Serendib Djinn, Erhnam Djinn, Aladdin, Old Man of the Sea, Ali from Cairo, Magnetic Mountain, Ydwen Efreet, Cyclone, Drop of Honey, Bottle of Suleiman, Ebony Horse, Jandor's Ring, Sandals of Abdallah, Jeweled Bird, Jihad. Wordings: `spellslinger/rules/arn2.js`; engine: `spellslinger/15zz-arn2.js`; test: `tests/suites/arn2.js`. 13 of the set's 78 are left, and each needs something the engine lacks.
+
+## Arabian Nights, batch 3 (2026-12-25)
+
+11 cards: Eye for an Eye, Cuombajj Witches, Guardian Beast, Oubliette, Ifh-Bíff Efreet, Metamorphosis, Nafs Asp, Aladdin's Lamp, City in a Bottle, Pyramids, Desert.
+
+- **End of combat step (Desert):** `combatDamage` keeps the creatures attacking while somebody has an untapped Desert (`G.arnEoc`); the next `settle()` runs the step, then finishes combat. A person is asked per Desert.
+- **Any-player abilities:** `a.anyPlayer` on an activated ability (Ifh-Bíff Efreet, Nafs Asp's payment, and Squallmonger, which before could only be activated by opponents).
+- **Replaced draws (Aladdin's Lamp):** a draw by a person is queued in `G.arnDraws` and made at the next choice, effect or `settle()`, after they pick the card. The computer picks at once.
+- **Nafs Asp:** the victim is asked when bitten, at the end of other players' turns and before their draw step, and can pay at any time from a button on the Asp.
+- Left: Shahrazad and Ring of Ma'rûf.
