@@ -642,9 +642,12 @@ async function flushTriggers() {
 // Put waiting triggers on the stack and resolve everything
 async function settle() {
     if (!G || G.over) return;
+    if (G.arnDraws && G.arnDraws.length) await arnFlushDraws(); // Aladdin's Lamp (15zz-arn3.js): a replaced draw waits for its choice
     await flushTriggers();
     await runStack();
     await commanderChoices();
+    if (G.arnDraws && G.arnDraws.length) await arnFlushDraws();
+    if (G.arnEoc) await arnEndCombatStep(); // Desert: the end of combat step
 }
 
 // ---- Activated abilities ----
@@ -662,7 +665,7 @@ function actCost(o, a) {
     return cut ? { ...mana, generic: Math.max(0, mana.generic - cut) } : mana;
 }
 function actPlan(P, o, a, xExtra = 0) {
-    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : a.exile ? !P.exile.includes(o) : (a.oppOnly ? !onBf(o.uid) : !P.bf.includes(o))) return null; // Oft-Nabbed Goat: only an opponent of its controller activates it
+    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : a.exile ? !P.exile.includes(o) : (a.oppOnly || a.anyPlayer ? !onBf(o.uid) : !P.bf.includes(o))) return null; // Oft-Nabbed Goat: only an opponent of its controller activates it
     if (o.detainedUntil > G.turn) return null;
     if (a.needPrepared && !o.prepared) return null;
     if (a.cost && a.cost.sacSelf && o.token && /\bTreasure\b/.test(o.card.type) && allPerms().some(x => Rx(x).noSacTreasure && !lostAbilities(x))) return null; // Quark: you can't sacrifice Treasure tokens
@@ -770,7 +773,7 @@ function sacCandidates(P, src, kind) {
     if (/ or /.test(kind)) return [...new Set(kind.split(' or ').flatMap(k => sacCandidates(P, src, k)))];
     if (kind === 'token') return P.bf.filter(x => x.token && x !== src);
     if (/^creature:[WUBRG]$/.test(kind)) return P.bf.filter(x => isCreature(x) && x !== src && (x.card.colors || []).includes(kind.slice(9)));
-    const fits = x => kind === 'creature' ? isCreature(x) : kind === 'artifact' ? /Artifact/.test(x.card.type) : kind === 'land' ? /\bLand\b/.test(x.card.type) : new RegExp(`\\b${kind}\\b`).test(x.card.type);
+    const fits = x => kind === 'creature' ? isCreature(x) : kind === 'artifact' ? /Artifact/.test(x.card.type) : kind === 'land' ? /\bLand\b/.test(x.card.type) : new RegExp(`\\b${kind}\\b`, 'i').test(x.card.type);
     return P.bf.filter(fits);
 }
 // The player chooses what to sacrifice (rule 701.21a); the computer takes its least valuable
