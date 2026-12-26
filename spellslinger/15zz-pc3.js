@@ -887,7 +887,7 @@ FR_MULTI.p3feast = { title: 'put a creature card on top of your library', pool: 
             let n = 0;
             if (mx > 0) {
                 if (p0Human(P)) { const v = await askNumber(P, `Chorus of the Conclave: pay any amount of extra mana for ${o.card.name} (it enters with that many additional +1/+1 counters)`, 0, mx, 0, { card: o.card, ok: 'Cast it' }); if (v === null || v === undefined) return false; n = v; }
-                else { o.p3ChorusN = 0; const other = P.hand.some(c => c !== o && Rx(c).kind !== 'land' && canCastNow(P, c) && canPay(P, c)); n = other ? 0 : mx; }
+                else { o.p3ChorusN = 0; /* the computer keeps the mana for its best other spell and turns the rest into counters */ const other = P.hand.filter(c => c !== o && Rx(c).kind !== 'land' && canCastNow(P, c) && (c.card.cmc || 0) <= mx).reduce((a, c) => Math.max(a, c.card.cmc || 0), 0); n = mx - other; }
             }
             o.p3ChorusN = n;
         } else if (o) o.p3ChorusN = 0;
@@ -973,6 +973,7 @@ Object.assign(CMD, {
 Object.assign(AI_PRE, { p3_necro: P => G.players.flatMap(Q => Q.gy.filter(c => /\bCreature\b/.test(c.card.type))).sort((a, b) => (Number(b.card.power) || 0) - (Number(a.card.power) || 0))[0] || null });
 AI_ACT_GUARDS['Necrogenesis'] = (P, o, a) => G.players.some(Q => Q.gy.some(c => /\bCreature\b/.test(c.card.type)));
 AI_ACT_GUARDS['Squallmonger'] = (P, o, a) => ctrl(o) === P && allPerms().some(c => isCreature(c) && has(c, 'flying') && ctrl(c) !== P) && P.life > 8;
-AI_ACT_GUARDS['Vish Kal, Blood Arbiter'] = (P, o, a) => a && a.p3RemoveAll ? o.counters >= 3 && foes(P).some(F => F.bf.some(c => isCreature(c) && tou(c) <= o.counters)) : P.bf.some(x => x !== o && x.token && isCreature(x) && pow(x) >= 2);
+AI_ACT_GUARDS['Vish Kal, Blood Arbiter'] = (P, o, a) => !(a && a.p3RemoveAll && P.vishKeep === G.turn && G.phase === 'main1') && (P.vishGo === G.turn || (a && a.p3RemoveAll ? o.counters >= 3 && foes(P).some(F => F.bf.some(c => isCreature(c) && tou(c) <= o.counters)) : P.bf.some(x => x !== o && x.token && isCreature(x) && pow(x) >= 2))); // his game plan (15y-ai-plans.js) decides when to feed him
 AI_ACT_GUARDS['Aquastrand Spider'] = (P, o, a) => foes(P).some(F => F.bf.some(c => isCreature(c) && has(c, 'flying'))) && P.bf.some(c => isCreature(c) && c.counters > 0 && !has(c, 'reach'));
 Object.assign(CMD_SCORE, { p3_squall: () => 2, p3_vishGrow: () => 3, p3_vishKill: P => 5, p3_alliance: () => 2, p3_deathMutation: P => 8, p3_feast: P => (P.gy.some(c => /\bCreature\b/.test(c.card.type)) ? 3 : 0), p3_nemesis: P => ((G.attackers || []).length ? 7 : 0), p3_catapult: () => 2, p3_necro: () => 3 });
+Object.assign(CMD_AITARGET, { p3_vishKill: (P, e, src, valid, c) => c.byValue(c.theirs.filter(v => isCreature(v.o) && tou(v.o) - (v.o.dmg || 0) <= src.counters))[0] || null }); // the best creature his counters kill, never the computer's own
