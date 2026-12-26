@@ -104,3 +104,4 @@ Results are also written to `tests/.out/*.json` (not committed).
 - `node tests/play_pool.js [--shards 4] [--person] [--only instant,sorcery] [--limit N] [--grep "text"]` plays every Automated card once on a prepared board and uses its abilities. Without `--person` the computer plays; with it, seat 0 is a person and every prompt is answered at once, so the pickers run too. Writes `tests/.out/play_pool.json` (errors, broken states, spells that changed nothing). About 8 minutes; use `--grep` for one card.
 - `node tests/undefcheck.js` lists names the scripts use that nothing defines (installs ESLint into `tests/.cache/lint` the first time).
 - `suites/semantics.js` (target limits over the whole pool) and `suites/payments.js` (hybrid mana, filter lands, Cabal Coffers, free {C}) are in the fast run.
+- `suites/thinkmemo.js` plays lab games with `window.__MEMO_CHECK` on: every bonus the computer remembered while thinking is worked out again and must be the same.
