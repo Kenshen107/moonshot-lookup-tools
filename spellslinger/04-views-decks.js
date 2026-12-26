@@ -41,7 +41,7 @@ function ensureProfile() {
 
 // How much of Magic the game can run: every paper card (one per name, from Scryfall) through rulesFor.
 // Measured after each rules round with the coverage test; update these numbers when it's rerun.
-const CARD_COVERAGE = { measured: '2026-12-26', total: 34580, full: 19534, partial: 11708, none: 3338, top1000: { full: 974, partial: 20, none: 6 } };
+const CARD_COVERAGE = { measured: '2026-12-26', total: 34580, full: 19559, partial: 11687, none: 3334, top1000: { full: 974, partial: 20, none: 6 } };
 function coverageHTML() {
     const c = CARD_COVERAGE, pct = n => Math.round(100 * n / c.total), play = c.full + c.partial;
     const seg = (n, cls, label) => `<span class="cov-seg ${cls}" style="width:${(100 * n / c.total).toFixed(2)}%" title="${label}: ${n.toLocaleString()} cards (${pct(n)}%)"></span>`;

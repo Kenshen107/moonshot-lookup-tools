@@ -894,6 +894,7 @@ async function activate(P, o, a, presetTarget, presetX) {
         if (a.cost.life) { P.life -= a.cost.life; }
         if (a.cost.lifeIdentity) { const k = cmdrIdentity(P).length; P.life -= k; log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${k} life.`); }
         if (a.cost.discard) { const d = (!P.isAI && P.hand.length > 1 ? await pickCard(P, P.hand, `${o.card.name}: discard a card`, { required: true }) : null) || P.hand.slice().sort((x, y) => (x.card.cmc || 0) - (y.card.cmc || 0))[0]; pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; P.ltCostDiscard = d; log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name}.`); }
+        if (a.cost.discardRandom && P.hand.length) { const d = P.hand[rand(P.hand.length)]; pull(P.hand, d); P.gy.push(d); d.discardTurn = G.turn; noteDiscard(P, 1); log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${d.card.name} at random.`); fire('discarded', { P, o: d }); } // Coral Helm
         if (a.cost.mill) doMill(P, a.cost.mill);
         if (a.cost.sacOthers) { const pool = P.bf.filter(x => (isCreature(x) || (a.cost.sacAny && /Artifact/.test(x.card.type))) && x !== o); const fs = await chooseSacN(P, pool, a.cost.sacOthers, o.card.name); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(' and ')}.`); }
         if (a.cost.bounceSelf) { log(`${o.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`); leaveBattlefield(o, 'hand'); }
