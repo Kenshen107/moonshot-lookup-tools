@@ -5609,3 +5609,14 @@ html[data-shapes="on"] .arw-line.target-lock { stroke-dasharray: 18 5 3 5; }
 .a11y-group { display: flex; flex-direction: column; gap: 6px; }
 .a11y-opt { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; line-height: 1.35; }
 .a11y-opt input { margin-top: 3px; flex: none; }
+
+/* ===== Learn to play (16o-tutorial.js) ===== */
+.tut-lesson { display: flex; flex-direction: column; gap: 2px; text-align: left; width: 100%; margin-bottom: 8px; }
+.tut-panel .a11y-opt { margin-top: 6px; }
+#tutBubble { position: fixed; z-index: var(--z-banner); top: 64px; left: 50%; transform: translateX(-50%); width: min(430px, calc(100vw - 20px)); background: var(--bg-panel-raised); color: var(--text-primary); border: 2px solid var(--brand-light); border-radius: var(--radius-lg); padding: 10px 14px; font-size: 0.9rem; line-height: 1.4; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+#tutBubble .tut-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+#tutBubble strong { color: var(--text-heading); }
+.tut-spot { outline: 3px solid var(--brand-light); outline-offset: 3px; animation: tutPulse 1.3s ease-in-out infinite; }
+@keyframes tutPulse { 50% { outline-offset: 7px; } }
+@media (max-width: 600px) { #tutBubble { top: 120px; font-size: 0.85rem; padding: 8px 10px; } }
+@media (prefers-reduced-motion: reduce) { .tut-spot { animation: none; } }

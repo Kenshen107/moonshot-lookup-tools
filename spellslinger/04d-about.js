@@ -11,6 +11,7 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 26 (Learn to play)', ['New 🎓 Learn to play: four short lessons (your first turn, combat, instants and the stack, Commander basics), each a real game with a coach that highlights the next move. Your first five games also explain each kind of choice the first time it comes up.']],
     ['Dec 26 (Magic 2011 draft)', ['Magic 2011 can now be drafted: the twelve cards it was missing are built, including Leyline of the Void, Phylactery Lich, Necrotic Plague, Stormtide Leviathan and Wild Evocation.']],
     ['Dec 25 (accessibility)', ['New ♿ Accessibility settings in the ⚙️ Menu: colors made for red-green or blue-yellow color blindness, letters in every mana symbol, a ⚔ / 🛡 / 🎯 badge on attacking, blocking and choosable cards, a different line for each kind of arrow, and three text sizes.']],
     ['Dec 26 (Starter Commander decks)', ['First Flight (fliers) and Grave Danger (Zombies), two Starter Commander decks, now play fully: flying lords and draws, Gravitational Shift, Moorland Haunt, Liliana, Scourge of Nel Toth cast from the graveyard, Unbreathing Horde, Grimoire of the Dead, Curse of Disturbance and more.']],
