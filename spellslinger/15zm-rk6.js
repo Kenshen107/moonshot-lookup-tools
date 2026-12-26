@@ -33,6 +33,8 @@ Object.assign(ART_TOKENS, { gold: ART_TOKENS.gold || { name: 'Gold', text: 'Sacr
     };
     // additional cost: discard two cards (Cathartic Reunion)
     const aco = addCostOk; addCostOk = function (P, o) { const a = Rx(o).addCost; if (a && a.rk6Discard2) return P.hand.filter(x => x !== o).length >= 2; return aco.apply(this, arguments); };
+    // A free cast (cascade and the like) skips canCastNow; if the cost can't be paid the spell can't be cast (601.2h)
+    const rk6cs = castSpell; castSpell = async function (P, o) { const a = Rx(o).addCost; if (a && a.rk6Discard2 && !addCostOk(P, o)) return false; return rk6cs.apply(this, arguments); };
     const pac = payAddCost;
     payAddCost = async function (P, o) {
         const a = Rx(o).addCost;
@@ -218,3 +220,10 @@ Object.assign(CMD, {
     }
 });
 Object.assign(CMD_SCORE, { rk6_pactDelay: () => 0, rk6_pactPay: () => 0 });
+{   // the computer doesn't cast a Pact it could never pay for next turn (it lost games on turn 7 that way)
+    const ccn = canCastNow;
+    canCastNow = function (P, o) {
+        if (P && P.isAI && o && o.card && /\bPact\b/.test(o.card.name) && /rk6_pactDelay/.test(JSON.stringify(Rx(o).spell || '')) && P.bf.filter(x => manaOf(x)).length < 5) return false;
+        return ccn.apply(this, arguments);
+    };
+}

@@ -90,6 +90,7 @@ Object.assign(CMD, {
     ag1_transformIncubator(P, e, t, src) {
         if (!src || !onBf(src.uid)) return;
         if (/\bCreature\b/.test(src.card.type)) return;
+        if (src.incubatorN) return CMD.incubatorTransform(P, e, t, src); // Sunfall's token keeps its number apart: without this it became a 0/0 and died
         src.card = Object.assign({}, src.card, {
             name: 'Phyrexian',
             fullName: 'Phyrexian',

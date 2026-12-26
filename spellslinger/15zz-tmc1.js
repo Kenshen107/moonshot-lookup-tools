@@ -47,7 +47,7 @@ const tmTValue = (P, t) => t.o ? (t.o.owner === P.i ? -creatureValue(t.o) : (isC
         }
         if (G && ev === 'attacks' && ctx && ctx.list) {
             ctx.list.forEach(a => {
-                const lv = allPerms().filter(x => x.attachedTo === a.uid && Rx(x).tmLevelUp && !lostAbilities(x)).length;
+                const lv = attachmentsOf(a.uid).filter(x => Rx(x).tmLevelUp && !lostAbilities(x)).length;
                 for (let k = 0; k < lv; k++) (G.trigQ = G.trigQ || []).push({ P: G.players[a.owner], o: a, effects: [cmd('tm_levelDouble')] });
             });
         }

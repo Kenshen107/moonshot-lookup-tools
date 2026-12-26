@@ -112,3 +112,124 @@ function tokenReadSentence(p) {
     if ((m = p.match(/^put (\w+) \+1\/\+1 counters? on target (.+)$/i)) && num(m[1]) !== undefined && filt(m[2]) && creatureOnly()) return { t: 'counters', n: num(m[1]), target: 'creature', only: filt(m[2]), good: true };
     return null;
 }
+
+// =====================================================================
+// Semantic pass (2026-12-25, pool-wide audit of every Automated card)
+//
+// The sentence patterns in EFFECTS were written over many rounds and some of them read a sentence but dropped part of its target:
+// "target creature an opponent controls" became any creature, "target creature with flying" any creature, "target player draws" always you.
+// refineEffect compares the effect with the sentence it came from and puts the lost part back. It only adds limits the card prints;
+// anything it doesn't understand is left as it was read.
+// =====================================================================
+const TARGET_PHRASE_END = /,? (?:gets?|gains?|has|have|loses?|can't|becomes?|to its|to their|into|onto|on top|fights|deals|doesn't|don't untap|until|unless|and|from|equal|if|for|this turn|where|instead|you may|unattach|attacks?|blocks?)\b|, (?!(?:non|or |artifact|creature|enchantment|land|planeswalker|attacking|blocking|tapped))/i;
+// Every "target ..." phrase of a sentence: { another, ph } in printed order (players, spells and cards in graveyards included)
+function targetPhrases(s) {
+    const out = [], re = /\b(another |other )?target /gi;
+    let m;
+    while ((m = re.exec(s))) {
+        let rest = s.slice(m.index + m[0].length).replace(/\.$/, '');
+        // "you don't control" holds an "n't" the end pattern must not cut at
+        rest = rest.replace(/\byou don't control\b/i, 'an opponent controls').replace(/\bcreature or planeswalker\b/i, 'creature or planeswalker');
+        const cut = rest.search(TARGET_PHRASE_END);
+        out.push({ another: !!m[1], ph: (cut >= 0 ? rest.slice(0, cut) : rest).trim() });
+    }
+    return out;
+}
+// Effects whose subject is the acting player: with a target player they happen to that player instead
+const TP_SELF = new Set(['draw', 'gain', 'loseSelf', 'extraTurn', 'millSelf', 'tutorNamed']);
+// Effects that already act on "the other player" and read the chosen player from the target
+const TP_OPP = new Set(['mill', 'discard', 'drain', 'edict', 'oppDraws', 'oppPump', 'revealHand', 'dmgPlayerAndCreatures', 'edictDestroy', 'punisherSac', 'tapAll']);
+const TP_GOOD = new Set(['draw', 'gain', 'extraTurn', 'tutorNamed', 'oppDraws']);
+function refineOne(s, e, tp, isFirst) {
+    if (!e || !tp || e.t === 'cmd') return;
+    const ph = tp.ph, low = ph.toLowerCase();
+    // ---- players ----
+    if (/^(player|opponent)('s)?\b/i.test(ph)) {
+        if (e.target || !(TP_SELF.has(e.t) || TP_OPP.has(e.t)) || (e.t === 'edict' && e.who === 'each player')) return;
+        e.target = 'player'; e.tp = TP_SELF.has(e.t) ? 'self' : 'opp';
+        if (/^opponent/i.test(ph)) e.oppOnly = true;
+        if (TP_GOOD.has(e.t) || (e.t === 'oppPump' && e.p + e.q > 0)) e.good = true;
+        return;
+    }
+    if (e.target !== 'creature' && e.target !== 'perm') return;
+    // ---- permanents ----
+    const theirs = /\b(?:an opponent controls|your opponents control|defending player controls)\b/i.test(ph), mine = /\byou control\b/i.test(ph);
+    if (theirs && !e.mine) e.theirs = true;
+    if (mine && !e.theirs) e.mine = true;
+    if (tp.another && isFirst && !e.notPrev) e.notSelf = true;
+    if (e.target !== 'creature' || e.only || e.filter) return;
+    const body = low.replace(/ (?:an opponent controls|your opponents control|defending player controls|you control)$/, '').trim();
+    if (body === 'creature' || body === 'creatures') return;
+    const F = parseTargetPhrase(body);
+    if (!F) return;
+    if (F.types.length === 1 && F.types[0] === 'Creature') { e.only = body === 'creature with flying' || body === 'creature without flying' ? body : 'sf:' + JSON.stringify(F); return; }
+    if (F.types.includes('Creature') && ['dmg', 'destroy', 'exile', 'bounce', 'biteDmg', 'powDmg', 'tap', 'untap', 'counters'].includes(e.t)) { e.target = 'perm'; e.filter = body === 'creature or planeswalker' ? body : 'sf:' + JSON.stringify(F); }
+}
+// A search or return that lost part of what it looks for
+function refineCardFilter(s, e) {
+    if (!e || !['tutor', 'regrow'].includes(e.t) || typeof e.what !== 'string') return;
+    let m;
+    e.what = e.what.replace(/ cards?, reveal (?:those|them|it)$/i, '');
+    if ((m = s.match(/\bcards?(?: [a-z ]*?)? with mana value (\d+) or (less|greater)\b/i)) && !/\bmv|\bpow|:|\{/.test(e.what)) e.what += m[2] === 'less' ? ` mv${m[1]}` : ` mvge${m[1]}`;
+}
+function refineEffect(s, hit) {
+    const list = [].concat(hit).filter(Boolean);
+    for (const e of list) refineCardFilter(s, e);
+    // "a creature card and a land card": one of each, not one card that is both
+    for (const e of list) { const m = ['tutor', 'regrow'].includes(e.t) && typeof e.what === 'string' && e.what.match(/^([a-z ]+?) cards? and an? ([a-z ]+)$/i); if (m) { const two = { ...e, what: m[2] }; e.what = m[1]; return Array.isArray(hit) ? hit.flatMap(x => x === e ? [e, two] : [x]) : [e, two]; } }
+    const tps = targetPhrases(s);
+    if (!tps.length) return hit;
+    const chain = list.flatMap(e => e.then ? [e, e.then] : [e]);
+    if (tps.length === 1 && /^(player|opponent)\b/i.test(tps[0].ph) && !chain.some(e => e.target)) {
+        // One player does everything in the sentence ("target player draws two cards and loses 2 life"): the later parts follow the same player
+        const subject = new RegExp('^(?:(?:you may )?have )?(?:tap all creatures |creatures )?target (?:player|opponent)\\b', 'i').test(s) || /\btarget (?:player|opponent) (?:or planeswalker )?(?:and each creature|unless)/i.test(s);
+        if (!subject) return hit;
+        if (!chain.every(e => TP_SELF.has(e.t) || TP_OPP.has(e.t))) return hit;
+        chain.forEach((e, i) => { refineOne(s, e, tps[0], true); if (i && e.target === 'player') e.target = 'last'; });
+        return hit;
+    }
+    const targeted = list.filter(e => e.target && e.target !== 'last' && ['any', 'creature', 'player', 'spell', 'perm', 'spellOrCreature'].includes(e.target));
+    if (targeted.length === tps.length) targeted.forEach((e, i) => refineOne(s, e, tps[i], i === 0));
+    return hit;
+}
+
+// ---- Filters by words ----
+// permMatches and cardFits are long lists of phrases; a phrase nobody listed used to match nothing, so the card quietly did nothing
+// ("creature an opponent controls", "basic plains", "planeswalker"). These read any phrase made of card words.
+const WORD_TYPES = ['artifact', 'creature', 'enchantment', 'land', 'planeswalker', 'battle', 'instant', 'sorcery', 'kindred', 'tribal'];
+const WORD_OUTLAWS = /\b(Assassin|Mercenary|Pirate|Rogue|Warlock)\b/;
+function wordFits(o, phrase, onBattlefield, P) {
+    let s = phrase.trim().replace(/^an? /i, ''), m;
+    if ((m = s.match(/ (you control|an opponent controls|you don't control|your opponents control)$/i))) {
+        if (!P || (o.owner === P.i) !== (m[1].toLowerCase() === 'you control')) return false;
+        s = s.slice(0, m.index);
+    }
+    if (onBattlefield && /\bwith(?:out)?\b/.test(s) && !/[{}]/.test(s)) { const F = parseTargetPhrase(s); return !!F && structMatch(o, F, P || { i: o.owner }); }
+    if (/\bwith\b|\bthat\b|\bnamed\b|[{}:<>=|\d]/i.test(s)) return false;
+    if (/, | or /i.test(s)) return s.split(/,\s*(?:or\s+|and\s+)?|\s+(?:and\/)?or\s+/i).filter(Boolean).some(w => wordFits(o, w, onBattlefield, P));
+    const type = o.card.type, cols = o.card.colors || [], sub = type.split(' — ')[1] || '';
+    const isType = w => w === 'creature' && onBattlefield ? isCreature(o) : new RegExp('\\b' + w + '\\b', 'i').test(type.split(' — ')[0]);
+    const one = w => {
+        if (w === 'card' || w === 'cards') return true;
+        if (w === 'permanent') return onBattlefield || !/\b(Instant|Sorcery)\b/.test(type);
+        if (w === 'spell') return !/\bLand\b/.test(type);
+        if (WORD_TYPES.includes(w) || ['legendary', 'basic', 'snow'].includes(w)) return isType(w);
+        if (TR_COLORS[w]) return cols.includes(TR_COLORS[w]);
+        if (w === 'colored') return cols.length > 0;
+        if (w === 'colorless') return !cols.length;
+        if (w === 'multicolored') return cols.length > 1;
+        if (w === 'monocolored') return cols.length === 1;
+        if (w === 'historic') return /\b(Legendary|Artifact|Saga)\b/.test(type);
+        if (w === 'outlaw') return WORD_OUTLAWS.test(sub);
+        if (w === 'commander') return !!o.isCommander;
+        if (w === 'token') return !!o.token;
+        if (onBattlefield && w === 'attacking') return G.attackers.includes(o.uid);
+        if (onBattlefield && w === 'blocking') return Object.values(G.blocks).some(bs => bs.includes(o.uid));
+        if (onBattlefield && w === 'tapped') return !!o.tapped;
+        if (onBattlefield && w === 'untapped') return !o.tapped;
+        return onBattlefield ? hasType(o, w[0].toUpperCase() + w.slice(1)) : new RegExp('\\b' + w + '\\b', 'i').test(sub);
+    };
+    const words = s.toLowerCase().split(/[\s,]+/).filter(Boolean);
+    if (!words.length || !words.every(w => /^[a-z'-]+$/.test(w))) return false;
+    return words.every(w => { const n = w.match(/^non-?([a-z]+)$/); return n ? !one(n[1]) : one(w); });
+}

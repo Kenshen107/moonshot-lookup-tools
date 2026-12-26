@@ -24,7 +24,7 @@ TRIG_FN.td_warriorHitsOpp = (o, ctx) => { if (!ctx.src || !hasType(ctx.src, 'War
                 const D = o.atkTo !== undefined ? o.atkTo : G.defender;
                 foes(P).filter(F => F.i !== D && !F.out).forEach(F => { const tok = tokenCopyOf(P, { ...o.card }, { tapped: true }); tok.atkTo = F.i; tok.tkw.push('haste'); G.attackers.push(tok.uid); tok.exileAtEnd = G.turn; });
             }
-            const shield = allPerms().find(a => a.attachedTo === o.uid && Rx(a).tdInfantry && !lostAbilities(a));
+            const shield = attachmentsOf(o.uid).find(a => Rx(a).tdInfantry && !lostAbilities(a));
             if (shield && !o.tdMobilizeKey) { o.tdMobilizeKey = `${G.turn}:${G.extraCombatOn ? 1 : 0}`; const n = Math.max(0, pow(o)); const D = o.atkTo !== undefined ? o.atkTo : G.defender; for (let k = 0; k < n; k++) { const card = { id: `token-${uidSeq}`, name: 'Warrior token', fullName: 'Warrior token', cost: '', cmc: 0, type: 'Token Creature — Warrior', text: '', power: '1', toughness: '1', colors: ['R'], ci: ['R'], img: null, imgS: null, legal: {} }; const tok = makeObj(card, P.i, { token: true }); tok.tapped = true; P.bf.push(tok); G.attackers.push(tok.uid); if (D !== undefined) tok.atkTo = D; tok.sacAtEnd = G.turn; } if (n) log(`${o.card.name} mobilizes ${n}.`); }
             // Curse of Opulence: whenever enchanted player is attacked
             const d = o.atkTo !== undefined ? o.atkTo : G.defender;
@@ -45,7 +45,7 @@ TRIG_FN.td_warriorHitsOpp = (o, ctx) => { if (!ctx.src || !hasType(ctx.src, 'War
         const X = G.players[o.owner]; if (!X) return b;
         const n = X.bf.filter(a => Rx(a).tdInsignia && !lostAbilities(a)).length;
         if (n && commanderCasts(X) > 0) { b.p += n * commanderCasts(X); b.q += n * commanderCasts(X); }
-        if (allPerms().some(a => a.attachedTo === o.uid && Rx(a).tdInfantry && !lostAbilities(a))) b.kw.push('menace');
+        if (attachmentsOf(o.uid).some(a => Rx(a).tdInfantry && !lostAbilities(a))) b.kw.push('menace');
         return b;
     };
     // Kaya: twice as many tokens

@@ -27,7 +27,7 @@ CMD.nk_kotori = function (P, e, t, src) { const x = ltLive(ltPre('nk_kotori')); 
         if (nkIsVeh(o) && base.some(a => a.crew !== undefined) && allPerms().some(b => b.owner === o.owner && Rx(b).nkCrew2 && !lostAbilities(b))) return base.map(a => a.crew !== undefined ? { ...a, crew: 2, text: 'Crew 2' } : a);
         if (o.nkVeh && !base.some(a => a.crew !== undefined)) return base.concat([{ crew: o.nkVeh, effects: [], text: `Crew ${o.nkVeh}` }]);
         if (o.attachedTo !== null && o.attachedTo !== undefined) { const h = allPerms().find(x => x.uid === o.attachedTo); if (h && h === o) return base; }
-        const au = allPerms().filter(q => q.attachedTo === o.uid && Rx(q).nkElemMastery && !lostAbilities(q));
+        const au = attachmentsOf(o.uid).filter(q => Rx(q).nkElemMastery && !lostAbilities(q));
         if (au.length) { const a = parseActivated('{0}: Draw a card.', Rx(o)); a.cost = { tap: true, mana: parseCost('') }; a.effects = [cmd('nk_elemental')]; a.text = '{T}: Create X 1/1 red Elemental creature tokens with haste, where X is this creature\'s power. Exile them at the beginning of the next end step.'; return base.concat([a]); }
         return base;
     };
@@ -104,7 +104,7 @@ CMD.nk_weatherlight = async function (P, e, t, src) {
     shuffle(top.filter(c => c !== pick)).forEach(c => P.library.unshift(c));
 };
 // ====================== Upgrades Unleashed ======================
-CMD.nk_kaima = function (P, e, t, src) { let n = 0; allPerms().filter(x => isCreature(x) && x.owner !== P.i && allPerms().some(a => a.attachedTo === x.uid && a.owner === P.i && /\bAura\b/.test(a.card.type))).forEach(x => { goad(x, P.i, cbUntil(P)); n++; }); if (n && onBf(src.uid)) putCounters(src, n, P); };
+CMD.nk_kaima = function (P, e, t, src) { let n = 0; allPerms().filter(x => isCreature(x) && x.owner !== P.i && attachmentsOf(x.uid).some(a => a.owner === P.i && /\bAura\b/.test(a.card.type))).forEach(x => { goad(x, P.i, cbUntil(P)); n++; }); if (n && onBf(src.uid)) putCounters(src, n, P); };
 CMD.nk_ox = function (P, e, t, src) { P.hand.splice(0).forEach(c => { P.gy.push(c); c.discardTurn = G.turn; fire('discarded', { P, o: c }); }); drawCards(P, 3); };
 CMD.nk_akki = function (P, e, t, src) { P.nkAkki = G.turn; nkMods(P).forEach(x => { x.tapped = false; }); G.extraCombat = (G.extraCombat || 0) + 1; log(`${P.name} untaps their modified creatures; there is an additional combat phase.`); };
 CMD.nk_kamiExile = function (P, e, t, src) { const c = P.library.pop(); if (!c) return; c.playUntil = G.turn; P.exile.push(c); log(`${P.name} exiles ${c.card.name}; they may play it this turn.`); };
@@ -138,8 +138,8 @@ AI_PRE.nk_concord = (P, src) => ({ m: [true, true, true], tg: P.bf.filter(x => i
 CMD.nk_concord = function (P, e, t, src) {
     const pre = ltPre('nk_concord') || { m: [true, true, true], tg: null };
     if (pre.m[0] && pre.tg && onBf(pre.tg.uid) && (pre.tg.counters > 0 || Object.values(pre.tg.ctr || {}).some(v => v > 0))) putCounters(pre.tg, 1, P);
-    if (pre.m[1] && P.bf.some(x => isCreature(x) && allPerms().some(a => a.attachedTo === x.uid && /\bAura\b/.test(a.card.type)))) drawCards(P, 1);
-    if (pre.m[2] && P.bf.some(x => isCreature(x) && allPerms().some(a => a.attachedTo === x.uid && /\bEquipment\b/.test(a.card.type)))) otcMakeTok(P, otcTokCard('Spirit', 'Creature \u2014 Spirit', 1, 1, [], ''));
+    if (pre.m[1] && P.bf.some(x => isCreature(x) && attachmentsOf(x.uid).some(a => /\bAura\b/.test(a.card.type)))) drawCards(P, 1);
+    if (pre.m[2] && P.bf.some(x => isCreature(x) && attachmentsOf(x.uid).some(a => /\bEquipment\b/.test(a.card.type)))) otcMakeTok(P, otcTokCard('Spirit', 'Creature \u2014 Spirit', 1, 1, [], ''));
 };
 CMD.nk_oneWith = function (P, e, t, src) { const lki = G.ctxRaw && G.ctxRaw.lki; const n = Math.max(0, lki ? lki.pow : 0); for (let i = 0; i < n; i++) otcMakeTok(P, otcTokCard('Spirit', 'Creature \u2014 Spirit', 1, 1, [], '')); };
 CMD.nk_shadow = function (P, e, t, src) {
@@ -173,7 +173,7 @@ async function nkOrdealLands(P, src) { for (let i = 0; i < 2; i++) { const c = a
     const sbf = staticBuffs;
     staticBuffs = function (o) {
         const b = sbf.apply(this, arguments);
-        if (G && o && o.card && isCreature(o)) allPerms().filter(q => q.attachedTo === o.uid && Rx(q).nkBonehoard && !lostAbilities(q)).forEach(() => { const n = G.players.reduce((a, X) => a + X.gy.filter(c => Rx(c).kind === 'creature').length, 0); b.p += n; b.q += n; });
+        if (G && o && o.card && isCreature(o)) attachmentsOf(o.uid).filter(q => Rx(q).nkBonehoard && !lostAbilities(q)).forEach(() => { const n = G.players.reduce((a, X) => a + X.gy.filter(c => Rx(c).kind === 'creature').length, 0); b.p += n; b.q += n; });
         return b;
     };
     const sb = sba;
@@ -192,13 +192,13 @@ async function nkOrdealLands(P, src) { for (let i = 0; i < 2; i++) { const c = a
                     if (isModified(a)) allPerms().filter(k => Rx(k).nkKamiCeleb && k.owner === a.owner && !lostAbilities(k)).forEach(k => (G.trigQ = G.trigQ || []).push({ P, o: k, effects: [cmd('nk_kamiExile')] }));
                     allPerms().filter(q => Rx(q).nkTanuki && (q === a || q.attachedTo === a.uid) && q.owner === a.owner).forEach(q => (G.trigQ = G.trigQ || []).push({ P, o: q, effects: [cmd('nk_tanuki')], ctx: a }));
                     att.filter(q => Rx(q).nkMageSlayer && !lostAbilities(q)).forEach(() => { const d = cbDefenderOf(a); if (d && !d.out) { const n = Math.max(0, pow(a)); damage(d, n, a); log(`${a.card.name} deals ${n} damage to ${d.name}.`); } });
-                    if (allPerms().some(q => q.attachedTo === a.uid && Rx(q).nkFury === true && !lostAbilities(q))) { const d = cbDefenderOf(a); if (d && !d.out) { const n = d.hand.length; if (n > 0) { damage(d, n, a); log(`${a.card.name} deals ${n} damage to ${d.name}.`); } } }
+                    if (attachmentsOf(a.uid).some(q => Rx(q).nkFury === true && !lostAbilities(q))) { const d = cbDefenderOf(a); if (d && !d.out) { const n = d.hand.length; if (n > 0) { damage(d, n, a); log(`${a.card.name} deals ${n} damage to ${d.name}.`); } } }
                 });
             }
             if (G && ev === 'hitPlayer' && ctx && ctx.src && ctx.hit) {
                 const a = ctx.src; const P = G.players[a.owner];
                 ctx.hit.filter(h => h.i !== a.owner).forEach(h => allPerms().filter(q => Rx(q).nkKomainu && (q === a || q.attachedTo === a.uid) && q.owner === a.owner).forEach(q => (G.trigQ = G.trigQ || []).push({ P, o: q, effects: [cmd('nk_komainu')], raw: { hitP: h } })));
-                if (Rx(a).nkKosei && !lostAbilities(a) && ctx.hit.some(h => h.i !== a.owner) && allPerms().some(q => q.attachedTo === a.uid && /\bAura\b/.test(q.card.type)) && allPerms().some(q => q.attachedTo === a.uid && /\bEquipment\b/.test(q.card.type)) && (a.counters > 0 || Object.entries(a.ctr || {}).some(([k, v]) => k !== 'loyalty' && v > 0))) (G.trigQ = G.trigQ || []).push({ P, o: a, effects: [cmd('nk_kosei')], raw: { n: ctx.n, hit: ctx.hit } });
+                if (Rx(a).nkKosei && !lostAbilities(a) && ctx.hit.some(h => h.i !== a.owner) && attachmentsOf(a.uid).some(q => /\bAura\b/.test(q.card.type)) && attachmentsOf(a.uid).some(q => /\bEquipment\b/.test(q.card.type)) && (a.counters > 0 || Object.entries(a.ctr || {}).some(([k, v]) => k !== 'loyalty' && v > 0))) (G.trigQ = G.trigQ || []).push({ P, o: a, effects: [cmd('nk_kosei')], raw: { n: ctx.n, hit: ctx.hit } });
             }
         } catch (er) { }
         return r;
