@@ -19,6 +19,7 @@ function m11Watch() {
                 for (const c of cards) {
                     if (c && typeof c === 'object') c.m11GyBy = G && G.ncActor ? G.ncActor.i : null; // who caused it (Obstinate Baloth)
                     if (c && c.card && !c.token && m11Voided(X.i)) { X.exile.push(c); log(`${c.card.name} is exiled instead (Leyline of the Void).`); }
+                    else if (c && c.card && !c.token && /\b(Instant|Sorcery)\b/.test(c.card.type) && allPerms().some(a => Rx(a).rtrMilitant && !lostAbilities(a))) { X.exile.push(c); log(`${c.card.name} is exiled instead (Dryad Militant).`); }
                     else keep.push(c);
                 }
                 return keep.length ? was.apply(this, keep) : this.length;
