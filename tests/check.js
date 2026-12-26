@@ -36,7 +36,7 @@ const BODY = async function (input) {
     const out = { decks: [], singles: null };
     const raw = await (await fetch('/__cards.json')).json();
     const byName = new Map();
-    raw.forEach(c => { if (!c.name || !c.type_line) return; if (!byName.has(c.name)) byName.set(c.name, c); const f = c.name.split(' // ')[0]; if (!byName.has(f)) byName.set(f, c); });
+    raw.forEach(c => { if (!c.name || !c.type_line) return; { const ex = byName.get(c.name); if (!ex || ((ex.legalities || {}).commander === 'not_legal' && (c.legalities || {}).commander === 'legal')) byName.set(c.name, c); } const f = c.name.split(' // ')[0]; if (!byName.has(f)) byName.set(f, c); });
     const cache = new Map();
     const get = n => {
         const r = byName.get(n.trim()) || byName.get(n.trim().replace(/ \/\/ /g, '/')) || byName.get(n.trim().split(' // ')[0]); if (!r) return null;

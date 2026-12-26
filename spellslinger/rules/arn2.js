@@ -1,0 +1,22 @@
+// Spellslinger Duels - rules pack arn2 (2026-12-24): Arabian Nights, batch 2. Engine: 15zz-arn2.js (CMD ids start with arn_).
+clx('At the beginning of your upkeep, sacrifice a land. If you sacrifice an Island this way, ~ deals 3 damage to you.', arnTrig('upkeep', 'arn_serendib'));
+clx('When you control no lands, sacrifice ~.', R => { R.arnNoLands = true; });
+clx('At the beginning of your upkeep, target non-Wall creature an opponent controls gains forestwalk until your next upkeep.', R => { R.trig.push({ ev: 'upkeep', effects: [cmd('arn_erhnam', { target: 'perm', filter: 'arn_erhnam', good: false })] }); });
+clx('{1}{R}{R}, {T}: Gain control of target artifact for as long as you control ~.', arnAct('{1}{R}{R}, {T}', 'arn_steal', { target: 'perm', filter: 'artifact', good: false, how: 'aladdin' }));
+clx('{T}: Gain control of target creature with power less than or equal to ~\'s power for as long as ~ remains tapped and that creature\'s power remains less than or equal to ~\'s power.', arnAct('{T}', 'arn_steal', { target: 'perm', filter: 'arn_oldMan', good: false, how: 'oldman' }));
+clx('Damage that would reduce your life total to less than 1 reduces it to 1 instead.', R => { R.arnAli = true; });
+clx('Blue creatures don\'t untap during their controllers\' untap steps.', R => { R.arnMountain = true; });
+clx('At the beginning of each player\'s upkeep, that player may choose any number of tapped blue creatures they control and pay {4} for each creature chosen this way. If the player does, untap those creatures.', arnTrig('upkeep', 'arn_mountain', { who: 'each' }));
+clx('Whenever ~ blocks, flip a coin. If you lose the flip, remove ~ from combat and it can\'t block this turn. Creatures it was blocking that had become blocked by only ~ this combat become unblocked.', arnTrig('blocks', 'arn_ydwen'));
+clx('At the beginning of your upkeep, put a wind counter on ~, then sacrifice ~ unless you pay {G} for each wind counter on it. If you pay, ~ deals damage equal to the number of wind counters on it to each creature and each player.', arnTrig('upkeep', 'arn_cyclone'));
+clx('At the beginning of your upkeep, destroy the creature with the least power. It can\'t be regenerated. If two or more creatures are tied for least power, you choose one of them.', arnTrig('upkeep', 'arn_honey'));
+clx('When there are no creatures on the battlefield, sacrifice ~.', R => { R.arnNoCreatures = true; });
+clx('{1}, Sacrifice ~: Flip a coin. If you win the flip, create a 5/5 colorless Djinn artifact creature token with flying. If you lose the flip, ~ deals 5 damage to you.', arnAct('{1}, Sacrifice ~', 'arn_bottle'));
+clx('{2}, {T}: Untap target attacking creature you control. Prevent all combat damage that would be dealt to and dealt by that creature this turn.', arnAct('{2}, {T}', 'arn_horse', { target: 'perm', filter: 'arn_myAttacker', good: true }));
+clx('{2}, {T}, Discard the last card you drew this turn: Draw a card.', (R, m, ctx) => { act(R, ctx.line, '{2}, {T}', [{ t: 'draw', n: 1 }]).arnRing = true; });
+clx('{2}, {T}: Target creature gains islandwalk until end of turn. When that creature dies this turn, destroy ~.', arnAct('{2}, {T}', 'arn_sandals', { target: 'creature', good: true }));
+clx('{T}: Ante ~. If you do, put all other cards you own from the ante into your graveyard, then draw a card.', arnAct('{T}', 'arn_bird'));
+clx('As ~ enters, choose a color and an opponent.', R => { R.etb.push(cmd('arn_jihadChoose')); });
+clx('White creatures get +2/+1 as long as the chosen player controls a nontoken permanent of the chosen color.', R => { R.arnJihad = true; });
+clx('When the chosen player controls no nontoken permanents of the chosen color, sacrifice ~.', R => { R.arnJihadEnd = true; });
+registerRules({ name: 'arn2', effects: [], triggers: [], examples: [] });

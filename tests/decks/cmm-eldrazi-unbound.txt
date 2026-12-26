@@ -82,7 +82,6 @@
 1 Urza's Mine
 1 Urza's Power Plant
 1 Urza's Tower
-8 Wastes
-7 Wastes
+15 Wastes
 
 1 Zhulodok, Void Gorger

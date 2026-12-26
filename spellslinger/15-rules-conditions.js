@@ -642,9 +642,12 @@ async function flushTriggers() {
 // Put waiting triggers on the stack and resolve everything
 async function settle() {
     if (!G || G.over) return;
+    if (G.arnDraws && G.arnDraws.length) await arnFlushDraws(); // Aladdin's Lamp (15zz-arn3.js): a replaced draw waits for its choice
     await flushTriggers();
     await runStack();
     await commanderChoices();
+    if (G.arnDraws && G.arnDraws.length) await arnFlushDraws();
+    if (G.arnEoc) await arnEndCombatStep(); // Desert: the end of combat step
 }
 
 // ---- Activated abilities ----
@@ -662,7 +665,7 @@ function actCost(o, a) {
     return cut ? { ...mana, generic: Math.max(0, mana.generic - cut) } : mana;
 }
 function actPlan(P, o, a, xExtra = 0) {
-    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : (a.oppOnly ? !onBf(o.uid) : !P.bf.includes(o))) return null; // Oft-Nabbed Goat: only an opponent of its controller activates it
+    if (a.hand ? !P.hand.includes(o) : a.gy ? !P.gy.includes(o) : a.exile ? !P.exile.includes(o) : (a.oppOnly || a.anyPlayer ? !onBf(o.uid) : !P.bf.includes(o))) return null; // Oft-Nabbed Goat: only an opponent of its controller activates it
     if (o.detainedUntil > G.turn) return null;
     if (a.needPrepared && !o.prepared) return null;
     if (a.cost && a.cost.sacSelf && o.token && /\bTreasure\b/.test(o.card.type) && allPerms().some(x => Rx(x).noSacTreasure && !lostAbilities(x))) return null; // Quark: you can't sacrifice Treasure tokens
@@ -671,12 +674,12 @@ function actPlan(P, o, a, xExtra = 0) {
     if (a.onlyIf && !condOk(a.onlyIf, P, o)) return null;
     if (a.cost && a.cost.discard && !P.hand.some(x => x !== o)) return null; // nothing to discard for the cost
     if ((a.onceEver || a.powerUp) && (o.usedOnce || {})[a.text]) return null;
-    if (a.hand || a.gy) return planPayment(P, actCost(o, a), xExtra);
+    if (a.hand || a.gy || a.exile) return planPayment(P, actCost(o, a), xExtra);
     if (a.cost && a.cost.tap && !sourceCanTap(o)) return null;
     if (a.once && o.actTurn && o.actTurn[a.text] === G.turn) return null;
     if (a.maxTurn && o.actCount && o.actCount[a.text] && o.actCount[a.text].turn === G.turn && o.actCount[a.text].n >= a.maxTurn) return null;
     if (a.loyalty !== undefined) {
-        if (o.loyaltyTurn === G.turn) return null;
+        if (o.loyaltyTurn === G.turn && !(typeof cmLoyAgain === 'function' && cmLoyAgain(P, o))) return null; // Oath of Teferi and The Chain Veil allow more than one a turn (15zz-cmm1.js)
         if ((o.ctr.loyalty || 0) + a.loyalty < 0) return null;
         return [];
     }
@@ -770,7 +773,7 @@ function sacCandidates(P, src, kind) {
     if (/ or /.test(kind)) return [...new Set(kind.split(' or ').flatMap(k => sacCandidates(P, src, k)))];
     if (kind === 'token') return P.bf.filter(x => x.token && x !== src);
     if (/^creature:[WUBRG]$/.test(kind)) return P.bf.filter(x => isCreature(x) && x !== src && (x.card.colors || []).includes(kind.slice(9)));
-    const fits = x => kind === 'creature' ? isCreature(x) : kind === 'artifact' ? /Artifact/.test(x.card.type) : kind === 'land' ? /\bLand\b/.test(x.card.type) : new RegExp(`\\b${kind}\\b`).test(x.card.type);
+    const fits = x => kind === 'creature' ? isCreature(x) : kind === 'artifact' ? /Artifact/.test(x.card.type) : kind === 'land' ? /\bLand\b/.test(x.card.type) : new RegExp(`\\b${kind}\\b`, 'i').test(x.card.type);
     return P.bf.filter(fits);
 }
 // The player chooses what to sacrifice (rule 701.21a); the computer takes its least valuable
@@ -875,7 +878,7 @@ async function activate(P, o, a, presetTarget, presetX) {
     }
     G.actTarget = target;
     let preMulti = null; if (typeof preChoose === 'function') { preMulti = await preChoose(P, o, a.effects); if (preMulti === false) { renderGame(); return false; } } // targets chosen with the activation (15x-casting.js)
-    if (a.loyalty !== undefined) { o.ctr.loyalty = (o.ctr.loyalty || 0) + a.loyalty; o.loyaltyTurn = G.turn; }
+    if (a.loyalty !== undefined) { o.ctr.loyalty = (o.ctr.loyalty || 0) + a.loyalty; o.loyaltyTurn = G.turn; o.loyN = (o.loyNTurn === G.turn ? o.loyN : 0) + 1; o.loyNTurn = G.turn; }
     else {
         if (manual(P) && !(await humanPay(P, actCost(o, a), xExtra, { forType: o.card.type + ' NotHand AbilityPay', exclude: a.cost && a.cost.tap ? o : null }, o.card.name))) { renderGame(); return false; }
         // The creature tapped for "Tap an untapped creature you control" is chosen first, so mana sources can't use it up
@@ -930,7 +933,8 @@ async function activate(P, o, a, presetTarget, presetX) {
             for (let k = 0; k < a.cost.tapOtherN; k++) { const pool = tapOtherPool(P, o, a); const x = (await pickCard(P, pool, `${o.card.name}: tap an untapped ${a.cost.tapOtherType.toLowerCase()} creature (${k + 1} of ${a.cost.tapOtherN})`, { required: true })) || pool[0]; x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }
         } else if (a.cost.tapOtherN) { tapOtherPool(P, o, a).sort((x, y) => creatureValue(x) - creatureValue(y)).slice(0, a.cost.tapOtherN).forEach(x => { x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }); }
         if (a.cost.tapOther && tapFor) { const f = tapFor; fire('tapped', { o: f }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${f.card.name} for ${o.card.name}.`); }
-        for (const kind of [a.cost.sacCreature && 'creature', a.cost.sacPerm].filter(Boolean)) { const f = await chooseSac(P, o, kind, o.card.name); if (!f) return false; /* nothing left to sacrifice (it was tapped for mana) */ if (isCreature(f)) { G.lastSacPow = Math.max(0, pow(f)); G.lastSacTou = Math.max(0, tou(f)); } G.lastSacMv = f.card.cmc || 0; log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }
+        if (a.arnRing && !arnRingPay(P)) return false; // Jandor's Ring: discard the last card drawn
+        for (const kind of [a.cost.sacCreature && 'creature', a.cost.sacPerm].filter(Boolean)) { const f = await chooseSac(P, o, kind, o.card.name); if (!f) return false; /* nothing left to sacrifice (it was tapped for mana) */ if (isCreature(f)) { G.lastSacPow = Math.max(0, pow(f)); G.lastSacTou = Math.max(0, tou(f)); (o.arnSacTou = o.arnSacTou || []).push(G.lastSacTou); } G.lastSacMv = f.card.cmc || 0; log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }
         if (a._sacX > 0) { const fs = await chooseSacN(P, sacXPool(P, o, a), a._sacX, o.card.name); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')}.`); }
         if (a.cost.sacN) { const fs = await chooseSacN(P, P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)), a.cost.sacN.n, o.card.name); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')}.`); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); }
     }

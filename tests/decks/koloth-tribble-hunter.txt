@@ -1,0 +1,73 @@
+1 Abrade
+1 Agate Instigator
+1 Agitator Ant
+1 Alexios, Deimos of Kosmos
+1 Arcane Signet
+1 Avatar of Slaughter
+1 Baeloth Barrityl, Entertainer
+1 Beetleback Chief
+1 Big Score
+1 Blasphemous Act
+1 Bloodthirsty Blade
+1 Bothersome Quasit
+1 Burnished Hart
+1 Castle Embereth
+1 Chain Reaction
+1 Chandra's Ignition
+1 Chaos Warp
+1 Coat of Arms
+1 Commander's Sphere
+1 Curse of Opulence
+1 Disrupt Decorum
+1 Earthquake
+1 Empty the Warrens
+1 End the Festivities
+1 Faithless Looting
+1 Fire Diamond
+1 Font of Mythos
+1 Forgotten Cave
+1 Geier Reach Sanitarium
+1 Geode Rager
+1 Goblin Bombardment
+1 Goblin Spymaster
+1 Goblin War Drums
+1 Gratuitous Violence
+1 Grenzo, Havoc Raiser
+1 Hedron Archive
+1 Howling Mine
+1 Impact Tremors
+1 Insurrection
+1 Life of the Party
+1 Lightning Greaves
+1 Loyal Apprentice
+1 Maximum Carnage
+1 Mikokoro, Center of the Sea
+1 Mind Stone
+1 Mogg War Marshal
+1 Molten Gatekeeper
+1 Professional Face-Breaker
+1 Purphoros, God of the Forge
+1 Pyrohemia
+1 Reliquary Tower
+1 Ruby Medallion
+1 Seize the Spotlight
+1 Shared Animosity
+1 Shiny Impetus
+1 Shivan Gorge
+1 Siege-Gang Commander
+1 Skullclamp
+1 Sol Ring
+1 Solemn Simulacrum
+1 Spectacular Showdown
+1 Temple Bell
+1 Tempt with Vengeance
+1 Unexpected Windfall
+1 Vengeful Ancestor
+1 War Room
+1 Warmonger Hellkite
+1 Warstorm Surge
+1 Whispersilk Cloak
+1 Witty Roastmaster
+29 Mountain
+
+1 Koloth, Tribble Hunter
