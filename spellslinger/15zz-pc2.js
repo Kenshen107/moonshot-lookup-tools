@@ -205,7 +205,7 @@ Object.assign(CMD, {
     p2_rescuer(P, e, t, src) {
         const x = t && t.o; if (!x || !onBf(x.uid)) return;
         x.p2Prot = G.turn;
-        allPerms().filter(a => a.attachedTo === x.uid && a.owner !== x.owner).forEach(a => { a.attachedTo = null; log(`${a.card.name} is no longer attached to ${x.card.name}.`); });
+        attachmentsOf(x.uid).filter(a => a.owner !== x.owner).forEach(a => { a.attachedTo = null; log(`${a.card.name} is no longer attached to ${x.card.name}.`); });
         log(`${x.card.name} gains protection from each of ${you(P) ? 'your' : `${P.name}'s`} opponents until end of turn.`);
     },
     // Ghired's Belligerence: whenever a creature dealt damage this way dies this turn, populate

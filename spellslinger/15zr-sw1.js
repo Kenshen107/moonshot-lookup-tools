@@ -11,7 +11,7 @@ COND_EXTRA.push([/^sw1 you cast another spell this turn$/, () => P => ((G.castBy
         if (!R.mana || R.mana.cond !== 'sw1BasicOrNew' || lostAbilities(o)) return m;
         const P = G.players[o.owner];
         if (o.enteredTurn === G.turn || (P && P.bf.some(x => x !== o && isBasic(x.card)))) return m;
-        return null;
+        return R.mana.freeC ? { colors: ['C'], n: 1 } : null;
     };
 }
 // Leeches: your own spells of the color cost one more mana of it

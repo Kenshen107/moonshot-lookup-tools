@@ -220,3 +220,10 @@ Object.assign(CMD, {
     }
 });
 Object.assign(CMD_SCORE, { rk6_pactDelay: () => 0, rk6_pactPay: () => 0 });
+{   // the computer doesn't cast a Pact it could never pay for next turn (it lost games on turn 7 that way)
+    const ccn = canCastNow;
+    canCastNow = function (P, o) {
+        if (P && P.isAI && o && o.card && /\bPact\b/.test(o.card.name) && /rk6_pactDelay/.test(JSON.stringify(Rx(o).spell || '')) && P.bf.filter(x => manaOf(x)).length < 5) return false;
+        return ccn.apply(this, arguments);
+    };
+}

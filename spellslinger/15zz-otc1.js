@@ -572,7 +572,7 @@ permsBy; // (defined by the engine)
         const hasRet = permsBy('otcRetreat', x => !!Rx(x).otcRetreat).length, hasEnc = permsBy('otcEncore', x => !!Rx(x).otcEncore).length;
         if (!hasRet && !hasEnc && o.otcSunrise !== G.turn) return out;
         try {
-            if (G && o && o.card && hasRet && otcIsLand(o) && onBf(o.uid) && allPerms().some(a => a.attachedTo === o.uid && Rx(a).otcRetreat && !lostAbilities(a))) {
+            if (G && o && o.card && hasRet && otcIsLand(o) && onBf(o.uid) && attachmentsOf(o.uid).some(a => Rx(a).otcRetreat && !lostAbilities(a))) {
                 if (!retreatAct) { retreatAct = rulesFor({ name: 'Retreat', type: 'Land', cost: '', text: '{T}: Add two mana of any one color.', id: 'otc-retreat-act', cmc: 0 }).acts[0]; retreatAct = { ...retreatAct, effects: [{ t: 'addMana', any: 2, onlyType: 'Assassin|Mercenary|Pirate|Rogue|Warlock' }] }; }
                 return [...out, retreatAct];
             }

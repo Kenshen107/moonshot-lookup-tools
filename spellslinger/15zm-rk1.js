@@ -75,7 +75,7 @@ function rk1VoidMark(o) {
     manaOf = function (o) {
         const m = mo.apply(this, arguments);
         if (!m || !G || !o || !o.uid || !/\bLand\b/.test(o.card.type)) return m;
-        const a = allPerms().find(x => x.attachedTo === o.uid && Rx(x).rk1Sprawl && !lostAbilities(x));
+        const a = attachmentsOf(o.uid).find(x => Rx(x).rk1Sprawl && !lostAbilities(x));
         if (!a || !a.chosenColor || !m.colors) return m;
         const cols = [...new Set([...m.colors, a.chosenColor])];
         return { ...m, n: (m.n || 1) + 1, colors: cols, fixed: cols.length > 1 ? true : m.fixed, extra: [...(m.extra || []), a.chosenColor] };
@@ -95,7 +95,7 @@ function rk1VoidMark(o) {
     const lb2 = leaveBattlefield;
     leaveBattlefield = function (o, zone) {
         if (G && o && o.card && (zone === 'gy' || zone === 'exile') && !o.token && onBf(o.uid)) {
-            const auras = allPerms().filter(a => a.attachedTo === o.uid && Rx(a).rk1Ghostform && !lostAbilities(a));
+            const auras = attachmentsOf(o.uid).filter(a => Rx(a).rk1Ghostform && !lostAbilities(a));
             if (auras.length) {
                 const r = lb2.apply(this, arguments);
                 auras.forEach(a => (G.trigQ = G.trigQ || []).push({ P: G.players[a.owner], o: a, effects: [{ t: 'cmd', id: 'rk1_ghostform' }], ctx: o }));
