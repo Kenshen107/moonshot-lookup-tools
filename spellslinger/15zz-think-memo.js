@@ -28,4 +28,5 @@ let thinkMemo = null;
     aiChooseBlocks = thinking(aiChooseBlocks);
     aiAssignTargets = thinking(aiAssignTargets);
     podThreat = thinking(podThreat);
+    aiPickTarget = thinking(aiPickTarget); // it sorts creatures by value
 }
