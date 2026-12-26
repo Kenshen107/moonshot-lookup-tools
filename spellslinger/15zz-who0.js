@@ -31,6 +31,8 @@ const whoNotHandCount = P => (P.whoCastTurn === G.turn ? P.whoNotHandN : 0);
 const whoHistCount = P => (P.whoCastTurn === G.turn ? P.whoHistN : 0);
 const whoSpellCount = P => (P.whoCastTurn === G.turn ? P.whoSpellN : 0);
 const whoHuman = P => !(P.isAI || AUTOPLAY);
+// is any permanent with this rules flag on the battlefield? (cached until a battlefield changes: the hot wrappers below check it first)
+const whoOn = key => permsBy('who:' + key, x => !!Rx(x)[key] && !lostAbilities(x)).length > 0;
 // ---- Time counters (suspend) and time travel (701.56) ----
 const whoTimeHolders = P => [...P.bf.filter(o => o.ctr && o.ctr.time > 0), ...P.exile.filter(o => o.suspended && o.ctr && o.ctr.time > 0)];
 async function whoSuspendCast(P, o) {

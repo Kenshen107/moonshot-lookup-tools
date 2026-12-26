@@ -30,8 +30,8 @@ TRIG_FN.who_aloneDies = (o, ctx) => {
     const cb = canBlock;
     canBlock = function (b, a) {
         if (a && b && G) {
-            if (allPerms().some(x => x.attachedTo === a.uid && Rx(x).whoPilot && !lostAbilities(x))) { const ownerI = a.realOwner !== undefined ? a.realOwner : a.owner; const D = atkDef(a); if (!D || D.i !== ownerI) return false; }
-            if (hasType(a, 'Fish') && hasType(b, 'Human') && G.players[a.owner].bf.some(x => Rx(x).whoFishLord && !lostAbilities(x))) return false;
+            if (whoOn('whoPilot') && allPerms().some(x => x.attachedTo === a.uid && Rx(x).whoPilot && !lostAbilities(x))) { const ownerI = a.realOwner !== undefined ? a.realOwner : a.owner; const D = atkDef(a); if (!D || D.i !== ownerI) return false; }
+            if (whoOn('whoFishLord') && hasType(a, 'Fish') && hasType(b, 'Human') && G.players[a.owner].bf.some(x => Rx(x).whoFishLord && !lostAbilities(x))) return false;
         }
         return cb.apply(this, arguments);
     };
@@ -42,7 +42,7 @@ TRIG_FN.who_aloneDies = (o, ctx) => {
     manaOf = function (o) { const m = mo.apply(this, arguments); if (m && m.whoPerCounter) { const n = Math.max(0, ...[o.counters || 0, ...Object.values(o.ctr || {})]) + 0; return { ...m, n: Math.max(0, (o.counters || 0) + Object.values(o.ctr || {}).reduce((a, b) => a + b, 0)) }; } return m; };
     // Haste for Fish
     const sb = staticBuffs;
-    staticBuffs = function (o) { const b = sb.apply(this, arguments); if (!G || !o || !o.card) return b; if (hasType(o, 'Fish') && isCreature(o) && G.players[o.owner].bf.some(x => Rx(x).whoFishLord && !lostAbilities(x)) && b.kw && !b.kw.includes('haste')) b.kw.push('haste'); return b; };
+    staticBuffs = function (o) { const b = sb.apply(this, arguments); if (!G || !o || !o.card) return b; if (whoOn('whoFishLord') && hasType(o, 'Fish') && isCreature(o) && G.players[o.owner].bf.some(x => Rx(x).whoFishLord && !lostAbilities(x)) && b.kw && !b.kw.includes('haste')) b.kw.push('haste'); return b; };
 }
 // ---- Thirteenth Doctor, Yasmin Khan ----
 CMD.who_untapCounters = function (P, e, t, src) { P.bf.filter(x => isCreature(x) && (x.counters > 0 || Object.values(x.ctr || {}).some(v => v > 0) || x.counters < 0) && x.tapped).forEach(x => { x.tapped = false; }); log(`${P.name} untaps each creature they control with a counter on it.`); };
@@ -95,10 +95,10 @@ CMD.who_fluxMana = function (P, e, t, src) { for (let k = 0; k < 6; k++) P.pool.
     const sa = sba;
     sba = function () {
         try {
-            if (G && !G.over) allPerms().forEach(o => {
+            if (G && !G.over && (whoOn('whoDan') || G.whoDanOn)) { G.whoDanOn = whoOn('whoDan'); allPerms().forEach(o => {
                 const want = !!o.card && /\bArtifact\b/.test(o.card.type) && !/\bCreature\b/.test(o.card.type) && !/\bEquipment\b/.test(o.card.type) && G.players[o.owner].bf.some(x => Rx(x).whoDan && !lostAbilities(x));
                 if (want && !o.whoView) { o.whoView = 'dan'; permVer++; } else if (!want && o.whoView === 'dan') { delete o.whoView; permVer++; }
-            });
+            }); }
         } catch (er) { }
         return sa.apply(this, arguments);
     };
@@ -108,7 +108,7 @@ CMD.who_fluxMana = function (P, e, t, src) { for (let k = 0; k < 6; k++) P.pool.
     const sa = sba;
     sba = function () {
         try {
-            if (G && !G.over) G.players.forEach(P => {
+            if (G && !G.over && (whoOn('whoReturnPast') || G.whoFlashOn)) G.players.forEach(P => {
                 const rp = G.active === P.i && P.bf.some(x => Rx(x).whoReturnPast && !lostAbilities(x));
                 P.gy.forEach(c => {
                     const R = Rx(c); if (!R || !(R.kind === 'instant' || R.kind === 'sorcery')) return;
@@ -170,7 +170,7 @@ CMD.who_judoon3 = async function (P, e, t, src) {
         if (G && ctx && ctx.P && (ev === 'scry' || ev === 'surveiled' || ev === 'whoSearch')) {
             G.players.forEach(O => { if (O === ctx.P || O.out) return; O.bf.filter(x => Rx(x).whoRiverSong && !lostAbilities(x)).forEach(rs => { (G.trigQ = G.trigQ || []).push({ P: O, o: rs, effects: [cmd('who_riverSong', { who: ctx.P.i })] }); }); });
         }
-        if (G && ev === 'dealsDamage' && ctx && ctx.src && ctx.o && isCreature(ctx.o) && Rx(ctx.src).kind && ctx.src.owner !== undefined) { if (G.players[ctx.src.owner].bf.length || true) { ctx.o.whoDmgBy = ctx.src.uid; ctx.o.whoDmgTurn = G.turn; } }
+        if (G && ev === 'dealsDamage' && ctx && ctx.src && ctx.o && ctx.src.uid !== undefined && isCreature(ctx.o)) { ctx.o.whoDmgBy = ctx.src.uid; ctx.o.whoDmgTurn = G.turn; }
         return f0.apply(this, arguments);
     };
 }
@@ -194,7 +194,7 @@ CMD.who_fugitive = async function (P, e, t, src) {
     else if (!pool.length) return;
     const cl = clues[0]; fire('sacrificed', { o: cl }); dieOrLeave(cl, 'gy');
     const tg = whoHuman(P) ? await pickCard(P, pool, `${src.card.name}: target instant or sorcery card in your graveyard`, { required: true }) || pool[0] : pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0];
-    if (tg) { tg.whoFlashUntil = G.turn; sba(); log(`${tg.card.name} gains flashback {2}{R}{G} until end of turn.`); }
+    if (tg) { tg.whoFlashUntil = G.turn; G.whoFlashOn = true; sba(); log(`${tg.card.name} gains flashback {2}{R}{G} until end of turn.`); }
 };
 // ---- Me, the Immortal ----
 CMD.who_meImmortal = async function (P, e, t, src) {
@@ -271,11 +271,11 @@ CMD.who_diaryUpkeep = async function (P, e, t, src) {
 // ---- Confession Dial ----
 PRE_CMD.who_confessionDial = async (P, src) => { const pool = P.gy.filter(c => /\bLegendary\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type)); return pool.length ? await pickCard(P, pool, `${src.card.name}: target legendary creature card in your graveyard`, { required: true }) : null; };
 AI_PRE.who_confessionDial = (P, src) => P.gy.filter(c => /\bLegendary\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null;
-CMD.who_confessionDial = function (P, e, t, src) { const c = ltPre('who_confessionDial'); if (c && P.gy.includes(c)) { c.whoEscapeUntil = G.turn; log(`${c.card.name} gains escape until end of turn (its mana cost plus exile three other cards).`); } };
+CMD.who_confessionDial = function (P, e, t, src) { const c = ltPre('who_confessionDial'); if (c && P.gy.includes(c)) { c.whoEscapeUntil = G.turn; G.whoEscOn = true; log(`${c.card.name} gains escape until end of turn (its mana cost plus exile three other cards).`); } };
 {
     const sa = sba;
     sba = function () {
-        try { if (G && !G.over) G.players.forEach(P => P.gy.forEach(c => { const R = Rx(c); if (!R) return; const on = c.whoEscapeUntil === G.turn && /\bCreature\b/.test(c.card.type); if (on && !R.escape) { R.escape = { cost: { ...R.cost }, n: 3 }; R.whoEscGranted = true; } else if (!on && R.whoEscGranted) { delete R.escape; delete R.whoEscGranted; } })); } catch (er) { }
+        try { if (G && !G.over && G.whoEscOn) G.players.forEach(P => P.gy.forEach(c => { const R = Rx(c); if (!R) return; const on = c.whoEscapeUntil === G.turn && /\bCreature\b/.test(c.card.type); if (on && !R.escape) { R.escape = { cost: { ...R.cost }, n: 3 }; R.whoEscGranted = true; } else if (!on && R.whoEscGranted) { delete R.escape; delete R.whoEscGranted; } })); } catch (er) { }
         return sa.apply(this, arguments);
     };
 }
@@ -304,12 +304,12 @@ CMD.who_confessionDial = function (P, e, t, src) { const c = ltPre('who_confessi
     const sa = sba;
     sba = function () {
         try {
-            if (G && !G.over) allPerms().forEach(eq => {
+            if (G && !G.over && (whoOn('whoPaper') || G.whoPaperOn)) { G.whoPaperOn = whoOn('whoPaper'); allPerms().forEach(eq => {
                 if (!Rx(eq).whoPaper) return;
                 const host = eq.attachedTo != null ? onBf(eq.attachedTo) : null;
                 if (eq.whoPaperHost && (!host || host.uid !== eq.whoPaperHost)) { const old = onBf(eq.whoPaperHost); if (old && old.whoPaperOrig) { old.card = old.whoPaperOrig; delete old.whoPaperOrig; permVer++; } eq.whoPaperHost = null; }
                 if (host && eq.whoPaperHost !== host.uid) { eq.whoPaperHost = host.uid; host.whoPaperOrig = host.whoPaperOrig || host.card; eq.whoPaperPending = true; }
-            });
+            }); }
         } catch (er) { }
         return sa.apply(this, arguments);
     };

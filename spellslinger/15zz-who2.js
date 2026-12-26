@@ -114,7 +114,7 @@ CMD.who_vislor = async function (P, e, t, src) {
     const ig = isGoaded;
     isGoaded = function (o) {
         if (o && o.whoGoadCtl !== undefined && o.owner !== o.whoGoadCtl) { delete o.goaded; delete o.whoGoadCtl; }
-        if (o && G && allPerms().some(a => a.attachedTo === o.uid && (a.card.name === 'Mark of the Rani' || Rx(a).whoGoadAura) && !lostAbilities(a))) return true;
+        if (o && G && (G.whoRani || whoOn('whoGoadAura')) && allPerms().some(a => a.attachedTo === o.uid && (a.card.name === 'Mark of the Rani' || Rx(a).whoGoadAura) && !lostAbilities(a))) return true;
         return ig.apply(this, arguments);
     };
 }
@@ -223,7 +223,7 @@ CMD.who_beast = function (P, e, t, src) { if (!onBf(src.uid)) return; src.tapped
 PRE_CMD.who_raniMark = async (P, src) => { const pool = allPerms().filter(x => x !== src && isCreature(x)); return whoHuman(P) ? await pickCard(P, pool, `${src.card.name}: another target creature`, { required: true }) : null; };
 AI_PRE.who_raniMark = (P, src) => { const pool = allPerms().filter(x => x !== src && isCreature(x)); const own = pool.filter(x => x.owner === P.i).sort((a, b) => creatureValue(a) - creatureValue(b))[0]; return own || null; };
 CMD.who_raniMark = function (P, e, t, src) {
-    const host = ltPre('who_raniMark'); if (!host || !onBf(host.uid) || host === src) return;
+    const host = ltPre('who_raniMark'); if (!host || !onBf(host.uid) || host === src) return; G.whoRani = true;
     const card = { id: `token-mark-${uidSeq}`, name: 'Mark of the Rani', fullName: 'Mark of the Rani token', cost: '', cmc: 0, type: 'Token Enchantment \u2014 Aura', text: 'Enchant creature\nEnchanted creature gets +2/+2.', colors: ['R'], ci: ['R'], img: null, set: 'who' };
     const tok = makeObj(card, P.i, { token: true }); tok.attachedTo = host.uid; P.bf.push(tok); permVer++;
     log(`${P.name} ${you(P) ? 'create' : 'creates'} a Mark of the Rani token attached to ${host.card.name}.`); fire('enters', { o: tok }); tokenMade(P);
@@ -315,7 +315,7 @@ CMD.who_cybership = function (P, e, t, src) {
     combatDamage = function () { G.whoCombat = true; try { return cd.apply(this, arguments); } finally { G.whoCombat = false; } };
     const dm = damage;
     damage = function (target, n, src) {
-        if (G && G.whoCombat && src && src.card && n > 0 && allPerms().some(a => a.attachedTo === src.uid && Rx(a).whoDrumsDouble && !lostAbilities(a))) n *= 2;
+        if (G && G.whoCombat && src && src.card && n > 0 && whoOn('whoDrumsDouble') && allPerms().some(a => a.attachedTo === src.uid && Rx(a).whoDrumsDouble && !lostAbilities(a))) n *= 2;
         return dm.call(this, target, n, src);
     };
 }
@@ -333,12 +333,12 @@ CMD.who_renegade = function (P, e, t, src) {
 };
 CMD.who_zygon = function (P, e, t, src) {
     const x = t && t.o; if (!x || x === src || !onBf(x.uid) || !onBf(src.uid)) return;
-    x.tapped = true; addNamedCounter(x, 'stun', 1); src.whoZyg = x.uid; whoBecomeCopy(src, x.card); log(`${src.copyOf.name} becomes a copy of ${x.card.name} for as long as it remains tapped.`);
+    x.tapped = true; addNamedCounter(x, 'stun', 1); G.whoZygOn = true; src.whoZyg = x.uid; whoBecomeCopy(src, x.card); log(`${src.copyOf.name} becomes a copy of ${x.card.name} for as long as it remains tapped.`);
 };
 {
     const sb = sba;
     sba = function () {
-        try { if (G) allPerms().forEach(o => { if (o.whoZyg !== undefined) { const t = onBf(o.whoZyg); if (!t || !t.tapped) { if (o.copyOf) { o.card = o.copyOf; delete o.copyOf; } delete o.whoZyg; permVer++; } } }); } catch (er) { }
+        try { if (G && G.whoZygOn) allPerms().forEach(o => { if (o.whoZyg !== undefined) { const t = onBf(o.whoZyg); if (!t || !t.tapped) { if (o.copyOf) { o.card = o.copyOf; delete o.copyOf; } delete o.whoZyg; permVer++; } } }); } catch (er) { }
         return sb.apply(this, arguments);
     };
 }

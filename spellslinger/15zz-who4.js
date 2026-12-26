@@ -41,7 +41,7 @@ CMD.who_roseAttack = async function (P, e, t, src) { const n = whoSuspended(P).l
         const R = Rx(o);
         if (R.whoRose && !lostAbilities(o)) { const n = whoTimeCount(o); b.p += n; b.q += n; }
         if (R.whoIdris && !lostAbilities(o) && o.whoIdrisCard) { const x = o.whoIdrisCard.card.cmc || 0; b.p += x; b.q += x; }
-        if (G.players[o.owner].bf.some(x => x !== o && Rx(x).whoStarWhale && !lostAbilities(x)) && b.kw && !b.kw.includes('ward:2')) b.kw.push('ward:2');
+        if (whoOn('whoStarWhale') && G.players[o.owner].bf.some(x => x !== o && Rx(x).whoStarWhale && !lostAbilities(x)) && b.kw && !b.kw.includes('ward:2')) b.kw.push('ward:2');
         return b;
     };
     const mo = manaOf;
@@ -143,11 +143,11 @@ CMD.who_nanogene = function (P, e, t, src) {
 CMD.who_eleventh2 = function (P, e, t, src) { makeArtifactToken(P, 'food'); otcMakeTok(P, otcTokCard('Human', 'Creature \u2014 Human', 1, 1, ['W'], 'Doctor spells you cast cost {1} less to cast.')); };
 CMD.who_eleventh3 = function (P, e, t, src) { const x = t && t.o; if (!x || !onBf(x.uid)) return; tokenCopyOf(P, { ...x.card, name: 'Prisoner Zero', fullName: 'Prisoner Zero', type: `Legendary ${String(x.card.type || '').replace(/\bLegendary\s+/, '').split(' \u2014 ')[0]} \u2014 Alien` }); };
 // ---- Donna Noble: soulbond ----
-async function whoPair(P, a, b) { a.whoPair = b.uid; b.whoPair = a.uid; log(`${a.card.name} and ${b.card.name} are paired.`); }
+async function whoPair(P, a, b) { G.whoPairOn = true; a.whoPair = b.uid; b.whoPair = a.uid; log(`${a.card.name} and ${b.card.name} are paired.`); }
 {
     const f0 = fire;
     fire = function (ev, ctx) {
-        if (G && ev === 'enters' && ctx && ctx.o && isCreature(ctx.o) && G.players[ctx.o.owner]) {
+        if (G && ev === 'enters' && ctx && ctx.o && whoOn('whoSoulbond') && isCreature(ctx.o) && G.players[ctx.o.owner]) {
             const P = G.players[ctx.o.owner], e0 = ctx.o;
             const sb = P.bf.filter(x => x !== e0 && isCreature(x) && Rx(x).whoSoulbond && !lostAbilities(x) && x.whoPair === undefined);
             const e0sb = Rx(e0).whoSoulbond && !lostAbilities(e0);
@@ -156,9 +156,9 @@ async function whoPair(P, a, b) { a.whoPair = b.uid; b.whoPair = a.uid; log(`${a
         return f0.apply(this, arguments);
     };
     const dm = damage;
-    damage = function (target, n, src) { const before = target && target.card && target.dmg !== undefined ? target.dmg : null; const r = dm.apply(this, arguments); if (target && target.card && before !== null && onBf(target.uid) && target.dmg > before) fire('whoDmged', { o: target, n: target.dmg - before }); return r; };
+    damage = function (target, n, src) { const before = target && target.card && target.dmg !== undefined && whoOn('whoSoulbond') ? target.dmg : null; const r = dm.apply(this, arguments); if (target && target.card && before !== null && onBf(target.uid) && target.dmg > before) fire('whoDmged', { o: target, n: target.dmg - before }); return r; };
     const sa = sba;
-    sba = function () { try { if (G && !G.over) allPerms().forEach(x => { if (x.whoPair === undefined) return; const y = onBf(x.whoPair); if (!y || y.whoPair !== x.uid || !isCreature(x) || !isCreature(y) || y.owner !== x.owner) { if (y && y.whoPair === x.uid) delete y.whoPair; delete x.whoPair; } }); } catch (er) { } return sa.apply(this, arguments); };
+    sba = function () { try { if (G && !G.over && G.whoPairOn) allPerms().forEach(x => { if (x.whoPair === undefined) return; const y = onBf(x.whoPair); if (!y || y.whoPair !== x.uid || !isCreature(x) || !isCreature(y) || y.owner !== x.owner) { if (y && y.whoPair === x.uid) delete y.whoPair; delete x.whoPair; } }); } catch (er) { } return sa.apply(this, arguments); };
 }
 CMD.who_soulbondPick = async function (P, e, t, src) {
     const a = onBf(e.who); if (!a || a.whoPair !== undefined) return;
@@ -200,12 +200,12 @@ CMD.who_rory = function (P, e, t, src) {
     const sa = sba;
     sba = function () {
         try {
-            if (G && !G.over && G.phase !== 'setup') {
+            if (G && !G.over && G.phase !== 'setup' && whoOn('whoWarDoc')) {
                 const seen = G.whoExSeen = G.whoExSeen || new Set(); let fresh = 0;
                 G.players.forEach(X => X.exile.forEach(c => { if (!seen.has(c.uid)) { seen.add(c.uid); fresh++; } }));
                 if (fresh && G.whoExInit) allPerms().filter(x => Rx(x).whoWarDoc && !lostAbilities(x)).forEach(wd => { (G.trigQ = G.trigQ || []).push({ P: G.players[wd.owner], o: wd, effects: [cmd('who_warDocCounter')] }); });
                 G.whoExInit = true;
-            }
+            } else if (G && G.whoExSeen) { G.whoExSeen = null; G.whoExInit = false; }
         } catch (er) { }
         return sa.apply(this, arguments);
     };
@@ -241,7 +241,7 @@ CMD.who_idrisEnter = function (P, e, t, src) {
         return wv.apply(this, arguments);
     };
     const sa = sba;
-    sba = function () { try { if (G && !G.over) allPerms().forEach(o => { if (o.whoIdrisCard && (!G.players.some(X => X.exile.includes(o.whoIdrisCard)) || o.whoIdrisCard.exiledBy !== o.uid)) { delete o.whoIdrisCard; if (o.whoView === 'idris') delete o.whoView; permVer++; } }); } catch (er) { } return sa.apply(this, arguments); };
+    sba = function () { try { if (G && !G.over && whoOn('whoIdris')) allPerms().forEach(o => { if (o.whoIdrisCard && (!G.players.some(X => X.exile.includes(o.whoIdrisCard)) || o.whoIdrisCard.exiledBy !== o.uid)) { delete o.whoIdrisCard; if (o.whoView === 'idris') delete o.whoView; permVer++; } }); } catch (er) { } return sa.apply(this, arguments); };
     // when Idris leaves, the exiled card comes back
     const lb = leaveBattlefield;
     leaveBattlefield = function (o, zone) { const c = o && o.whoIdrisCard; const r = lb.apply(this, arguments); if (c && !onBf(o.uid)) { const X = G.players.find(Y => Y.exile.includes(c)); if (X && c.exiledBy === o.uid) { pull(X.exile, c); delete c.exiledBy; resetObj(c); G.players[c.realOwner !== undefined ? c.realOwner : c.owner].bf.push(c); permVer++; fire('enters', { o: c }); log(`${c.card.name} returns to the battlefield.`); } } return r; };

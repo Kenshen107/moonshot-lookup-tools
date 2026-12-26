@@ -124,6 +124,7 @@ Adeline, Resplendent Cathar
 Adeliz, the Cinder Wind
 Adept
 Adherent of Hope
+Adipose Offspring
 Admiral Beckett Brass
 Admiral Brass, Unsinkable
 Admiral's Order
@@ -383,6 +384,7 @@ Alive // Well
 All Good Things...
 All Is Dust
 All That Glitters
+All of History, All at Once
 Allay
 Alley Assailant
 Alley Evasion
@@ -465,6 +467,7 @@ Amugaba
 Amulet of Kroog
 Amulet of Unmaking
 Amulet of Vigor
+Amy Pond
 Amy Rose
 Amzu, Swarm's Hunger
 An Offer You Can't Refuse
@@ -873,6 +876,7 @@ Arwen Undómiel
 Arwen's Gift
 Arwen, Weaver of Hope
 Aryel, Knight of Windgrace
+As Foretold
 Ascend from Avernus
 Ascendant Acolyte
 Ascendant Dustspeaker
@@ -2966,6 +2970,7 @@ Cloak of Mists
 Cloak of the Bat
 Cloaked Siren
 Clock of Omens
+Clockspinning
 Clockwork Beast
 Clockwork Beetle
 Clockwork Condor
@@ -3374,10 +3379,12 @@ Covert Operative
 Coveted Jewel
 Coveted Peacock
 Covetous Castaway // Ghostly Castigator
+Coward // Killer
 Cower in Fear
 Cowl Prowler
 Crabapple Cohort
 Crack Open
+Crack in Time
 Crack the Earth
 Crackling Club
 Crackling Cyclops
@@ -4223,6 +4230,7 @@ Dining Room
 Dinner
 Dinosaur Egg
 Dinosaurs
+Dinosaurs on a Spaceship
 Dinotomaton
 Dinrova Horror
 Dion, Bahamut's Dominant // Bahamut, Warden of Light
@@ -4391,6 +4399,7 @@ Donatello
 Donatello, Turtle Techie
 Donatello, Way with Machines
 Donatello, the Brains
+Donna Noble
 Donnie & April, Adorkable Duo
 Doom Blade
 Doom Whisperer
@@ -4800,6 +4809,7 @@ Eclipsed Flamekin
 Eclipsed Steppe
 Ecologist's Terrarium
 Ecstatic Awakener // Awoken Demon
+Ecstatic Beauty
 Ecstatic Electromancer
 Eddie Brock // Venom, Lethal Protector
 Edea, Possessed Sorceress
@@ -5283,6 +5293,8 @@ Everflowing Chalice
 Everlasting Torment
 Evernight Shade
 Everquill Phoenix
+Everybody Lives!
+Everything Comes to Dust
 Everything Pizza
 Everythingamajig
 Evie Frye
@@ -8028,6 +8040,7 @@ Identity Thief
 Idle Thoughts
 Idol of Oblivion
 Idolized
+Idris, Soul of the TARDIS
 Idyllic Beachfront
 Idyllic Grange
 Idyllic Tutor
@@ -8284,6 +8297,7 @@ Inspiring Call
 Inspiring Captain
 Inspiring Cleric
 Inspiring Overseer
+Inspiring Refrain
 Inspiring Roar
 Inspiring Statuary
 Inspiring Unicorn
@@ -8658,6 +8672,7 @@ Judge's Familiar
 Judgment Bolt
 Judith, Carnage Connoisseur
 Judith, the Scourge Diva
+Judoon Enforcers
 Jugan Defends the Temple // Remnant of the Rising Star
 Jugan, the Rising Star
 Juggernaut
@@ -8792,6 +8807,7 @@ Katara
 Katara, Heroic Healer
 Katara, Water Tribe's Hope
 Katara, the Fearless
+Kate Stewart
 Kathari Remnant
 Kathari Screecher
 Katsumasa, the Animator
@@ -10926,6 +10942,7 @@ Namor the Sub-Mariner
 Namor, Atlantean King
 Namora, the Sea Queen
 Nanoform Sentinel
+Nanogene Conversion
 Nantuko Calmer
 Nantuko Cultivator
 Nantuko Disciple
@@ -11646,6 +11663,7 @@ Oubliette
 Ouroboroid
 Out of Air
 Out of Bounds
+Out of Time
 Out of the Tombs
 Out of the Way
 Outcaster Greenblade
@@ -13026,6 +13044,7 @@ Regal Unicorn
 Regathan Firecat
 Regenerate
 Regeneration
+Regenerations Restored
 Regisaur Alpha
 Regress
 Regrowth
@@ -13472,8 +13491,10 @@ Rootwater Depths
 Rootwater Diver
 Rootwater Hunter
 Rorix Bladewing
+Rory Williams
 Rosa, Resolute White Mage
 Rose Room Treasurer
+Rose Tyler
 Rose, Cutthroat Raider
 Rosemane Centaur
 Rosethorn Acolyte // Seasonal Ritual
@@ -13482,6 +13503,7 @@ Rosnakht, Heir of Rohgahh
 Rot Hulk
 Rot Shambler
 Rot Wolf
+Rotating Fireplace
 Rotcrown Ghoul
 Roterothopter
 Rotted Hulk
@@ -13561,6 +13583,7 @@ Run Amok
 Run Away Together
 Run Behind
 Run Over
+Run for Your Life
 Runaway Boulder
 Runaways
 Rune-Cervin Rider
@@ -13689,6 +13712,7 @@ Sakura-Tribe Elder
 Sakura-Tribe Scout
 Salivating Gremlins
 Sally Pride, Lioness Leader
+Sally Sparrow
 Salt Flats
 Salt Marsh
 Salt Road Ambushers
@@ -14566,6 +14590,7 @@ Shuttlecraft Galileo
 Sibilant Spirit
 Sibsig Icebreakers
 Sibsig Muckdraggers
+Sibylline Soothsayer
 Sicarian Infiltrator
 Sickbay
 Sickbay Orderly
@@ -15557,6 +15582,7 @@ Standing Stones
 Standing Troops
 Star Athlete
 Star Pupil
+Star Whale
 Star of Extinction
 Star-Crowned Stag
 Starbreach Whale
@@ -16649,6 +16675,7 @@ The Curse of Fenric
 The Cyber-Controller
 The Dalek Emperor
 The Dawning Archaic
+The Day of the Doctor
 The Destined Black Mage
 The Destined White Mage
 The Destruction of Praxis
@@ -16664,11 +16691,13 @@ The Eighth Doctor
 The Elder Dragon War
 The Eldest Reborn
 The Eleventh Doctor
+The Eleventh Hour
 The Emperor of Palamecia // The Lord Master of Hell
 The Eternal Wanderer
 The Eternity Elevator
 The Explorer
 The Fabulous Frog-Man
+The Face of Boe
 The Fair Basilica
 The Falcon, Airship Restored
 The Falcon, Sam Wilson
@@ -16688,6 +16717,7 @@ The Fourth Doctor
 The Frightful Four
 The Fugitive Doctor
 The Gaffer
+The Girl in the Fireplace
 The Gitrog Monster
 The Gitrog, Ravenous Ride
 The Golden Throne
@@ -16737,6 +16767,7 @@ The Mind Stone
 The Mindskinner
 The Misty Mountains Cold
 The Modern Age // Vector Glider
+The Moment
 The Motherlode, Excavator
 The Mountain-king's Return
 The Mouth of Sauron
@@ -16744,12 +16775,15 @@ The Mycosynth Gardens
 The Naked Time
 The Needs of the Many
 The Night of the Doctor
+The Ninth Doctor
 The Nipton Lottery
 The Notary Hobbits
 The Odd Acorn Gang
 The One Ring
 The Ooze
 The Ozolith
+The Pandorica
+The Parting of the Ways
 The Peregrine Dynamo
 The Philosopher
 The Prismatic Piper
@@ -16789,6 +16823,7 @@ The Surgical Bay
 The Swarmlord
 The Swarmweaver
 The Sword of Kahless
+The Tenth Doctor
 The Terror of Serpent's Pass
 The Theorist, Jace Beleren
 The Thing
@@ -16812,6 +16847,7 @@ The Vision and Scarlet Witch
 The Walls of Ba Sing Se
 The Wanderer
 The Wandering Rescuer
+The War Doctor
 The War Games
 The War in Heaven
 The Warmonger
@@ -16821,6 +16857,7 @@ The Wasp, Janet Van Dyne
 The Wasp, Winsome Avenger
 The Water Crystal
 The Weatherseed Treaty
+The Wedding of River Song
 The Whizzer, Classic Speedster
 The Wiley Speedster
 The Wind Crystal
@@ -17076,6 +17113,7 @@ Timberland Ancient
 Timberland Guide
 Timberland Ruins
 Timbermaw Larva
+Time Beetle
 Time Ebb
 Time Lord Regeneration
 Time Reaper
@@ -18690,6 +18728,7 @@ Web-Slinging
 Web-Warriors
 Webspinner Cuff
 Webweaver Changeling
+Wedding Ring
 Wedgelight Rammer
 Wee Dragonauts
 Weeping Angel
@@ -18791,6 +18830,7 @@ Whitesun's Passage
 Whitewater Naiads
 Who // What // When // Where // Why
 Whoosh!
+Wibbly-wobbly, Timey-wimey
 Wicked // Cursed
 Wicked Pact
 Wicked Reward
