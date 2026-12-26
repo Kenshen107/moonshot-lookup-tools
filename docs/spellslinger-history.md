@@ -240,3 +240,8 @@ The owner pasted a Golgari Commander list (9 Forest, 9 Swamp, 84 different cards
 ## Arabian Nights, complete (2026-12-26)
 
 Shahrazad and Ring of Ma'rûf. The subgame (rule 720) takes the libraries, and commanders still in the command zone, into a new game with its own hands, mulligans and turns; afterwards every card goes back to its owner's library, which is shuffled, and each player who didn't win loses half their life, rounded up. Tokens and copies made in the subgame stay behind. The Ring replaces the next draw of the turn with a card named from the player's collection that isn't already in the game (basic lands are always available); with Aladdin's Lamp also waiting, the player picks which applies. Computer players have no cards outside their deck, so the Ring gives them nothing. Neither has been played by hand in a browser.
+
+## Antiquities, batch 1 (2026-12-26)
+
+27 cards: protection from artifact sources, the two stones, artifacts leaving for the graveyard (Tablet of Epityr, Urza's Miter see those that leave with them), Armageddon Clock (any player may remove counters in an upkeep), Energy Flux (one upkeep trigger per artifact), and the choice to leave Tawnos's Weaponry or Ashnod's Battle Gear tapped. Not played by hand in a browser.
+

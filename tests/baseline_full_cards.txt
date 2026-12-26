@@ -47,6 +47,7 @@ Abstruse Appropriation
 Abstruse Archaic
 Abu Ja'far
 Abuelo, Ancestral Echo
+Abuna Acolyte
 Abundance
 Abundant Countryside
 Abundant Growth
@@ -772,6 +773,7 @@ Arena Athlete
 Ares, God of War
 Argentum Armor
 Argivian Archaeologist
+Argivian Blacksmith
 Argivian Cavalier
 Argivian Find
 Argivian Phalanx
@@ -779,8 +781,10 @@ Argivian Restoration
 Argoth, Sanctum of Nature
 Argothian Elder
 Argothian Enchantress
+Argothian Pixies
 Argothian Sprite
 Argothian Swine
+Argothian Treefolk
 Arguel's Blood Fast // Temple of Aclazotz
 Arid Archway
 Arid Mesa
@@ -794,6 +798,7 @@ Arm-Mounted Anchor
 Armada Wurm
 Armadillo Cloak
 Armageddon
+Armageddon Clock
 Armaggon, Future Shark
 Armament Corps
 Armed
@@ -850,8 +855,10 @@ Artful Dodge
 Artful Maneuver
 Artful Takedown
 Arthur, Marigold Knight
+Artifact Blast
 Artifact Mutation
 Artifact Unknown Shores
+Artifact Ward
 Artifacts
 Artificer Class
 Artificer's Assistant
@@ -901,6 +908,7 @@ Ashling, the Limitless
 Ashmouth Hound
 Ashnod the Uncaring
 Ashnod's Altar
+Ashnod's Battle Gear
 Ashnod's Harvester
 Asmodeus the Archfiend
 Aspect of Gorgon
@@ -2860,6 +2868,7 @@ Cindering Cutthroat
 Circle of Dreams Druid
 Circle of Elders
 Circle of Power
+Circle of Protection: Artifacts
 Circle of Protection: Black
 Circle of Protection: Blue
 Circle of Protection: Green
@@ -3478,6 +3487,7 @@ Cruel Truths
 Cruel Tutor
 Cruel Ultimatum
 Cruel Witness
+Crumble
 Crumbling Necropolis
 Crumbling Vestige
 Crusade
@@ -3590,6 +3600,7 @@ Cursed Flesh
 Cursed Land
 Cursed Minotaur
 Cursed Mirror
+Cursed Rack
 Cursed Ronin
 Curtains' Call
 Curzon Dax, Bound by Blood
@@ -3666,6 +3677,7 @@ Damnation
 Damning Verdict
 Damocles Base, Sword of Kang
 Dampening Pulse
+Damping Field
 Damping Matrix
 Dance of Shadows
 Dance of the Manse
@@ -5052,6 +5064,7 @@ Enemy of the Guildpact
 Energize
 Energizer
 Energy Bolt
+Energy Flux
 Energy Refractor
 Enervate
 Enfeeblement
@@ -5604,6 +5617,7 @@ Feeling of Dread
 Feisty Spikeling
 Feiyi Snake
 Feldon of the Third Path
+Feldon's Cane
 Felhide Brawler
 Felhide Minotaur
 Felhide Petrifier
@@ -6264,6 +6278,7 @@ Gabriel Lorca, Mirror Menace
 Gadrak, the Crown-Scourge
 Gadwick, the Wizened
 Gaea's Anthem
+Gaea's Avenger
 Gaea's Bounty
 Gaea's Courser
 Gaea's Cradle
@@ -7328,6 +7343,7 @@ Hallway Heckler // Vicious Verse
 Halo Forager
 Halo Hopper
 Halo Scarab
+Halt Order
 Hamato Guardian Stance
 Hamato Ninpō
 Hamletback Goliath
@@ -7913,6 +7929,7 @@ Hunting Cheetah
 Hunting Moa
 Hunting Pack
 Hurkyl's Final Meditation
+Hurkyl's Recall
 Hurler Cyclops
 Hurloon Battle Hymn
 Hurloon Minotaur
@@ -8024,6 +8041,7 @@ Ilysian Caryatid
 Imaginary Friends
 Imaginary Threats
 Imaryll, Elfhame Elite
+Imi Statue
 Immersturm Raider
 Immersturm Skullcairn
 Immobilizing Ink
@@ -10290,6 +10308,7 @@ Might of Murasa
 Might of Oaks
 Might of the Ancestors
 Mightform Harmonizer
+Mightstone
 Mighty Emergence
 Mighty Leap
 Mighty Mutanimals
@@ -10440,6 +10459,7 @@ Mishra's Bauble
 Mishra's Juggernaut
 Mishra's Onslaught
 Mishra's Self-Replicator
+Mishra's War Machine
 Mishra, Claimed by Gix
 Mishra, Eminent One
 Mishra, Excavation Prodigy
@@ -11294,6 +11314,7 @@ Obelisk of Esper
 Obelisk of Grixis
 Obelisk of Jund
 Obelisk of Naya
+Obelisk of Undoing
 Obelisk of Urd
 Oberth-Class Starship
 Obliterating Bolt
@@ -12240,6 +12261,7 @@ Priest of Gix
 Priest of Iroas
 Priest of Titania
 Priest of Urabrask
+Priest of Yawgmoth
 Priest of the Blood Rite
 Priest of the Crossing
 Priests of Norn
@@ -12641,6 +12663,7 @@ Raise the Past
 Raised by Wolves
 Raiyuu, Storm's Edge
 Raka Disciple
+Rakalite
 Rakdos Cackler
 Rakdos Carnarium
 Rakdos Charm
@@ -13334,6 +13357,7 @@ Rock Basilisk
 Rock Hydra
 Rock Soldiers
 Rockcaster Platoon
+Rocket Launcher
 Rockfall Vale
 Rockshard Elemental
 Rockslide Ambush
@@ -16155,6 +16179,7 @@ TCRI Building
 TVA Bureaucrat
 Tabaxi Toucaneers
 Tablet of Compleation
+Tablet of Epityr
 Tablet of the Guilds
 Taborax, Hope's Demise
 Tactical Officer
@@ -16294,6 +16319,7 @@ Taunting Elf
 Taunting Sliver
 Taurean Mauler
 Tawnos's Wand
+Tawnos's Weaponry
 Tawnos, Solemn Survivor
 Tawnos, Urza's Apprentice
 Tawnos, the Toymaker
@@ -17760,6 +17786,7 @@ Urtet, Remnant of Memnarch
 Uruk-hai Berserker
 Urza's
 Urza's Armor
+Urza's Avenger
 Urza's Bauble
 Urza's Blueprints
 Urza's Cave
@@ -17767,6 +17794,7 @@ Urza's Chalice
 Urza's Hot Tub
 Urza's Incubator
 Urza's Mine
+Urza's Miter
 Urza's Power Plant
 Urza's Rebuff
 Urza's Ruinous Blast
@@ -18548,6 +18576,7 @@ Wayward Servant
 Wayward Swordtooth
 We Ride at Dawn
 Weakness
+Weakstone
 Weapon Surge
 Weaponcraft Enthusiast
 Weaponize the Monsters
@@ -19056,6 +19085,7 @@ Yavimaya Steelcrusher
 Yavimaya Wurm
 Yavimaya's Embrace
 Yavimaya, Cradle of Growth
+Yawgmoth Demon
 Yawgmoth's Bargain
 Yawgmoth's Edict
 Yawgmoth's Vile Offering
