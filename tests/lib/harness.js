@@ -116,8 +116,10 @@ window.T = {
 async function installHelpers(page) { await page.evaluate(HELPERS); }
 
 // Runs a list of named checks in the page. A check is [label, passed, detail?].
+// A check's detail may hold game objects that point at each other
+function safeJSON(v) { const up = []; try { return JSON.stringify(v) || ''; } catch (e) { return JSON.stringify(v, function (k, x) { if (x && typeof x === 'object') { while (up.length && up[up.length - 1] !== this) up.pop(); if (up.includes(x)) return '[circular]'; up.push(x); } return x; }) || ''; } }
 function formatChecks(list) {
-    return list.map(([label, ok, detail]) => ({ label, ok: !!ok, detail: detail === undefined ? undefined : JSON.stringify(detail).slice(0, 300) }));
+    return list.map(([label, ok, detail]) => ({ label, ok: !!ok, detail: detail === undefined ? undefined : safeJSON(detail).slice(0, 300) }));
 }
 
 function printResults(suite, results, extraErrors = []) {
