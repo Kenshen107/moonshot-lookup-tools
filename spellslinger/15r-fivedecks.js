@@ -961,7 +961,7 @@ Object.assign(CMD, {
         const start = P.startLife || (G.format === 'commander' ? 40 : 20);
         if (P.life < start) {
             const diff = start - P.life;
-            gainLife(P, diff);
+            gainLifeFor(P, diff);
             log(`${src.card.name}: ${you(P) ? 'your' : `${P.name}'s`} life total becomes ${P.life}.`);
         }
     },
@@ -988,7 +988,7 @@ Object.assign(CMD, {
         const x = P.bf.filter(isCreature).reduce((mx, c) => Math.max(mx, pow(c)), 0);
         if (x <= 0) { log(`${src.card.name}: greatest power is 0.`); return; }
         pl.life -= x;
-        gainLife(P, x);
+        gainLifeFor(P, x);
         log(`${src.card.name}: ${pl.name} loses ${x} life and ${P.name} ${you(P) ? 'gain' : 'gains'} ${x} life.`);
     },
     // ---- Wave 2 Report Fixes: Obsidian Fireheart, Chandra, Lively Dirge ----
