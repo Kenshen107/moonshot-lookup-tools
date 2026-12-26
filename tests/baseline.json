@@ -4,14 +4,14 @@
     "mirrodin": []
   },
   "coverage": {
-    "measured": "2026-12-25",
+    "measured": "2026-12-26",
     "total": 34580,
-    "full": 19134,
-    "partial": 12031,
+    "full": 19135,
+    "partial": 12030,
     "none": 3415,
     "top1000": {
-      "full": 973,
-      "partial": 21,
+      "full": 972,
+      "partial": 22,
       "none": 6
     }
   }

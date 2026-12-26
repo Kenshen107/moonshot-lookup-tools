@@ -2850,6 +2850,7 @@ Citadel Castellan
 Citadel Gate
 Citanul Centaurs
 Citanul Druid
+Citanul Flute
 Citanul Hierophants
 Citanul Woodreaders
 Citizen's Crowbar

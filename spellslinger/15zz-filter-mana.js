@@ -146,3 +146,41 @@ function fmAddFee(c, a) { const f = a.cost.mana, n = { ...c }; if (f) { ['generi
         return n;
     };
 }
+// By hand: tap Cabal Coffers or a filter land while you pay. It asks which mana you want; the ability's own cost comes out of mana you have already tapped for.
+{
+    const modesOf = o => (o && G && !o.tapped && Rx(o).acts && Rx(o).acts.length && fmActs(o).length ? (P => fmModes(Object.create(P, { bf: { value: P.bf } }), G.mode && G.mode.exclude, (G.mode && G.mode.opts) || {}).filter(m => m.o === o))(G.players[o.owner]) : []);
+    const listsOf = (P, m) => { const r = fmOutput(P, m.o, m.a, COLORS); return r.flex ? r.colors.map(c => Array(r.flex).fill(c)) : (r.lists || []).filter(l => l.length); };
+    const payMode = () => (G && G.mode && G.mode.type === 'pay' ? G.mode : null);
+    const click = permClick;
+    permClick = function (uid) {
+        const o = G && !G.over && payMode() ? onBf(uid) : null;
+        if (!o || o.owner !== seatNow() || o === payMode().exclude) return click.apply(this, arguments);
+        const modes = modesOf(o); if (!modes.length) return click.apply(this, arguments);
+        const P = me(), plain = manaSources(P).includes(o) ? landColorsOf(o) : [], acts = fmActs(o);
+        const btn = (arg, syms, note) => `<button class="btn" onclick="closeModal(); tapForMana(${uid}, '${arg}')">${pipsHTML(syms)}${note ? ` <small class="note">${esc(note)}</small>` : ''}</button>`;
+        showModal(`<h2>Tap ${esc(o.card.name)} for…</h2><div class="row" style="justify-content:center; gap:8px; flex-wrap:wrap;">${plain.map(c => btn(c, [c])).join('')}${modes.flatMap(m => listsOf(P, m).map(l => btn(`fm:${acts.indexOf(m.a)}:${l.join('')}`, l, m.a.text.split(':')[0]))).join('')}</div>
+        <p class="note" style="text-align:center;">Still needed: ${esc(costSymbols(stillNeeded(P, payMode().cost, payMode().extra, payMode().opts)))}. A cost such as {2} is paid with mana you have already tapped for.</p><div class="row" style="justify-content:center; margin-top:10px;"><button class="btn" onclick="closeModal()">Cancel</button></div>`);
+    };
+    const helps = helpsPay;
+    helpsPay = function (P, o) { return helps.apply(this, arguments) || (!!payMode() && o.owner === P.i && o !== payMode().exclude && modesOf(o).length > 0); };
+    const byHand = tapForMana;
+    tapForMana = function (uid, color) {
+        if (!/^fm:/.test(color || '')) return byHand.apply(this, arguments);
+        const P = me(), o = onBf(uid), pay = payMode(), [, i, syms] = color.split(':'), m = o && modesOf(o).find(x => x.a === fmActs(o)[+i]);
+        closeSheet();
+        if (!pay || !m || o.owner !== seatNow()) return;
+        const out = listsOf(P, m).find(l => l.join('') === syms); if (!out) return;
+        const before = (P.pool || []).slice(), fee = fmFee(m.a) ? planPayment(P, m.a.cost.mana, 0, o, { poolOnly: true, forType: `${o.card.type} NotHand AbilityPay` }) : [];
+        if (!fee) { toast(`${o.card.name} needs ${costSymbols(m.a.cost.mana)} first: tap a land, then tap it.`); return; }
+        fee.forEach(s => tapSource(P, s));
+        const left = P.pool.slice(), paid = before.filter(c => { const k = left.indexOf(c); if (k < 0) return true; left.splice(k, 1); return false; });
+        const e = fmAdd(m.a), c = m.a.cost, life = P.life;
+        tapSource(P, { pool: true, manaMode: true, src: o, act: m.a, other: m.other, out });
+        const tag = e.only ? ':' + String(e.only).split(' or ').map(w => w[0].toUpperCase() + w.slice(1)).join('|') : e.onlyType ? ':' + e.onlyType : '';
+        const pool = out.map(x => x + (e.rider ? '!' + e.rider : '') + tag);
+        P.pool = P.pool.concat(pool);
+        pay.taps.push({ o, pool, life: life - P.life, sac: !!c.mill, fee: paid, untap: m.other ? [m.other] : [], undo: () => { if (c.mill) return; if (c.energy) P.energy += c.energy; if (c.removeNamed) o.ctr[c.removeNamed] = (o.ctr[c.removeNamed] || 0) + 1; } });
+        if (poolCovers(P, pay.cost, pay.extra, pay.opts)) { pay.done(true); return; }
+        renderGame();
+    };
+}

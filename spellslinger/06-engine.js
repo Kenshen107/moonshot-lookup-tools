@@ -879,12 +879,13 @@ function emptyPools() { if (G) G.players.forEach(P => { if (P.keepPoolTurn === G
 function limitOk(o, lim, opts) {
     const t = opts.forType || '';
     if (/^type:/.test(lim.test)) return new RegExp(`\\b${lim.test.slice(5)}\\b`).test(t); // Primal Beyond: only to cast a spell or activate an ability of that type
+    if (/^kind:/.test(lim.test)) return !!opts.spellKind && lim.test.slice(5).split(' or ').includes(opts.spellKind); // "only to cast a creature spell", "... an instant or sorcery spell"
     if (lim.test === 'legendary') return !!opts.spellKind && /\bLegendary\b/.test(t);
     const ok = /\bCreature\b/.test(t) && new RegExp(`\\b${chosenTypeOf(o)}\\b`).test(t);
     return ok && (opts.spellKind === 'creature' || (!opts.spellKind && lim.test === 'chosenOrAbil'));
 }
 function srcColors(o, opts = {}) { const m = manaOf(o); return m && m.limit && !limitOk(o, m.limit, opts) ? [...new Set([...m.limit.free, ...(m.limit.among ? amongColors(G.players[o.owner], m.limit.among) : [])])] : landColorsOf(o); }
-function limitTag(o) { const l = manaOf(o).limit; return l.test === 'legendary' ? 'Legendary' : /^type:/.test(l.test) ? l.test.slice(5) : chosenTypeOf(o); }
+function limitTag(o) { const l = manaOf(o).limit; return l.test === 'legendary' ? 'Legendary' : /^type:/.test(l.test) ? l.test.slice(5) : /^kind:/.test(l.test) ? l.test.slice(5).split(' or ').map(w => w[0].toUpperCase() + w.slice(1)).join('|') : chosenTypeOf(o); }
 function landColorsOf(o) {
     if (o.tempMana && G && o.tempMana.turn === G.turn) return ['G'];
     const aura = allPerms().find(a => a.attachedTo === o.uid && Rx(a).landBecomes);
@@ -1415,6 +1416,7 @@ function cancelPay() {
         if (onBf(t.o.uid)) t.o.tapped = false;
         (t.untap || []).forEach(x => { if (onBf(x.uid)) x.tapped = false; }); // other permanents tapped for the mana (Hazel of the Rootbloom's tokens)
         P.life += t.life;
+        if (t.undo) t.undo(); // a counter or energy that paid for the mana
     });
     m.done(false);
 }

@@ -4,7 +4,7 @@
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut } = require('../lib/harness');
 const NAMES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes', 'Grizzly Bears', 'Hill Giant', 'Kitchen Finks', 'Boros Reckoner', 'Figure of Destiny', 'Spectral Procession', 'Reaper King', 'Rugged Prairie', 'Fetid Heath', 'Cabal Coffers', 'Cabal Stronghold',
     'Prismatic Lens', 'Spire of Industry', 'Sol Ring', "Survivors' Encampment", 'Springleaf Drum', 'Vivid Creek', 'Nykthos, Shrine to Nyx', 'Cascading Cataracts', 'Crystal Quarry', 'Fusion Elemental', 'Phyrexian Obliterator', 'Lightning Helix', 'Counterspell', 'Serra Angel',
-    'Dimir Signet', 'Lightning Bolt', 'Exsanguinate', 'Castle Garenbrig', 'Tyrox, Saurid Tyrant', 'Gray Merchant of Asphodel', 'Fanatic of Rhonas', 'Colossal Dreadmaw', 'Manamorphose', 'Nightveil Specter', 'Phyrexian Tower', 'Havenwood Battleground', 'Overgrown Battlement', 'Murder'];
+    'Dimir Signet', 'Lightning Bolt', 'Exsanguinate', 'Castle Garenbrig', 'Tyrox, Saurid Tyrant', 'Gray Merchant of Asphodel', 'Fanatic of Rhonas', 'Colossal Dreadmaw', 'Manamorphose', 'Nightveil Specter', 'Phyrexian Tower', 'Havenwood Battleground', 'Overgrown Battlement', 'Murder', 'Starting Town', 'Voldaren Estate', 'Haven of the Spirit Dragon', 'Abundant Countryside', 'Cinder Marsh', 'Dark Fortress', 'Vampire of the Dire Moon', 'Daxos\'s Torment'];
 (async () => {
     const h = await launch({ profileDir: undefined });
     const { page, errors } = await openTestPage(h.ctx, h.server);
@@ -70,6 +70,31 @@ const NAMES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes', 'Gri
     check('Vivid Creek spends a charge counter for another color, and not without one', r.viv.ok && r.vivCtr === 0 && !r.vivNo, [r.viv, r.vivCtr]);
     check('Signets still work, and two such sources work together', r.sig.ok && r.two, [r.sig, r.two]);
     check('ordinary lands are used first when they are enough', r.plain && r.plain.every(x => x[0] !== '*'), r.plain);
+    r = await page.evaluate(() => {
+        const o = {};
+        o.town = pay(board('Starting Town', 'Forest'), 'Grizzly Bears'); o.townR = pay(board('Starting Town'), 'Lightning Bolt');
+        o.estate = pay(board('Voldaren Estate', 'Forest'), 'Grizzly Bears'); o.estateNo = !!can(board('Voldaren Estate'), 'Lightning Bolt'); o.estateV = pay(board('Voldaren Estate'), 'Vampire of the Dire Moon');
+        o.haven = !!can(board('Haven of the Spirit Dragon', 'Forest'), 'Grizzly Bears'); o.havenNo = !!can(board('Haven of the Spirit Dragon'), 'Lightning Bolt');
+        o.country = !!can(board('Abundant Countryside', 'Island'), 'Grizzly Bears'); o.countryNo = !!can(board('Abundant Countryside'), 'Lightning Bolt');
+        let A = board('Cinder Marsh', 'Forest'); pay(A, 'Grizzly Bears'); o.marshC = !!A.bf[0].skipUntap; A = board('Cinder Marsh'); pay(A, 'Lightning Bolt'); o.marshR = !!A.bf[0].skipUntap;
+        A = board('Dark Fortress', 'Forest', 'Forest'); A = board('Dark Fortress', 'Rugged Prairie'); A.bf.forEach(x => { x.enteredTurn = G.turn - 1; }); o.fort = manaOf(A.bf[0]).colors.join('');
+        o.daxos = rulesFor(C["Daxos's Torment"]).trig[0].effects[0].kw.join(); return o;
+    });
+    check('Starting Town pays {C} for no life, a color for 1 life', r.town.ok && r.town.life === 40 && r.townR.ok && r.townR.life === 39, [r.town, r.townR]);
+    check('Voldaren Estate taps for {C} for any spell and for a color only for a Vampire (1 life)', r.estate.ok && r.estate.life === 40 && !r.estateNo && r.estateV.ok && r.estateV.life === 39, r);
+    check('Haven of the Spirit Dragon and Abundant Countryside keep their {C} and their limits', r.haven && !r.havenNo && r.country && !r.countryNo, r);
+    check("Cinder Marsh stays tapped only when it made a color; Dark Fortress falls back to {C}", !r.marshC && r.marshR && r.fort === 'C', [r.marshC, r.marshR, r.fort]);
+    check("Daxos's Torment becomes a creature with flying and haste", r.daxos === 'flying,haste', r.daxos);
+    r = await page.evaluate(() => { // by hand
+        const A = board('Cabal Coffers', ['Swamp', 5]); A.isAI = false; G.view = 0; const o = makeObj(C['Gray Merchant of Asphodel'], 0), c = totalCost(A, o), out = {}; let done = null;
+        const start = () => { G.mode = { type: 'pay', who: 0, cost: c, extra: 0, opts: payOpts(o), taps: [], done: ok => { done = ok; G.mode = null; } }; };
+        start(); const cof = A.bf[0].uid; out.glow = helpsPay(A, A.bf[0]); permClick(cof); const b = [...document.querySelectorAll('#modalHost button')].map(x => x.getAttribute('onclick')); out.btn = b.find(x => /fm:/.test(x)); closeModal();
+        tapForMana(cof, 'fm:0:BBBBB'); out.first = A.bf[0].tapped; // no {2} floating yet
+        tapForMana(A.bf[1].uid); tapForMana(A.bf[2].uid); out.pool2 = A.pool.join(); tapForMana(cof, 'fm:0:BBBBB'); out.done = done; out.pool = A.pool.join();
+        A.pool = []; A.bf.forEach(x => { x.tapped = false; }); done = null; start(); G.mode.cost = parseCost('{9}'); G.mode.taps = []; tapForMana(A.bf[1].uid); tapForMana(A.bf[2].uid); tapForMana(cof, 'fm:0:BBBBB'); cancelPay(); out.cancel = [done, A.pool.join(), A.bf.some(x => x.tapped)]; A.isAI = true; return out;
+    });
+    check('by hand: Coffers glows, offers {B}x5, wants its {2} first, then pays the five-drop', r.glow && /fm:0:BBBBB/.test(r.btn || '') && !r.first && r.pool2 === 'B,B' && r.done === true && r.pool === 'B,B,B,B,B', r);
+    check('cancelling the payment gives everything back', r.cancel[0] === false && r.cancel[1] === '' && !r.cancel[2], r.cancel);
     check('no page errors', !errors.length, errors.slice(0, 3));
     const ok = printResults('payments', results, errors); writeOut('payments.json', results); await h.close(); process.exit(ok ? 0 : 1);
 })();

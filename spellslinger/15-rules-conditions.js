@@ -1337,7 +1337,7 @@ function tapSource(P, s) {
     if (s.pool && s.channel) { P.life -= 1; log(`${P.name} ${you(P) ? 'pay' : 'pays'} 1 life for {C} (Channel).`); return; }
     if (s.pool) { const i = (P.pool || []).indexOf(s.color); if (i >= 0) P.pool.splice(i, 1); return; }
     s.tapped = true;
-    if (Rx(s).lockAfterTap) s.skipUntap = true; // Cinder Marsh and friends: doesn't untap next untap step
+    if (Rx(s).lockAfterTap && !(Rx(s).mana && Rx(s).mana.freeC && (!s._payColor || s._payColor === 'C'))) s.skipUntap = true; // Cinder Marsh and friends: doesn't untap next untap step
     fire('tapped', { o: s, mana: true });
     if (Rx(s).infiniscope) P.xRider = { turn: G.turn }; // Brass Infiniscope
     if (/\bArtifact\b/.test(s.card.type) && manaOf(s)) fire('artifactMana', { o: s, P });

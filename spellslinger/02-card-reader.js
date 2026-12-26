@@ -184,7 +184,7 @@ const EFFECTS = [
     [/^§dig (\d+) (\S+) (hand|top)$/, m => ({ t: 'dig', n: +m[1], what: m[2].replace(/_/g, ' '), to: m[3] })],
     [/^put (\w+) \+1\/\+1 counters? on (?:another )?target (?:creature|artifact or creature|creature or vehicle|creature or artifact)(?: you control)?$/, m => ({ t: 'counters', n: num(m[1]), target: 'creature', good: true })],
     // Creature lands: "~ becomes a 2/2 creature with all creature types until end of turn"
-    [/^(?:until end of turn, )?~ becomes an? (\d+)\/(\d+) ([a-z ]*?)(?:artifact )?creature(?: with ([a-z ,]+?))?(?: and all creature types)?(?: until end of turn)?$/, m => ({ t: 'animate', p: +m[1], q: +m[2], kw: (m[4] || '').replace(/all creature types/, '').split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(x => x && KEYWORDS.includes(x)) })],
+    [/^(?:until end of turn, )?~ becomes an? (\d+)\/(\d+) ([a-z ]*?)(?:artifact )?creature(?: with ([a-z ,]+?))?(?: and all creature types)?(?: until end of turn)?$/, m => ({ t: 'animate', p: +m[1], q: +m[2], kw: (m[4] || '').replace(/ in addition to its other types$/, '').replace(/all creature types/, '').split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(x => x && KEYWORDS.includes(x)) })],
     [/^~ can't be blocked this turn$/, () => ({ t: 'pump', p: 0, q: 0, kw: ['unblockable'], target: 'self', good: true })],
     // "Exile the top card of your library. You may play it this turn."
     [/^exile the top (?:(\w+) )?cards? of your library$/, m => ({ t: 'exileTop', n: m[1] ? num(m[1]) : 1 })],
@@ -523,6 +523,18 @@ function parseTappedUnless(c) {
         return { has: of };
     }
     return null;
+}
+// A card with "{T}: Add {C}" and a second mana ability (a color for 1 life, only for some spells, or one that keeps the land tapped) kept only the second one,
+// so Starting Town always cost a life and Voldaren Estate could pay for Vampires only. The plain {C} is always there (2026-12-26, 50 cards).
+function keepColorless(R, card) {
+    const m = R.mana;
+    if (!m || m.fixed || !m.colors || m.colors.includes('C') || m.n !== 1 || m.fee || !/^\{T\}: Add \{C\}\.(?: \(|$)/m.test(card.text || '')) return;
+    const cols = m.colors.slice(), was = m.freeC; if (was) return;
+    if (m.cond) { m.freeC = true; return; } // the colors have a condition: the engine falls back to {C} (15zr-sw1.js)
+    const n = R.mana = { ...m, colors: ['C', ...cols], freeC: true };
+    if (n.life) { n.pain = { colors: cols, life: n.life }; delete n.life; }
+    if (n.onlyType) { n.limit = { test: 'type:' + (n.onlyType.includes('|') ? `(${n.onlyType})` : n.onlyType), free: ['C'] }; delete n.onlyType; }
+    else if (n.only) { n.limit = { test: 'kind:' + n.only, free: ['C'] }; delete n.only; }
 }
 // Reads a card as printed first; only when something is left unread is it read a second time with older wordings rewritten to the
 // current Oracle wording (02d-normalize.js), and the second reading is kept only if it leaves fewer lines unread. So the rewrite can
@@ -871,6 +883,7 @@ function rulesRead(card, norm) {
     if (R.approx) { if (R.support === 'full') R.support = 'partial'; R.why = [R.approx, R.why].filter(Boolean).join(' '); }
     if (R.kw.has('flash') && R.kind !== 'instant') R.flash = true;
     if (R.isAura && !R.buff) R.buff = { p: 0, q: 0, kw: [] };
+    keepColorless(R, card);
     Object.defineProperty(card, '_r', { value: R, enumerable: false, configurable: true });
     return R;
 }
