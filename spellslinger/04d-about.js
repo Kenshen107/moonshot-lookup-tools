@@ -11,6 +11,7 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 26 (smarter computer attacks)', ['In 3 and 4 player games the computer now compares whole attacks before swinging: it looks at likely blocks and the swing back, can split its creatures between opponents, and goes for the open player instead of holding back.']],
     ['Dec 26 (Learn to play)', ['New 🎓 Learn to play: four short lessons (your first turn, combat, instants and the stack, Commander basics), each a real game with a coach that highlights the next move. Your first five games also explain each kind of choice the first time it comes up.']],
     ['Dec 26 (Magic 2012 draft)', ['Magic 2012 can now be drafted: the thirty-six cards it was missing are built, including Sorin Markov, Skinshifter, Sutured Ghoul, Vengeful Pharaoh, Smallpox and the Empires set.']],
     ['Dec 26 (Magic 2011 draft)', ['Magic 2011 can now be drafted: the twelve cards it was missing are built, including Leyline of the Void, Phylactery Lich, Necrotic Plague, Stormtide Leviathan and Wild Evocation.']],
