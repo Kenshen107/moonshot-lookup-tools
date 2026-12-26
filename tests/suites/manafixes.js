@@ -65,6 +65,11 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
               G.view = 0; A.pool = [];
               tapForMana(sig.uid); ok('By hand: with no mana floating the Signet does not tap', !sig.tapped && (A.pool || []).length === 0, [sig.tapped, A.pool]);
               A.pool = ['W']; tapForMana(sig.uid); ok('By hand: with {W} floating the Signet uses it up and adds {W}{U}', sig.tapped && A.pool.length === 2 && A.pool.includes('W') && A.pool.includes('U'), A.pool); }
+            // A cost that many any-color sources can't quite pay is refused at once (it used to try every order and freeze the game)
+            { const [A] = await fresh(); const c5 = 'WUBRG'.split(''), cost = { generic: 0, W: 3, U: 3, B: 3, R: 3, G: 3, C: 0 };
+              const t0 = performance.now(); const no = planPayment(A, cost, 0, null, { virt: Array.from({ length: 14 }, () => c5) }); const ms = performance.now() - t0;
+              ok('Fifteen colored symbols and fourteen any-color sources: refused quickly', !no && ms < 2000, [!!no, Math.round(ms)]);
+              const yes = planPayment(A, cost, 0, null, { virt: Array.from({ length: 15 }, () => c5) }); ok('...and paid with a fifteenth', !!yes && yes.length === 15, yes && yes.length); }
             // Whole-deck check that nothing else broke
             { const [A] = await fresh(); const bad = NAMES.filter(n => C[n] && rulesFor(C[n]).support !== 'full'); ok('The cards read as fully Automated', bad.length === 0, bad); }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
