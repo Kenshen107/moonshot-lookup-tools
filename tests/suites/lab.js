@@ -8,7 +8,7 @@ const lab = path.join(__dirname, '..', 'lab.js');
 const run = args => { const r = spawnSync('node', [lab, ...args], { encoding: 'utf8', timeout: 900000 }); process.stdout.write(r.stdout.split('\n').filter(l => !/^\d+\/\d+ games/.test(l)).slice(-14).join('\n') + '\n'); return r.status === 0; };
 let ok = true;
 console.log('== 300 two-player games against the baseline');
-const a = run(['--n', '300', '--conc', '3', '--kind', 'mix', '--seed', '1', '--compare', path.join(__dirname, '..', 'baseline_lab2p.json')]);
+const a = run(['--n', '300', '--conc', '3', '--kind', 'mix', '--seed', '1', '--timeout', '40000', '--compare', path.join(__dirname, '..', 'baseline_lab2p.json')]);
 console.log(`${a ? 'PASS' : 'FAIL'} two-player games match the baseline and none hang`);
 console.log('== 40 four-player pods');
 const b = run(['--n', '40', '--conc', '3', '--kind', 'commander', '--players', '4', '--seed', '1', '--timeout', '30000']);
