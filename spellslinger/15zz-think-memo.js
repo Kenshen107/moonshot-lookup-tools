@@ -2,7 +2,7 @@
 // Every power, toughness and keyword check adds up all the bonuses on the table (buffsOn), through some 40 layers of card packs. While the computer weighs attacks and
 // blocks it asks thousands of times and nothing on the table changes, so each creature's bonuses are worked out once per decision. Only inside those decisions (they are
 // synchronous and read only), and forgotten if a battlefield or an attachment changes. window.__MEMO_CHECK works every remembered answer out again and counts differences
-// (tests/suites/thinkmemo.js). Load this after every file that wraps buffsOn.
+// (tests/suites/thinkmemo.js). It loads last, after every file that wraps these functions.
 let thinkMemo = null;
 {
     const base = buffsOn;
@@ -28,5 +28,6 @@ let thinkMemo = null;
     aiChooseBlocks = thinking(aiChooseBlocks);
     aiAssignTargets = thinking(aiAssignTargets);
     podThreat = thinking(podThreat);
+    dealTension = thinking(dealTension); // it measures every player's threat several times
     aiPickTarget = thinking(aiPickTarget); // it sorts creatures by value
 }
