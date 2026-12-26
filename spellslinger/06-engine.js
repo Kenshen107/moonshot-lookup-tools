@@ -763,6 +763,10 @@ function sba() {
     }
     G.marchOn = allPerms().some(x => Rx(x).march && !lostAbilities(x));
     const lost = G.players.filter(P => !P.out && ((P.life <= 0 && !P.bf.some(x => Rx(x).noLifeLoss && !lostAbilities(x))) || P.drewEmpty || P.poison >= 10 || (G.format === 'commander' && P.cmdDmg >= 21)) && !P.bf.some(x => Rx(x).cantLose && !lostAbilities(x)));
+    if (!lost.length && !G.over) { // a card made somebody lose (an unpaid Pact...): with one player left, or when it was you, the game is over
+        const left = G.players.filter(P => !P.out);
+        if (left.length < G.players.length && (left.length <= 1 || (G.players[0].out && !AUTOPLAY && !G.hotseat))) endGame(left.length ? left[0].i : null, G.lastOutReason || 'Everyone else has lost.');
+    }
     if (lost.length) {
         const reasonOf = P => { const you = P.i === 0 && !G.hotseat; return P.life <= 0 ? `${you ? 'You are' : `${P.name} is`} at ${P.life} life.`
             : P.drewEmpty ? `${you ? 'You have' : `${P.name} has`} no cards left to draw.`
@@ -782,7 +786,7 @@ function sba() {
 }
 // 800.4: a player who has lost leaves: their cards go away, what they were using of other players' goes back, their spells leave the stack
 function eliminate(P, reason) {
-    P.out = true;
+    P.out = true; G.lastOutReason = reason;
     (G.deals || []).forEach(d => { if (d.a === P.i || d.b === P.i || d.x === P.i) d.over = true; }); // deals with a player who is gone end with them (a gang-up against you outlived its maker)
     if (typeof banterOut === 'function') banterOut(P, reason);
     if (typeof pol === 'function') pol().outAt.push(G.turn);
