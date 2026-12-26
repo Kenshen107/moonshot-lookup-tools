@@ -27,7 +27,7 @@ attacked, even with an open player next door. It never compared one whole attack
 4. **Improve the best plan** one creature at a time: home, or at another player. This is where split attacks come from.
 5. **Switch only if clearly better** than the old choice (`apMargin`).
 
-Kept as before: easy bots, peace and gang-up deals, quiet bots that are hiding, doomed bots, forced attackers, and creatures a game plan keeps home.
+Kept as before: easy bots, peace and gang-up deals, quiet bots that are hiding, doomed bots, forced attackers, creatures a game plan keeps home, an attack backed by a trick in hand and a creature held back from open mana (table sense).
 Asked "why did you attack me?", a bot that switched says so honestly (`whyOpen`, `whyLethal`).
 It reads only what is on the table and how many cards are in a hand, rolls no dice and reads no clock, so seeded and online games stay in step.
 

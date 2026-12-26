@@ -125,11 +125,13 @@ function apSearch(P, base) {
         return i === main || !tax;
     });
     const can = (o, seat) => !(typeof cmdBarredFrom === 'function' && cmdBarredFrom(o, seat));
-    const cands = P.bf.filter(o => canAttackWith(o) && (adm(o) > 0 || base.includes(o)) && !guarded(o));
+    const pinned = new Set(base.filter(o => P.tsTricked && P.tsTricked.has(o.uid)));      // a trick in hand backs this one, against this player
+    const scared = o => P.tsScared && P.tsScared.has(o.uid) && !base.includes(o) && !forcedAttack(o);
+    const cands = P.bf.filter(o => canAttackWith(o) && (adm(o) > 0 || base.includes(o)) && !guarded(o) && !scared(o));
     if (!cands.length || !seats.length || base.some(o => !cands.includes(o)) || base.some(o => !can(o, main))) return null;
     const must = new Set(cands.filter(o => forcedAttack(o)));
     const cx = apContext(P, main);
-    const toPlan = (list, seat) => { const m = new Map(); cands.forEach(o => { if (list.includes(o) || must.has(o)) m.set(o, can(o, seat) ? seat : main); }); return m; };
+    const toPlan = (list, seat) => { const m = new Map(); cands.forEach(o => { if (list.includes(o) || must.has(o) || pinned.has(o)) m.set(o, !pinned.has(o) && can(o, seat) ? seat : main); }); return m; };
     // The portfolio
     const basePlan = toPlan(base, main), plans = [basePlan, toPlan([], main)];
     for (const seat of seats) {
@@ -140,7 +142,7 @@ function apSearch(P, base) {
     }
     // One more: each creature goes where it is safest, the best-liked player first
     const order = seats.slice().sort((a, b) => cx.want.get(b) - cx.want.get(a) || a - b), spread = new Map();
-    cands.forEach(o => { const s = order.find(i => can(o, i) && !G.players[i].bf.some(b => isCreature(b) && !b.tapped && canBlock(b, o) && combatKills(b, o))); if (s !== undefined) spread.set(o, s); else if (must.has(o)) spread.set(o, main); });
+    cands.forEach(o => { const s = order.find(i => can(o, i) && !G.players[i].bf.some(b => isCreature(b) && !b.tapped && canBlock(b, o) && combatKills(b, o))); if (s !== undefined) spread.set(o, s); else if (must.has(o)) spread.set(o, main); if (pinned.has(o)) spread.set(o, main); });
     plans.push(spread);
     const was = planScore(P, basePlan, cx);
     let best = basePlan, top = was;
@@ -150,6 +152,7 @@ function apSearch(P, base) {
     for (let again = true; again && looks > 0;) {
         again = false;
         for (const o of cands) {
+            if (pinned.has(o)) continue;
             const now = best.get(o);
             for (const to of [undefined, ...seats]) {
                 if (to === now || (to === undefined && must.has(o)) || (to !== undefined && !can(o, to)) || looks-- <= 0) continue;
@@ -171,6 +174,7 @@ function apSearch(P, base) {
 {
     const choose = aiChooseAttackers;
     aiChooseAttackers = function (P) {
+        if (P) { delete P.tsTricked; delete P.tsScared; }                                  // table sense fills these in while the old choice is made
         const base = choose.apply(this, arguments);
         if (P && P.bf) P.bf.forEach(o => { delete o.apTo; });
         if (!base || !apOn(P) || G.endTurnAt === G.turn) return base;
