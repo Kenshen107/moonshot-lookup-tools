@@ -18,7 +18,7 @@ function plan(mode) {
     for (let i = 0; i < (n.random || 0); i++) games.push({ kind: 'random', q: `format=random&a=${i % 3 === 2 ? 'modern' : 'commander'}` });
     for (let i = 0; i < n.precon; i++) games.push({ kind: 'precon', q: 'PRECON', i });
     for (let i = 0; i < n.verified; i++) games.push({ kind: 'verified', q: 'VERIFIED', i });
-    for (let i = 0; i < n.draft; i++) games.push({ kind: 'draft', q: `format=draft&set=${['mrd', 'm10', 'm11'][i % 3]}&a=${i % 8}&b=${(i + 3) % 8}` });
+    for (let i = 0; i < n.draft; i++) games.push({ kind: 'draft', q: `format=draft&set=${['mrd', 'm10', 'm11', 'm12'][i % 4]}&a=${i % 8}&b=${(i + 3) % 8}` });
     return games;
 }
 

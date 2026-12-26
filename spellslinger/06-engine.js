@@ -2152,7 +2152,8 @@ async function resolveTop() {
             { const sb = (r.sunburst ? 1 : 0) + (o.sbN || 0); if (sb) { const n = (o.colorsSpent || []).length * sb; if (r.kind === 'creature') addEtbCounters(o, n); else { o.ctr.charge = o.ctr.charge || 0; addNamedCounter(o, 'charge', n); } if (n) log(`${o.card.name} enters with ${n} ${r.kind === 'creature' ? '+1/+1' : 'charge'} counter${n === 1 ? '' : 's'} (sunburst).`); } o.sbN = 0; } // counters it enters with go through Doc Samson / Doubling Season too
             if (r.devour) await devourChoice(item.P, o, r.devour);
             if (r.kickPer && o.kickN) { if (r.kickPer === 'plus') addEtbCounters(o, o.kickN); else addNamedCounter(o, r.kickPer, o.kickN); }
-            if (r.bloodthirst && foes(item.P).some(F => F.lostTurn === G.turn)) { addEtbCounters(o, r.bloodthirst); log(`${o.card.name} enters with ${r.bloodthirst} +1/+1 counters (bloodthirst).`); }
+            const bt = (r.bloodthirst || 0) + (o.m12Bt || 0); delete o.m12Bt; // m12Bt: Bloodlord of Vaasgoth
+            if (bt && foes(item.P).some(F => F.lostTurn === G.turn)) { addEtbCounters(o, bt); log(`${o.card.name} enters with ${bt} +1/+1 counters (bloodthirst).`); }
             // Ravenous: X +1/+1 counters, and a card if X is 5 or more
             if (r.ravenous && (item.x || 0) >= 5) (G.trigQ = G.trigQ || []).push({ P: item.P, o, effects: [{ t: 'draw', n: 1 }] });
             if (r.kickCounters && o.kicked) addEtbCounters(o, r.kickCounters);

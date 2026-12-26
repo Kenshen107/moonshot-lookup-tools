@@ -12,6 +12,7 @@ const ABOUT_FEATURES = [
 ];
 const ABOUT_LOG = [
     ['Dec 26 (Learn to play)', ['New 🎓 Learn to play: four short lessons (your first turn, combat, instants and the stack, Commander basics), each a real game with a coach that highlights the next move. Your first five games also explain each kind of choice the first time it comes up.']],
+    ['Dec 26 (Magic 2012 draft)', ['Magic 2012 can now be drafted: the thirty-six cards it was missing are built, including Sorin Markov, Skinshifter, Sutured Ghoul, Vengeful Pharaoh, Smallpox and the Empires set.']],
     ['Dec 26 (Magic 2011 draft)', ['Magic 2011 can now be drafted: the twelve cards it was missing are built, including Leyline of the Void, Phylactery Lich, Necrotic Plague, Stormtide Leviathan and Wild Evocation.']],
     ['Dec 25 (accessibility)', ['New ♿ Accessibility settings in the ⚙️ Menu: colors made for red-green or blue-yellow color blindness, letters in every mana symbol, a ⚔ / 🛡 / 🎯 badge on attacking, blocking and choosable cards, a different line for each kind of arrow, and three text sizes.']],
     ['Dec 26 (Warhammer 40,000 decks)', ['The four Warhammer 40,000 Commander decks (Forces of the Imperium, Necron Dynasties, The Ruinous Powers, Tyranid Swarm) now play fully: Dread Return and Helbrute from the graveyard, Biotransference, Khârn the Betrayer, Assault Suit, Past in Flames, Chaos Mutation, Tyranid counters and more.']],

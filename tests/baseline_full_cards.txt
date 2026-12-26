@@ -663,6 +663,7 @@ Arashin Cleric
 Arasta of the Endless Web
 Araña, Heart of the Spider
 Arbaaz Mir
+Arbalest Elite
 Arbor Adherent
 Arbor Armament
 Arbor Elf
@@ -1444,6 +1445,7 @@ Bellowing Crier
 Bellowing Mauler
 Bellowing Saddlebrute
 Bellows Lizard
+Belltower Sphinx
 Belonging
 Beloved Beggar // Generous Soul
 Beloved Chaplain
@@ -1779,6 +1781,7 @@ Bloodletter of Aclazotz
 Bloodline Keeper // Lord of Lineage
 Bloodline Necromancer
 Bloodline Pretender
+Bloodlord of Vaasgoth
 Bloodlust Inciter
 Bloodmad Vampire
 Bloodmark Mentor
@@ -2148,6 +2151,7 @@ Bringer of the Blue Dawn
 Bringer of the Green Dawn
 Bringer of the Red Dawn
 Bringer of the White Dawn
+Brink of Disaster
 Brion Stoutarm
 Bristlebane Outrider
 Bristling Backwoods
@@ -2365,6 +2369,7 @@ Call the Spirit Dragons
 Call to Heel
 Call to Mind
 Call to the Feast
+Call to the Grave
 Caller of Gales
 Caller of the Pack
 Callidus Assassin
@@ -2698,6 +2703,7 @@ Chandra, Legacy of Fire
 Chandra, Novice Pyromancer
 Chandra, Pyrogenius
 Chandra, Torch of Defiance
+Chandra, the Firebrand
 Change of Fortune
 Change of Plans
 Changeling Outcast
@@ -2859,6 +2865,7 @@ Cinderhaze Wretch
 Cindering Cutthroat
 Circle of Dreams Druid
 Circle of Elders
+Circle of Flame
 Circle of Power
 Circle of Protection: Black
 Circle of Protection: Blue
@@ -3460,6 +3467,7 @@ Crowd of Cinders
 Crowd of True Believers
 Crowd's Favor
 Crowded Crypt
+Crown of Empires
 Crown of Flames
 Crown of Gondor
 Crown of Skemfar
@@ -3478,6 +3486,7 @@ Cruel Truths
 Cruel Tutor
 Cruel Ultimatum
 Cruel Witness
+Crumbling Colossus
 Crumbling Necropolis
 Crumbling Vestige
 Crusade
@@ -4392,6 +4401,7 @@ Double Trouble
 Double Vision
 Double-Faced Substitute Card
 Doublecast
+Doubling Chant
 Doubling Season
 Doubtless One
 Douse
@@ -5469,6 +5479,7 @@ Fallowsage
 False Defeat
 False Demise
 False Floor
+False Mourning
 False Orders
 False Peace
 False Prophet
@@ -5984,6 +5995,7 @@ Flying Men
 Flying Octobot
 Focus the Mind
 Fodder Cannon
+Fodder Launch
 Fodder Tosser
 Foe-Razer Regent
 Fog
@@ -6558,6 +6570,7 @@ Gibbering Fiend
 Gibbering Kami
 Giddyap
 Gideon Jura
+Gideon's Avenger
 Gideon's Battle Cry
 Gideon's Lawkeeper
 Gideon's Memorial
@@ -6764,6 +6777,7 @@ Goblin Artillery
 Goblin Assailant
 Goblin Assault Team
 Goblin Balloon Brigade
+Goblin Bangchuckers
 Goblin Banneret
 Goblin Battle Jester
 Goblin Berserker
@@ -6805,6 +6819,7 @@ Goblin Gaveleer
 Goblin General
 Goblin Glasswright // Craft with Pride
 Goblin Glider
+Goblin Grenade
 Goblin Guide
 Goblin Heelcutter
 Goblin Hero
@@ -7237,6 +7252,7 @@ Guardian of the Great Conduit
 Guardian of the Halls
 Guardians of Akrasa
 Guardians of Meletis
+Guardians' Pledge
 Gudul Lurker
 Guerrilla Gorilla
 Guerrilla Tactics
@@ -8454,6 +8470,7 @@ Jace's Scrutiny
 Jace's Sentinel
 Jace's Triumph
 Jace, Architect of Thought
+Jace, Memory Adept
 Jace, Mirror Mage
 Jace, Multiverse Architect
 Jace, Wielder of Mysteries
@@ -10070,6 +10087,7 @@ Master Decoy
 Master Healer
 Master Piandao
 Master Splicer
+Master Thief
 Master Transmuter
 Master Trinketeer
 Master of Ceremonies
@@ -10346,6 +10364,7 @@ Mind Slash
 Mind Spring
 Mind Stone
 Mind Twist
+Mind Unbound
 Mind's Dilation
 Mind's Eye
 Mindblade Render
@@ -10585,6 +10604,7 @@ Monk Realist
 Monk's Fist
 Monoist Sentry
 Monologue Tax
+Monomania
 Monoskelion
 Mons's Goblin Raiders
 Monster // Sorcerer
@@ -11859,6 +11879,7 @@ Persistent Constrictor
 Persistent Specimen
 Person of Interest
 Personal Incarnation
+Personal Sanctuary
 Personal Tutor
 Personify
 Persuasion
@@ -12683,6 +12704,7 @@ Ral's Dispersal
 Ral's Reinforcements
 Ral, Caller of Storms
 Ral, Monsoon Mage // Ral, Leyline Prodigy
+Ral, Storm Conduit
 Rally Maneuver
 Rally of Wings
 Rally the Peasants
@@ -12899,6 +12921,7 @@ Reckless Scholar
 Reckless Spite
 Reckless Waif // Merciless Predator
 Reckless Wurm
+Reclaim
 Reclaim the Wastes
 Reclaiming Vines
 Reclamation Sage
@@ -13638,6 +13661,7 @@ Salt Vampire
 Saltblast
 Saltfield Recluse
 Saltwater Stalwart
+Salvage
 Salvage Drone
 Salvage Scout
 Salvaged Manaworker
@@ -13845,6 +13869,7 @@ Scavenging Scarab
 Scene of the Crime
 Scepter of Celebration
 Scepter of Dominance
+Scepter of Empires
 Scepter of Fugue
 Scepter of Insight
 Sceptre of Eternal Glory
@@ -13911,6 +13936,7 @@ Scout the Wilderness
 Scouting Hawk
 Scrabbling Claws
 Scragnoth
+Scrambleverse
 Scrap
 Scrap Compactor
 Scrap Mastery
@@ -14716,6 +14742,7 @@ Skilled Battlecarver
 Skillful Lunge
 Skinbrand Goblin
 Skinrender
+Skinshifter
 Skinthinner
 Skinwing
 Skirge Familiar
@@ -14907,6 +14934,7 @@ Slumbering Keepguard
 Slumbering Waterways
 Slurrk, All-Ingesting
 Sly Instigator
+Smallpox
 Smash
 Smash to Dust
 Smashing
@@ -15071,6 +15099,7 @@ Sorcerer of the Fang
 Sorcerer's Strongbox
 Sorceress Queen
 Sorcerous Sight
+Sorin Markov
 Sorin of House Markov // Sorin, Ravenous Neonate
 Sorin's Guide
 Sorin's Thirst
@@ -15235,6 +15264,7 @@ Sphinx of Enlightenment
 Sphinx of Jwar Isle
 Sphinx of Magosi
 Sphinx of New Prahv
+Sphinx of Uthuun
 Sphinx of the Final Word
 Sphinx of the Revelation
 Sphinx of the Second Sun
@@ -15542,6 +15572,7 @@ Staunch Defenders
 Staunch Shieldmate
 Staunch Throneguard
 Staunch-Hearted Warrior
+Stave Off
 Steadfast Cathar
 Steadfast Guard
 Steadfast Paladin
@@ -15664,6 +15695,7 @@ Stoneforge Mystic
 Stonefury
 Stonehands
 Stonehorn Chanter
+Stonehorn Dignitary
 Stoneskin
 Stonespeaker Crystal
 Stonewood Invocation
@@ -15929,6 +15961,7 @@ Sunder from Within
 Sundering Eruption // Volcanic Fissure
 Sundering Growth
 Sundering Vitae
+Sundial of the Infinite
 Sundial, Dawn Tyrant
 Sundown Pass
 Sunfall
@@ -16038,6 +16071,7 @@ Susurian Voidborn
 Sutina, Speaker of the Tajuru
 Suture Priest
 Suture Spirit
+Sutured Ghoul
 Suurok-Class Science Vessel
 Suus Mahna Practitioner
 Svella, Ice Shaper
@@ -16890,6 +16924,7 @@ Throes of Chaos
 Throne Warden
 Throne of Bone
 Throne of Eldraine
+Throne of Empires
 Throne of Geth
 Throne of the High City
 Throttle
@@ -16994,6 +17029,7 @@ Timeless Dragon
 Timeless Lotus
 Timeless Witness
 Timely Hordemate
+Timely Reinforcements
 Timely Ward
 Timesifter
 Timestream Navigator
@@ -17425,6 +17461,7 @@ Turn Against
 Turn Aside
 Turn the Tide
 Turn to Dust
+Turn to Frog
 Turn to Slag
 Turnabout
 Turntimber Ascetic
@@ -17972,6 +18009,7 @@ Vengeful Bloodwitch
 Vengeful Creeper
 Vengeful Dead
 Vengeful Devil
+Vengeful Pharaoh
 Vengeful Possession
 Vengeful Reaper
 Vengeful Regrowth
@@ -18170,6 +18208,7 @@ Vishgraz, the Doomhive
 Vision Skeins
 Vision, Synthezoid Avenger
 Visionary Augmenter
+Visions of Beyond
 Visions of Glory
 Visions of Villainy
 Vitalize
@@ -19230,6 +19269,7 @@ Zof Shade
 Zog, Triceraton Castaway
 Zombie Apocalypse
 Zombie Goliath
+Zombie Infestation
 Zombie Master
 Zombie Outlander
 Zombies
