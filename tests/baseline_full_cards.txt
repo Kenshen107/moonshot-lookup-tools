@@ -591,6 +591,7 @@ Animate Wall
 Animating Faerie // Bring to Life
 Animist's Awakening
 Animist's Might
+Anje's Ravager
 Ankh of Mishra
 Ankle Biter
 Ankle Shanker
@@ -853,6 +854,7 @@ Arrogant Vampire
 Arrogant Wurm
 Arrow Storm
 Arrows of Justice
+Arterial Alchemy
 Arterial Flow
 Artful Dodge
 Artful Maneuver
@@ -1045,6 +1047,7 @@ Auton Soldier
 Autumn Willow, Harmony
 Autumn's Veil
 Autumnal Gloom // Ancient of the Equinox
+Avacyn's Judgment
 Avacyn's Memorial
 Avacyn's Pilgrim
 Avacyn, Angel of Hope
@@ -1827,6 +1830,7 @@ Bloodthirsty Conqueror
 Bloodthorn Taunter
 Bloodthrone Vampire
 Bloodtithe Collector
+Bloodtithe Harvester
 Bloodtracker
 Bloodwater Entity
 Bloody
@@ -1984,6 +1988,7 @@ Borderland Ranger
 Boreal Druid
 Boreal Elemental
 Boreal Shelf
+Boreas Charger
 Borg Cube
 Borg Incursion
 Borg Queen, Perfection Manifest
@@ -2118,6 +2123,7 @@ Breath Weapon
 Breath of Fire
 Breath of Life
 Breath of Malfegor
+Breath of the Sleepless
 Breathstealer
 Bred for the Hunt
 Breeches, Brazen Plunderer
@@ -3462,6 +3468,7 @@ Criminal Enterprise
 Crimson Acolyte
 Crimson Caravaneer
 Crimson Fleet Commodore
+Crimson Honor Guard
 Crimson Kobolds
 Crimson Mage
 Crimson Manticore
@@ -3633,6 +3640,8 @@ Cursed Ronin
 Curtains' Call
 Curzon Dax, Bound by Blood
 Custodi Lich
+Custodi Soulbinders
+Custodi Squire
 Custodian of the Trove
 Customs Depot
 Cut // Ribbons
@@ -3753,6 +3762,7 @@ Dark Favor
 Dark Fortress
 Dark Hatchling
 Dark Heart of the Wood
+Dark Impostor
 Dark Inquiry
 Dark Nourishment
 Dark Offering
@@ -4454,6 +4464,7 @@ Douse in Gloom
 Douser of Lights
 Dovin's Automaton
 Dovin's Veto
+Dovin, Grand Arbiter
 Down // Dirty
 Down, Down to Goblin-town
 Downpour
@@ -4606,6 +4617,7 @@ Drogskol Captain
 Drogskol Cavalry
 Drogskol Infantry // Drogskol Armaments
 Drogskol Reaver
+Drogskol Reinforcements
 Drogskol Shieldmate
 Dromad Purebred
 Dromar's Attendant
@@ -5512,6 +5524,7 @@ Falconer Adept
 Faldorn, Dread Wolf Herald
 Falkenrath Celebrants
 Falkenrath Exterminator
+Falkenrath Gorger
 Falkenrath Marauders
 Falkenrath Noble
 Falkenrath Pit Fighter
@@ -5751,6 +5764,7 @@ Field Creeper
 Field Research
 Field Trip
 Field of Ruin
+Field of Souls
 Field of the Dead
 Field-Tested Frying Pan
 Fields of Strife
@@ -6004,6 +6018,7 @@ Flockchaser Phantom
 Flood
 Flood Plain
 Flood of Recollection
+Flood of Tears
 Flooded Grove
 Flooded Strand
 Floodfarm Verge
@@ -7514,6 +7529,7 @@ Haunted One
 Haunted Ridge
 Haunter of Nightveil
 Haunting Echoes
+Haunting Imitation
 Haunting Voyage
 Haven of the Spirit Dragon
 Havengul Laboratory // Havengul Mystery
@@ -8156,6 +8172,7 @@ Implement of Malice
 Implements of Sacrifice
 Implode
 Impolite Entrance
+Imposing Grandeur
 Imposing Sovereign
 Imposing Vantasaur
 Imposing Visage
@@ -9008,6 +9025,7 @@ Kirk, Enterprising Captain
 Kirk, Man of Action
 Kirol, History Buff // Pack a Punch
 Kirri, Talented Sprout
+Kirtar's Wrath
 Kishla Skimmer
 Kishla Village
 Kiss of Death
@@ -10105,6 +10123,7 @@ Markov Baron
 Markov Blademaster
 Markov Crusader
 Markov Dreadknight
+Markov Enforcer
 Markov Patrician
 Markov Purifier
 Markov Warlord
@@ -10383,6 +10402,7 @@ Michelangelo, the Heart
 Michiko Konda, Truth Seeker
 Midgar, City of Mako // Reactor Raid
 Midnight Angel Armor
+Midnight Arsonist
 Midnight Assassin
 Midnight Banshee
 Midnight Charm
@@ -10424,6 +10444,7 @@ Military Intelligence
 Militia Bugler
 Militia Rallier
 Millennial Gargoyle
+Millicent, Restless Revenant
 Millikin
 Milling
 Millstone
@@ -10611,6 +10632,7 @@ Moaning Wall
 Moat Piranhas
 Mob
 Mob Lookout
+Mob Rule
 Mob Verdict
 Mobile Homestead
 Mobilize
@@ -10655,6 +10677,7 @@ Molimo, Maro-Sorcerer
 Molly Hayes, Runaway
 Molten Blast
 Molten Disaster
+Molten Echoes
 Molten Frame
 Molten Gatekeeper
 Molten Man, Inferno Incarnate
@@ -11039,6 +11062,7 @@ Ne'er-Do-Wells
 Nearheath Chaplain
 Nearheath Stalker
 Nebelgast Beguiler
+Nebelgast Herald
 Nebelgast Intruder
 Nebula Dragon
 Neck Snap
@@ -11872,6 +11896,7 @@ Patagia Golem
 Patchwork Automaton
 Patchwork Banner
 Patchwork Beastie
+Patchwork Crawler
 Patchwork Gnomes
 Path of Ancestry
 Path of Anger's Flame
@@ -12371,6 +12396,7 @@ Priest of Gix
 Priest of Iroas
 Priest of Titania
 Priest of Urabrask
+Priest of the Blessed Graf
 Priest of the Blood Rite
 Priest of the Crossing
 Priests of Norn
@@ -12463,6 +12489,7 @@ Prognostic Sphinx
 Progress
 Project Deathlok Soldier
 Promise of Aclazotz // Foul Rebirth
+Promise of Bunrei
 Promise of Loyalty
 Promise of Power
 Promised Kannushi
@@ -12893,6 +12920,7 @@ Rathi Trapper
 Rats
 Rats of Rath
 Rattleblaze Scarecrow
+Rattlechains
 Rattleclaw Mystic
 Raucous Audience
 Raucous Carnival
@@ -13298,6 +13326,7 @@ Reyhan, Last of the Abzan
 Rhet-Crop Spearmaster
 Rhet-Tomb Mystic
 Rhino, Barreling Brute
+Rhoda, Geist Avenger
 Rhonas the Indomitable
 Rhonas's Monument
 Rhox
@@ -14008,6 +14037,7 @@ Scion of Calamity
 Scion of Darkness
 Scion of Glaciers
 Scion of Oona
+Scion of Opulence
 Scion of Ugin
 Scion of Vitu-Ghazi
 Scion of the Swarm
@@ -14396,6 +14426,7 @@ Sewerdreg
 Sewn-Eye Drake
 Seymour Flux
 Shabraz, the Skyshark
+Shacklegeist
 Shackles
 Shade of Trokair
 Shade's Form
@@ -14418,6 +14449,7 @@ Shadowcloak Vampire
 Shadowed Caravel
 Shadowfax, Lord of Horses
 Shadowfeed
+Shadowgrange Archfiend
 Shadowheart, Dark Justiciar
 Shadowmage Infiltrator
 Shadows of the Past
@@ -14808,6 +14840,7 @@ Sinister Hideout
 Sinister Monolith
 Sinister Sabotage
 Sinister Starfish
+Sinister Waltz
 Sink into Stupor // Soporific Springs
 Sinkhole
 Sinking Feeling
@@ -14818,6 +14851,7 @@ Siphon Insight
 Sir Shandlar of Eberyn
 Sire of Seven Deaths
 Sire of Stagnation
+Sire of the Storm
 Siren Lookout
 Siren Reaver
 Siren Song Lyre
@@ -15344,6 +15378,7 @@ Spectator Seating
 Specter of the Fens
 Specter's Shroud
 Specter's Wail
+Spectral Arcanist
 Spectral Denial
 Spectral Flight
 Spectral Hunt-Caller
@@ -15352,6 +15387,7 @@ Spectral Procession
 Spectral Reserves
 Spectral Rider
 Spectral Sailor
+Spectral Shepherd
 Spectral Snatcher
 Spectral Steel
 Spectrum Sentinel
@@ -15626,6 +15662,7 @@ Staff of the Flame Magus
 Staff of the Mind Magus
 Staff of the Storyteller
 Staff of the Wild Magus
+Stag Beetle
 Stagecoach Security
 Staggering Insight
 Staggering Size
@@ -15921,6 +15958,7 @@ Stream of Unconsciousness
 Street Level Villains
 Street Wraith
 Streetbreaker Wurm
+Strefan, Maurer Progenitor
 Strength Bobblehead
 Strength of Arms
 Strength of Isolation
@@ -16006,6 +16044,7 @@ Sudden Breakthrough
 Sudden Death
 Sudden Edict
 Sudden Reclamation
+Sudden Salvation
 Sudden Shock
 Sudden Spoiling
 Sudden Strength
@@ -17991,6 +18030,7 @@ Urdnan, Dromoka Warrior
 Ureni of the Unwritten
 Ureni's Rebuff
 Ureni, the Song Unending
+Urge to Feed
 Urianger Augurelt
 Uril, the Miststalker
 Urn of Godfire
@@ -18238,6 +18278,7 @@ Verduran Emissary
 Verduran Enchantress
 Verdurous Gearhulk
 Verge Rangers
+Verity Circle
 Verix Bladewing
 Vermiculos
 Vermin Gorger
