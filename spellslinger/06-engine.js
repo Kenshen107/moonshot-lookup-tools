@@ -798,6 +798,8 @@ function eliminate(P, reason) {
     ['bf', 'hand', 'gy', 'exile', 'library', 'command'].forEach(z => { P[z].length = 0; });
     G.attackers = G.attackers.filter(u => onBf(u));
     Object.keys(G.blocks).forEach(k => { if (!onBf(Number(k))) delete G.blocks[k]; });
+    // a card can knock a player out directly (Pact of Negation not paid): in a duel, or when one player is left, the game ends
+    if (!G.over) { const left = G.players.filter(X => !X.out); if (G.players.length === 2 && left.length <= 1) endGame(left.length ? left[0].i : null, reason); }
 }
 
 // ---- Mana ----

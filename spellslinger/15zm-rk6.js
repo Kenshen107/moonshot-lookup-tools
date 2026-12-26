@@ -214,7 +214,7 @@ Object.assign(CMD, {
     rk6_pactPay(P, e, t, src) {
         const cost = parseCost('{3}{U}{U}'); const plan = planPayment(P, cost);
         if (plan) { plan.forEach(s => tapSource(P, s)); log(`${P.name} ${you(P) ? 'pay' : 'pays'} {3}{U}{U} for ${src.card.name}.`); }
-        else { log(`${P.name} can't pay {3}{U}{U} for ${src.card.name}, and ${you(P) ? 'lose' : 'loses'} the game.`); eliminate(P, `${you(P) ? 'You' : P.name} didn't pay for ${src.card.name}.`); }
+        else { log(`${P.name} can't pay {3}{U}{U} for ${src.card.name}, and ${you(P) ? 'lose' : 'loses'} the game.`); eliminate(P, `${you(P) ? 'You' : P.name} didn't pay for ${src.card.name}.`); const left = G.players.filter(X => !X.out); if (left.length <= 1 && !G.over) endGame(left.length ? left[0].i : null, `${P.name} didn't pay for ${src.card.name}.`); }
     }
 });
 Object.assign(CMD_SCORE, { rk6_pactDelay: () => 0, rk6_pactPay: () => 0 });

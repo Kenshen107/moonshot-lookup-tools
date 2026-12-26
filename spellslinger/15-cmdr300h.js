@@ -362,7 +362,7 @@ Object.assign(CMD, {
     // Doctor Doom, Unrivaled: draw a card and lose 1 life; if your library is empty, you win
     h_doom(P, e, t, src) {
         drawCards(P, 1); h_lose(P, 1);
-        if (!P.library.length && !P.out) { log(`${P.name} ${you(P) ? 'have' : 'has'} no cards in their library: ${P.name} ${you(P) ? 'win' : 'wins'} the game!`); foes(P).forEach(F => { if (!F.out && typeof eliminate === 'function') eliminate(F, `${P.name} won with ${src.card.name}`); }); }
+        if (!P.library.length && !P.out) { log(`${P.name} ${you(P) ? 'have' : 'has'} no cards in their library: ${P.name} ${you(P) ? 'win' : 'wins'} the game!`); foes(P).forEach(F => { if (!F.out && typeof eliminate === 'function') eliminate(F, `${P.name} won with ${src.card.name}`); }); if (!G.over) endGame(P.i, `${P.name} won with ${src.card.name}.`); }
     },
     // Hidetsugu, Devouring Chaos: exile the top card, you may play it this turn; damage equal to a nonland card's mana value
     async h_hidetsugu(P, e, t, src) {
