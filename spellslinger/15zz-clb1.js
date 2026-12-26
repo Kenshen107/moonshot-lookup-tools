@@ -661,10 +661,10 @@ CMD.cb_mold = async function (P, e, t, src) { if (otcHuman(P) && !(await askYes(
     const sbf = staticBuffs;
     staticBuffs = function (o) {
         const b = sbf.apply(this, arguments);
-        if (G && o && o.card && isCreature(o)) allPerms().filter(q => q.attachedTo === o.uid && Rx(q).cbBaldric1 && !lostAbilities(q)).forEach(q => { const P = G.players[q.owner]; [['Cleric', 'lifelink'], ['Rogue', 'deathtouch'], ['Warrior', 'haste'], ['Wizard', 'flying']].forEach(([ty, kw]) => { if (P.bf.some(x => isCreature(x) && hasType(x, ty)) && !b.kw.includes(kw)) b.kw.push(kw); }); });
+        if (G && o && o.card && isCreature(o)) attachmentsOf(o.uid).filter(q => Rx(q).cbBaldric1 && !lostAbilities(q)).forEach(q => { const P = G.players[q.owner]; [['Cleric', 'lifelink'], ['Rogue', 'deathtouch'], ['Warrior', 'haste'], ['Wizard', 'flying']].forEach(([ty, kw]) => { if (P.bf.some(x => isCreature(x) && hasType(x, ty)) && !b.kw.includes(kw)) b.kw.push(kw); }); });
         return b;
     };
     const dm = damage;
-    damage = function (target, n, src) { if (G && target && target.card && isCreature(target) && n > 0 && allPerms().some(q => q.attachedTo === target.uid && Rx(q).cbBaldric2 && !lostAbilities(q) && cbParty(G.players[q.owner]) >= 4)) { log(`The damage to ${target.card.name} is prevented (Multiclass Baldric).`); return 0; } return dm.apply(this, arguments); };
+    damage = function (target, n, src) { if (G && target && target.card && isCreature(target) && n > 0 && attachmentsOf(target.uid).some(q => Rx(q).cbBaldric2 && !lostAbilities(q) && cbParty(G.players[q.owner]) >= 4)) { log(`The damage to ${target.card.name} is prevented (Multiclass Baldric).`); return 0; } return dm.apply(this, arguments); };
 }
 CMD.cb_hauntedPump = function (P, e, t, src) { if (!onBf(src.uid)) return; P.bf.filter(x => isCreature(x) && (x === src || (src.card.type.split('\u2014')[1] || '').trim().split(/\s+/).filter(Boolean).some(ty => hasType(x, ty)))).forEach(x => { x.tp += 2; x.tkw.push('undying'); }); };

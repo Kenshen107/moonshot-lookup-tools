@@ -26,9 +26,9 @@ function parseCost(str) {
         if (/^\d+$/.test(s)) c.generic += Number(s);
         else if (s === 'X') { c.x = true; c.xn = (c.xn || 0) + 1; }
         else if ('WUBRGC'.includes(s) && s.length === 1) c[s]++;
-        else if (/^[WUBRG]\/P$/.test(s) || /^[WUBRG]\/[WUBRG]$/.test(s)) { c[s[0]]++; if (s[2] === 'P') (c.phy = c.phy || []).push(s[0]); } // hybrid: pay the first color; Phyrexian: that color, or 2 life when mana can't (15zw-eoc0.js)
+        else if (/^[WUBRG]\/P$/.test(s) || /^[WUBRG]\/[WUBRG]$/.test(s)) { c[s[0]]++; if (s[2] === 'P') (c.phy = c.phy || []).push(s[0]); else (c.hy = c.hy || []).push(s[0] + s[2]); } // hybrid: counted as the first color and remembered in `hy`, so either color pays it (costOptions, 06-engine.js); Phyrexian: that color, or 2 life when mana can't (15zw-eoc0.js)
         else if (/^C\/[WUBRG]$/.test(s)) { c.C++; (c.hyb = c.hyb || []).push(s[2]); } // {C/W}: colorless or white; paid with {C} first, the planPayment wrapper (15zj-sevendecks.js) tries the color
-        else if (/^2\/[WUBRG]$/.test(s)) c.generic += 2;
+        else if (/^2\/[WUBRG]$/.test(s)) { c.generic += 2; (c.two = c.two || []).push(s[2]); } // {2/W}: two generic or one {W}
         else c.odd = true;
     });
     return c;
@@ -184,7 +184,7 @@ const EFFECTS = [
     [/^§dig (\d+) (\S+) (hand|top)$/, m => ({ t: 'dig', n: +m[1], what: m[2].replace(/_/g, ' '), to: m[3] })],
     [/^put (\w+) \+1\/\+1 counters? on (?:another )?target (?:creature|artifact or creature|creature or vehicle|creature or artifact)(?: you control)?$/, m => ({ t: 'counters', n: num(m[1]), target: 'creature', good: true })],
     // Creature lands: "~ becomes a 2/2 creature with all creature types until end of turn"
-    [/^(?:until end of turn, )?~ becomes an? (\d+)\/(\d+) ([a-z ]*?)(?:artifact )?creature(?: with ([a-z ,]+?))?(?: and all creature types)?(?: until end of turn)?$/, m => ({ t: 'animate', p: +m[1], q: +m[2], kw: (m[4] || '').replace(/all creature types/, '').split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(x => x && KEYWORDS.includes(x)) })],
+    [/^(?:until end of turn, )?~ becomes an? (\d+)\/(\d+) ([a-z ]*?)(?:artifact )?creature(?: with ([a-z ,]+?))?(?: and all creature types)?(?: until end of turn)?$/, m => ({ t: 'animate', p: +m[1], q: +m[2], kw: (m[4] || '').replace(/ in addition to its other types$/, '').replace(/all creature types/, '').split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(x => x && KEYWORDS.includes(x)) })],
     [/^~ can't be blocked this turn$/, () => ({ t: 'pump', p: 0, q: 0, kw: ['unblockable'], target: 'self', good: true })],
     // "Exile the top card of your library. You may play it this turn."
     [/^exile the top (?:(\w+) )?cards? of your library$/, m => ({ t: 'exileTop', n: m[1] ? num(m[1]) : 1 })],
@@ -469,6 +469,7 @@ function parseEffects(text) {
                 const parsed = bits.length > 1 ? bits.map(b => parseEffects(b)) : null;
                 if (parsed && parsed.every(Boolean)) { parsed.flat().forEach(h => { if (may) h.may = true; if (cond) h.cond = cond; out.push(h); }); continue; }
             }
+            if (hit && typeof refineEffect === 'function') hit = refineEffect(p, hit); // put back a limit the pattern dropped (02b-token-reader.js)
             // A wording that gives several effects at once
             if (Array.isArray(hit)) { if (!hit.every(h => h && !(h.kw && !allKnown(h.kw)))) return null; hit.forEach(h => { if (may) h.may = true; if (cond) h.cond = cond; if (ifDo) h.ifDo = true; if (ifDont) h.ifDont = true; if (kicked) h.kicked = true; out.push(h); }); continue; }
             if (!hit || (hit.n === undefined && 'n' in hit) || (hit.kw && !allKnown(hit.kw))) return null;
@@ -522,6 +523,18 @@ function parseTappedUnless(c) {
         return { has: of };
     }
     return null;
+}
+// A card with "{T}: Add {C}" and a second mana ability (a color for 1 life, only for some spells, or one that keeps the land tapped) kept only the second one,
+// so Starting Town always cost a life and Voldaren Estate could pay for Vampires only. The plain {C} is always there (2026-12-26, 50 cards).
+function keepColorless(R, card) {
+    const m = R.mana;
+    if (!m || m.fixed || !m.colors || m.colors.includes('C') || m.n !== 1 || m.fee || !/^\{T\}: Add \{C\}\.(?: \(|$)/m.test(card.text || '')) return;
+    const cols = m.colors.slice(), was = m.freeC; if (was) return;
+    if (m.cond) { m.freeC = true; return; } // the colors have a condition: the engine falls back to {C} (15zr-sw1.js)
+    const n = R.mana = { ...m, colors: ['C', ...cols], freeC: true };
+    if (n.life) { n.pain = { colors: cols, life: n.life }; delete n.life; }
+    if (n.onlyType) { n.limit = { test: 'type:' + (n.onlyType.includes('|') ? `(${n.onlyType})` : n.onlyType), free: ['C'] }; delete n.onlyType; }
+    else if (n.only) { n.limit = { test: 'kind:' + n.only, free: ['C'] }; delete n.only; }
 }
 // Reads a card as printed first; only when something is left unread is it read a second time with older wordings rewritten to the
 // current Oracle wording (02d-normalize.js), and the second reading is kept only if it leaves fewer lines unread. So the rewrite can
@@ -700,6 +713,7 @@ function rulesRead(card, norm) {
         // Overload (702.96): "target" becomes "each" - read the spell again with that wording
         if ((m = line.match(/^Overload ((?:\{[^}]+\})+)$/))) {
             const body = lines.filter(l => l !== lines[li] && !/^Overload /.test(l)).join(' ')
+                .replace(/\btarget player (discards|draws|mills|loses|gains)\b/gi, 'each player $1') // Mind Rake
                 .replace(/~ deals (\w+) damage to target creature/g, '~ deals $1 damage to each creature')
                 .replace(/Target creature you don't control gets ([^.]+?) until end of turn/g, "All creatures you don't control get $1 until end of turn")
                 .replace(/Target creature you control gets ([^.]+?) and gains /g, 'Creatures you control get $1 and gain ').replace(/Target creature you control gets /g, 'Creatures you control get ')
@@ -869,6 +883,7 @@ function rulesRead(card, norm) {
     if (R.approx) { if (R.support === 'full') R.support = 'partial'; R.why = [R.approx, R.why].filter(Boolean).join(' '); }
     if (R.kw.has('flash') && R.kind !== 'instant') R.flash = true;
     if (R.isAura && !R.buff) R.buff = { p: 0, q: 0, kw: [] };
+    keepColorless(R, card);
     Object.defineProperty(card, '_r', { value: R, enumerable: false, configurable: true });
     return R;
 }

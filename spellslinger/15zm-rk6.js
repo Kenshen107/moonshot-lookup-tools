@@ -216,7 +216,14 @@ Object.assign(CMD, {
     rk6_pactPay(P, e, t, src) {
         const cost = parseCost('{3}{U}{U}'); const plan = planPayment(P, cost);
         if (plan) { plan.forEach(s => tapSource(P, s)); log(`${P.name} ${you(P) ? 'pay' : 'pays'} {3}{U}{U} for ${src.card.name}.`); }
-        else { log(`${P.name} can't pay {3}{U}{U} for ${src.card.name}, and ${you(P) ? 'lose' : 'loses'} the game.`); eliminate(P, `${you(P) ? 'You' : P.name} didn't pay for ${src.card.name}.`); const left = G.players.filter(X => !X.out); if (left.length <= 1 && !G.over) endGame(left.length ? left[0].i : null, `${P.name} didn't pay for ${src.card.name}.`); }
+        else { log(`${P.name} can't pay {3}{U}{U} for ${src.card.name}, and ${you(P) ? 'lose' : 'loses'} the game.`); eliminate(P, `${you(P) ? 'You' : P.name} didn't pay for ${src.card.name}.`); }
     }
 });
 Object.assign(CMD_SCORE, { rk6_pactDelay: () => 0, rk6_pactPay: () => 0 });
+{   // the computer doesn't cast a Pact it could never pay for next turn (it lost games on turn 7 that way)
+    const ccn = canCastNow;
+    canCastNow = function (P, o) {
+        if (P && P.isAI && o && o.card && /\bPact\b/.test(o.card.name) && /rk6_pactDelay/.test(JSON.stringify(Rx(o).spell || '')) && P.bf.filter(x => manaOf(x)).length < 5) return false;
+        return ccn.apply(this, arguments);
+    };
+}

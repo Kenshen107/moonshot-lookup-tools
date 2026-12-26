@@ -83,7 +83,9 @@ async function openTestPage(ctx, server, query = 'autoplay&format=none') {
 
 // In-page helpers every suite uses. Installed once with installHelpers(page).
 const HELPERS = `
+// A suite that plays a seat as a person can call T.answerTargets(): a target prompt nobody answers for a moment gets the computer's pick (and a "respond?" prompt lets it resolve), so one prompt can't stop every later check
 window.T = {
+    answerTargets(ms = 250) { let last = null, since = 0; return setInterval(() => { const m = G && G.mode; if (!m || !['target', 'respond'].includes(m.type) || !m.resolve) { last = null; return; } if (m !== last) { last = m; since = Date.now(); return; } if (Date.now() - since < ms) return; last = null; G.mode = null; if (m.type === 'respond') { m.resolve(false); return; } m.resolve(aiPickTarget(G.players[m.who], m.e, m.source, m.valid) || aiForcedTarget(G.players[m.who], m.e, m.valid) || null); }, 60); },
     // Cards by name from Scryfall (through the game's own loader and card cache)
     async cards(names) {
         const parsed = parseDeckText(names.map(n => '1 ' + n).join('\\n'));
@@ -114,8 +116,10 @@ window.T = {
 async function installHelpers(page) { await page.evaluate(HELPERS); }
 
 // Runs a list of named checks in the page. A check is [label, passed, detail?].
+// A check's detail may hold game objects that point at each other
+function safeJSON(v) { const up = []; try { return JSON.stringify(v) || ''; } catch (e) { return JSON.stringify(v, function (k, x) { if (x && typeof x === 'object') { while (up.length && up[up.length - 1] !== this) up.pop(); if (up.includes(x)) return '[circular]'; up.push(x); } return x; }) || ''; } }
 function formatChecks(list) {
-    return list.map(([label, ok, detail]) => ({ label, ok: !!ok, detail: detail === undefined ? undefined : JSON.stringify(detail).slice(0, 300) }));
+    return list.map(([label, ok, detail]) => ({ label, ok: !!ok, detail: detail === undefined ? undefined : safeJSON(detail).slice(0, 300) }));
 }
 
 function printResults(suite, results, extraErrors = []) {

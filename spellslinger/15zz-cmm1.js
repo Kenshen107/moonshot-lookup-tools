@@ -295,7 +295,7 @@ CMD.cm_bane = async function (P, e, t, src) { const D = cbDefenderOf(src); if (!
 TRIG_FN.cm_selfEnters = (o, ctx) => ctx.o === o;
 const cmEnch = o => !!o && o.card && /\bEnchantment\b/.test(o.card.type);
 const cmMVsum = (P, f) => P.bf.filter(f).reduce((a, x) => a + (x.card.cmc || 0), 0);
-const cmStarfieldOn = o => !!G && !!o && !!o.uid && !!o.card && cmEnch(o) && !/\bAura\b/.test(o.card.type) && !/\bCreature\b/.test(o.card.type) && onBf(o.uid) && allPerms().some(s => s !== o && s.owner === o.owner && Rx(s).cmStarfield && !lostAbilities(s)) && G.players[o.owner].bf.filter(cmEnch).length >= 5;
+const cmStarfieldOn = o => !!G && !!o && !!o.uid && !!o.card && cmEnch(o) && !/\bAura\b/.test(o.card.type) && !/\bCreature\b/.test(o.card.type) && permsBy('cmStarfield', a => !!Rx(a).cmStarfield).some(s => s !== o && s.owner === o.owner && !lostAbilities(s)) && onBf(o.uid) && G.players[o.owner].bf.filter(cmEnch).length >= 5;
 {
     const land = leaLandCreature;
     leaLandCreature = function (o) { return cmStarfieldOn(o) || land.apply(this, arguments); };

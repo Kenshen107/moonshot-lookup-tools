@@ -755,14 +755,14 @@ Object.assign(CMD, {
         if (!f) return; sacPerm(P, f); P.bf.filter(isCreature).forEach(x => putCounters(x, 1, P));
     },
     grunn(P, e, t, src) { if (!onBf(src.uid)) return; src.tp += pow(src); src.tq += tou(src); log(`${src.card.name}'s power and toughness are doubled until end of turn.`); },
-    kemba(P, e, t, src) { const n = allPerms().filter(a => a.attachedTo === src.uid && /\bEquipment\b/.test(a.card.type)).length; if (n > 0) applyEffect(P, { t: 'token', n, p: 2, q: 2, name: 'white Cat', kw: [] }, null, src); },
+    kemba(P, e, t, src) { const n = attachmentsOf(src.uid).filter(a => /\bEquipment\b/.test(a.card.type)).length; if (n > 0) applyEffect(P, { t: 'token', n, p: 2, q: 2, name: 'white Cat', kw: [] }, null, src); },
     aangKatara(P, e, t, src) { const n = P.bf.filter(x => x.tapped && (isCreature(x) || /\bArtifact\b/.test(x.card.type))).length; if (n > 0) applyEffect(P, { t: 'token', n, p: 1, q: 1, name: 'white Ally', kw: [] }, null, src); },
     tolsimir(P, e, t, src) { if (P.bf.some(x => x.token && x.card.name === 'Voja')) return; applyEffect(P, { t: 'token', n: 1, p: 2, q: 2, name: 'green white Wolf', kw: [], named: 'Voja', legendary: true }, null, src); },
     async livaan(P, e, t, src) { const sp = G.ctxRaw && G.ctxRaw.o; const x = await pickOwn(P, P.bf.filter(isCreature), `${src.card.name}: target creature gets +X/+0`, { rank: (a, b) => pow(b) - pow(a) }); if (x && sp) { x.tp += sp.card.cmc || 0; log(`${x.card.name} gets +${sp.card.cmc || 0}/+0 until end of turn.`); } },
     smaug(P, e, t, src) { const n = (G.ctxRaw && G.ctxRaw.n) || G.ctxCount || 0; if (n > 0) applyEffect(P, { t: 'artToken', kind: 'treasure', n }, null, src); },
     async ojutaiSoW(P, e, t, src) { const pool = foes(P).flatMap(F => F.bf).filter(x => !/\bLand\b/.test(x.card.type)); const x = (P.isAI || AUTOPLAY) ? pool.sort((a, b) => permValue(b) - permValue(a))[0] : await pickCard(P, pool, `${src.card.name}: tap target nonland permanent`, { optional: true }); if (x) { x.tapped = true; x.skipUntap = true; log(`${x.card.name} is tapped and won't untap during its controller's next untap step.`); } },
     bolster2(P, e, t, src) { const cs = P.bf.filter(isCreature); if (!cs.length) return; const w = cs.sort((a, b) => tou(a) - tou(b))[0]; putCounters(w, 2, P); log(`${w.card.name} gets two +1/+1 counters (bolster 2).`); },
-    jorKadeenFG(P, e, t, src) { const n = P.bf.filter(x => isCreature(x) && allPerms().some(a => a.attachedTo === x.uid && /\bEquipment\b/.test(a.card.type))).length; if (!onBf(src.uid)) return; src.tp += n; src.tq += n; if (pow(src) >= 4) drawCards(P, 1); },
+    jorKadeenFG(P, e, t, src) { const n = P.bf.filter(x => isCreature(x) && attachmentsOf(x.uid).some(a => /\bEquipment\b/.test(a.card.type))).length; if (!onBf(src.uid)) return; src.tp += n; src.tq += n; if (pow(src) >= 4) drawCards(P, 1); },
     slurrk(P, e, t, src) { P.bf.filter(x => isCreature(x) && x.counters > 0).forEach(x => putCounters(x, 1, P)); },
     async brightPalm(P, e, t, src) {
         const pool = P.bf.filter(x => isCreature(x) && x.counters > 0); const x = await pickOwn(P, pool, `${src.card.name}: double the +1/+1 counters on a creature`, { rank: (a, b) => b.counters - a.counters });
@@ -784,7 +784,7 @@ Object.assign(CMD, {
     },
     piru(P, e, t, src) { allPerms().filter(x => isCreature(x) && !/\bLegendary\b/.test(x.card.type)).forEach(x => damage(x, 7, src)); },
     async totentanz(P, e, t, src) { const pool = (G.attackers || []).map(onBf).filter(x => x && x.owner === P.i && hasType(x, 'Rat')); const x = await pickOwn(P, pool, `${src.card.name}: target attacking Rat gains deathtouch`, {}); if (x) x.tkw.push('deathtouch'); },
-    valduk(P, e, t, src) { const n = allPerms().filter(a => a.attachedTo === src.uid && /\b(Aura|Equipment)\b/.test(a.card.type)).length; if (n <= 0) return; applyEffect(P, { t: 'token', n, p: 3, q: 1, name: 'red Elemental', kw: ['trample', 'haste'], sacEnd: true }, null, src); },
+    valduk(P, e, t, src) { const n = attachmentsOf(src.uid).filter(a => /\b(Aura|Equipment)\b/.test(a.card.type)).length; if (n <= 0) return; applyEffect(P, { t: 'token', n, p: 3, q: 1, name: 'red Elemental', kw: ['trample', 'haste'], sacEnd: true }, null, src); },
     async yennett(P, e, t, src) {
         const top = P.library[P.library.length - 1]; if (!top) return; log(`${P.name} reveal${you(P) ? '' : 's'} ${top.card.name}.`);
         if ((top.card.cmc || 0) % 2 === 1 && !/\bLand\b/.test(top.card.type)) { const ok = (P.isAI || AUTOPLAY) ? true : await askYes(P, `${src.card.name}: cast ${top.card.name} without paying its mana cost?`, { card: top.card }); if (ok && await castFreeFrom(P, top, null)) return; }
