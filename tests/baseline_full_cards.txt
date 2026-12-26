@@ -13135,6 +13135,7 @@ Rimeshield Frost Giant
 Rimewood Falls
 Rimrock Knight // Boulder Rush
 Ring of Gix
+Ring of Ma'rûf
 Ring of Three Wishes
 Ring of Thune
 Ring of Valkas
@@ -14181,6 +14182,7 @@ Shadows of the Past
 Shadowy Backstreet
 Shadrix Silverquill
 Shady Informant
+Shahrazad
 Shaile, Dean of Radiance // Embrose, Dean of Shadow
 Shake the Foundations
 Shalai and Hallar
