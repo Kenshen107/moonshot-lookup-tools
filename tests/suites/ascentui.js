@@ -9,6 +9,8 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
     const { page, errors } = await openTestPage(h.ctx, h.server);
     await installHelpers(page);
     const results = [];
+    // Campaign mode's screen was taken out of the page on 2026-12-11 (owner); the code is kept. These checks come back by themselves if #ascentApp does.
+    if (!await page.evaluate(() => !!document.getElementById('ascentApp'))) { console.log('SKIP: the Campaign screen is not in the page'); await h.close(); process.exit(0); }
     const run = async (label, fn) => { try { const r = await page.evaluate(fn); results.push(...formatChecks(r.map(([l, c, d]) => [l, c, d]))); } catch (e) { results.push(...formatChecks([[label + ' threw: ' + e.message.split('\n')[0], false]])); } };
     await run('setup', async () => {
         const raw = await (await fetch('/__cards.json')).json();
@@ -117,6 +119,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
         await page.screenshot({ path: path.join(ROOT, 'tests', '.out', `ascent-${t}.png`) }).catch(() => {});
     }
     results.push(...formatChecks([['no page errors', errors.length === 0, errors.slice(0, 3)]]));
-    printResults('ascentui', results, []);
+    const ok = printResults('ascentui', results, []);
     await h.close();
+    process.exit(ok ? 0 : 1);
 })();

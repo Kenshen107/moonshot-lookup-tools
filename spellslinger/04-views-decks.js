@@ -773,6 +773,7 @@ async function renderDeckPicker() {
                     <button type="button" class="btn primary" onclick="dkNewMenu()">➕ New Deck</button>
                     <button type="button" class="btn" onclick="importDialog()">📥 Import</button>
                     <button type="button" class="btn gold" onclick="starterPicker()">🎁 Starters</button>
+                    ${typeof drPanel === 'function' ? `<button type="button" class="btn" id="dkTogether" onclick="${DR.joined ? 'drShow()' : 'drPanel()'}">👥 ${DR.joined ? `Back to ${esc(DR.deck.name)}` : 'Build together'}</button>` : ''}
                 </div>
             </div>
         </div>
@@ -1348,6 +1349,7 @@ function renderBuilderHead() {
                         <button class="btn gold" onclick="playtestDeck()">🧪 Playtest</button>
                         <button class="btn" onclick="if (typeof deckLabJump === 'function') deckLabJump()" title="Run Turn-4 stress test, AI Gauntlet &amp; A/B card swap tests">🔬 Deck Lab</button>
                         <button class="btn" onclick="bulkEdit()">✏️ Bulk edit</button>
+                        ${typeof drFromBuilder === 'function' ? '<button class="btn" onclick="drFromBuilder()" title="Open this deck in a room your friends can edit with you">👥 Build together</button>' : ''}
                         <button class="btn primary" onclick="saveDeck()">💾 Save</button>
                         <button class="btn" onclick="closeBuilder()">← Back</button>
                     </div>
