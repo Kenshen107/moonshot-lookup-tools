@@ -1415,6 +1415,7 @@ Beckett Mariner, Impetuous Ensign
 Beckon Apparition
 Become Immense
 Become the Avalanche
+Become the Pilot
 Bedeck // Bedazzle
 Bedevil
 Bedhead Beastie
@@ -1522,6 +1523,7 @@ Big Play
 Big Score
 Big Wheel
 Bigfin Bouncer
+Bigger on the Inside
 Bighorner Rancher
 Bilbo Baggins, Burglar // Take a Glance
 Bilbo's Deadly Slice
@@ -1533,6 +1535,7 @@ Bile Blight
 Bile Urchin
 Bile-Vial Boggart
 Bilious Skulldweller
+Bill Potts
 Billiard Room
 Billowing Shriekmass
 Bind
@@ -2907,6 +2910,7 @@ Clamorous Ironclad
 Clan Crafter
 Clan Defiance
 Clan Guildmage
+Clara Oswald
 Clarion Cathars
 Clash of Wills
 Class-4 Tactical Cube
@@ -3180,6 +3184,7 @@ Condescend
 Conduit Pylons
 Conduit of Worlds
 Cone of Flame
+Confession Dial
 Confidence from Strength
 Confirm Suspicions
 Confiscate
@@ -3685,6 +3690,7 @@ Damning Verdict
 Damocles Base, Sword of Kang
 Dampening Pulse
 Damping Matrix
+Dan Lewis
 Dance of Shadows
 Dance of the Manse
 Dance with Calamity
@@ -3696,6 +3702,7 @@ Daniels, Temporal Agent
 Danitha Capashen, Paragon
 Danitha, Benalia's Hope
 Danitha, New Benalia's Light
+Danny Pink
 Dapper Shieldmate
 Daraja Griffin
 Darba
@@ -5426,6 +5433,7 @@ Fabled Passage
 Fabricate
 Face of Fear
 Faceless Butcher
+Faceless One
 Facet Reader
 Facevaulter
 Fact or Fiction
@@ -5900,6 +5908,7 @@ Flametongue Yearling
 Flamewake Phoenix
 Flamewave Invoker
 Flaming Sword
+Flaming Tyrannosaurus
 Flanking Troops
 Flare
 Flare of Cultivation
@@ -5912,6 +5921,7 @@ Flash Counter
 Flash Photography
 Flashfires
 Flashfreeze
+Flatline
 Flatten
 Flawless Forgery
 Flawless Maneuver
@@ -6216,6 +6226,7 @@ Frontline Medic
 Frontline Rebel
 Frontline Sage
 Frost Breath
+Frost Fair Lure Fish
 Frost Giant
 Frost Lynx
 Frost Marsh
@@ -6236,6 +6247,7 @@ Fuel for the Cause
 Fuel the Flames
 Fugitive Listener
 Fugitive Wizard
+Fugitive of the Judoon
 Fugue
 Full Flowering
 Full Throttle
@@ -7004,6 +7016,7 @@ Grafted Exoskeleton
 Grafted Growth
 Grafted Identity
 Grafted Wargear
+Graham O'Brien
 Grand Abolisher
 Grand Arbiter Augustin IV
 Grand Ball Guest
@@ -7542,6 +7555,7 @@ Heartwood Treefolk
 Heat Ray
 Heated Debate
 Heaven // Earth
+Heaven Sent
 Heavenly Blademaster
 Heavenly Qilin
 Heavily Armored
@@ -8075,6 +8089,7 @@ Impale
 Impaler Shrike
 Impassioned Orator
 Impeccable Timing
+Impending Flux
 Imperial Aerosaur
 Imperial Ceratops
 Imperial Edict
@@ -8546,6 +8561,7 @@ Jegantha, the Wellspring
 Jenara, Asura of War
 Jennifer Walters // The Sensational She-Hulk
 Jennika, Bad Apple Big Sister
+Jenny Flint
 Jenny, Generated Anomaly
 Jenova, Ancient Calamity
 Jenson Carthalion, Druid Exile
@@ -9255,6 +9271,7 @@ Last Caress
 Last Gasp
 Last Kiss
 Last March of the Ents
+Last Night Together
 Last Thoughts
 Last Word
 Lasting Tarfire
@@ -9751,6 +9768,7 @@ Lumithread Field
 Lumra, Bellow of the Woods
 Lunar Avenger
 Lunar Frenzy
+Lunar Hatchling
 Lunarch Veteran // Luminous Phantom
 Lunatic Pandora
 Lunge
@@ -9805,6 +9823,7 @@ Madame Hydra
 Madame Hydra, Reanimated
 Madame Masque
 Madame Null, Power Broker
+Madame Vastra
 Madblind Mountain
 Madcap Experiment
 Madcap Skills
@@ -10159,6 +10178,7 @@ Maze of Ith
 Mazemind Tome
 Mazirek, Kraul Death Priest
 McCoy, Not a Bricklayer
+Me, the Immortal
 Meadowboon
 Meandering River
 Mechan Assembler
@@ -10200,6 +10220,7 @@ Memory Erosion
 Memory Guardian
 Memory Plunder
 Memory Trap
+Memory Worm
 Memory's Journey
 Menagerie Liberator
 Mendicant Core, Guidelight
@@ -10915,6 +10936,7 @@ Nantuko Shade
 Nantuko Vigilante
 Narci, Fable Singer
 Narcissism
+Nardole, Resourceful Cyborg
 Narnam Cobra
 Narrow Escape
 Narset of the Ancient Way
@@ -11607,6 +11629,7 @@ Orzhov Syndicate
 Orzhova, the Church of Deals
 Oscorp Research Team
 Osgir, the Reconstructor
+Osgood, Operation Double
 Oskar, Rubbish Reclaimer
 Ostiary Thrull
 Ostracize
@@ -12430,6 +12453,7 @@ Psychic Corrosion
 Psychic Drain
 Psychic Impetus
 Psychic Membrane
+Psychic Paper
 Psychic Spear
 Psychic Strike
 Psychic Symbiont
@@ -13154,6 +13178,7 @@ Return Upon the Tide
 Return from the Wilds
 Return of the Wildspeaker
 Return the Favor
+Return the Past
 Return to Battle
 Return to Dust
 Return to Nature
@@ -13334,6 +13359,8 @@ River Kaijin
 River Kelpie
 River Merfolk
 River Sneak
+River Song
+River Song's Diary
 River of Tears
 River's Rebuke
 Riverglide Pathway // Lavaglide Pathway
@@ -13415,6 +13442,7 @@ Romantic Rendezvous
 Romulan Bird-of-Prey
 Romulus
 Rona, Herald of Invasion // Rona, Tolarian Obliterator
+Rona, Sheoldred's Faithful
 Ronin Cavekeeper
 Ronin Houndmaster
 Ronom Unicorn
@@ -14710,6 +14738,7 @@ Sisay, Weatherlight Captain
 Sister Hospitaller
 Sister Repentia
 Sister of Silence
+Sisterhood of Karn
 Sisters of the Flame
 Sivitri Scarzam
 Sivriss, Nightmare Speaker
@@ -14780,6 +14809,7 @@ Skull Fracture
 Skull Prophet
 Skull of Orm
 Skull of Ramos
+Skullbriar, the Walking Grave
 Skullclamp
 Skullmead Cauldron
 Skulltap
@@ -15555,6 +15585,7 @@ Starstorm
 Start // Finish
 Start // Fire
 Start from Scratch
+Start the TARDIS
 Starting Column
 Starting Town
 Startle
@@ -15776,6 +15807,7 @@ Stratosoarer
 Stratozeppelid
 Stratus Dancer
 Straw Soldiers
+Strax, Sontaran Nurse
 Stray from History
 Stream Hopper
 Stream of Acid
@@ -16030,6 +16062,7 @@ Surestrike Trident
 Surge Conductor
 Surge Mare
 Surge Node
+Surge of Brilliance
 Surge of Salvation
 Surge of Thoughtweft
 Surge to Victory
@@ -16649,8 +16682,11 @@ The First Tyrannic War
 The Five Doctors
 The Flesh Is Weak
 The Flood of Mars
+The Flux
+The Foretold Soldier
 The Fourth Doctor
 The Frightful Four
+The Fugitive Doctor
 The Gaffer
 The Gitrog Monster
 The Gitrog, Ravenous Ride
@@ -16716,6 +16752,7 @@ The Ooze
 The Ozolith
 The Peregrine Dynamo
 The Philosopher
+The Prismatic Piper
 The Promise of Kahless
 The Protector
 The Prydwen, Steel Flagship
@@ -16757,9 +16794,11 @@ The Theorist, Jace Beleren
 The Thing
 The Thing, Ben Grimm
 The Third Doctor
+The Thirteenth Doctor
 The Torment of Gollum
 The Toymaker's Trap
 The Traveler
+The Twelfth Doctor
 The Tyrant
 The Unagi of Kyoshi Island
 The Unbeatable Squirrel Girl
@@ -16819,6 +16858,7 @@ Thieving Magpie
 Thieving Otter
 Thieving Skydiver
 Thieving Varmint
+Thijarian Witness
 Thing Swing
 Think Again
 Think Tank
@@ -17447,6 +17487,7 @@ Trusty Companion
 Trusty Machete
 Trusty Packbeast
 Trusty Retriever
+Truth or Consequences
 Trygon Predator
 Trygon Prime
 Trynn, Champion of Freedom
@@ -19117,6 +19158,7 @@ Yargle and Multani
 Yargle, Glutton of Urborg
 Yargle, Goliath of Otaria
 Yarok, the Desecrated
+Yasmin Khan
 Yathan Roadwatcher
 Yavimaya Ancients
 Yavimaya Ants

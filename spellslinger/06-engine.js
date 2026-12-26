@@ -16,7 +16,7 @@ function makeObj(card, owner, extra) {
     { let at = o.attachedTo; Object.defineProperty(o, 'attachedTo', { enumerable: true, configurable: true, get() { return at; }, set(v) { if (v !== at) { at = v; attVer++; } } }); } // attachments are looked up by host (attachmentsOf), so changes are counted
     return o;
 }
-const Rx = o => { const r = o.card._r || rulesFor(o.card); if (o.mcGrant !== undefined && typeof mcView === 'function') return mcView(o, r); return r.msProps ? msView(o, r) : r; }; // msProps: flags that only work at max speed (15n-samutdf.js)
+const Rx = o => { const r = o.card._r || rulesFor(o.card); if (o.mcGrant !== undefined && typeof mcView === 'function') return mcView(o, r); if (o.whoView && typeof whoView === 'function') return whoView(o, r); return r.msProps ? msView(o, r) : r; }; // msProps: flags that only work at max speed (15n-samutdf.js)
 // The player holding the device (G.view; always 0 except in a pass-and-play game) and the other one
 // Fixed seat (live-play redesign, 2026-12-11): in an online game everything this browser's person does or sees belongs to LIVE.seat, whatever G.view says.
 // G.view only says who is acting while another seat's replayed action runs (LIVE.inAct) and, in pass-and-play, whose turn at the device it is.
@@ -880,11 +880,12 @@ function limitOk(o, lim, opts) {
     const t = opts.forType || '';
     if (/^type:/.test(lim.test)) return new RegExp(`\\b${lim.test.slice(5)}\\b`).test(t); // Primal Beyond: only to cast a spell or activate an ability of that type
     if (lim.test === 'legendary') return !!opts.spellKind && /\bLegendary\b/.test(t);
+    if (lim.test === 'whoNoncreature') return !!opts.spellKind && opts.spellKind !== 'creature'; // Nardole: only to cast noncreature spells
     const ok = /\bCreature\b/.test(t) && new RegExp(`\\b${chosenTypeOf(o)}\\b`).test(t);
     return ok && (opts.spellKind === 'creature' || (!opts.spellKind && lim.test === 'chosenOrAbil'));
 }
 function srcColors(o, opts = {}) { const m = manaOf(o); return m && m.limit && !limitOk(o, m.limit, opts) ? [...new Set([...m.limit.free, ...(m.limit.among ? amongColors(G.players[o.owner], m.limit.among) : [])])] : landColorsOf(o); }
-function limitTag(o) { const l = manaOf(o).limit; return l.test === 'legendary' ? 'Legendary' : /^type:/.test(l.test) ? l.test.slice(5) : chosenTypeOf(o); }
+function limitTag(o) { const l = manaOf(o).limit; return l.test === 'whoNoncreature' ? 'Noncreature' : l.test === 'legendary' ? 'Legendary' : /^type:/.test(l.test) ? l.test.slice(5) : chosenTypeOf(o); }
 function landColorsOf(o) {
     if (o.tempMana && G && o.tempMana.turn === G.turn) return ['G'];
     const aura = allPerms().find(a => a.attachedTo === o.uid && Rx(a).landBecomes);
@@ -1817,7 +1818,7 @@ async function castSpell(P, o, presetTarget) {
     // Cascade (702.85): exile until a cheaper nonland card, cast it free
     if (Rx(o).kw.has('cascade') || o.otcCascadeGrant) await cascade(P, o);
     // Demonstrate (702.144): you may copy it; then an opponent copies it too
-    if (Rx(o).demonstrate || (typeof ceDemoGrant === 'function' && ceDemoGrant(P, o))) {
+    if (Rx(o).demonstrate || (typeof ceDemoGrant === 'function' && ceDemoGrant(P, o)) || (typeof whoDemoGrant === 'function' && whoDemoGrant(P, o))) {
         const Q = opp(P), best = X => Math.max(0, ...X.gy.map(x => x.card.cmc || 0));
         const yes = P.isAI ? best(P) >= best(Q) : await askYes(P, `Demonstrate: copy ${o.card.name}? (If you do, ${Q.name} copies it too.)`, { card: o.card, yes: 'Copy it', no: 'No copy' });
         if (yes) {
