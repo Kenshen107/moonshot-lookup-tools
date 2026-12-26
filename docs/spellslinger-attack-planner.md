@@ -36,3 +36,17 @@ It reads only what is on the table and how many cards are in a hand, rolls no di
 `attackSearch` 0 off, 1 pods, 2 duels too. `apMargin` how much better a new plan must be. `apDmg` + `apDmgLow` / life: worth of one damage. `apKill` worth of knocking a player out.
 `apTrade` worth of killing a creature against losing one. `apBack` fear of the swing back. `apFocus` extra for the player it already wanted to hit.
 
+
+## Results (2026-12-26)
+
+Four-player lab pods with two planner seats against two old seats (seats swapped halfway, so an even match is 50%).
+
+| Run | Games finished | Planner seats won | Damage dealt per seat | Creatures lost per seat |
+|---|---|---|---|---|
+| First version | 195 | 60.0% (±7) | 35.1 vs 23.5 | 4.69 vs 5.28 |
+| Final version, seeds 92000+ | 157 of 160 | 56.7% (±8) | 32.5 vs 26.0 | 4.57 vs 5.30 |
+
+- The margin on the final run still touches 50%, so read it as "very likely better", not as an exact size of gain.
+- Planning cost about 230 ms of a 10,000 ms game. The 3 unfinished games were stopped on very large token boards (Scute Swarm and the like).
+- Duels: 600 games showed no gain (51.8%, ±4), so duels keep the old code (300 two-player games match `main` exactly).
+- Not measured: play against people.
