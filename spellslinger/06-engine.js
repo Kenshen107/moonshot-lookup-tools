@@ -4919,7 +4919,7 @@ async function runDelayed(at, active) {
     for (const d of due) { log(d.label); for (const e of d.effects) { if (e.t === 'reboundCast') await applyChoiceEffect(d.P, e, d.src, null); else await applyEffect(d.P, e, null, d.src); } }
 }
 async function endTurn(P) {
-    if (G.over || G.active !== P.i) return;
+    if (G.over || G.active !== P.i || !G.players.includes(P)) return;
     G.mode = null;
     G.phase = 'end';
     emptyPools();
@@ -4973,6 +4973,7 @@ async function endTurn(P) {
 
 // The turn passes to whoever takes the next one (also used when a turn is skipped: Time Vault)
 async function passTurn(P) {
+    if (!G.players.includes(P)) return; // a turn left over from a Shahrazad subgame
     G.extra = G.extra || Z();
     while (G.extra[P.i] > 0 && typeof mkSkipExtra === 'function' && mkSkipExtra(P)) { G.extra[P.i]--; log(`${P.name} ${you(P) ? 'skip' : 'skips'} the extra turn.`); }
     while (G.extraQ && G.extraQ.length && G.players[G.extraQ[0]] && typeof mkSkipExtra === 'function' && mkSkipExtra(G.players[G.extraQ[0]])) { const sk = G.players[G.extraQ.shift()]; log(`${sk.name} ${you(sk) ? 'skip' : 'skips'} the extra turn (Trouble in Pairs).`); }

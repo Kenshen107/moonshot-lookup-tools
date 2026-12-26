@@ -16,4 +16,6 @@ MODAL_ACT_HOOKS.push([/^\{2\}: Choose one —$/, (R, line, bullets) => {
     act(R, '{2}: The next time target land would be destroyed this turn, remove all damage from it instead.', '{2}', [cmd('arn_pyrShield', { target: 'perm', filter: 'land', good: true })]);
 }]);
 clx('{T}: ~ deals 1 damage to target attacking creature. Activate only during the end of combat step.', (R, m, ctx) => { R.arnDesert = true; act(R, ctx.line, '{T}', [cmd('arn_desert', { target: 'creature', filter: 'arn_attacking', good: false })], a => { a.arnEndCombat = true; }); });
+clx('{5}, {T}, Exile ~: The next time you would draw a card this turn, instead put a card you own from outside the game into your hand.', (R, m, ctx) => { act(R, ctx.line, '{5}, {T}, Exile ~', [cmd('arn_ring')]); });
+clx('Players play a Magic subgame, using their libraries as their decks. Each player who doesn\'t win the subgame loses half their life, rounded up.', R => { R.spell = [cmd('arn_shahrazad')]; });
 registerRules({ name: 'arn3', effects: [], triggers: [], examples: [] });

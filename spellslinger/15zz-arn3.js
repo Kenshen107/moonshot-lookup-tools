@@ -1,6 +1,6 @@
 // Spellslinger Duels - Arabian Nights, batch 3 (2026-12-25). Rules pack: rules/arn3.js. Test: tests/suites/arn3.js.
 // Cards: Eye for an Eye, Cuombajj Witches, Guardian Beast, Oubliette, Ifh-Bíff Efreet, Metamorphosis, Nafs Asp, Aladdin's Lamp,
-// City in a Bottle, Pyramids, Desert.
+// City in a Bottle, Pyramids, Desert, Ring of Ma'rûf, Shahrazad.
 
 // ---- City in a Bottle: the names first printed in Arabian Nights (its Mountain was first printed in Alpha) ----
 const ARN_NAMES = new Set(("Abu Ja'far|Aladdin|Aladdin's Lamp|Aladdin's Ring|Ali Baba|Ali from Cairo|Army of Allah|Bazaar of Baghdad|Bird Maiden|Bottle of Suleiman|Brass Man|Camel|City in a Bottle|City of Brass|Cuombajj Witches|Cyclone|Dancing Scimitar|Dandân|Desert|Desert Nomads|Desert Twister|Diamond Valley|Drop of Honey|Ebony Horse|El-Hajjâj|Elephant Graveyard|Erg Raiders|Erhnam Djinn|Eye for an Eye|Fishliver Oil|Flying Carpet|Flying Men|Ghazbán Ogre|Giant Tortoise|Guardian Beast|Hasran Ogress|Hurr Jackal|Ifh-Bíff Efreet|Island Fish Jasconius|Island of Wak-Wak|Jandor's Ring|Jandor's Saddlebags|Jeweled Bird|Jihad|Junún Efreet|Juzám Djinn|Khabál Ghoul|King Suleiman|Kird Ape|Library of Alexandria|Magnetic Mountain|Merchant Ship|Metamorphosis|Mijae Djinn|Moorish Cavalry|Nafs Asp|Oasis|Old Man of the Sea|Oubliette|Piety|Pyramids|Repentant Blacksmith|Ring of Ma'rûf|Rukh Egg|Sandals of Abdallah|Sandstorm|Serendib Djinn|Serendib Efreet|Shahrazad|Sindbad|Singing Tree|Sorceress Queen|Stone-Throwing Devils|Unstable Mutation|War Elephant|Wyluli Wolf|Ydwen Efreet").split('|'));
@@ -67,19 +67,113 @@ async function arnFlushDraws() {
     try {
         while (G.arnDraws.length && !G.over) {
             const d = G.arnDraws.shift(), P = d.P;
-            for (const l of arnLamps(P)) {
+            const armed = arnLamps(P), ring = armed.find(l => l.ring);
+            // two replacements for one draw: the player picks which applies (the Ring takes the draw away, so the Lamp then waits for the next one)
+            const ringFirst = !!ring && (armed.length === 1 || await askYes(P, 'Apply Ring of Ma\'rûf to this draw? (No: Aladdin\'s Lamp first)', { yes: 'Ring', no: 'Lamp first' }));
+            for (const l of ringFirst ? [] : armed.filter(x => !x.ring)) {
                 P.arnLamp.splice(P.arnLamp.indexOf(l), 1);
                 if (!P.library.length) continue;
                 const top = P.library.slice(Math.max(0, P.library.length - l.x)).reverse();
                 const keep = (await pickCard(P, top, 'Aladdin\'s Lamp: choose the card to draw (the rest go to the bottom)', { required: true })) || arnLampBest(P, top);
                 arnLampLook(P, l.x, keep);
             }
-            const was = G.inDrawStep; G.inDrawStep = d.step;
-            arnDrawFn(P, 1); G.inDrawStep = was;
+            if (ring && arnLamps(P).includes(ring)) { P.arnLamp.splice(P.arnLamp.indexOf(ring), 1); await arnRingFetch(P); } // no card is drawn
+            else { const was = G.inDrawStep; G.inDrawStep = d.step; arnDrawFn(P, 1); G.inDrawStep = was; }
             if (d.n > 1) drawCards(P, d.n - 1);
             renderGame();
         }
     } finally { arnFlushing = false; }
+}
+
+// ---- Ring of Ma'rûf: a card you own from outside the game is a card of your collection that isn't in this game (basic lands are unlimited) ----
+const ARN_BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
+function arnOwnedNames(prof, inGame) {
+    const have = {};
+    for (const [id, n] of Object.entries((prof && prof.collection) || {})) { const c = CARDS.get(id); if (c && n > 0) have[c.name] = (have[c.name] || 0) + n; }
+    for (const [name, n] of Object.entries(inGame || {})) if (have[name]) have[name] -= n;
+    return [...new Set([...ARN_BASICS, ...Object.keys(have).filter(k => have[k] > 0)])].sort();
+}
+function arnInGame(P) {
+    const out = {};
+    for (const X of G.players) for (const z of [X.bf, X.hand, X.library, X.gy, X.exile, X.command, X.phased || []]) for (const o of z) if (!o.token && (o.realOwner ?? o.owner) === P.i) out[o.card.name] = (out[o.card.name] || 0) + 1;
+    return out;
+}
+// whose collection: the other account's in a game on one device, this browser's otherwise (online, only the chooser's own browser shows the list)
+const arnProfileOf = P => (G.hotseat && !(typeof liveIsLive === 'function' && liveIsLive()) ? store.get('profile:' + P.name, null) || profile : profile);
+async function arnRingFetch(P) {
+    const name = await askName(P, 'Ring of Ma\'rûf: a card you own from outside the game', { names: arnOwnedNames(arnProfileOf(P), arnInGame(P)), ok: 'Put it in your hand' });
+    if (!name) { log(`${P.name} ${you(P) ? 'choose' : 'chooses'} no card (Ring of Ma'rûf).`); return; }
+    const found = [...CARDS.values()].find(c => c.name === name) || ((await resolveDeckCards(parseDeckText('1 ' + name).main))[0] || {}).card;
+    if (!found) { log(`Ring of Ma'rûf: no card is called ${name}.`); return; }
+    P.hand.push(makeObj(found, P.i));
+    log(`${P.name} ${you(P) ? 'put' : 'puts'} ${found.name} into ${you(P) ? 'your' : 'their'} hand from outside the game (Ring of Ma'rûf).`);
+}
+
+// ---- Shahrazad (rule 720): a subgame with the libraries as decks. The main game waits, untouched, in `main`; the subgame is a G of its own. ----
+// Every zone of the subgame that holds cards, so that all of them find their way back to their owner's library
+const arnZones = P => [P.library, P.hand, P.bf, P.gy, P.exile, P.command, P.phased || []];
+function arnSubPlayer(M) {
+    const P = makePlayer(M.i, M.name, { name: M.deckName, source: M.source, format: G.format, entries: [] }, M.isAI);
+    for (const k of Object.keys(M)) if (/^(ai|persona|avatar|color)/.test(k)) P[k] = M[k];
+    P.out = M.out;
+    return P;
+}
+async function arnSubgame() {
+    const main = G;
+    const sub = { format: main.format, players: [], active: 0, turn: 1, phase: 'setup', log: main.log, attackers: [], blocks: {}, mode: null, over: false, busy: true,
+        stack: [], stackRunning: false, priority: null, campaign: null, view: main.view, hotseat: main.hotseat, arnSub: { main } };
+    const moved = new Set();
+    const take = (from, to, o, i) => { pull(from, o); resetObj(o); o.owner = i; delete o.realOwner; moved.add(o); to.push(o); };
+    G = sub; // makePlayer and everything after it work on the subgame
+    const realEnd = endGame;
+    try {
+        sub.players = main.players.map(arnSubPlayer);
+        for (const [i, M] of main.players.entries()) {
+            const P = sub.players[i];
+            if (M.out) continue;
+            for (const o of M.library.slice()) take(M.library, P.library, o, i);
+            for (const o of M.command.slice().filter(c => c.isCommander)) take(M.command, P.command, o, i); // 720.4b: a commander in the command zone goes along
+            P.commanderUid = M.commanderUid; P.commanderUid2 = M.commanderUid2;
+            shuffle(P.library);
+        }
+        // the end of the subgame is not the end of the match: no result screen, no rewards, no record
+        endGame = function (winner, reason) {
+            if (G !== sub) return realEnd.apply(this, arguments);
+            if (G.over) return;
+            G.over = true; G.winner = winner === undefined ? null : winner; G.reason = String(reason || ''); G.busy = true; G.mode = null;
+            log(`The subgame is over: ${reason}`);
+            renderGame();
+        };
+        actReset();
+        log('Shahrazad: a subgame begins, each library as that player\'s deck.');
+        const playing = () => sub.players.filter(P => !P.out);
+        playing().forEach(P => drawCards(P, 7, true));
+        renderGame();
+        for (const X of playing()) { await handTo(X); await mulligan(X); }
+        for (const X of playing()) await leylineStart(X);
+        const seats = playing();
+        G.active = seats[rand(seats.length)].i;
+        log(`${G.players[G.active].name} ${you(G.players[G.active]) ? 'go' : 'goes'} first in the subgame.`);
+        if (typeof sxOpeningHand === 'function') await sxOpeningHand();
+        G.firstTurn = true;
+        beginTurn();
+        // wait for the subgame to end, then for whatever was still finishing in it
+        await new Promise(resolve => { const t = setInterval(() => { if (sub.over) { clearInterval(t); setTimeout(resolve, AUTOPLAY ? 60 : 1500); } }, 50); });
+    } finally {
+        endGame = realEnd;
+        G = main;
+    }
+    for (const [i, P] of sub.players.entries()) {
+        const M = main.players[i];
+        for (const zone of arnZones(P)) for (const o of zone) {
+            if (!moved.has(o) || o.token) continue; // tokens, copies and cards brought in from outside stay behind
+            resetObj(o); o.owner = i; delete o.realOwner; delete o.phasedOut; delete o.stolenTurn; delete o.stolenBy;
+            (o.isCommander && zone === P.command ? M.command : M.library).push(o);
+        }
+        shuffle(M.library);
+    }
+    renderGame();
+    return sub.winner;
 }
 
 // ---- Desert: the end of combat step, held open only when somebody has a Desert to use in it ----
@@ -296,6 +390,9 @@ async function arnEndCombatStep() {
     drawCards = function (P, n, quiet) {
         if (G && G.phase !== 'setup' && n > 0 && !P.out && arnLamps(P).length) {
             if (lea1Human(P)) { (G.arnDraws = G.arnDraws || []).push({ P, n, step: !!G.inDrawStep }); return; }
+            // the computer owns no card outside its deck: the Ring's replaced draw gives it nothing
+            const ring = arnLamps(P).find(l => l.ring);
+            if (ring) { P.arnLamp.splice(P.arnLamp.indexOf(ring), 1); log(`${P.name} has no card outside the game (Ring of Ma'rûf).`); return n > 1 ? drawCards(P, n - 1, quiet) : undefined; }
             for (const l of arnLamps(P)) {
                 P.arnLamp.splice(P.arnLamp.indexOf(l), 1);
                 if (P.library.length) arnLampLook(P, l.x, arnLampBest(P, P.library.slice(Math.max(0, P.library.length - l.x))));
@@ -364,6 +461,20 @@ Object.assign(CMD, {
         (P.arnLamp = arnLamps(P)).push({ turn: G.turn, x });
         log(`Aladdin's Lamp: ${you(P) ? 'your' : `${P.name}'s`} next draw this turn looks at ${x} card${x === 1 ? '' : 's'}.`);
     },
+    async arn_shahrazad(P, e, t, src) {
+        const winner = await arnSubgame();
+        for (const X of G.players) {
+            if (X.out || X.i === winner || X.life <= 0) continue;
+            const n = Math.ceil(X.life / 2);
+            X.life -= n; X.lostTurn = G.turn;
+            log(`${X.name} didn\'t win the subgame and ${you(X) ? 'lose' : 'loses'} ${n} life.`);
+        }
+        sba();
+    },
+    arn_ring(P) {
+        (P.arnLamp = arnLamps(P)).push({ turn: G.turn, ring: true });
+        log(`Ring of Ma'rûf: ${you(P) ? 'your' : `${P.name}'s`} next draw this turn takes a card from outside the game instead.`);
+    },
     arn_bottleSweep(P, e, t, src) {
         delete src.arnStateQ;
         const gone = allPerms().filter(x => x !== src && !x.token && ARN_NAMES.has(x.card.name));
@@ -375,5 +486,5 @@ Object.assign(CMD, {
     arn_desert(P, e, t, src) { const x = t && t.o; if (x && onBf(x.uid)) { damage(x, 1, src); sba(); } }
 });
 if (typeof CMD_SCORE !== 'undefined') Object.assign(CMD_SCORE, {
-    arn_metamorphosis: () => -100, arn_eye: () => -100, arn_lamp: () => -100, arn_pyrAura: () => -100, arn_pyrShield: () => -100, arn_witches: () => -100, arn_desert: () => -100
+    arn_metamorphosis: () => -100, arn_eye: () => -100, arn_lamp: () => -100, arn_ring: () => -100, arn_shahrazad: () => -100, arn_pyrAura: () => -100, arn_pyrShield: () => -100, arn_witches: () => -100, arn_desert: () => -100
 });
