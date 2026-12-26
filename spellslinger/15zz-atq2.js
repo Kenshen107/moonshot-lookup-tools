@@ -166,6 +166,8 @@ function atqCoffinCheck() {
     ncEnterSync = function (P, o) { if (!Rx(o).atqShape) return es.apply(this, arguments); o.atqNum = 4; };
     const lb = leaveBattlefield;
     leaveBattlefield = function (o) {
+        // tapped and gone in one step (a Treasure): it still became tapped
+        if (o && G && G.atqWatching && o.tapped && o.atqSeen === false && atqArtifact(o) && atqOnField(o)) { o.atqSeen = true; atqNotice({ uid: o.uid, owner: o.owner }, atqWatchers()); }
         if (o && G && onBf(o.uid) && Rx(o).atqSong && !lostAbilities(o)) G.atqSongTurn = G.turn;
         return lb.apply(this, arguments);
     };
