@@ -528,7 +528,7 @@ function aiPlayLand(P) {
     if (!lands.length) return;
     // The colors the hand still needs and the lands don't make
     const have = new Set(P.bf.filter(o => Rx(o).mana).flatMap(o => Rx(o).mana.colors));
-    const want = new Set(P.hand.filter(o => Rx(o).kind !== 'land').flatMap(o => COLORS.filter(c => Rx(o).cost[c] > 0)));
+    const want = new Set(P.hand.filter(o => Rx(o).kind !== 'land').flatMap(o => COLORS.filter(c => costHasColor(Rx(o).cost, c))));
     const score = l => (Rx(l).mana ? Rx(l).mana.colors.filter(c => want.has(c) && !have.has(c)).length * 3 + Rx(l).mana.colors.filter(c => want.has(c)).length : 0) - (Rx(l).entersTapped ? 1 : 0);
     const land = lands.sort((a, b) => score(b) - score(a))[0];
     playLand(P, land);

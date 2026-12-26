@@ -891,7 +891,26 @@ function landColorsOf(o) {
     if (aura && Rx(aura).landBecomes === 'chosen') return [mirageColor(aura, o)];
     return aura ? [Rx(aura).landBecomes] : manaOf(o).colors;
 }
+// Hybrid symbols (107.4e): every way to settle them. {G/W} is {G} or {W}; {2/W} is {2} or {W}. The printed first color comes first; the result has no hybrid symbols left.
+// A cost that was reduced keeps only as many hybrid symbols as it has symbols of their first color. `_two` counts the {2/W}s paid with one colored mana.
+function costOptions(cost) {
+    if (!cost || !((cost.hy && cost.hy.length) || (cost.two && cost.two.length))) return [cost];
+    let out = [{ ...cost, hy: null, two: null }];
+    const pairs = {}; (cost.hy || []).forEach(h => { pairs[h] = (pairs[h] || 0) + 1; });
+    for (const h of Object.keys(pairs)) out = out.flatMap(c => Array.from({ length: Math.min(pairs[h], c[h[0]] || 0) + 1 }, (_, k) => (k ? { ...c, [h[0]]: c[h[0]] - k, [h[1]]: (c[h[1]] || 0) + k } : c)));
+    const twos = {}; (cost.two || []).forEach(t => { twos[t] = (twos[t] || 0) + 1; });
+    for (const t of Object.keys(twos)) out = out.flatMap(c => Array.from({ length: Math.min(twos[t], Math.floor((c.generic || 0) / 2)) + 1 }, (_, i) => { const k = Math.min(twos[t], Math.floor((c.generic || 0) / 2)) - i; return k ? { ...c, generic: c.generic - 2 * k, [t]: (c[t] || 0) + k, _two: (c._two || 0) + k } : c; }));
+    return out;
+}
+const costHasColor = (cost, c) => cost[c] > 0 || (cost.hy || []).some(h => h.includes(c)) || (cost.two || []).includes(c);
+// Join another cost's hybrid symbols to a total (kicker, buyback, replicate...)
+function joinHybrid(c, x, times = 1) { for (let k = 0; k < times; k++) ['hy', 'two', 'phy'].forEach(f => { if (x && x[f] && x[f].length) c[f] = (c[f] || []).concat(x[f]); }); }
 function planPayment(P, cost, extra = 0, exclude = null, opts = {}) {
+    if (!cost || !((cost.hy && cost.hy.length) || (cost.two && cost.two.length))) return planPaymentCore(P, cost, extra, exclude, opts);
+    for (const c of costOptions(cost)) { const r = planPaymentCore(P, c, extra, exclude, opts); if (r) { if (c._two) r._two = c._two; return r; } }
+    return null;
+}
+function planPaymentCore(P, cost, extra = 0, exclude = null, opts = {}) {
     const real = opts.poolOnly ? [] : manaSources(P).filter(o => o !== exclude && !manaOf(o).fee); // Signets are added by the wrapper below
     const channelN = !opts.poolOnly && P.channelTurn === G.turn ? Math.max(0, Math.min(cost.generic + extra + (cost.C || 0), P.life - 1)) : 0; // Channel (Yavimaya Bloomsage): pay 1 life for {C}
     const srcs = [
@@ -1238,12 +1257,12 @@ function totalCost(P, o) {
     if (o.sacN && Rx(o).sacReduce) c.generic = Math.max(0, (c.generic || 0) - Rx(o).sacReduce * o.sacN); // Torgaar
     if (o.exileBlueN && Rx(o).exileBlueReduce) c.generic = Math.max(0, (c.generic || 0) - Rx(o).exileBlueReduce * o.exileBlueN); // March of Swirling Mist
     if (Rx(o).escalate && Array.isArray(o.mode) && o.mode.length > 1) Object.keys(Rx(o).escalate).forEach(k => { if (typeof c[k] === 'number') c[k] += Rx(o).escalate[k] * (o.mode.length - 1); }); // Collective Resistance
-    if (o.kicked && Rx(o).kicker) Object.keys(Rx(o).kicker).forEach(k => { if (typeof c[k] === 'number') c[k] += Rx(o).kicker[k]; });
+    if (o.kicked && Rx(o).kicker) { Object.keys(Rx(o).kicker).forEach(k => { if (typeof c[k] === 'number') c[k] += Rx(o).kicker[k]; }); joinHybrid(c, Rx(o).kicker); }
     if (o.svKickG && typeof c.G === 'number') c.G += 1; // Wastescape Battlemage: kicker {G}
     if (o.svKickU) { if (typeof c.generic === 'number') c.generic += 1; if (typeof c.U === 'number') c.U += 1; } // kicker {1}{U}
-    if (o.kickN && Rx(o).multikicker) Object.keys(Rx(o).multikicker).forEach(k => { if (typeof c[k] === 'number') c[k] += Rx(o).multikicker[k] * o.kickN; });
-    if (o.repN) { const rc = repCostOf(P, o); if (rc) Object.keys(rc).forEach(k => { if (typeof c[k] === 'number') c[k] += rc[k] * o.repN; }); }
-    if (o.buyback && Rx(o).buyback) Object.keys(Rx(o).buyback).forEach(k => { if (typeof c[k] === 'number') c[k] += Rx(o).buyback[k]; });
+    if (o.kickN && Rx(o).multikicker) { Object.keys(Rx(o).multikicker).forEach(k => { if (typeof c[k] === 'number') c[k] += Rx(o).multikicker[k] * o.kickN; }); joinHybrid(c, Rx(o).multikicker, o.kickN); }
+    if (o.repN) { const rc = repCostOf(P, o); if (rc) { Object.keys(rc).forEach(k => { if (typeof c[k] === 'number') c[k] += rc[k] * o.repN; }); joinHybrid(c, rc, o.repN); } }
+    if (o.buyback && Rx(o).buyback) { Object.keys(Rx(o).buyback).forEach(k => { if (typeof c[k] === 'number') c[k] += Rx(o).buyback[k]; }); joinHybrid(c, Rx(o).buyback); }
     return c;
 }
 function floatExcess(P, plan) {
@@ -1254,14 +1273,15 @@ function floatExcess(P, plan) {
 function payFor(P, o) {
     const plan = planPayment(P, totalCost(P, o), extraCost(P, o) + (costOf(P, o).x ? (o.xVal || 0) * xMult(o) : 0), null, payOpts(o));
     if (!plan) return false;
+    const twoPaid = plan._two || 0; // each {2/W} paid with {W} is one mana less spent
     o.treasureSpent = plan.some(x => x.pool ? /~T/.test(x.color) : (!!x.card && x.token && /\bTreasure\b/.test(x.card.type))); // mana from a Treasure was spent to cast it
-    o.manaSpent = costTotal(totalCost(P, o)) + extraCost(P, o) + (costOf(P, o).x ? (o.xVal || 0) * xMult(o) : 0); // "the amount of mana spent to cast it"
+    o.manaSpent = costTotal(totalCost(P, o)) + extraCost(P, o) + (costOf(P, o).x ? (o.xVal || 0) * xMult(o) : 0) - twoPaid; // "the amount of mana spent to cast it"
     // Carnelian Orb: its mana gives a Dragon creature spell haste
     if (Rx(o).kind === 'creature' && /\bDragon\b/.test(o.card.type) && plan.some(x => !x.pool && Rx(x).mana && Rx(x).mana.hasteDragon)) o.hasteOnEnter = G.turn;
     o.convokers = plan.filter(x => !x.pool && isCreature(x) && !manaOf(x)); o.convokedN = o.convokers.length;
     // Cavern of Souls / Delighted Halfling: a spell paid with their limited mana can't be countered
     o.noCounter = plan.some(x => (!x.pool && manaOf(x) && manaOf(x).limit && manaOf(x).limit.uncounter && limitOk(x, manaOf(x).limit, payOpts(o)) && !manaOf(x).limit.free.includes(x._payColor)) || (x.pool && x.color.includes(':') && P.uncTags && P.uncTags.has(x.color.split(':')[1])));
-    o.colorsSpent = [...new Set(plan.map(x => x.pool ? x.color[0] : (x._payColor || (manaOf(x) && manaOf(x).colors && manaOf(x).colors[0]))).filter(c => 'WUBRG'.includes(c || '-')))]; // the colors of mana actually spent (sunburst, converge)
+    o.colorsSpent = [...new Set(plan.flatMap(x => x.manaMode ? x.out : x.pool ? x.color[0] : (x._payColor || (manaOf(x) && manaOf(x).colors && manaOf(x).colors[0]))).filter(c => 'WUBRG'.includes(c || '-')))]; // the colors of mana actually spent (sunburst, converge)
     { const ph = plan.filter(x => x.phyLife).length; if (ph) { o.manaSpent -= ph; o.phyLifePaid = ph; } else o.phyLifePaid = 0; } // Phyrexian mana paid with life isn't mana spent (Compleated)
     o.greenSpent = plan.filter(x => (x.pool ? x.color[0] === 'G' : (x._payColor === 'G' || (!x._payColor && manaOf(x) && manaOf(x).colors.includes('G'))))).length; // adamant
     o.colorlessSpent = plan.filter(x => (x.pool ? x.color[0] === 'C' : (x._payColor === 'C' || (!x._payColor && manaOf(x) && manaOf(x).colors.length === 1 && manaOf(x).colors[0] === 'C')))).length; // adamant with colorless mana (Desecrate Reality)
@@ -1287,7 +1307,14 @@ function applyManaMode() { document.querySelectorAll('.seg [data-mm]').forEach(b
 const manual = P => !P.isAI && !AUTOPLAY && (typeof liveManaMode === 'function' ? liveManaMode(P) : manaMode) === 'manual'; // live games: each seat's own choice, shared by both browsers (16b-live.js)
 function poolCovers(P, cost, extra, opts) { return !!planPayment(P, cost, extra, null, { ...opts, poolOnly: true }); }
 // What the pool still lacks: colored symbols first, then generic
+// What is left to pay. A hybrid cost is shown settled the way that needs the least more mana and that your untapped sources can still finish
 function stillNeeded(P, cost, extra, opts = {}) {
+    const all = costOptions(cost);
+    if (all.length < 2) return stillNeededOne(P, cost, extra, opts);
+    const can = all.filter(c => planPaymentCore(P, c, extra || 0, opts.exclude || null, opts)), sum = n => Object.values(n).reduce((a, b) => a + b, 0);
+    return (can.length ? can : all).map(c => stillNeededOne(P, c, extra, opts)).sort((a, b) => sum(a) - sum(b))[0];
+}
+function stillNeededOne(P, cost, extra, opts = {}) {
     const pool = (P.pool || []).filter(c => !c.includes(':') || (opts.forType && new RegExp(`\\b(?:${c.split(':')[1]})\\b`).test(opts.forType))).map(c => c[0]);
     const out = { generic: 0, W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
     ['W', 'U', 'B', 'R', 'G', 'C'].forEach(c => { for (let i = 0; i < (cost[c] || 0); i++) { const k = pool.indexOf(c); if (k >= 0) pool.splice(k, 1); else out[c]++; } });
@@ -1303,8 +1330,7 @@ function pipsHTML(syms) { return syms.map(c => `<span class="pip ${c[0]}" title=
 function helpsPay(P, o) {
     const m = G.mode;
     if (!m || m.type !== 'pay' || o === m.exclude || !manaSources(P).includes(o)) return false;
-    const need = stillNeeded(P, m.cost, m.extra, m.opts);
-    return need.generic > 0 || landColorsOf(o).some(c => need[c] > 0);
+    return costOptions(m.cost).some(k => { const need = stillNeededOne(P, k, m.extra, m.opts); return need.generic > 0 || landColorsOf(o).some(c => need[c] > 0); });
 }
 // Tap one of your mana sources for one color (asks which, when it makes several)
 function tapForMana(uid, color) {

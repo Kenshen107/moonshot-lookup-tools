@@ -1,5 +1,6 @@
 // Play every Automated card once on a full board and look for trouble (2026-12-25).
-//   node tests/play_pool.js [--shards 4] [--only instant,sorcery] [--limit N] [--grep "text"]
+//   node tests/play_pool.js [--shards 4] [--only instant,sorcery] [--limit N] [--grep "text"] [--person]
+// With --person seat 0 is a person whose prompts are answered at once (the pickers and questions only people see).
 // Every card is cast by the computer from its hand on a prepared four-type board (creatures, an artifact, an enchantment, a planeswalker and lands on both sides, cards in every
 // graveyard), everything it puts on the stack is resolved, and each of its activated abilities is used once. The report lists
 //   errors   - a rule that threw
@@ -19,7 +20,7 @@ async function shard(i, n) {
     const { page } = await openTestPage(h.ctx, h.server);
     await installHelpers(page);
     page.setDefaultTimeout(0);
-    const res = await page.evaluate(async ({ i, n, only, limit, grep }) => {
+    const res = await page.evaluate(async ({ i, n, only, limit, grep, person }) => {
         const raw = await (await fetch('/tests/data/cards_all.json')).json(), by = new Map();
         raw.forEach(c => { if (!by.has(c.name)) by.set(c.name, c); });
         const pick = x => { const s = slimCard(by.get(x)); CARDS.set(s.id, s); return s; };
@@ -29,12 +30,26 @@ async function shard(i, n) {
         const mk = () => ({ name: 'Test', format: 'commander', commander: cmd, entries: [{ card: basics[3], n: 99 }], source: 'test' });
         await newGame(mk(), mk()); renderGame = () => {}; const sl = window.setTimeout, P0 = G.players.map(P => new Set(Object.keys(P))), G0 = new Set(Object.keys(G));
         log = t => { LOG.push(t); }; const LOG = [];
+        // --person: seat 0 is a person. Every prompt is answered at once, so the code only a person reaches (pickers, questions, targets) runs too; a prompt nobody answers shows up as a timeout.
+        if (person) {
+            AUTOPLAY = false; manaMode = 'auto'; let q = 0;
+            window.setTimeout = (f, ms, ...a) => sl(f, ms > 5 ? 0 : ms, ...a); actDrain = async () => {}; toast = () => {}; botThink = async () => {}; if (typeof handTo === 'function') handTo = async () => {};
+            pickCard = async (P, list) => { const l = (list || []).filter(Boolean); return l.length ? l[q++ % 2 ? l.length - 1 : 0] : null; };
+            askYes = async () => true; askNumber = async (P, m, lo, hi, d) => Math.max(lo || 0, Math.min(Number.isFinite(hi) ? hi : 3, 3)); askMode = async () => 0; pickWord = async (P, m, opts) => opts[0]; askName = async () => 'Hill Giant';
+            pickPlayers = async (P, m, list) => (list || []).slice(-1); pickScry = async (P, cards) => (cards || []).map((x, k) => k % 2 === 0);
+            pickDiscardMany = async (P, k) => P.hand.slice(0, k); if (typeof chooseAttackTargets === 'function') chooseAttackTargets = async () => null;
+            const pm = pickModes; pickModes = async (P, R, modes, src) => { if (P.isAI) return pm(P, R, modes, src); const rg = typeof modeRange === 'function' ? modeRange(P, R, src) : { min: 1, max: 1 }, ok = modes.map((m, k) => k).filter(k => (modes[k] || []).every(e => !needsTarget(e) || validTargets(P, e, src).length)); const take = ok.slice(0, Math.max(1, Math.min(rg.max || 1, 2))); return take.length ? (rg.max > 1 ? take : take[0]) : null; };
+            const ct = chooseTarget; chooseTarget = (P, e, src, c, ex = []) => { if (P.isAI) return ct(P, e, src, c, ex); const v = validTargets(P, e, src).filter(x => !ex.some(y => sameTarget(x, y))); return Promise.resolve(v.length ? aiPickTarget(P, e, src, v) || v[q++ % v.length] : null); };
+            setInterval(() => { const m = G && G.mode; if (m && m.resolve && ['respond', 'target'].includes(m.type)) { G.mode = null; m.resolve(false); }
+                const host = document.querySelector('#modalHost'); if (!host || !host.firstElementChild) return; // any other panel: press its first real button
+                const bs = [...host.querySelectorAll('button')].filter(b => !b.disabled && !/^(cancel|✕|×|−|\+|min|max)$/i.test(b.innerText.trim())); const b = bs.find(x => x.classList.contains('primary')) || bs[0]; if (b) b.click(); }, 2);
+        }
         const setup = () => {
             T.clear(); G.turn = (G.turn || 1) + 8; G.active = 0; G.phase = 'main1'; G.busy = false; G.firstTurn = false; G.priority = null; G.over = false; G.delayed = []; G.monarch = undefined; G.trigCount = 0; G.extra = null; LOG.length = 0;
             Object.keys(G).forEach(k => { if (!G0.has(k)) delete G[k]; }); G.castsBy = undefined;
             G.players.forEach((P, pi) => { Object.keys(P).forEach(k => { if (!P0[pi].has(k)) delete P[k]; }); });
             G.players.forEach(P => {
-                P.life = 30; P.isAI = true; P.poison = 0; P.energy = 0; P.landPlayed = false; P.library.length = 0; P.command.length = 0; P.out = false; P.emblems = [];
+                P.life = 30; P.isAI = !(person && P.i === 0); P.poison = 0; P.energy = 0; P.landPlayed = false; P.library.length = 0; P.command.length = 0; P.out = false; P.emblems = [];
                 P.pool = [];
                 for (let k = 0; k < 6; k++) [...extra, basics[k % 5]].forEach(c => P.library.push(makeObj(c, P.i)));
                 board.forEach(c => { const o = makeObj(c, P.i); o.sick = false; P.bf.push(o); if (c.name === 'Jace Beleren') o.ctr.loyalty = 5; });
@@ -65,18 +80,18 @@ async function shard(i, n) {
                     if (te) { const v = validTargets(P, te, o); t = aiPickTarget(P, te, o, v) || v[0] || null; }
                     if (!te || t) {
                         const a0 = sig(o), f0 = flags(); G.players.forEach(X => { X.hand = X.hand; });
-                        await timed((async () => { await castSpell(P, o, t); await settleAll(); })()); out.played++;
+                        await timed((async () => { if (person) { o._free = false; delete o.xVal; } if (person && canCastNow(P, o)) await humanCast(o.uid); else { o.xVal = 3; await castSpell(P, o, t); } await settleAll(); })()); out.played++;
                         const a1 = sig(o); if (a0 === a1 && f0.replace(/lastCast\w*\d*/g, '') !== undefined) out.nothing.push([rk, nm, LOG.slice(-3).join(' / ').slice(0, 220), (c.oracle_text || '').replace(/\n/g, ' / ').slice(0, 260)]);
                     } else out.nothing.push([rk, nm, 'no target on the board', (c.oracle_text || '').replace(/\n/g, ' / ').slice(0, 260)]);
                 } else {
-                    await timed((async () => { o.xVal = 3; putOntoBattlefield(P, o); o.sick = false; await settleAll(); })()); out.played++;
+                    await timed((async () => { if (person && R.kind !== 'land') { P.hand.push(o); if (canCastNow(P, o)) await humanCast(o.uid); if (!onBf(o.uid) && P.hand.includes(o)) { pull(P.hand, o); o.xVal = 3; putOntoBattlefield(P, o); } } else { o.xVal = 3; putOntoBattlefield(P, o); } o.sick = false; await settleAll(); })()); out.played++;
                     if (onBf(o.uid)) for (const a of actsOf(o).slice(0, 6)) { if (G.over || !onBf(o.uid)) break; o.tapped = false; P.bf.forEach(x => { if (/\bLand\b/.test(x.card.type)) x.tapped = false; }); if (!canActivate(P, o, a)) continue; await timed((async () => { await activate(P, o, a); await settleAll(); })()); out.acts++; }
                 }
                 const m = bad(); if (m) out.broken.push([rk, nm, m]);
-            } catch (e) { out.errors.push([nm, rk, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ').slice(0, 320)]); G.stack.length = 0; G.over = false; }
+            } catch (e) { out.errors.push([nm, rk, (person && /timed out/.test(e) ? 'waiting: ' + (document.querySelector('#modalHost') || { innerText: '' }).innerText.replace(/\s+/g, ' ').slice(0, 90) + ' ' + ((G.mode && G.mode.type) || '') + ' | ' : '') + String(e && e.stack || e).split('\n').slice(0, 3).join(' | ').slice(0, 320)]); G.stack.length = 0; G.over = false; G.stackRunning = false; G.mode = null; try { closeModal(); } catch (e2) { /* no panel */ } }
         }
         return out;
-    }, { i, n, only: arg('only', '') ? arg('only', '').split(',') : null, limit: +arg('limit', 0), grep: arg('grep', '') });
+    }, { i, n, only: arg('only', '') ? arg('only', '').split(',') : null, limit: +arg('limit', 0), grep: arg('grep', ''), person: process.argv.includes('--person') });
     fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, `play_pool.${i}.json`), JSON.stringify(res));
     await h.close();
 }

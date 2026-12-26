@@ -26,9 +26,9 @@ function parseCost(str) {
         if (/^\d+$/.test(s)) c.generic += Number(s);
         else if (s === 'X') { c.x = true; c.xn = (c.xn || 0) + 1; }
         else if ('WUBRGC'.includes(s) && s.length === 1) c[s]++;
-        else if (/^[WUBRG]\/P$/.test(s) || /^[WUBRG]\/[WUBRG]$/.test(s)) { c[s[0]]++; if (s[2] === 'P') (c.phy = c.phy || []).push(s[0]); } // hybrid: pay the first color; Phyrexian: that color, or 2 life when mana can't (15zw-eoc0.js)
+        else if (/^[WUBRG]\/P$/.test(s) || /^[WUBRG]\/[WUBRG]$/.test(s)) { c[s[0]]++; if (s[2] === 'P') (c.phy = c.phy || []).push(s[0]); else (c.hy = c.hy || []).push(s[0] + s[2]); } // hybrid: counted as the first color and remembered in `hy`, so either color pays it (costOptions, 06-engine.js); Phyrexian: that color, or 2 life when mana can't (15zw-eoc0.js)
         else if (/^C\/[WUBRG]$/.test(s)) { c.C++; (c.hyb = c.hyb || []).push(s[2]); } // {C/W}: colorless or white; paid with {C} first, the planPayment wrapper (15zj-sevendecks.js) tries the color
-        else if (/^2\/[WUBRG]$/.test(s)) c.generic += 2;
+        else if (/^2\/[WUBRG]$/.test(s)) { c.generic += 2; (c.two = c.two || []).push(s[2]); } // {2/W}: two generic or one {W}
         else c.odd = true;
     });
     return c;
