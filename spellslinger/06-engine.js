@@ -16,7 +16,7 @@ function makeObj(card, owner, extra) {
     { let at = o.attachedTo; Object.defineProperty(o, 'attachedTo', { enumerable: true, configurable: true, get() { return at; }, set(v) { if (v !== at) { at = v; attVer++; } } }); } // attachments are looked up by host (attachmentsOf), so changes are counted
     return o;
 }
-const Rx = o => { const r = o.card._r || rulesFor(o.card); if (o.mcGrant !== undefined && typeof mcView === 'function') return mcView(o, r); return r.msProps ? msView(o, r) : r; }; // msProps: flags that only work at max speed (15n-samutdf.js)
+const Rx = o => { const r = o.card._r || rulesFor(o.card); if (o.mcGrant !== undefined && typeof mcView === 'function') return mcView(o, r); if (o.whoView && typeof whoView === 'function') return whoView(o, r); return r.msProps ? msView(o, r) : r; }; // msProps: flags that only work at max speed (15n-samutdf.js)
 // The player holding the device (G.view; always 0 except in a pass-and-play game) and the other one
 // Fixed seat (live-play redesign, 2026-12-11): in an online game everything this browser's person does or sees belongs to LIVE.seat, whatever G.view says.
 // G.view only says who is acting while another seat's replayed action runs (LIVE.inAct) and, in pass-and-play, whose turn at the device it is.
@@ -179,14 +179,14 @@ function basePT(o, which) {
     if (R.cdaAdd) v += R.cdaAdd[which] * countFn(R.cdaAdd.what)(o);
     return v;
 }
-let pow = o => basePT(o, 'p') + o.counters + o.tp + buffsOn(o).p + ptTimed(o, 'p');
+let pow = o => (o.whoSwitch && G && o.whoSwitch === G.turn) ? (basePT(o, 'q') + o.counters + o.tq + buffsOn(o).q + ptTimed(o, 'q')) : basePT(o, 'p') + o.counters + o.tp + buffsOn(o).p + ptTimed(o, 'p'); // whoSwitch: Reverse the Polarity swaps power and toughness until end of turn
 // Combat damage a creature assigns: its power, or its toughness under High Alert / The Kingpin of Crime (15v-sixdecks.js)
 const cdmgOf = o => (typeof sxToughDmg === 'function' && sxToughDmg(o)) ? tou(o) : pow(o);
 // The computer's estimate of the combat damage a creature deals in combat: its power, or toughness under High Alert / The Kingpin of Crime, plus Doran's +X/+X (sxAdm in 15v-sixdecks.js)
 let adm = o => (typeof sxAdm === 'function' ? sxAdm(o) : pow(o));
-let tou = o => basePT(o, 'q') + o.counters + o.tq + buffsOn(o).q + ptTimed(o, 'q');
+let tou = o => (o.whoSwitch && G && o.whoSwitch === G.turn) ? (basePT(o, 'p') + o.counters + o.tp + buffsOn(o).p + ptTimed(o, 'p')) : basePT(o, 'q') + o.counters + o.tq + buffsOn(o).q + ptTimed(o, 'q');
 const hasBase = (o, k) => ((k === 'indestructible' && o.tkw.includes('-indestructible')) || (k === 'flying' && !!G && attachmentsOf(o.uid).some(a => (a.leaBound || (Rx(a).buff && Rx(a).buff.kw.includes('-flying')))))) ? false : (!!G && o.uid !== undefined && G.players[o.owner] && G.players[o.owner].bf.some(a => a !== o && Rx(a).permKw && Rx(a).permKw.includes(k) && !lostAbilities(a))) || (k === 'indestructible' && o.aegisBy && (() => { const a = onBf(o.aegisBy); return a && a.owner === o.owner; })()) || (Rx(o).kw.has(k) && !lostAbilities(o)) || o.tkw.includes(k) || (k === 'indestructible' && !!o.ctr && o.ctr.indestructible > 0) || (!!o.animated && !!G && o.animated.turn === G.turn && o.animated.kw.includes(k)) || buffsOn(o).kw.includes(k);
-let has = (o, k) => (k === 'defender' && !!G && (o.dcNoDefTurn === G.turn || (o.counters >= 3 && Rx(o).mkPhantasm && !lostAbilities(o)))) ? false : ((k === 'hexproof' && typeof tkHexproof === 'function' && tkHexproof(o)) || (k === 'hexproof' && o.card && !o.slDealt && Rx(o).slHexNoDmg)) ? true : (k === 'indestructible' && !!G && o.owner !== undefined && !!G.players[o.owner] && (G.players[o.owner].emblems || []).includes('indestructAll') && /Artifact|Creature|Enchantment|Land/.test(o.card.type)) ? true : (k === 'indestructible' && !!G && !!o.indUntil && G.turn <= o.indUntil) ? true : (!!o.ctr && o.ctr[k] > 0 && KW_COUNTERS.has(k)) ? true : (!!G && !!G.noHexproof && (k === 'hexproof' || k === 'shroud') && G.noHexproof.turn === G.turn && o.owner !== G.noHexproof.by) ? false : (!!G && typeof svHasOv === 'function' && svHasOv(o, k) !== null) ? svHasOv(o, k) : hasBase(o, k); // Arcane Lighthouse
+let has = (o, k) => (k === 'first strike' && typeof whoBatHas === 'function' && whoBatHas(o)) ? true : (k === 'defender' && !!G && (o.dcNoDefTurn === G.turn || (o.counters >= 3 && Rx(o).mkPhantasm && !lostAbilities(o)))) ? false : ((k === 'hexproof' && typeof tkHexproof === 'function' && tkHexproof(o)) || (k === 'hexproof' && o.card && !o.slDealt && Rx(o).slHexNoDmg)) ? true : (k === 'indestructible' && !!G && o.owner !== undefined && !!G.players[o.owner] && (G.players[o.owner].emblems || []).includes('indestructAll') && /Artifact|Creature|Enchantment|Land/.test(o.card.type)) ? true : (k === 'indestructible' && !!G && !!o.indUntil && G.turn <= o.indUntil) ? true : (!!o.ctr && o.ctr[k] > 0 && KW_COUNTERS.has(k)) ? true : (!!G && !!G.noHexproof && (k === 'hexproof' || k === 'shroud') && G.noHexproof.turn === G.turn && o.owner !== G.noHexproof.by) ? false : (!!G && typeof svHasOv === 'function' && svHasOv(o, k) !== null) ? svHasOv(o, k) : hasBase(o, k); // Arcane Lighthouse
 const lockedOut = o => !!o.lockedBy && (() => { const a = onBf(o.lockedBy); return !!a && a.owner === o.owner; })();
 let canAttackWith = o => isCreature(o) && !o.tapped && !(G && G.players[o.owner] && G.players[o.owner].pipNoAtk === G.turn + ':' + (G.extraCombatOn || 0)) && !preconCantAttack(o) && !(Rx(o).attackCond && !condOk(Rx(o).attackCond, ctrl(o), o)) && !(typeof cmdCantAttack === 'function' && cmdCantAttack(o)) && !(Rx(o).attackNeedsLand && !opp(ctrl(o)).bf.some(l => hasType(l, Rx(o).attackNeedsLand))) && (!o.sick || has(o, 'haste') || (typeof leaAttackHaste === 'function' && leaAttackHaste(o))) && !(has(o, 'defender') && !(typeof sxDefAttack === 'function' && sxDefAttack(o)) && !(typeof leaWallAttack === 'function' && leaWallAttack(o))) && !has(o, 'cantattack') && !(o.detainedUntil > G.turn) && !lockedOut(o) && !(Rx(o).attackCond && !lostAbilities(o) && !condOk(Rx(o).attackCond, ctrl(o), o));
 
@@ -238,7 +238,7 @@ function makePlayer(i, name, deck, isAI) {
         landsPlayed: 0, tax: 0, cmdCastN: {}, cmdDmg: 0, cmdBy: {}, cmdByC: {}, out: false, deckName: deck.name, source: deck.source || '', drewEmpty: false, mulligans: 0,
         aiLevel: /^random/.test(deck.aiLevel || '') ? 'easy' : /^r:/.test(deck.aiLevel || '') ? 'normal' : deck.aiLevel || 'normal', aiRand: /^random/.test(deck.aiLevel || '') ? { cast: 1, atk: 1, blk: 1, def: 1 } : /^r:/.test(deck.aiLevel || '') ? Object.fromEntries(deck.aiLevel.slice(2).split('+').map(k => [k, 1])) : null, aiStyle: deck.aiStyle || null, theme: deck.theme ? deck.theme.key : null, poison: 0, energy: 0, exp: 0 };
     { let bfArr = watchBf(P.bf); Object.defineProperty(P, 'bf', { enumerable: true, configurable: true, get() { return bfArr; }, set(v) { bfArr = watchBf(v); } }); } // see allPerms
-    { let lifeNow = P.life; Object.defineProperty(P, 'life', { enumerable: true, configurable: true, get() { return lifeNow; }, set(v) { if (v > lifeNow && typeof k4PlagueOn === 'function' && k4PlagueOn(P)) v = lifeNow - (v - lifeNow); if (v > lifeNow && typeof noLifeGainActive === 'function' && noLifeGainActive()) return; if (v < lifeNow && typeof G !== 'undefined' && G && G.turn !== undefined) { P.dsLost = P.dsLost && P.dsLost.turn === G.turn ? P.dsLost : { turn: G.turn, n: 0 }; P.dsLost.n += lifeNow - v; } lifeNow = v; } }); } // dsLost: the life this player lost this turn (Rakdos, Lord of Riots; Theater of Horrors) // "Players can't gain life" (Rampaging Ferocidon)
+    { let lifeNow = P.life; Object.defineProperty(P, 'life', { enumerable: true, configurable: true, get() { return lifeNow; }, set(v) { if (v > lifeNow && typeof k4PlagueOn === 'function' && k4PlagueOn(P)) v = lifeNow - (v - lifeNow); if (v > lifeNow && typeof noLifeGainActive === 'function' && noLifeGainActive()) return; if (v < lifeNow && typeof G !== 'undefined' && G && G.whoNoLife === G.turn) return; if (v < lifeNow && typeof G !== 'undefined' && G && G.turn !== undefined) { P.dsLost = P.dsLost && P.dsLost.turn === G.turn ? P.dsLost : { turn: G.turn, n: 0 }; P.dsLost.n += lifeNow - v; } lifeNow = v; } }); } // dsLost: the life this player lost this turn (Rakdos, Lord of Riots; Theater of Horrors) // "Players can't gain life" (Rampaging Ferocidon)
     trackGraveyard(P);
     deck.entries.forEach(e => { for (let k = 0; k < e.n; k++) P.library.push(makeObj(e.card, i)); });
     shuffle(P.library);
@@ -885,11 +885,12 @@ function limitOk(o, lim, opts) {
     if (/^type:/.test(lim.test)) return new RegExp(`\\b${lim.test.slice(5)}\\b`).test(t); // Primal Beyond: only to cast a spell or activate an ability of that type
     if (/^kind:/.test(lim.test)) return !!opts.spellKind && lim.test.slice(5).split(' or ').includes(opts.spellKind); // "only to cast a creature spell", "... an instant or sorcery spell"
     if (lim.test === 'legendary') return !!opts.spellKind && /\bLegendary\b/.test(t);
+    if (lim.test === 'whoNoncreature') return !!opts.spellKind && opts.spellKind !== 'creature'; // Nardole: only to cast noncreature spells
     const ok = /\bCreature\b/.test(t) && new RegExp(`\\b${chosenTypeOf(o)}\\b`).test(t);
     return ok && (opts.spellKind === 'creature' || (!opts.spellKind && lim.test === 'chosenOrAbil'));
 }
 function srcColors(o, opts = {}) { const m = manaOf(o); return m && m.limit && !limitOk(o, m.limit, opts) ? [...new Set([...m.limit.free, ...(m.limit.among ? amongColors(G.players[o.owner], m.limit.among) : [])])] : landColorsOf(o); }
-function limitTag(o) { const l = manaOf(o).limit; return l.test === 'legendary' ? 'Legendary' : /^type:/.test(l.test) ? l.test.slice(5) : /^kind:/.test(l.test) ? l.test.slice(5).split(' or ').map(w => w[0].toUpperCase() + w.slice(1)).join('|') : chosenTypeOf(o); }
+function limitTag(o) { const l = manaOf(o).limit; return l.test === 'whoNoncreature' ? 'Noncreature' : l.test === 'legendary' ? 'Legendary' : /^type:/.test(l.test) ? l.test.slice(5) : /^kind:/.test(l.test) ? l.test.slice(5).split(' or ').map(w => w[0].toUpperCase() + w.slice(1)).join('|') : chosenTypeOf(o); }
 function landColorsOf(o) {
     if (o.tempMana && G && o.tempMana.turn === G.turn) return ['G'];
     const aura = attachmentsOf(o.uid).find(a => Rx(a).landBecomes);
@@ -924,7 +925,7 @@ function planPaymentCore(P, cost, extra = 0, exclude = null, opts = {}) {
         ...real.filter(o => (!manaOf(o).only || (opts.spellKind && manaOf(o).only.split(' or ').includes(opts.spellKind))) && (!manaOf(o).onlyType || (opts.forType && (manaOf(o).onlyType === 'noncreature' ? !/\bCreature\b/.test(opts.forType) : new RegExp(`\\b${manaOf(o).onlyType}\\b`).test(opts.forType))))).map(o => ({ o, colors: srcColors(o, opts), n: manaOf(o).n + (typeof svManaBonus === 'function' ? svManaBonus(o, opts) : 0), fixed: manaOf(o).fixed, pain: manaOf(o).pain, rank: 0 })).filter(s => s.colors.length),
         ...(opts.virt || []).map(c => ({ o: { pool: true, virtual: true, color: Array.isArray(c) ? c[0] : c }, colors: Array.isArray(c) ? c.slice() : [c], n: 1, rank: 3, noGeneric: !!(c && c.noGeneric) })), // the mana a Signet will make (see the planPayment wrapper)
         ...(opts.improvise && !opts.poolOnly ? P.bf.filter(a => /Artifact/.test(a.card.type) && !a.tapped && !real.includes(a)).map(a => ({ o: a, colors: [], n: 1, rank: 2 })) : []),
-        ...(opts.convoke && !opts.poolOnly ? P.bf.filter(c => isCreature(c) && !c.tapped && !real.includes(c)).map(c => ({ o: c, colors: (c.card.colors || []).filter(x => COLORS.includes(x)), n: 1, rank: 2 })) : [])
+        ...(opts.convoke && !opts.poolOnly ? P.bf.filter(c => isCreature(c) && !c.tapped && !real.includes(c)).map(c => ({ o: c, colors: (c.card.colors || []).filter(x => COLORS.includes(x)), n: 1, rank: 2, convoke: true })) : [])
     ];
     if (typeof leaWhiteAsRed === 'function' && leaWhiteAsRed(P)) srcs.forEach(s => { if (s.colors.includes('W') && !s.colors.includes('R')) { if (new Set(s.colors).size === 1) s.fixed = false; /* {W}{W} may now pay {R}{R} or {W}{R}; a {W}{U} source stays one of each */ s.colors = [...s.colors, 'R']; } }); // Sunglasses of Urza
     const need = [];
@@ -1055,6 +1056,7 @@ function costOf(P, o) {
     const freerun = R.freerun && P.freerunTurn === G.turn && P.hand.includes(o) && costTotal(R.freerun) < costTotal(R.cost);
     const base = P.gy.includes(o) && R.flashback ? R.flashback : P.gy.includes(o) && R.mayhem ? R.mayhem : o.webSlinging && R.webSling ? R.webSling.cost : freerun ? R.freerun : R.cost;
     let cut = 0;
+    if (R.affinityHistoric && typeof whoIsHistoric === 'function') cut += P.bf.filter(whoIsHistoric).length; // Affinity for historic permanents
     if (R.affinityOf) cut += P.bf.filter(x => hasType(x, R.affinityOf)).length; // Affinity for Islands (702.41)
     if (!R.affinity && P.bf.some(x => Rx(x).affinityAll && !lostAbilities(x))) cut += P.bf.filter(x => /Artifact/.test(x.card.type)).length; // Sami, Wildcat Captain
     if (R.affinity || P.nextAffinityTurn === G.turn) cut += P.bf.filter(x => /Artifact/.test(x.card.type)).length; // affinity for artifacts (702.41); Saheeli's +1
@@ -1862,7 +1864,7 @@ async function castSpell(P, o, presetTarget) {
     // Cascade (702.85): exile until a cheaper nonland card, cast it free
     if (Rx(o).kw.has('cascade') || o.otcCascadeGrant) await cascade(P, o);
     // Demonstrate (702.144): you may copy it; then an opponent copies it too
-    if (Rx(o).demonstrate || (typeof ceDemoGrant === 'function' && ceDemoGrant(P, o))) {
+    if (Rx(o).demonstrate || (typeof ceDemoGrant === 'function' && ceDemoGrant(P, o)) || (typeof whoDemoGrant === 'function' && whoDemoGrant(P, o))) {
         const Q = opp(P), best = X => Math.max(0, ...X.gy.map(x => x.card.cmc || 0));
         const yes = P.isAI ? best(P) >= best(Q) : await askYes(P, `Demonstrate: copy ${o.card.name}? (If you do, ${Q.name} copies it too.)`, { card: o.card, yes: 'Copy it', no: 'No copy' });
         if (yes) {
@@ -2237,7 +2239,7 @@ async function resolveTop() {
                 if (pick) { o.copyOf = o.card; o.card = { ...pick.card, id: `${pick.card.id}-copy${uidSeq}`, type: /\bBird\b/.test(pick.card.type) ? pick.card.type : `${pick.card.type} Bird`, text: `Flying\n${pick.card.text || ''}` }; log(`${o.copyOf.name} enters as a copy of ${pick.card.name} (a Bird with flying).`); }
             }
             if (r.clone) await enterAsCopy(item.P, o, r.clone);
-            if (r.saga) { if (r.readAhead) { o.ctr.lore = 1; await readAheadPick(item.P, o); sagaChapter(item.P, o); } else { o.ctr.lore = 0; sagaLore(item.P, o, 1); } }
+            if (r.saga) { if (r.readAhead || (typeof whoReadAheadOn === 'function' && whoReadAheadOn(item.P))) { o.ctr.lore = 1; await readAheadPick(item.P, o); sagaChapter(item.P, o); } else { o.ctr.lore = 0; sagaLore(item.P, o, 1); } }
             if (r.chooseType) { o.chosenType = await chooseTypeFor(item.P, o); log(`${o.card.name}: chosen creature type ${o.chosenType}.`); }
             if (r.p3Feud && typeof p3FeudChoose === 'function') await p3FeudChoose(item.P, o); // Bitter Feud: choose two players as it enters
             if (r.chooseNumber && typeof tkChooseNumber === 'function') await tkChooseNumber(item.P, o);
@@ -4901,7 +4903,7 @@ async function beginTurn() {
     foes(P).flatMap(F => F.bf).forEach(o => { if (o.tapped && grantsOn(o).some(g => g.untapEach)) { o.tapped = false; } });
     // Seedborn Muse, Unwinding Clock: untap during each other player's untap step
     foes(P).flatMap(F => F.bf).filter(a => Rx(a).untapOthers && !lostAbilities(a)).forEach(a => { const w = Rx(a).untapOthers; foes(P).flatMap(F => F.bf).forEach(o => { if (o.owner === a.owner && (w === '~' ? o === a : w === 'all artifacts' ? /Artifact/.test(o.card.type) : w === 'creatures' ? isCreature(o) : true)) o.tapped = false; }); });
-    P.bf.forEach(o => { if (held.has(o)) { /* a "can't untap" effect */ } else if (o.skipUntap) { o.skipUntap = false; } else if (o.tapped && (o.ctr.stun || 0) > 0) { if (!(typeof dsStunLocked === 'function' && dsStunLocked(o))) o.ctr.stun--; log(`${o.card.name} stays tapped${(typeof dsStunLocked === 'function' && dsStunLocked(o)) ? ' (its stun counter can\'t be removed)' : ' (a stun counter is removed)'}.`); } else if (!has(o, 'nountap') && !cmdNoUntap(o) && !(o.lockedBy && onBf(o.lockedBy) && onBf(o.lockedBy).tapped) && !(Rx(o).mayNotUntap && o.tapped && allPerms().some(l => l.lockedBy === o.uid))) o.tapped = false; });
+    P.bf.forEach(o => { if (held.has(o)) { /* a "can't untap" effect */ } else if (o.skipUntap) { o.skipUntap = false; } else if (o.tapped && (o.ctr.stun || 0) > 0) { if (!(typeof dsStunLocked === 'function' && dsStunLocked(o))) o.ctr.stun--; log(`${o.card.name} stays tapped${(typeof dsStunLocked === 'function' && dsStunLocked(o)) ? ' (its stun counter can\'t be removed)' : ' (a stun counter is removed)'}.`); } else if (!has(o, 'nountap') && !cmdNoUntap(o) && !(o.lockedBy && onBf(o.lockedBy) && onBf(o.lockedBy).tapped) && !(Rx(o).mayNotUntap && o.tapped && allPerms().some(l => l.lockedBy === o.uid))) { if (o.tapped) o.whoUntapStepTurn = G.turn; o.tapped = false; } });
     }
     P.bf.forEach(o => { o.sick = false; });
     mesmeric(P, wasTapped.filter(o => !o.tapped).length);
@@ -4936,6 +4938,7 @@ async function beginTurn() {
         if (pay) { plan.forEach(x => tapSource(P, x)); log(`${P.name} ${you(P) ? 'pay' : 'pays'} ${costSymbols(cost)} cumulative upkeep for ${o.card.name}.`); }
         else { log(`${P.name} ${you(P) ? "don't" : "doesn't"} pay the cumulative upkeep - ${o.card.name} is sacrificed.`); fire('sacrificed', { o }); dieOrLeave(o, 'gy'); }
     }
+    for (const nd of P.bf.filter(x => x.whoUntapStepTurn === G.turn && Rx(x).whoNinth && !lostAbilities(x))) { log(`${P.name} gets an additional upkeep step (${nd.card.name}).`); fire('upkeep'); await settle(); if (G.over) return; }
     fire('upkeep');
     await settle();
     if (G.over) return;
