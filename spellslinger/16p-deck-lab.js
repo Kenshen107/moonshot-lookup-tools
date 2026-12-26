@@ -327,10 +327,10 @@
             const sIdx = Number(LAB.gauntletOpp.slice(6));
             if (typeof savedToOppDeck === 'function') return await savedToOppDeck(accounts.current, sIdx);
         }
-        if (d.format === 'commander' && typeof VERIFIED_DECKS !== 'undefined' && VERIFIED_DECKS.length && typeof buildVerifiedDeck === 'function') {
+        if (d.format === 'commander' && typeof VERIFIED_DECKS !== 'undefined' && VERIFIED_DECKS.length && typeof verifiedToOppDeck === 'function') {
             const pool = VERIFIED_DECKS.filter(v => v && v.key && v.text);
             const pick = pool[idx % pool.length];
-            const built = await buildVerifiedDeck(pick.key);
+            const built = await verifiedToOppDeck(pick.key);
             if (built) return built;
         }
         if (typeof MODERN_THEMES !== 'undefined' && MODERN_THEMES.length && typeof buildThemeDeck === 'function') {

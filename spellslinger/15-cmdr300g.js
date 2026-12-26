@@ -212,7 +212,7 @@ Object.assign(CMD, {
         if (!x) return; x.permAnimated = { p: 3, q: 3 }; x.sick = false; x.tkw.push('haste'); log(`${x.card.name} becomes a 3/3 Elemental creature with haste. It's still a land.`);
     },
     async g_unesh(P, e, t, src) {
-        const top = []; for (let i = 0; i < 4 && P.library.length; i++) top.push(P.library.pop()); if (!top.length) return;
+        const top = []; for (let i = 0; i < (e.n || 4) && P.library.length; i++) top.push(P.library.pop()); if (!top.length) return;
         log(`${P.name} ${you(P) ? 'reveal' : 'reveals'} ${top.map(c => c.card.name).join(', ')}.`);
         const F = await gOpp(P, `${src.card.name}: which opponent separates the cards?`); const A = [], B = [];
         if (!F || gAI(F)) { top.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).forEach((c, i) => ((i % 2) ? B : A).push(c)); }

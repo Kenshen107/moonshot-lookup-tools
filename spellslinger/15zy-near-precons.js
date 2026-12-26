@@ -23,7 +23,7 @@ TRIG_FN.np_myNoncreature = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && !!ctx.o
 Object.assign(CMD, {
     // Symbiosis: Two target creatures each get +2/+2 until end of turn.
     async np_symbiosis(P, e, t, src) {
-        const all = allPerms().filter(x => isCreature(x) && canTarget(P, x));
+        const all = allPerms().filter(x => isCreature(x) && !has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i) && !protFrom(x, src));
         if (all.length < 2) return;
         const mine = all.filter(x => x.owner === P.i).sort((a, b) => pow(b) - pow(a));
         let picks = [];

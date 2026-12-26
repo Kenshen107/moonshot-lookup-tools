@@ -742,11 +742,11 @@ async function liveSetDeck() {
     if (!i && i !== '0') { toast('Pick a deck first.'); return; }
     LIVE.deckIdx = String(i); // the lobby redraws when the server answers; keep the pick
     let deckPayload = null;
-    if (String(i).startsWith('v:') && typeof buildVerifiedDeck === 'function') {
+    if (String(i).startsWith('v:')) {
         const key = String(i).slice(2);
         toast('Loading starter deck…');
         try {
-            const built = await buildVerifiedDeck(key);
+            const built = await verifiedToOppDeck(key);
             if (built) deckPayload = liveSerializeDeck(built);
         } catch (e) { toast('Could not load starter deck: ' + (e.message || e)); return; }
     } else {

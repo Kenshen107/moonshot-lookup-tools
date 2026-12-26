@@ -16,7 +16,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
     await page.evaluate(async () => {
         const raw = await (await fetch('/__cards.json')).json();
         window.LOCAL = {};
-        raw.forEach(c => { if (['Mountain', 'Grizzly Bears', 'Hill Giant', 'Syphon Mind', 'Tyrox, Saurid Tyrant', 'Flumph', 'Boon of Boseiju'].includes(c.name) && !window.LOCAL[c.name] && (c.type_line || '').length) { const sc = slimCard(c); CARDS[sc.id] = sc; window.LOCAL[c.name] = sc; } });
+        raw.forEach(c => { if (['Mountain', 'Grizzly Bears', 'Hill Giant', 'Syphon Mind', 'Tyrox, Saurid Tyrant', 'Flumph', 'Boon of Boseiju', 'Pact of Negation'].includes(c.name) && !window.LOCAL[c.name] && (c.type_line || '').length) { const sc = slimCard(c); CARDS[sc.id] = sc; window.LOCAL[c.name] = sc; } });
         const C = window.LOCAL;
         const mk = () => ({ name: 'Tyrox (test)', format: 'commander', commander: C['Tyrox, Saurid Tyrant'], entries: [{ card: C['Mountain'], n: 98 }, { card: C['Syphon Mind'], n: 1 }], source: 'test' });
         await newGame(mk(), mk(), null, [mk(), mk()]);
@@ -56,6 +56,13 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
         return { owner: pick && pick.o && pick.o.owner, mineOwner: B.i };
     });
     check("the computer puts Boon of Boseiju on its own creature, not the person's", r.owner === r.mineOwner, r);
+    // 5. losing to an unpaid Pact ends a 1v1 (it used to go on for ever), and the computer doesn't cast one it can't pay for
+    r = await page.evaluate(async () => {
+        const [A, B] = G.players, C = window.LOCAL; T.clear();
+        await CMD.rk6_pactPay(B, {}, null, makeObj(C['Pact of Negation'], B.i)); sba();
+        return { over: G.over, out: B.out, winner: window.lastResult && window.lastResult.winner };
+    });
+    check('a 1v1 ends when a player loses to an unpaid Pact', !!r.over && r.out, r);
     check('no page errors', errors.length === 0, errors.slice(0, 3));
     const ok = printResults('elimdraw', results, errors);
     writeOut('elimdraw', results);

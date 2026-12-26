@@ -139,7 +139,7 @@ function parseActivated(line, R) {
             const c = parseCost(syms.filter(x => x !== '{T}').join(''));
             if (c.odd) return null;
             if (c.x) { cost.mana.x = true; cost.mana.xn = c.xn; }
-            Object.keys(c).forEach(k => { if (typeof c[k] === 'number' && k !== 'xn') cost.mana[k] += c[k]; }); if (c.phy) cost.mana.phy = (cost.mana.phy || []).concat(c.phy);
+            Object.keys(c).forEach(k => { if (typeof c[k] === 'number' && k !== 'xn') cost.mana[k] += c[k]; }); joinHybrid(cost.mana, c); // hybrid and Phyrexian symbols
         } else if (part === 'Sacrifice ~') cost.sacSelf = true;
         else if (part === 'Exile ~') cost.exileSelf = true;
         else if (part === 'Discard ~') cost.discardSelf = true;

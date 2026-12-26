@@ -664,10 +664,10 @@ function preconEndCombat() {
 { const origCombatDamage = combatDamage; combatDamage = function (A) { const r = origCombatDamage.apply(this, arguments); preconEndCombat(); return r; }; }
 
 // Oppressive Rays: the {3} an enchanted creature must pay to attack or block
-function auraTaxOn(o) { return G ? allPerms().filter(a => a.attachedTo === o.uid && Rx(a).raysTax && !lostAbilities(a)).reduce((s, a) => s + Rx(a).raysTax, 0) : 0; }
+function auraTaxOn(o) { return G ? attachmentsOf(o.uid).filter(a => Rx(a).raysTax && !lostAbilities(a)).reduce((s, a) => s + Rx(a).raysTax, 0) : 0; }
 // Lure: every creature able to block the enchanted creature does
 function preconLure() {
-    G.attackers.map(onBf).filter(a => a && allPerms().some(x => x.attachedTo === a.uid && Rx(x).lure && !lostAbilities(x))).forEach(atk => {
+    G.attackers.map(onBf).filter(a => a && attachmentsOf(a.uid).some(x => Rx(x).lure && !lostAbilities(x))).forEach(atk => {
         const D = opp(G.players[atk.owner]);
         const must = D.bf.filter(b => isCreature(b) && canBlock(b, atk));
         if (!must.length) return;

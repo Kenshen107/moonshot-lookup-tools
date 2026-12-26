@@ -18,7 +18,7 @@ function handColors(lands) {
     lands.forEach(l => { const m = Rx(l).mana; if (m) m.colors.forEach(c => s.add(c)); });
     return s;
 }
-const colorOkFor = (o, cols) => COLORS.every(c => !(Rx(o).cost[c] > 0) || cols.has(c));
+const colorOkFor = (o, cols) => costOptions(Rx(o).cost).some(k => COLORS.every(c => !(k[c] > 0) || cols.has(c)));
 // Should the bot mulligan this opening hand (the seven it just drew)?
 function mulliganWanted(P) {
     if (P.mulligans >= tn(P, 'maxMulls')) return false;
@@ -67,7 +67,7 @@ aiPlayLand = function (P) {
     // Does this land's mana get used this turn? A spell that costs exactly one more than we have, or two spells that fit together only with it.
     const needsMana = costs.some(c => c === N + 1) || (costs.length >= 2 && costs[0] + costs[1] === N + 1);
     const have = new Set(P.bf.filter(o => Rx(o).mana).flatMap(o => Rx(o).mana.colors));
-    const want = new Set(P.hand.filter(o => !isLandCard(o)).flatMap(o => COLORS.filter(c => Rx(o).cost[c] > 0)));
+    const want = new Set(P.hand.filter(o => !isLandCard(o)).flatMap(o => COLORS.filter(c => costHasColor(Rx(o).cost, c))));
     const score = l => (Rx(l).mana ? Rx(l).mana.colors.filter(c => want.has(c) && !have.has(c)).length * 3 + Rx(l).mana.colors.filter(c => want.has(c)).length : 0)
         - (Rx(l).entersTapped ? (needsMana ? 4 : -1.5) : 0); // a tapped land costs nothing on a turn the mana wouldn't be used
     const land = lands.sort((a, b) => score(b) - score(a))[0];

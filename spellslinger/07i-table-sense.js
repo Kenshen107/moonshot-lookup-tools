@@ -241,7 +241,7 @@ aiChooseAttackersFree = function (P) {
             const bl = blockers.filter(b => canBlock(b, a));
             if (!bl.length || !targetOk(P, pe, t, a)) continue;
             const mod = { uid: a.uid, p: pe.p, q: pe.q, kw: pe.kw || [] };
-            if (bl.every(b => !simCombat(a, [b], mod).aDies)) { list = [...list, a]; mana -= t.card.cmc || 0; tricks.splice(tricks.indexOf(t), 1); tsPol('trickAttacks'); }
+            if (bl.every(b => !simCombat(a, [b], mod).aDies)) { list = [...list, a]; mana -= t.card.cmc || 0; tricks.splice(tricks.indexOf(t), 1); (P.tsTricked || (P.tsTricked = new Set())).add(a.uid); tsPol('trickAttacks'); }
         }
     }
     // A: open mana and cards in hand make a small attacker's "safe" attack less safe
@@ -250,7 +250,7 @@ aiChooseAttackersFree = function (P) {
         const through = list.reduce((s, a) => s + dmgVs(a, D), 0);
         if (through < D.life) {
             const scared = list.filter(a => creatureValue(a) <= 6.5 && blockers.some(b => canBlock(b, a) && !combatKills(b, a) && !combatKills(a, b) && pow(b) + 2 >= tou(a) - a.dmg));
-            if (scared.length) { tsPol('fear'); list = list.filter(a => !scared.includes(a)); }
+            if (scared.length) { tsPol('fear'); list = list.filter(a => !scared.includes(a)); P.tsScared = new Set(scared.map(a => a.uid)); }
         }
     }
     return list;
