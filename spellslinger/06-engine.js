@@ -5480,6 +5480,7 @@ function endFriendGame(winner, reason) {
         const name = G.hotseat.accounts[P.i];
         const prof = name === accounts.current ? profile : store.get(`profile:${name}`, null);
         if (!prof) return '';
+        upgradeProfile(prof);
         const won = winner === P.i, coins = winner === null ? REWARDS.loss : won ? (G.format === 'commander' ? REWARDS.winCommander : REWARDS.win) : REWARDS.loss;
         if (won) prof.wins++; else prof.losses++;
         prof.coins += coins;

@@ -37,12 +37,12 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             ok('the second tap buys it for 300 coins and puts it on', cosOwns('ember-weave') && profile.coins === 700 && cosState().sleeve === 'ember-weave', profile.coins);
             cosBuy('gilded-sanctum'); cosBuy('gilded-sanctum');
             ok('with 700 coins a 1,000-coin sleeve is not bought', !cosOwns('gilded-sanctum') && profile.coins === 700);
-            // Sandbox coins don't pay; the main bucket's do, wherever they are parked
-            swapBucket('sandbox'); profile.coins = 99999; profile.stash.main.coins = 1300;
-            ok('in Sandbox the Locker shows the main bucket coins', cosCoins() === 1300);
+            // One coin balance: the Locker spends it in every mode
+            swapBucket('sandbox'); profile.coins = 1300;
+            ok('in Sandbox the Locker shows the same coins', cosCoins() === 1300);
             cosBuy('gilded-sanctum'); cosBuy('gilded-sanctum');
-            ok('buying in Sandbox spends Campaign and Shop coins, not Sandbox coins', cosOwns('gilded-sanctum') && profile.stash.main.coins === 300 && profile.coins === 99999, [profile.stash.main.coins, profile.coins]);
-            swapBucket('main'); profile.coins = 5000;
+            ok('buying in Sandbox spends them', cosOwns('gilded-sanctum') && profile.coins === 300, profile.coins);
+            swapBucket('main'); ok('and Shop Simulator shows what is left', profile.coins === 300, profile.coins); profile.coins = 5000;
             cosEquip('ember-weave');
             cosBuy('ember-drake'); cosBuy('ember-drake');
             ok('the Ember Drake is bought and put on', cosOwns('ember-drake') && cosState().companion === 'ember-drake' && profile.coins === 4000, profile.coins);

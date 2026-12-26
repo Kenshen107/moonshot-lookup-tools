@@ -28,7 +28,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             closeModal();
             setMode('sandbox'); applyModeUI(true);
             ok('Sandbox: no Add money button (it keeps its own Add coins)', !shown());
-            ok('in Sandbox the added coins stay parked in the Shop\'s bucket', profile.stash && profile.stash.main && profile.stash.main.coins === c0 + 10000, profile.stash && profile.stash.main);
+            ok('Sandbox has the same coins (one balance)', profile.coins === c0 + 10000, profile.coins);
             setMode('shop'); applyModeUI(true);
         } catch (e) { out.push(['threw: ' + e.message, false, String(e.stack).slice(0, 300)]); }
         return out;

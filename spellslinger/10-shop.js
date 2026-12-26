@@ -39,6 +39,7 @@ function profileDefaults() {
 function upgradeProfile(p) {
     const d = profileDefaults();
     Object.keys(d).forEach(k => { if (p[k] === undefined) p[k] = d[k]; });
+    oneCoinWallet(p);
     return p;
 }
 

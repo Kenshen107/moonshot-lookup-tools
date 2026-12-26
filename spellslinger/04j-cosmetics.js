@@ -71,21 +71,14 @@ function cosState() {
     return c;
 }
 function cosOwns(id) { const c = cosItem(id); return !!c && (c.rarity === 'free' || cosState().owned.includes(id)); }
-// Coins of the main bucket, wherever they are parked right now (04b-modes.js swapBucket)
-function cosCoins() {
-    if (!profile) return 0;
-    if ((profile.bucket || 'main') === 'main') return profile.coins || 0;
-    return (profile.stash && profile.stash.main && profile.stash.main.coins) || 0;
-}
-function cosSpend(n) {
-    if ((profile.bucket || 'main') === 'main') profile.coins -= n;
-    else profile.stash.main.coins -= n;
-}
+// The one coin balance (every mode uses it, 04b-modes.js oneCoinWallet)
+function cosCoins() { return profile ? profile.coins || 0 : 0; }
+function cosSpend(n) { profile.coins -= n; }
 let cosConfirm = null; // { id, until } - the second tap buys
 function cosBuy(id) {
     const c = cosItem(id); if (!c || cosOwns(id)) return;
     const price = cosPrice(c);
-    if (cosCoins() < price) { toast(`🪙 ${c.name} costs ${price.toLocaleString()} coins; you have ${cosCoins().toLocaleString()} (Campaign and Shop coins).`); return; }
+    if (cosCoins() < price) { toast(`🪙 ${c.name} costs ${price.toLocaleString()} coins; you have ${cosCoins().toLocaleString()}.`); return; }
     if (!cosConfirm || cosConfirm.id !== id || Date.now() > cosConfirm.until) { cosConfirm = { id, until: Date.now() + 4000 }; lockerPanel(); return; }
     cosConfirm = null;
     cosSpend(price); cosState().owned.push(id);
@@ -172,7 +165,7 @@ function lockerPanel(tab) {
     if (!LOCKER_TABS.some(t => t[0] === LOCKER_TAB)) LOCKER_TAB = 'looks';
     const body = LOCKER_TAB === 'looks' ? looksTabHTML() : LOCKER_TAB === 'mats' ? matsTabHTML() : LOCKER_TAB === 'sleeves' ? sleevesTabHTML() : LOCKER_TAB === 'companions' ? companionsTabHTML() : soonTabHTML();
     const html = `<div class="looks locker" data-tab="${LOCKER_TAB}"><div class="locker-head"><h2>🎨 Locker</h2>
-        <span class="locker-coins" title="Coins from Campaign and Shop Simulator buy cosmetics (Sandbox coins can be added for free, so they don't)">🪙 ${cosCoins().toLocaleString()}</span></div>
+        <span class="locker-coins" title="Your coins">🪙 ${cosCoins().toLocaleString()}</span></div>
         <div class="locker-tabs" role="tablist">${LOCKER_TABS.map(([k, i, n]) => `<button type="button" role="tab" class="locker-tab${k === LOCKER_TAB ? ' on' : ''}" aria-selected="${k === LOCKER_TAB}" onclick="lockerPanel('${k}')"><span aria-hidden="true">${i}</span> ${n}</button>`).join('')}</div>
         <div class="locker-body">${body}</div>
         <p class="note locker-foot">Coins only: nothing here costs real money. Cosmetics change how the table looks, never how a game plays.</p>
