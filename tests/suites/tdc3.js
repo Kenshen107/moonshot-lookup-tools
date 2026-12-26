@@ -5,7 +5,7 @@ const path = require('path');
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
 
 const DECKS = ['tdc-abzan-armor', 'tdc-jeskai-striker', 'tdc-mardu-surge', 'tdc-sultai-arisen', 'tdc-temur-roar'];
-const NAMES = new Set(['Mountain', 'Forest', 'Island', 'Plains', 'Swamp', 'Grizzly Bears', 'Hill Giant', 'Serra Angel', 'Sol Ring', 'Goblin Spymaster', 'Entrapment Maneuver', 'Tyrox, Saurid Tyrant', 'Lightning Bolt', 'Opt', 'Thran Dynamo', 'Sol Ring']);
+const NAMES = new Set(['The Sibsig Ceremony', 'Mountain', 'Forest', 'Island', 'Plains', 'Swamp', 'Grizzly Bears', 'Hill Giant', 'Serra Angel', 'Sol Ring', 'Goblin Spymaster', 'Entrapment Maneuver', 'Tyrox, Saurid Tyrant', 'Lightning Bolt', 'Opt', 'Thran Dynamo', 'Sol Ring']);
 DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt'), 'utf8').split('\n').forEach(l => { const m = l.match(/^\d+ (.+)$/); if (m) NAMES.add(m[1]); }));
 [...NAMES].forEach(n => { if (n.includes(' // ')) NAMES.add(n.split(' // ')[0]); });
 
@@ -38,6 +38,10 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
             const settle2 = async () => { sba(); await settle(); sba(); await settle(); };
             
             const Cc = G.players[2];
+            reset(); { put(A, 'The Sibsig Ceremony'); const druids = () => A.bf.filter(x => x.token && /zombie druid/i.test(x.card.name)).length;
+                const bear = makeObj(C['Grizzly Bears'], A.i); A.hand.push(bear); A.pool = ['G', 'G']; G.active = A.i; G.phase = 'main1'; await castSpell(A, bear); await settle2();
+                ok('The Sibsig Ceremony: a creature you cast is destroyed and leaves exactly one Zombie Druid (the token was not cast)', A.gy.includes(bear) && druids() === 1, [druids(), A.bf.map(x => x.card.name)]);
+                const gb = toGy(A, 'Hill Giant'); reanimateFrom(A, A, gb); await settle2(); ok('The Sibsig Ceremony: a creature that was not cast stays', A.bf.includes(gb) && druids() === 1, [druids()]); }
             reset(); { const ko = put(A, 'Kotis, Sibsig Champion'); const bear = toGy(A, 'Grizzly Bears'); toGy(A, 'Mountain'); toGy(A, 'Forest'); toGy(A, 'Island'); G.active = A.i; ok('Kotis: a creature in the graveyard can be cast by exiling three other cards', castAsOk(A, bear, 'tdKotis'), []); }
             reset(); { const ko = put(A, 'Kotis, Sibsig Champion'); const bear = toGy(A, 'Grizzly Bears'); reanimateFrom(A, A, bear); await settle2(); ok('Kotis: two +1/+1 counters when a creature enters from a graveyard', ko.counters === 2, [ko.counters]); }
             reset(); { const af = give(A, 'Afterlife from the Loam'); const g1 = toGy(A, 'Hill Giant'), g2 = toGy(B, 'Grizzly Bears'); G.curMulti = { cmd: { td_afterlife: [g1, g2] } }; await CMD.td_afterlife(A, {}, null, af); G.curMulti = null; ok('Afterlife from the Loam: both return under your control as Zombies', onBf(g1.uid) && onBf(g2.uid) && A.bf.includes(g2) && hasType(g2, 'Zombie'), []); }

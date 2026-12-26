@@ -729,7 +729,7 @@ Object.assign(CMD, {
         if (!pick) return;
         putOntoBattlefield(P, pick); pick.tkw.push('haste'); pick.sick = false;
         log(`${pick.card.name} is put onto the battlefield with haste.`);
-        tdAtEnd(() => { if (onBf(pick.uid)) { leaveBattlefield(pick, 'library'); pull(P.library, pick); P.library.unshift(pick); log(`${pick.card.name} is put on the bottom of ${P.name}'s library.`); drawCards(P, 1); } }, `${pick.card.name} goes to the bottom of the library.`);
+        tdAtEnd(() => { if (onBf(pick.uid)) { leaveBattlefield(pick, 'library'); if (!P.command.includes(pick)) { pull(P.library, pick); P.library.unshift(pick); log(`${pick.card.name} is put on the bottom of ${P.name}'s library.`); } drawCards(P, 1); } }, `${pick.card.name} goes to the bottom of the library.`);
     },
     // Shore Leave Planet: becomes a copy of target creature you control until end of turn (not legendary, a Robot artifact)
     async td_shoreLeave(P, e, t, src) {

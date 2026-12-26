@@ -5556,3 +5556,8 @@ body.table-open [id^="view-"] *, body.table-open [id^="view-"] *::before, body.t
 #game .perm.sick-card::after { animation: none !important; }
 .arena-tilting > img { transform: none !important; }
 .arena-tilting::after { display: none !important; }
+
+/* Very narrow phones (360px): the creature row's top gap pushed your lands 2px past your side */
+@media (max-width: 400px) {
+    #game #meSide .row-front { margin-top: 10px; }
+}

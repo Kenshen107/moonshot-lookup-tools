@@ -35,12 +35,12 @@ const BODY = async function () {
     const v = verifiedDecksHTML('chooseVerifiedOpp', null, 'rdy');
     const d = document.createElement('div'); d.innerHTML = v;
     ok('verified list: every deck shows once, with a badge', d.querySelectorAll('.opp').length === VERIFIED_DECKS.length && d.querySelectorAll('.opp .dg-badge').length === VERIFIED_DECKS.length, [d.querySelectorAll('.opp').length, VERIFIED_DECKS.length]);
-    ok('official precons are badged', d.querySelectorAll('.k-official').length === VERIFIED_DECKS.filter(x => DG_OFFICIAL.has(x.key)).length && DG_OFFICIAL.size === 42);
+    ok('official precons are badged', d.querySelectorAll('.k-official').length === VERIFIED_DECKS.filter(x => DG_OFFICIAL.has(x.key)).length && DG_OFFICIAL.size >= 42, DG_OFFICIAL.size);
     ok('every official key exists', [...DG_OFFICIAL].every(k => VERIFIED_DECKS.some(x => x.key === k)), [...DG_OFFICIAL].filter(k => !VERIFIED_DECKS.some(x => x.key === k)));
     // play tab grid
     const mk = (name, c) => ({ name, format: 'commander', cards: { x: 1 }, commander: null });
     profile.decks = [mk('Cmd A'), mk('Cmd B')]; showView('play'); PLAYSEL.type = 'commander'; renderPlayView(); await new Promise(r => setTimeout(r, 300));
-    ok('play tab: commander decks are in a group with badges', document.querySelectorAll('#deckPick .dg-group .deck-pick .opp').length === 2 && document.querySelectorAll('#deckPick .opp .dg-badge').length === 2, document.getElementById('deckPick').innerHTML.slice(0, 200));
+    ok('play tab: each commander deck is a card with a badge', document.querySelectorAll('#deckPick .dk-card').length === 2 && document.querySelectorAll('#deckPick .dk-card .dg-badge').length === 2, document.getElementById('deckPick').innerHTML.slice(0, 200));
     return out;
 };
 

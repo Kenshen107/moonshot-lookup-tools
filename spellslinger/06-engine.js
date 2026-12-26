@@ -912,8 +912,19 @@ function planPayment(P, cost, extra = 0, exclude = null, opts = {}) {
     // symbols of that color; one that makes mana of different colors (a fixed {R}{G}) pays for one symbol and the rest goes to generic costs
     const sameColor = s => s.n > 1 && !s.o.pool && (!s.fixed || new Set(s.colors).size === 1);
     const take = new Map(); // source -> how many colored symbols it pays so far
+    // With many flexible sources and a cost that can't be paid, trying every order takes practically forever (a big board of mana creatures froze the game).
+    // After a while, remember the situations that failed: the symbols left, the unused sources by what they can make, and part-used sources. Only dead ends are skipped, so the payment found is the same.
+    let tries = 0, dead = null, kinds = null;
+    const situation = k => {
+        const free = {}, part = [];
+        srcs.forEach((s, i) => { if (!used.includes(s)) free[kinds[i]] = (free[kinds[i]] || 0) + 1; else if (sameColor(s) && take.get(s) < s.n) part.push(s.payColor + (s.n - take.get(s))); });
+        return k + '|' + Object.keys(free).sort().map(x => x + '*' + free[x]).join() + '|' + part.sort().join();
+    };
     const assign = k => {
         if (k === need.length) return true;
+        if (++tries === 200) { dead = new Set(); kinds = srcs.map(s => [...new Set(s.colors)].sort().join('') + (sameColor(s) ? s.n : 1)); }
+        const spot = dead ? situation(k) : null;
+        if (spot && dead.has(spot)) return false;
         const c = need[k];
         const cands = srcs.filter(s => s.colors.includes(c) && (!used.includes(s) || (sameColor(s) && s.payColor === c && take.get(s) < s.n))).sort((a, b) => (used.includes(b) - used.includes(a)) || (a.rank - b.rank) || (painFor(a, c) - painFor(b, c)) || (a.colors.length - b.colors.length));
         for (const s of cands) {
@@ -924,6 +935,7 @@ function planPayment(P, cost, extra = 0, exclude = null, opts = {}) {
             take.set(s, take.get(s) - 1);
             if (!was) { used.pop(); s.payColor = oldColor; }
         }
+        if (spot) dead.add(spot);
         return false;
     };
     if (!assign(0)) return null;
@@ -2363,6 +2375,7 @@ async function resolveEffects(P, effects, presetTarget, source) {
         }
         if (['reorderTop', 'fetchLand', 'tutor', 'regrow', 'brainstorm', 'cultivate', 'dig', 'scry', 'surveil', 'discardPick', 'millPick', 'keepTop', 'populate', 'connive', 'etali', 'digLand', 'topLandOrHand', 'consumingTide', 'gollum', 'pumpChoice', 'becomeCopy', 'tutorNamed', 'castFreeHand', 'reboundCast'].includes(e.t)) await applyChoiceEffect(P, e, source, target);
         else await applyEffect(P, e, target, source);
+        if (G.arnDraws && G.arnDraws.length) await arnFlushDraws(); // Aladdin's Lamp: the card arrives before what follows
         if (target && e.t !== 'biteDmg' && e.t !== 'fightLast') G.lastTargets = [target];
         // "up to N targets": choose the others now, one at a time (you can stop)
         if (e.multi && target) {
@@ -4766,6 +4779,7 @@ function combatDamage(A) {
         sba();
         if (G.over) return;
     }
+    const finishCombat = () => {
     atks.forEach(a => { delete a.attackPW; delete a.atkTo; });
     if (typeof leaEndCombat === 'function') leaEndCombat(); // Clockwork Beast
     [...new Set([...G.attackers, ...Object.values(G.blocks || {}).flat()])].map(onBf).filter(x => x && Rx(x).clockwork && x.counters > 0 && !lostAbilities(x)).forEach(x => { x.counters--; log(`${x.card.name} loses a +1/+1 counter (end of combat).`); });
@@ -4773,6 +4787,9 @@ function combatDamage(A) {
     if (G.eocQ && G.eocQ.length) G.eocQ.splice(0).forEach(fn => { try { fn(); } catch (er) { /* a late effect must never stop combat */ } }); // "until end of combat" / "exile at end of combat" (Tahngarth, Flamerush Rider)
     G.attackers = [];
     G.blocks = {};
+    };
+    // Desert: somebody can act in the end of combat step, so settle() holds it open before the creatures leave combat (15zz-arn3.js)
+    if (typeof arnHoldCombat === 'function' && arnHoldCombat()) G.arnEoc = finishCombat; else finishCombat();
 }
 
 // ---- Turns ----
