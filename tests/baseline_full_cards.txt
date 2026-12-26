@@ -6086,6 +6086,7 @@ Force of Savagery
 Force of Vigor
 Force of Virtue
 Force of Will
+Forced Adaptation
 Forced March
 Forced Retreat
 Forcefield
@@ -7905,6 +7906,7 @@ Howling Gale
 Howling Giant
 Howling Golem
 Howling Mine
+Howling Wolf
 Howlsquad Heavy
 Hraesvelgr of the First Brood
 Hua Tuo, Honored Physician
@@ -9444,6 +9446,7 @@ Leyline of Sanctity
 Leyline of Transformation
 Leyline of Vitality
 Leyline of the Guildpact
+Leyline of the Void
 Lhurgoyf
 Liar's Pendulum
 Liberate
@@ -9737,6 +9740,7 @@ Loxodon Partisan
 Loxodon Peacekeeper
 Loxodon Punisher
 Loxodon Restorer
+Loxodon Smiter
 Loxodon Stalwart
 Loxodon Surveyor
 Loxodon Warhammer
@@ -10286,6 +10290,7 @@ Merfolk Seer
 Merfolk Skydiver
 Merfolk Skyscout
 Merfolk Sovereign
+Merfolk Spy
 Merfolk Traders
 Merfolk of the Depths
 Merfolk of the Pearl Trident
@@ -10916,6 +10921,7 @@ Mystical Dispute
 Mystical Teachings
 Mystical Tether
 Mystical Tutor
+Mystifying Maze
 Mythic Proportions
 N'Yami-Class Mother Ship
 Nacatl Outlander
@@ -11028,6 +11034,7 @@ Necropouncer
 Necrosavant
 Necroskitter
 Necrotic Hex
+Necrotic Plague
 Necrotic Sliver
 Need for Speed
 Needle Spires
@@ -11078,6 +11085,7 @@ Nested Shambler
 Nesting Dovehawk
 Nesting Dragon
 Nesting Grounds
+Nesting Wurm
 Netcaster Spider
 Nether Horror
 Nether Shadow
@@ -11400,6 +11408,7 @@ Obsidian Fireheart
 Obsidian Giant
 Obsidian Obelisk
 Obsidian Order Operative
+Obstinate Baloth
 Obuun, Mul Daya Ancestor
 Obyra's Attendants // Desperate Parry
 Obyra, Dreaming Duelist
@@ -12003,6 +12012,7 @@ Phoenix Chick
 Phoenix Down
 Photon, Mighty Marvel
 Photosynthetic Physician
+Phylactery Lich
 Phylath, World Sculptor
 Phyresis
 Phyresis Outbreak
@@ -12327,6 +12337,7 @@ Priest of the Crossing
 Priests of Norn
 Primal
 Primal Beyond
+Primal Cocoon
 Primal Druid
 Primal Empathy
 Primal Forcemage
@@ -12569,6 +12580,7 @@ Qilin's Blessing
 Qiqirn Merchant
 Qo'noS
 Qo'noS Quartermaster
+Quag Sickness
 Quag Vampires
 Quagmire Druid
 Quake, Agent of S.H.I.E.L.D.
@@ -13302,6 +13314,7 @@ Rimeshield Frost Giant
 Rimewood Falls
 Rimrock Knight // Boulder Rush
 Ring of Gix
+Ring of Ma'rûf
 Ring of Three Wishes
 Ring of Thune
 Ring of Valkas
@@ -14360,6 +14373,7 @@ Shadows of the Past
 Shadowy Backstreet
 Shadrix Silverquill
 Shady Informant
+Shahrazad
 Shaile, Dean of Radiance // Embrose, Dean of Shadow
 Shake the Foundations
 Shalai and Hallar
@@ -14897,6 +14911,7 @@ Skyshroud Falcon
 Skyshroud Forest
 Skyshroud Ranger
 Skyshroud Ridgeback
+Skyshroud Sentinel
 Skyshroud Troll
 Skyshroud Troopers
 Skysnare Spider
@@ -15154,6 +15169,7 @@ Sophic Centaur
 Soratami Mirror-Mage
 Soratami Seer
 Sorcerer of the Fang
+Sorcerer's Strongbox
 Sorceress Queen
 Sorcerous Sight
 Sorin of House Markov // Sorin, Ravenous Neonate
@@ -15511,6 +15527,7 @@ Squad Captain
 Squad Commander
 Squad Rallier
 Squadron
+Squadron Hawk
 Squall
 Squall Drifter
 Squall Line
@@ -15814,6 +15831,7 @@ Stormscale Wurm
 Stormscape Apprentice
 Stormshriek Feral // Flush Out
 Stormsplitter
+Stormtide Leviathan
 Stormwatch Eagle
 Story Seeker
 Strafe
@@ -18850,6 +18868,7 @@ Wild Ceratok
 Wild Colos
 Wild Dogs
 Wild Elephant
+Wild Evocation
 Wild Griffin
 Wild Growth
 Wild Guess
@@ -18911,6 +18930,7 @@ Willowrush Verge
 Wilson, Refined Grizzly
 Wilt
 Wilt-Leaf Cavaliers
+Wilt-Leaf Liege
 Wily Bandar
 Wily Goblin
 Wind Dancer

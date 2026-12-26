@@ -7,7 +7,8 @@
 // =====================================================================
 const DRAFT_SETS = [
     { code: 'mrd', name: 'Mirrodin', released: '2003-10-02', type: 'expansion', checked: '2026-10-08', blurb: 'Artifacts everywhere: Equipment, affinity, imprint and artifact lands.' },
-    { code: 'm10', name: 'Magic 2010', released: '2009-07-17', type: 'core', checked: '2026-10-08', blurb: 'A classic core set: Wolves, Vampires and Merfolk, Lightning Bolt, Fireball and Baneslayer Angel.' }
+    { code: 'm10', name: 'Magic 2010', released: '2009-07-17', type: 'core', checked: '2026-10-08', blurb: 'A classic core set: Wolves, Vampires and Merfolk, Lightning Bolt, Fireball and Baneslayer Angel.' },
+    { code: 'm11', name: 'Magic 2011', released: '2010-07-16', type: 'core', checked: '2026-12-26', blurb: 'The next core set: Titans, Squadron Hawks, Leylines, Mystifying Maze and the Necrotic Plague.' }
 ];
 const DRAFT_SEATS = 8, DRAFT_PACKS = 3, DRAFT_ROUNDS = 3, DRAFT_WIN_COINS = 300;
 const DRAFT_BOT_NAMES = ['Greg', 'Marcus', 'Sarah', 'Leo', 'Trevor', 'Sam', 'Arthur', 'Brenda', 'Luke'];
