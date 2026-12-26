@@ -97,7 +97,7 @@ CMD.who_fluxMana = function (P, e, t, src) { for (let k = 0; k < 6; k++) P.pool.
         try {
             if (G && !G.over) allPerms().forEach(o => {
                 const want = !!o.card && /\bArtifact\b/.test(o.card.type) && !/\bCreature\b/.test(o.card.type) && !/\bEquipment\b/.test(o.card.type) && G.players[o.owner].bf.some(x => Rx(x).whoDan && !lostAbilities(x));
-                if (want && !o.whoView) { o.whoView = true; permVer++; } else if (!want && o.whoView) { delete o.whoView; permVer++; }
+                if (want && !o.whoView) { o.whoView = 'dan'; permVer++; } else if (!want && o.whoView === 'dan') { delete o.whoView; permVer++; }
             });
         } catch (er) { }
         return sa.apply(this, arguments);
