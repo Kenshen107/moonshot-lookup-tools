@@ -714,8 +714,8 @@ function askName(P, msg, opts = {}) {
     if (G && G.hotseat && P && G.view !== P.i) return handTo(P).then(() => askName(P, msg, opts));
     if (actBusy()) return actDrain().then(() => askName(P, msg, opts));
     return new Promise(resolve => {
-        window.__ask = ok => { const v = ok ? String((document.getElementById('askNameBox') || {}).value || '').trim() : null; closeModal(); window.__ask = null; renderGame(); resolve(v || null); };
-        const names = [...new Set([...CARDS.values()].map(c => c.name))].sort().slice(0, 4000);
+        window.__ask = ok => { const v = ok ? String((document.getElementById('askNameBox') || {}).value || '').trim() : null; if (v && opts.names && !opts.names.includes(v)) { toast('Choose a name from the list.'); return; } closeModal(); window.__ask = null; renderGame(); resolve(v || null); };
+        const names = opts.names || [...new Set([...CARDS.values()].map(c => c.name))].sort().slice(0, 4000);
         showModal(`<div class="ask" role="dialog" aria-label="Name a card">${choiceCardHTML(opts.card)}<div class="ask-body">
             ${G && G.hotseat && P ? `<div class="lane-label">${esc(P.name)} decides</div>` : ''}
             <h2>${esc(msg)}</h2>
