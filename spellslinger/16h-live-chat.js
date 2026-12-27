@@ -87,7 +87,7 @@ function liveLinkInfo() {
     const state = LIVE.link === 'ok' ? `Connected to room <strong>${esc(LIVE.code)}</strong>${LIVE.rtt ? ` · ${LIVE.rtt} ms to the room server` : ''}.` : LIVE.link === 'wait' ? 'The connection dropped. Trying to get back...' : 'Not connected to the room.';
     const privNote = auth ? '<p class="note" style="color:var(--color-success); margin-top:4px;">🔒 Private server mode: your opponent\'s hidden cards are never sent to your browser.</p>' : '';
     const undoBtn = auth
-        ? '<button class="btn" onclick="closeSheet(); authUndo()">↶ Undo my last move</button>'
+        ? `<button class="btn" onclick="closeSheet(); authUndo()">↶ ${G && G.players.some(P => !P.isAI && !P.out && P.i !== LIVE.seat) ? 'Ask to take back my last move' : 'Undo my last move'}</button>`
         : '<button class="btn" onclick="closeSheet(); liveAskTakeBack()">↶ Ask to take back my last move</button>';
     const footNote = auth
         ? 'The room server runs the rules and sends each player only what they are allowed to see. Reloading pulls the latest snapshot directly from the server.'

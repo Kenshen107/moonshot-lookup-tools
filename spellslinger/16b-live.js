@@ -151,6 +151,9 @@ function liveMsg(m) {
         if (m.auth && typeof authOnStart === 'function') { authOnStart(m); return; }
         LIVE.mode = 'lockstep'; LIVE.status = 'playing'; LIVE.players = m.players; LIVE.infos = m.infos; LIVE.cfg = m.cfg; LIVE.loading = true; LIVE.buffered = []; LIVE.log = []; LIVE.stops = {}; LIVE.seqSeen = new Set(); LIVE.nextSeq = 0; LIVE.desyncs = 0; if (typeof liveDockUpdate === 'function') liveDockUpdate(); liveBegin().catch(e => { console.error(e); toast('Could not start: ' + e.message); }); return;
     }
+    else if (m.t === 'undoask' && typeof authOnUndoAsk === 'function') authOnUndoAsk(m);
+    else if (m.t === 'undowait') toast('Asked the other player to allow your take back…');
+    else if (m.t === 'undono') toast(`${(G && G.players[m.by] || {}).name || 'The other player'} said no to the take back.`);
     else if (m.t === 'over') {
         LIVE.status = 'over';
         if (typeof authIsOn === 'function' && authIsOn() && typeof authOnOver === 'function') { authOnOver(m.result); return; }
