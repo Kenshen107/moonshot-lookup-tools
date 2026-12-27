@@ -268,6 +268,7 @@ Aid from the Cowl
 Aid the Fallen
 Aim High
 Ainok Artillerist
+Ainok Bond-Kin
 Ainok Guide
 Ainok Strike Leader
 Ainok Survivalist
@@ -531,6 +532,7 @@ Angel of Despair
 Angel of Finality
 Angel of Flight Alabaster
 Angel of Fury
+Angel of Glory's Rise
 Angel of Indemnity
 Angel of Invention
 Angel of Light
@@ -1578,6 +1580,7 @@ Binding Mummy
 Binding the Old Gods
 Bio-Asset Allocator
 Biogenic Ooze
+Biogenic Upgrade
 Biomancer's Familiar
 Biomass Mutation
 Biomechan Engineer
@@ -2650,6 +2653,7 @@ Cayth, Famed Mechanist
 Cazur, Ruthless Stalker
 Ceaseless Conflict
 Celeborn the Wise
+Celebrate the Harvest
 Celebrate the Mountain-king
 Celebrity Fencer
 Celes, Rune Knight
@@ -2660,6 +2664,7 @@ Celestial Colonnade
 Celestial Crusader
 Celestial Enforcer
 Celestial Force
+Celestial Judgment
 Celestial Messenger
 Celestial Prism
 Celestial Purge
@@ -2932,6 +2937,7 @@ Circuit Mender
 Cirith Ungol Patrol
 Citadel Castellan
 Citadel Gate
+Citadel Siege
 Citanul Centaurs
 Citanul Druid
 Citanul Flute
@@ -2985,6 +2991,7 @@ Clear the Mind
 Clear the Stage
 Clearwater Pathway // Murkwater Pathway
 Cleaver Riot
+Cleaver Skaab
 Cleaving Reaper
 Cleaving Sliver
 Cleon, Merry Champion
@@ -3665,11 +3672,15 @@ Curious Pair // Treats to Share
 Currency Converter
 Curse of Bounty
 Curse of Chains
+Curse of Clinging Webs
+Curse of Conformity
 Curse of Disturbance
 Curse of Obsession
 Curse of Opulence
 Curse of Surveillance
+Curse of Unbinding
 Curse of Verbosity
+Curse of the Restless Dead
 Curse of the Swine
 Cursebreak
 Cursecatcher
@@ -3815,6 +3826,7 @@ Dark Prophecy
 Dark Remedy
 Dark Revenant
 Dark Ritual
+Dark Salvation
 Dark Sphere
 Dark Tutelage
 Dark Withering
@@ -3898,6 +3910,7 @@ Dawnglare Invoker
 Dawnhart Disciple
 Dawnhart Geist
 Dawnhart Rejuvenator
+Dawnhart Wardens
 Dawning Angel
 Dawnray Archer
 Dawnstrider
@@ -4868,6 +4881,7 @@ Easy Prey
 Eat to Extinction
 Eaten Alive
 Eaten by Piranhas
+Eater of Hope
 Ebon Dragon
 Ebon Drake
 Ebon Stronghold
@@ -5122,6 +5136,7 @@ Emperor Mihail II
 Emperor's Vanguard
 Empowered Autogenerator
 Empress Galina
+Empty the Laboratory
 Empty the Warrens
 Empyreal Voyager
 Empyrean Eagle
@@ -6680,6 +6695,7 @@ Ghoulcaller Gisa
 Ghoulcaller's Accomplice
 Ghoulcaller's Bell
 Ghoulish Impetus
+Ghouls' Night Out
 Ghoultree
 Ghyrson Starn, Kelermorph
 Giada, Font of Hope
@@ -7109,6 +7125,7 @@ Gorehorn Minotaurs
 Gorehorn Raider
 Goremand
 Goretusk Firebeast
+Gorex, the Tombshell
 Gorger Wurm
 Gorgon Flail
 Gorgon Recluse
@@ -7607,6 +7624,7 @@ Haunting Wind
 Haven of the Spirit Dragon
 Havengul Laboratory // Havengul Mystery
 Havengul Lich
+Havengul Runebinder
 Havengul Vampire
 Havenwood Battleground
 Havenwood Wurm
@@ -7805,6 +7823,7 @@ Heroic Reinforcements
 Heroic Return
 Heroic Sacrifice
 Heron of Hope
+Heron's Grace Champion
 Heronblade Elite
 Hex
 Hexavus
@@ -7962,6 +7981,7 @@ Hopping Automaton
 Horde of Boggarts
 Horde of Notions
 Hordeling Outburst
+Hordewing Skaab
 Horizon Canopy
 Horizon Chimera
 Horizon Explorer
@@ -8006,6 +8026,7 @@ Hotfoot Gnome
 Hound of Griselbrand
 Hound of the Farbogs
 Hour of Defeat
+Hour of Eternity
 Hour of Promise
 Hour of Reckoning
 Hour of Victory
@@ -9015,6 +9036,7 @@ Kenrith, the Returned King
 Kes, Evolving Telepath
 Keskit, the Flesh Sculptor
 Kess, Dissident Mage
+Kessig Cagebreakers
 Kessig Dire Swine
 Kessig Flamebreather
 Kessig Forgemaster // Flameheart Werewolf
@@ -9334,6 +9356,7 @@ Kulrath Mystic
 Kulrath Zealot
 Kumena, Tyrant of Orazca
 Kura, the Boundless Sky
+Kurbis, Harvest Celebrant
 Kurn, Son of Mogh
 Kuro's Taken
 Kuro, Pitlord
@@ -9343,6 +9366,7 @@ Kwende, Pride of Femeref
 Kydele, Chosen of Kruphix
 Kykar, Wind's Fury
 Kykar, Zephyr Awakener
+Kyler, Sigardian Emissary
 Kynaios and Tiro of Meletis
 Kyodai, Soul of Kamigawa
 Kyoshi
@@ -10861,6 +10885,7 @@ Moorish Cavalry
 Moorland Drifter
 Moorland Haunt
 Moorland Inquisitor
+Moorland Rescuer
 Morale
 Moraug, Fury of Akoum
 Morbid
@@ -12644,6 +12669,7 @@ Prowler, Clawed Thief
 Prowler, Misguided Mentor
 Prowling Caracal
 Prowling Felidar
+Prowling Geistcatcher
 Prowling Nightstalker
 Prowling Serpopard
 Prying Blade
@@ -13071,6 +13097,7 @@ Ravenous Intruder
 Ravenous Leucrocota
 Ravenous Lindwurm
 Ravenous Rats
+Ravenous Rotbelly
 Ravenous Sailback
 Ravenous Skirge
 Ravenous Squirrel
@@ -13472,6 +13499,7 @@ Riddlesmith
 Ride the Shoopuf
 Ride's End
 Riders
+Riders of Gavony
 Riders of Rohan
 Ridge Rannet
 Ridged Kusite
@@ -13678,6 +13706,7 @@ Roofstalker Wight
 Rooftop Bypass
 Rooftop Nuisance
 Rooftop Percher
+Rooftop Storm
 Rook Turret
 Room of Refuge
 Root Elemental
@@ -13833,6 +13862,7 @@ Rustvale Bridge
 Rustwing Falcon
 Rutherford, Upgraded Ensign
 Ruthless Cullblade
+Ruthless Deathfang
 Ruthless Knave
 Ruthless Lawbringer
 Ruthless Predation
@@ -13926,6 +13956,7 @@ Salt Flats
 Salt Marsh
 Salt Road Ambushers
 Salt Road Packbeast
+Salt Road Patrol
 Salt Road Quartermasters
 Salt Vampire
 Saltblast
@@ -14553,6 +14584,7 @@ Shade of Trokair
 Shade's Form
 Shadow Alley Denizen
 Shadow Glider
+Shadow Kin
 Shadow Lance
 Shadow Puppeteers
 Shadow Rider
@@ -14845,9 +14877,11 @@ Sifter Wurm
 Sifter of Skulls
 Sigarda's Aid
 Sigarda's Imprisonment
+Sigarda's Vanguard
 Sigarda, Champion of Light
 Sigarda, Font of Blessings
 Sigarda, Heron's Grace
+Sigardian Zealot
 Sight Beyond Sight
 Sighted-Caste Sorcerer
 Sightless Ghoul
@@ -15358,6 +15392,7 @@ Solve the Equation
 Somber Hoverguard
 Somberwald Beastmaster
 Somberwald Dryad
+Somberwald Sage
 Somberwald Stag
 Somberwald Vigilante
 Something Worth Saving
@@ -15809,6 +15844,7 @@ Stalking Vengeance
 Stallion of Ashmouth
 Stalwart
 Stalwart Aven
+Stalwart Pathlighter
 Stalwarts of Osgiliath
 Stamina
 Stampede Driver
@@ -15955,6 +15991,7 @@ Stirring Bard
 Stirring Wildwood
 Stitch Together
 Stitched Mangler
+Stitcher Geralf
 Stitcher's Apprentice
 Stitcher's Graft
 Stitcher's Supplier
@@ -17478,6 +17515,7 @@ Tomb Fortress
 Tomb Hex
 Tomb Robber
 Tomb Trawler
+Tomb Tyrant
 Tomb of the Spirit Dragon
 Tombstalker
 Tombstone, Career Criminal
@@ -18016,6 +18054,7 @@ Uncomfortable Chill
 Unconventional Tactics
 Uncover the Moon-Letters
 Undead
+Undead Alchemist
 Undead Augur
 Undead Butler
 Undead Executioner
@@ -18805,6 +18844,7 @@ Wall of Light
 Wall of Limbs
 Wall of Lost Thoughts
 Wall of Mist
+Wall of Mourning
 Wall of Mulch
 Wall of Omens
 Wall of Opposition
@@ -19175,6 +19215,7 @@ Wildwood Patrol
 Wildwood Rebirth
 Wildwood Scourge
 Wilfred Mott
+Wilhelt, the Rotcleaver
 Will Kenrith
 Will Riker, Assuming Command
 Will Riker, First in the Field
