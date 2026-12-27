@@ -55,7 +55,8 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
             PACK_ART.wrap.vintage = true; PACK_ART.open.vintage = true; packApplyArt(pe, 'vintage');
             ok('with art files the wrapper uses the sprite and burst', pe.classList.contains('has-art') && pe.classList.contains('has-open') && /vintage\.png/.test(pe.style.getPropertyValue('--pk-art')) && /vintage-open\.png/.test(pe.style.getPropertyValue('--pk-open')));
             PACK_ART.wrap.vintage = false; PACK_ART.open.vintage = false;
-            // ---- Ascent boosters tear open first ----
+            // ---- Ascent boosters tear open first (the Campaign screen left the page on 2026-12-11; checked again if #ascentApp comes back) ----
+            if (document.getElementById('ascentApp')) {
             ensureProfile(); profile.ascent = null; await loadAscentRoster();
             window.__PK_FORCE = true;
             const st = ascentState(); st.sealed = { play: 1, collector: 1 };
@@ -70,11 +71,13 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
             await ascOpenPack('collector');
             ok('a Collector Booster uses the collector look', document.querySelector('#ascReveal .pack3d') && document.querySelector('#ascReveal .pack3d').dataset.look === 'collector');
             window.__PK_FORCE = false;
+            }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 4)]); }
         return out;
     });
     const results = formatChecks(r);
     results.push(...formatChecks([['no page errors', errors.length === 0, errors.slice(0, 3)]]));
-    printResults('packlooks', results, []);
+    const ok = printResults('packlooks', results, []);
     await h.close();
+    process.exit(ok ? 0 : 1);
 })();

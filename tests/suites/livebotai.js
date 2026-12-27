@@ -66,12 +66,12 @@ const PREP = async ({ LIST }) => {
 const HUMANS = Number(process.env.HUMANS || 2), BOTS = Number(process.env.BOTS || 1);
 (async () => {
     if (!fs.existsSync(path.join(SERVER_REPO, 'wrangler.toml'))) { console.log('SKIP: room server repo not found at ' + SERVER_REPO); process.exit(0); }
-    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, shell: process.platform === 'win32', detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
     let devLog = '', ready = false;
     dev.stdout.on('data', d => { devLog += d; if (/Ready on/.test(devLog)) ready = true; });
     dev.stderr.on('data', d => { devLog += d; });
     for (let i = 0; i < 120 && !ready; i++) await new Promise(r => setTimeout(r, 500));
-    if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : dev.kill('SIGTERM')); process.exit(1); }
+    if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : process.kill(-dev.pid, 'SIGTERM')); process.exit(1); }
     const out = [], ok = (label, cond, detail) => out.push([label, !!cond, detail]);
     let h, errors = [], pages = [];
     try {
@@ -79,7 +79,7 @@ const HUMANS = Number(process.env.HUMANS || 2), BOTS = Number(process.env.BOTS |
         h = await launch({ profileDir: undefined, args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests'] });
         await h.ctx.addInitScript(() => { window.__AI_BASE = 'http://spellslinger.test/__ai'; });
         await h.ctx.route('http://spellslinger.test/__ai/api/talk', r => { const b = JSON.parse(r.request().postData() || '{}'); aiCalls.push(b.mode); const o = b.mode === 'understand' ? { intent: 'peace', target: null, turns: 3 } : { text: 'Alright, three turns of quiet. Do not make me regret it.' }; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) }); });
-        for (let k = 0; k < HUMANS; k++) pages.push(await openTestPage(h.ctx, h.server, 'format=none'));
+        for (let k = 0; k < HUMANS; k++) pages.push(await openTestPage(h.ctx, h.server, 'format=none&legacy=1'));
         for (const p of pages) { await p.page.evaluate(PREP, { LIST }); await p.page.evaluate(`store.set('liveServer', 'ws://127.0.0.1:${PORT}')`); }
         const code = await pages[0].page.evaluate(() => liveCreateRoom());
         const names = ['Ana', 'Bo', 'Cy', 'Di'];
@@ -133,6 +133,6 @@ const HUMANS = Number(process.env.HUMANS || 2), BOTS = Number(process.env.BOTS |
         errors = pages.flatMap(p => p.errors);
     } catch (e) { ok('test ran', false, String(e && e.message)); try { console.log('PAGE ERRORS', JSON.stringify(pages.map(p => p.errors)).slice(0, 800)); } catch (e2) { /* gone */ } }
     try { if (h) await h.close(); } catch (e) { /* closed */ }
-    (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : dev.kill('SIGTERM'));
+    (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : process.kill(-dev.pid, 'SIGTERM'));
     process.exit(printResults('livebotai', formatChecks(out), errors) ? 0 : 1);
 })();

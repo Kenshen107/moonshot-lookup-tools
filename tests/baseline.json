@@ -6,12 +6,12 @@
   "coverage": {
     "measured": "2026-12-27",
     "total": 34580,
-    "full": 19713,
-    "partial": 11578,
-    "none": 3289,
+    "full": 19772,
+    "partial": 11532,
+    "none": 3276,
     "top1000": {
-      "full": 975,
-      "partial": 19,
+      "full": 977,
+      "partial": 17,
       "none": 6
     }
   }

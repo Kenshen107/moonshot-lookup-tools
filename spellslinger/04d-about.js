@@ -11,6 +11,8 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 27 (Foundations draft)', ['Foundations can now be drafted: the fifty-four cards it was missing are built, including Chandra, Flameshaper, Kaito, Liliana, Dreadhorde General, Lathril, Thousand-Year Storm, Tinybones, Witness Protection and Hare Apparent (a deck may run any number of those).']],
+    ['Dec 26 (Build together)', ['New 👥 Build together on the Decks tab: open a room, send the link, and up to eight people build one deck at the same time. You see who added or cut every card, pitch ideas to a Maybe pile and vote, talk by chat (post a card into it) or voice, and deal everyone a test hand from the current list. Save a copy to your own decks whenever you like.']],
     ['Dec 26 (online: talk and deals)', ['Online games can talk to the computer players again, and two people can make deals with each other. The stops settings are back in the Table menu.']],
     ['Dec 26 (Crimson Vow decks)', ['The two Innistrad: Crimson Vow Commander decks (Spirit Squadron and Vampiric Bloodline) now play fully, 39 more cards: madness for Vampires, Blood tokens that equip, Spirits that tap down attackers, votes, and spells that take over creatures for a turn.']],
     ['Dec 26 (Doctor Who decks)', ['The four Doctor Who Commander decks (Blast from the Past, Masters of Evil, Paradox Power, Timey-Wimey) now play fully: time counters, suspend and time travel, villainous choices, soulbond, myriad, Cybermen, casting from anywhere but your hand, and the Doctors and their companions.']],

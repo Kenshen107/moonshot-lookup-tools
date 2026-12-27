@@ -41,7 +41,7 @@ function ensureProfile() {
 
 // How much of Magic the game can run: every paper card (one per name, from Scryfall) through rulesFor.
 // Measured after each rules round with the coverage test; update these numbers when it's rerun.
-const CARD_COVERAGE = { measured: '2026-12-27', total: 34580, full: 19713, partial: 11578, none: 3289, top1000: { full: 975, partial: 19, none: 6 } };
+const CARD_COVERAGE = { measured: '2026-12-27', total: 34577, full: 19702, partial: 11576, none: 3299, top1000: { full: 977, partial: 17, none: 6 } };
 function coverageHTML() {
     const c = CARD_COVERAGE, pct = n => Math.round(100 * n / c.total), play = c.full + c.partial;
     const seg = (n, cls, label) => `<span class="cov-seg ${cls}" style="width:${(100 * n / c.total).toFixed(2)}%" title="${label}: ${n.toLocaleString()} cards (${pct(n)}%)"></span>`;
@@ -576,6 +576,8 @@ function canBeCommander(card) {
     return (R.legendary && R.kind === 'creature') || (/\bLegendary\b/.test(card.type || '') && /can be your commander/i.test(card.text || '')) || (/\bLegendary\b/.test(card.type || '') && /\b(?:Vehicle|Spacecraft)\b/.test(card.type || '') && Number.isFinite(parseFloat(card.power)) && Number.isFinite(parseFloat(card.toughness))); // a legendary Vehicle or Spacecraft with power and toughness can be your commander (Inspirit, Hearthhull)
 }
 // Partners (2026-10-27): the game has one commander, so a partner plays from the 99. The deck's color identity is both commanders' together
+// "A deck can have any number of cards named Hare Apparent" (also Rat Colony, Persistent Petitioners...)
+const anyCopies = c => !!c && /A deck can have any number of cards named/.test(c.text || '');
 function partnerKind(c) { const m = c && (c.text || '').match(/^Partner(?:—([^\n(]+?))?\s*(?:\(|$)/m); return m ? (m[1] || '').trim() : null; }
 // Second commanders (2026-10-27): Partner, Partner with, Friends forever and the other "Partner—" kinds, Choose a Background, Doctor's companion.
 // A deck may have a second commander (deck.commander2); both start in the command zone, with their own tax and their own 21 commander damage.
@@ -636,7 +638,7 @@ function deckProblems(deck) {
     for (const [id, n] of Object.entries(deck.cards)) {
         const c = CARDS.get(id);
         if (!c) continue;
-        if (!isBasic(c) && n > F.copies) out.push(`${c.name}: ${n} copies (${F.copies} max).`);
+        if (!isBasic(c) && !anyCopies(c) && n > F.copies) out.push(`${c.name}: ${n} copies (${F.copies} max).`);
         if (!legalNow(c, deck.format)) out.push(`${c.name} isn't legal in ${F.name} (${c.legal[deck.format].replace('_', ' ')}).`);
         if (cmd && c.ci.some(col => !deckCi(deck).includes(col)) && !landIgnoresIdentity(c, deck)) out.push(`${c.name} is outside ${cmd.name}'s colors.`);
         if (!deck.starter && !isBasic(c) && n + (deck.commander === id ? 1 : 0) + (deck.commander2 === id ? 1 : 0) > (profile.collection[id] || 0)) out.push(`You own ${profile.collection[id] || 0} ${c.name} but the deck uses ${n}.`);
@@ -740,7 +742,7 @@ function dkQuickAddToDeck(deckIdx, cardId) {
     const F = FORMATS[d.format];
     const n = d.cards[cardId] || 0;
     if (!isBasic(c)) {
-        if (n >= F.copies) { toast(`${F.name} allows ${F.copies === 1 ? 'one copy' : `${F.copies} copies`} of ${c.name}.`); return; }
+        if (n >= F.copies && !anyCopies(c)) { toast(`${F.name} allows ${F.copies === 1 ? 'one copy' : `${F.copies} copies`} of ${c.name}.`); return; }
         const owned = profile.collection[cardId] || 0;
         if (!d.starter && n + (d.commander === cardId ? 1 : 0) + (d.commander2 === cardId ? 1 : 0) >= owned) { toast(`You only own ${owned} ${c.name}.`); return; }
     }
@@ -773,6 +775,7 @@ async function renderDeckPicker() {
                     <button type="button" class="btn primary" onclick="dkNewMenu()">➕ New Deck</button>
                     <button type="button" class="btn" onclick="importDialog()">📥 Import</button>
                     <button type="button" class="btn gold" onclick="starterPicker()">🎁 Starters</button>
+                    ${typeof drPanel === 'function' ? `<button type="button" class="btn" id="dkTogether" onclick="${DR.joined ? 'drShow()' : 'drPanel()'}">👥 ${DR.joined ? `Back to ${esc(DR.deck.name)}` : 'Build together'}</button>` : ''}
                 </div>
             </div>
         </div>
@@ -1259,7 +1262,7 @@ function addToDeck(id, quiet) {
     const F = FORMATS[editing.format];
     const n = editing.cards[id] || 0;
     if (!isBasic(c)) {
-        if (n >= F.copies) { if (!quiet) toast(`${F.name} allows ${F.copies === 1 ? 'one copy' : `${F.copies} copies`} of ${c.name}.`); return false; }
+        if (n >= F.copies && !anyCopies(c)) { if (!quiet) toast(`${F.name} allows ${F.copies === 1 ? 'one copy' : `${F.copies} copies`} of ${c.name}.`); return false; }
         const owned = profile.collection[id] || 0;
         if (!editing.starter && n + (editing.commander === id ? 1 : 0) + (editing.commander2 === id ? 1 : 0) >= owned) { if (!quiet) toast(`You only own ${owned} ${c.name}.`); return false; }
         if (editing.format === 'commander' && (editing.commander === id || editing.commander2 === id)) { if (!quiet) toast(`${c.name} is already your commander.`); return false; }
@@ -1348,6 +1351,7 @@ function renderBuilderHead() {
                         <button class="btn gold" onclick="playtestDeck()">🧪 Playtest</button>
                         <button class="btn" onclick="if (typeof deckLabJump === 'function') deckLabJump()" title="Run Turn-4 stress test, AI Gauntlet &amp; A/B card swap tests">🔬 Deck Lab</button>
                         <button class="btn" onclick="bulkEdit()">✏️ Bulk edit</button>
+                        ${typeof drFromBuilder === 'function' ? '<button class="btn" onclick="drFromBuilder()" title="Open this deck in a room your friends can edit with you">👥 Build together</button>' : ''}
                         <button class="btn primary" onclick="saveDeck()">💾 Save</button>
                         <button class="btn" onclick="closeBuilder()">← Back</button>
                     </div>
@@ -1846,7 +1850,7 @@ async function applyBulkEdit() {
         let n = p.n;
         if (!isBasic(c)) {
             const owned = d.starter ? Infinity : profile.collection[c.id] || 0;
-            const cap = Math.min(F.copies, owned) - (cards[c.id] || 0);
+            const cap = Math.min(anyCopies(c) ? owned : F.copies, owned) - (cards[c.id] || 0);
             if (n > cap) { notes.push(`${c.name}: ${Math.max(0, cap)} instead of ${n} (${owned < F.copies ? `you own ${owned}` : `${F.copies} max`}).`); n = Math.max(0, cap); }
         }
         if (n) cards[c.id] = (cards[c.id] || 0) + n;

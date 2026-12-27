@@ -30,5 +30,6 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
     });
     check('replica lands make the same mana as the real game', r.diff.length === 0 && r.n >= 8, r);
     check('page errors', errors.length === 0, errors.slice(0, 3));
-    printResults('replicalands', results); await h.close();
+    const ok = printResults('replicalands', results); await h.close();
+    process.exit(ok ? 0 : 1);
 })();

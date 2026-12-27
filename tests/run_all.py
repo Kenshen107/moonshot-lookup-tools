@@ -35,8 +35,8 @@ PLAY = ['aideckmix', 'engine', 'blocking', 'priority', 'aiblock', 'aireserve', '
         'explore', 'partners', 'records', 'extracombat', 'aifog', 'spellscores', 'casting', 'plans', 'stackguard', 'attackme', 'elimdraw', 'podfollow', 'deckgroups', 'recdry', 'discardmany', 'jadzi_othelm', 'aerid', 'bounceland', 'arenalife', 'cosmetics', 'addmoney', 'uiicons', 'artindex', 'cosmetics2', 'rk1', 'rk2', 'rk3', 'rk4', 'rk5', 'rk6', 'ag1', 'attachvis', 'edhrecpick', 'exhaust', 'fizzle', 'infmana', 'synbadge', 'discardchoice', 'trek2a', 'trek2b', 'semantics', 'payments', 'thinkmemo', 'trek2c', 'normalize']
 SCREENS = ['builds', 'openboard', 'podui', 'a11y', 'tutorial', 'storage', 'redraw', 'layout', 'modes', 'precons', 'playpicker', 'about', 'home', 'podseats', 'looks', 'packlooks', 'owner1023', 'combatpolish', 'tableperf', 'mdfc', 'replicalands', 'authlog']
 ASCENT = ['ascent', 'ascentdecks', 'ascentupg', 'ascentpower', 'ascentui', 'ascentart', 'ascentart2']
-LIVE = ['randomdeck', 'themes', 'livedet', 'live', 'liverejoin', 'livetakeback', 'livedeals', 'livechat', 'voice', 'replayviewer', 'livepod', 'livebots', 'livebotchat', 'livebotrejoin', 'livebotai', 'livebuild', 'cloud', 'reports', 'authsay']  # need live Scryfall: they fail when it is slow or blocked, so they run with --cards and --full
-DECKS = ['voc1', 'isshin', 'cmdr', 'lowrank', 'sw1', 'playerreports', 'bugs1215', 'pc0', 'pc1', 'pc2', 'pc3', 'bob1', 'tmc1', 'm3c1', 'ce1', 'tt1', 'otc1', 'mkc1', 'pip1', 'lcc1', 'moc1', 'ltc1', 'woc1', 'who1', 'who2', 'who3', 'who4', 'k401', 'scd1', 'cmm1', 'nec1', 'clb1', 'ncc1', 'onc1', 'lea1', 'lea2', 'lea3', 'lea4', 'lea5', 'lea6', 'lea7', 'lea8', 'lea9', 'arn1', 'arn2', 'arn3', 'atq1', 'atq2', 'leg1', 'm11', 'm12', 'm13', 'rtr', 'soc', 'gishath', 'jenova', 'bertha', 'othelm', 'hugh', 'hughfood', 'grizzlegom', 'sixdecks', 'sixlists', 'spiderman', 'reed', 'nephilim', 'sevendecks', 'piru', 'blc1', 'blc2', 'blc3', 'blc4', 'blc5', 'blc6', 'dsc1', 'dsc2', 'dsc3', 'dsc4', 'dsc5', 'dsc6', 'dsc7', 'dsc8', 'drc1', 'drc2', 'tdc1', 'tdc2', 'tdc3', 'tdc4', 'fic1', 'fic2', 'eoc1', 'eoc2', 'ecc1', 'ecc2', 'roxanne', 'fixes1119', 'fivedecks', 'samutdf', 'uldaros',
+LIVE = ['deckroom', 'authlive', 'authleak', 'randomdeck', 'themes', 'livedet', 'live', 'liverejoin', 'livetakeback', 'livedeals', 'livechat', 'voice', 'replayviewer', 'livepod', 'livebots', 'livebotchat', 'livebotrejoin', 'livebotai', 'livebuild', 'cloud', 'reports', 'authsay']  # need live Scryfall: they fail when it is slow or blocked, so they run with --cards and --full
+DECKS = ['voc1', 'isshin', 'cmdr', 'lowrank', 'sw1', 'playerreports', 'bugs1215', 'pc0', 'pc1', 'pc2', 'pc3', 'bob1', 'tmc1', 'm3c1', 'ce1', 'tt1', 'otc1', 'mkc1', 'pip1', 'lcc1', 'moc1', 'ltc1', 'woc1', 'who1', 'who2', 'who3', 'who4', 'k401', 'scd1', 'cmm1', 'nec1', 'clb1', 'ncc1', 'onc1', 'lea1', 'lea2', 'lea3', 'lea4', 'lea5', 'lea6', 'lea7', 'lea8', 'lea9', 'arn1', 'arn2', 'arn3', 'atq1', 'atq2', 'leg1', 'm11', 'm12', 'm13', 'rtr', 'fdn', 'soc', 'gishath', 'jenova', 'bertha', 'othelm', 'hugh', 'hughfood', 'grizzlegom', 'sixdecks', 'sixlists', 'spiderman', 'reed', 'nephilim', 'sevendecks', 'piru', 'blc1', 'blc2', 'blc3', 'blc4', 'blc5', 'blc6', 'dsc1', 'dsc2', 'dsc3', 'dsc4', 'dsc5', 'dsc6', 'dsc7', 'dsc8', 'drc1', 'drc2', 'tdc1', 'tdc2', 'tdc3', 'tdc4', 'fic1', 'fic2', 'eoc1', 'eoc2', 'ecc1', 'ecc2', 'roxanne', 'fixes1119', 'fivedecks', 'samutdf', 'uldaros',
          'trek', 'trekdecks', 'odric', 'cmdr300', 'cmdr300b', 'cmdr300c', 'cmdr300d', 'cmdr300e', 'cmdr300f', 'cmdr300g', 'cmdr300h', 'cmdr300i', 'cmdr300j', 'cores', 'combatwindows', 'manaabilities', 'samsondeck', 'dialogue']
 NEEDS_CARDS = set(PLAY) - {'engine', 'blocking', 'priority', 'aiblock', 'aireserve'} | set(DECKS)  # read tests/data/cards_all.json or live cards
 
@@ -143,12 +143,39 @@ def pick_changed(steps, changed):
     return list(chosen.values())
 
 
+SERVER_LOCK = threading.Lock()  # wrangler refuses to run twice from one folder, so suites that start the room server take turns
+
+
+def starts_server(step):
+    try:
+        with open(os.path.join(SUITES, step['cmd'][0]), encoding='utf8') as f:
+            return "'wrangler'" in f.read()
+    except OSError:
+        return False
+
+
+def failed_quietly(out):
+    """A suite that printed failed checks but forgot to exit with an error (ten did until 2026-12-26)."""
+    if re.search(r'^FAIL ', out, re.M):
+        return True
+    return any(int(a) < int(b) for a, b in re.findall(r'^[\w-]+: (\d+)/(\d+) passed', out, re.M))
+
+
 def run_step(step, lock, profile):
+    if starts_server(step):
+        with SERVER_LOCK:
+            return run_step_now(step, profile)
+    return run_step_now(step, profile)
+
+
+def run_step_now(step, profile):
     env = dict(os.environ, TEST_PROFILE=profile)
     t0 = time.time()
     try:
         p = subprocess.run(['node', step['cmd'][0] if os.path.isabs(step['cmd'][0]) else os.path.join(SUITES, step['cmd'][0])] + step['cmd'][1:], timeout=step['limit'], capture_output=True, text=True, env=env)
         ok, out = p.returncode == 0, p.stdout + p.stderr
+        if ok and failed_quietly(out):
+            ok, out = False, out + '\nFAIL the suite reported failed checks but exited 0: end it with process.exit(ok ? 0 : 1)'
     except subprocess.TimeoutExpired as e:
         ok, out = False, f"TIMED OUT after {step['limit']}s\n" + ((e.stdout or b'').decode('utf8', 'ignore') if isinstance(e.stdout, bytes) else (e.stdout or ''))
     return ok, out, time.time() - t0
@@ -191,8 +218,8 @@ def main():
             else:
                 out, secs = out2, secs + secs2
         with lock:
-            tag = 'PASS ' if ok and not flaky else 'FLAKY' if flaky else 'FAIL '
             last = [l for l in out.strip().splitlines() if l.strip()][-1:] or ['']
+            tag = 'FLAKY' if flaky else 'FAIL ' if not ok else 'SKIP ' if last[0].startswith('SKIP') else 'PASS '
             print(f'{tag} {step["name"]:34s} {secs:5.0f}s  {last[0][:90]}', flush=True)
             if not ok:
                 bad = [l for l in out.splitlines() if l.startswith('FAIL') or 'TIMED OUT' in l or 'Error' in l][:8]
