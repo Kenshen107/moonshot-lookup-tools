@@ -257,3 +257,8 @@ The last 23 cards, 85 of 85: the artifact tap triggers, Titania's Song, Tawnos's
 ## Legends, batch 2 (2026-12-27)
 
 The remaining 56 white, blue and black cards: `rules/leg2.js`, `15zz-leg2.js`, test `tests/suites/leg2.js` (157 checks). New pieces: -0/-1 and -0/-2 counters, a draw replacement (Chains of Mephistopheles), a land-entry replacement (Land Equilibrium), a trial run that asks whether a spell would destroy your land (Equinox), damage redirection (Reverberation, Shimian Night Stalker), lasting color changes, exile with scream counters that returns graveyards (All Hallow's Eve), and an Aura that stays on as a plain enchantment (Takklemaggot).
+
+## Legends, batch 3 (2026-12-27)
+
+The last 82 buildable cards (red, green, gold, artifacts, lands): `rules/leg3.js`, `15zz-leg3.js`, `tests/suites/leg3.js` (212 checks). Legends is 309 of 310; Falling Star is left out because it is flipped onto the table by hand (as Chaos Orb is). New pieces: "bands with other", limits on attackers and blockers, lands becoming creatures for all (Living Plane), mana of any type for one spell (North Star), permanent exchange of ownership (Tempest Efreet).
+

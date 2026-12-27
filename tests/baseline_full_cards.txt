@@ -147,6 +147,7 @@ Advanced Reconstruction
 Advent of the Wurm
 Adventurer's Airship
 Adventurer's Inn
+Adventurers' Guildhouse
 Adventuring Gear
 Adventurous Eater // Have a Bite
 Adventurous Impulse
@@ -285,6 +286,7 @@ Airbender's Reversal
 Airbending
 Airship Crash
 Airship Engine Room
+Aisling Leprechaun
 Ajani Goldmane
 Ajani Steadfast
 Ajani Unyielding
@@ -337,6 +339,7 @@ Akroma, Vision of Ixidor
 Akron Legionnaire
 Akul the Unrepentant
 Al Bhed Salvagers
+Al-abara's Carpet
 Alabaster Dragon
 Alabaster Host Intercessor
 Alabaster Host Sanctifier
@@ -363,6 +366,7 @@ Alchemist's Apprentice
 Alchemist's Greeting
 Alchemist's Refuge
 Alchemist's Talent
+Alchor's Tomb
 Alela, Artful Provocateur
 Alela, Cunning Conqueror
 Alena, Frontline Rush
@@ -588,6 +592,7 @@ Angrath's Marauders
 Angrath, Captain of Chaos
 Angry Rabble
 Anguished Unmaking
+Angus Mackenzie
 Anhelo, the Painter
 Anikthea, Hand of Erebos
 Anim Pakal, Thousandth Moon
@@ -692,6 +697,7 @@ Arborea Pegasus
 Arboreal Alliance
 Arboreal Grazer
 Arboretum Elemental
+Arboria
 Arc Lightning
 Arc Mage
 Arc Reactor
@@ -699,6 +705,7 @@ Arc Runner
 Arc-Slogger
 Arcade Cabinet
 Arcade Gannon
+Arcades Sabboth
 Arcane Adaptation
 Arcane Amphisbaena
 Arcane Bombardment
@@ -790,6 +797,7 @@ Ardenvale Tactician // Dizzying Swoop
 Ardoz, Cobbler of War
 Ardyn, the Usurper
 Arena Athlete
+Arena of the Ancients
 Ares, God of War
 Argentum Armor
 Argivian Archaeologist
@@ -1132,6 +1140,7 @@ Aviary Mechanic
 Aviation Pioneer
 Avid Reclaimer
 Avishkar Raceway
+Avoid Fate
 Awaken the Bear
 Awaken the Inferno
 Awaken the Woods
@@ -1150,6 +1159,7 @@ Axgard Cavalry
 Aya of Alexandria
 Ayara, First of Locthwain
 Ayara, Widow of the Realm // Ayara, Furnace Queen
+Ayesha Tanaka
 Ayli, Eternal Pilgrim
 Aysen Abbey
 Aysen Bureaucrats
@@ -1185,6 +1195,7 @@ Baba Lysaga, Night Witch
 Back for More
 Back in Town
 Back to Nature
+Backdraft
 Backfire
 Backup Agent
 Backwoods Survivalists
@@ -1630,6 +1641,7 @@ Black Dragon Gate
 Black Knight
 Black Lotus
 Black Mage's Rod
+Black Mana Battery
 Black Market
 Black Market Connections
 Black Panther, Claws of Bast
@@ -1687,6 +1699,7 @@ Blazemire Verge
 Blazethorn Scarecrow
 Blazing Bomb
 Blazing Crescendo
+Blazing Effigy
 Blazing Firesinger // Seething Song
 Blazing Hellhound
 Blazing Rootwalla
@@ -1784,6 +1797,7 @@ Blood Fountain
 Blood Glutton
 Blood Host
 Blood Knight
+Blood Lust
 Blood Mist
 Blood Money
 Blood Ogre
@@ -1883,6 +1897,7 @@ Blossoming Sands
 Blowfly Infestation
 Blue Elemental Blast
 Blue Mage's Cane
+Blue Mana Battery
 Blue Marvel, Adam Brashear
 Blue Sun's Twilight
 Blue Sun's Zenith
@@ -2234,6 +2249,7 @@ Brokers Charm
 Brokers Confluence
 Brokers Hideout
 Bronze Guardian
+Bronze Horse
 Bronze Sable
 Bronze Sword
 Bronze Tablet
@@ -2628,6 +2644,7 @@ Cathartic Pyre
 Cathartic Reunion
 Cathedral Acolyte
 Cathedral Sanctifier
+Cathedral of Serra
 Cathedral of War
 Cathodion
 Cats
@@ -2659,6 +2676,7 @@ Cavern Lampad
 Cavern Thoctar
 Cavern of Souls
 Cavern-Hoard Dragon
+Caverns of Despair
 Caves of Koilos
 Cayth, Famed Mechanist
 Cazur, Ruthless Stalker
@@ -2722,6 +2740,7 @@ Ceti Eel
 Cha'DIch Investigator
 Chain Assassination
 Chain Devil
+Chain Lightning
 Chain Reaction
 Chain of Vapor
 Chain to Memory
@@ -3107,6 +3126,7 @@ Cobblebrute
 Cobbled Wings
 Cobra Trap
 Cockatrice
+Cocoon
 Codex Shredder
 Codsworth, Handy Helper
 Coercion
@@ -4377,6 +4397,7 @@ Disembowel
 Disenchant
 Disentomb
 Disfigure
+Disharmony
 Disinformation Campaign
 Disintegrate
 Dismal Backwater
@@ -4785,6 +4806,7 @@ Dune Drifter
 Dune Mover
 Dune-Brood Nephilim
 Duneblast
+Dunerider Outlaw
 Dunes of the Dead
 Dungeon Shade
 Dungrove Elder
@@ -5390,6 +5412,7 @@ Ettercap // Web Shot
 Eumidian Hatchery
 Eumidian Terrabotanist
 Eumidian Wastewaker
+Eureka
 Eureka Moment
 Eusocial Engineering
 Eutropia the Twice-Favored
@@ -5769,6 +5792,7 @@ Feed the Serpent
 Feed the Swarm
 Feedback
 Feeling of Dread
+Feint
 Feisty Spikeling
 Feiyi Snake
 Feldon of the Third Path
@@ -5984,6 +6008,7 @@ Fireshrieker
 Fireslinger
 Firespitter Whelp
 Firestorm Hellkite
+Firestorm Phoenix
 Firewake Sliver
 Firewing Phoenix
 Firion, Wild Rose Warrior
@@ -6127,6 +6152,7 @@ Floodwaters
 Flopsie, Bumi's Buddy
 Flora Colossus
 Floral Evoker
+Floral Spuzzem
 Florian, Voldaren Scion
 Floriferous Vinewall
 Flotsam // Jetsam
@@ -6240,6 +6266,7 @@ Foresee
 Forest
 Forest Bear
 Forestfolk
+Forethought Amulet
 Forever Young
 Forge Armor
 Forge of Heroes
@@ -6449,6 +6476,7 @@ Fyndhorn Elves
 Fynn, the Fangbearer
 G'raha Tia
 G'raha Tia, Scion Reborn
+Gabriel Angelfire
 Gabriel Lorca, Mirror Menace
 Gadrak, the Crown-Scourge
 Gadwick, the Wizened
@@ -6575,6 +6603,7 @@ Gatstaf Shepherd // Gatstaf Howler
 Gatta and Luzzu
 Gau, Feral Youth
 Gauntlet of Might
+Gauntlets of Chaos
 Gavel of the Righteous
 Gavony Ironwright
 Gavony Silversmith
@@ -6743,6 +6772,7 @@ Giant Spectacle
 Giant Spider
 Giant Strength
 Giant Tortoise
+Giant Turtle
 Giant Warthog
 Giant's Boulder
 Giant's Ire
@@ -6922,8 +6952,10 @@ Gluttonous Troll
 Gluttonous Zombie
 Glyph Elemental
 Glyph of Delusion
+Glyph of Destruction
 Glyph of Doom
 Glyph of Life
+Glyph of Reincarnation
 Glóin the Mighty // Easy Pickings
 Glóin, Dwarf Emissary
 Gnarlback Rhino
@@ -7245,6 +7277,7 @@ Graveyard Shovel
 Gravitational Shift
 Graviton, Fundamental Force
 Gravity Negator
+Gravity Sphere
 Gray Merchant of Asphodel
 Gray Ogre
 Gray Slaad // Entropic Decay
@@ -7290,6 +7323,7 @@ Greedy Freebooter
 Greel's Caress
 Green Goblin, Back for More
 Green Goblin, Revenant
+Green Mana Battery
 Green Slime
 Green Sun's Zenith
 Green Ward
@@ -7526,6 +7560,7 @@ Halberdier
 Halcyon Glaze
 Haldir, Lórien Lieutenant
 Half-Elf Monk
+Halfdane
 Halimar Depths
 Haliya, Ascendant Cadet
 Hall
@@ -7555,6 +7590,7 @@ Hammerhand
 Hammerhead Shark
 Hammerhead Tyrant
 Hammerhead, Maggia Boss
+Hammerheim
 Hammerheim Deadeye
 Hampering Snare
 Hamza, Guardian of Arashin
@@ -7676,6 +7712,7 @@ Hazel of the Rootbloom
 Hazel's Brewmaster
 Hazel's Nocturne
 Hazerider Drake
+Hazezon Tamar
 Hazezon, Shaper of Sand
 Hazoret the Fervent
 Hazoret's Monument
@@ -8169,6 +8206,7 @@ Hyena Pack
 Hyena Umbra
 Hymn of Rebirth
 Hymn to Tourach
+Hyperion Blacksmith
 Hypersonic Dragon
 Hypervolt Grasp
 Hypnotic Grifter
@@ -8201,6 +8239,7 @@ Iceridge Serpent
 Icetill Explorer
 Icewind Elemental
 Ich-Tekik, Salvage Splicer
+Ichneumon Druid
 Ichor Drinker
 Ichor Elixir
 Ichor Rats
@@ -8818,6 +8857,7 @@ Jiwari, the Earth Aflame
 Jo Grant
 Jocasta, Automaton Avenger
 Jodah, Archmage Eternal
+Johan
 Johnny, Combo Player
 Join Shields
 Join the Collective
@@ -9256,6 +9296,7 @@ Knowing // Half the Battle
 Knowledge Is Power
 Knowledge Pool
 Knowledge Seeker
+Knowledge Vault
 Knowledge and Power
 Knuckles the Echidna
 Koala-Sheep
@@ -9387,6 +9428,7 @@ Kruin Outlaw // Terror of Kruin Pass
 Kruin Striker
 Krumar Bond-Kin
 Kruphix, God of Horizons
+Kry Shield
 Krydle of Baldur's Gate
 Kudzu
 Kujar Seedsculptor
@@ -9460,6 +9502,7 @@ Lancer Sliver
 Land Equilibrium
 Land Leeches
 Land Tax
+Land's Edge
 Landfall
 Landroval, Horizon Witness
 Lands
@@ -9677,6 +9720,7 @@ Life // Death
 Life Chisel
 Life Goes On
 Life Insurance
+Life Matrix
 Life from the Loam
 Life of the Party
 Life's Legacy
@@ -9800,9 +9844,11 @@ Living Laser
 Living Lies of Loki
 Living Lightning
 Living Lightning, Charged Up
+Living Plane
 Living Tempest
 Living Totem
 Living Wall
+Livonya Silone
 Lizard Warrior
 Llanowar Augur
 Llanowar Behemoth
@@ -10188,6 +10234,7 @@ Mana Geode
 Mana Geyser
 Mana Leak
 Mana Leech
+Mana Matrix
 Mana Prism
 Mana Reflection
 Mana Short
@@ -10242,6 +10289,7 @@ Marauding Raptor
 Marble Chalice
 Marble Diamond
 Marble Gargoyle
+Marble Priest
 Marble Titan
 March from Velis Vel
 March of Progress
@@ -10367,6 +10415,7 @@ Master of Death
 Master of Diversion
 Master of Etherium
 Master of Pearls
+Master of the Hunt
 Master of the Pearl Trident
 Master of the Wild Hunt
 Master the Way
@@ -11005,6 +11054,7 @@ Motivated Pony
 Mountain
 Mountain Bandit
 Mountain Goat
+Mountain Stronghold
 Mountain Valley
 Mountain Yeti
 Mounted Dreadknight
@@ -11242,6 +11292,7 @@ Nearheath Stalker
 Nebelgast Beguiler
 Nebelgast Herald
 Nebelgast Intruder
+Nebuchadnezzar
 Nebula Dragon
 Neck Snap
 Necklace of Girion
@@ -11519,6 +11570,7 @@ Norn's Annex
 Norn's Choirmaster
 Norn's Decree
 North Pole Gates
+North Star
 Northern Paladin
 Norwood Archers
 Norwood Ranger
@@ -11534,6 +11586,7 @@ Nourish
 Nova Cleric
 Nova Flame
 Nova Hellkite
+Nova Pentacle
 Novablast Wurm
 Novellamental
 Novice Dissector
@@ -12629,6 +12682,7 @@ Primoc Escapee
 Primordial Gnawer
 Primordial Hydra
 Primordial Mist
+Primordial Ooze
 Primordial Pachyderm
 Primordial Sage
 Primordial Wurm
@@ -12868,6 +12922,7 @@ Quarrel
 Quarrel's End
 Quarry Beetle
 Quartzwood Crasher
+Quarum Trench Gnomes
 Quash
 Quasiduplicate
 Queen Allenal of Ruadach
@@ -13112,6 +13167,7 @@ Rapturous Moment
 Rashel, Fist of Torm
 Rashmi and Ragavan
 Rashmi, Eternities Crafter
+Rasputin Dreamweaver
 Rassilon, the War President
 Rat Colony
 Rat King, Pale Piper
@@ -13237,6 +13293,7 @@ Reaver Titan
 Rebelling
 Rebellious
 Rebellious Strike
+Rebirth
 Reborn Hope
 Rebuff the Wicked
 Rebuild
@@ -13293,6 +13350,7 @@ Red Ghost, Intangible Genius
 Red Herring
 Red Hulk
 Red Mana
+Red Mana Battery
 Red Room Recruit
 Red Sun's Zenith
 Red Tiger Mechan
@@ -13343,6 +13401,7 @@ Regress
 Regrowth
 Reign of the Pit
 Reigning Victor
+Reincarnation
 Reinforced
 Reinforced Bulwark
 Reinforced Ronin
@@ -13506,6 +13565,7 @@ Reveillark
 Revel Ruiner
 Revel in Riches
 Revel of the Fallen God
+Revelation
 Revelsong Horn
 Revenant
 Revenge of Ravens
@@ -13603,6 +13663,7 @@ Rimewood Falls
 Rimrock Knight // Boulder Rush
 Ring of Evos Isle
 Ring of Gix
+Ring of Immortals
 Ring of Kalonia
 Ring of Ma'rûf
 Ring of Three Wishes
@@ -13746,6 +13807,7 @@ Rogue Refiner
 Rogue's Gloves
 Rogue's Passage
 Rogues
+Rohgahh of Kher Keep
 Roil Cartographer
 Roil Elemental
 Roil Eruption
@@ -13851,6 +13913,7 @@ Rubblebelt Maverick
 Rubblebelt Recluse
 Rubblebelt Rioters
 Rubblehulk
+Rubinia Soulsinger
 Ruby Leech
 Ruby Medallion
 Ruby, Daring Tracker
@@ -14386,6 +14449,7 @@ Sea of Clouds
 Sea's Claim
 Seachrome Coast
 Seacoast Drake
+Seafarer's Quay
 Seafloor Debris
 Seafloor Oracle
 Seagraf Skaab
@@ -14542,6 +14606,7 @@ Sensei's Divining Top
 Senseless Rage
 Sensor Splicer
 Sensory Deprivation
+Sentinel
 Sentinel Sarah Lyons
 Sentinel Sliver
 Sentinel Spider
@@ -14578,6 +14643,7 @@ Serenity
 Sergeant John Benton
 Sergeant-at-Arms
 Serpent Assassin
+Serpent Generator
 Serpent Skin
 Serpent Specialist
 Serpent Warrior
@@ -14749,6 +14815,7 @@ She-Hulk, Jennifer Walters
 She-Hulk, Wallbreaker
 Shefet Dunes
 Shelinda, Yevon Acolyte
+Shelkin Brownie
 Shellshock
 Shelob's Ambush
 Shelob, Dread Weaver
@@ -15927,6 +15994,7 @@ Stand United
 Stand Up for Yourself
 Standing Stones
 Standing Troops
+Stangg
 Star Athlete
 Star Pupil
 Star Whale
@@ -16261,6 +16329,7 @@ Sturmgeist
 Stymied Hopes
 Su-Chi
 Subcommander T'Pol
+Subdue
 Subira, Tulzidi Caravanner
 Subjugate the Hobbits
 Subjugator Angel
@@ -16543,6 +16612,7 @@ Sword of Forge and Frontier
 Sword of Kaldra
 Sword of Light and Shadow
 Sword of Vengeance
+Sword of the Ages
 Sword of the Animist
 Sword of the Chosen
 Sword of the Paruns
@@ -16845,6 +16915,7 @@ Tempest Angler
 Tempest Caller
 Tempest Djinn
 Tempest Drake
+Tempest Efreet
 Tempest Hart // Scan the Clouds
 Tempest Harvester
 Tempest Hawk
@@ -17198,6 +17269,7 @@ The Surgical Bay
 The Swarmlord
 The Swarmweaver
 The Sword of Kahless
+The Tabernacle at Pendrell Vale
 The Tenth Doctor
 The Terror of Serpent's Pass
 The Theorist, Jace Beleren
@@ -17573,6 +17645,7 @@ Toe-Breaking Helmet
 Together Forever
 Toil // Trouble
 Tokka & Rahzar, Unsupervised
+Tolaria
 Tolaria West
 Tolarian Academy
 Tolarian Emissary
@@ -17831,6 +17904,7 @@ Trial of a Time Lord
 Triangle of War
 Triarch Praetorian
 Triarch Stalker
+Triassic Egg
 Tribal Flames
 Tribble Cluster
 Tributary Instructor
@@ -18205,6 +18279,7 @@ Unfulfilled Desires
 Unhallowed Pact
 Unhallowed Phalanx
 Unhinge
+Unholy Citadel
 Unholy Grotto
 Unholy Heat
 Unholy Hunger
@@ -18284,6 +18359,7 @@ Urban Daggertooth
 Urban Evolution
 Urban Utopia
 Urbis Protector
+Urborg
 Urborg Drake
 Urborg Elf
 Urborg Emissary
@@ -18820,6 +18896,7 @@ Voltaic Whip
 Volunteer Militia
 Volunteer Reserves
 Vona, Butcher of Magan
+Voodoo Doll
 Voq, Torchbearer
 Voracious Bibliophile
 Voracious Brood
@@ -18915,6 +18992,7 @@ Wall of Brambles
 Wall of Caltrops
 Wall of Denial
 Wall of Distortion
+Wall of Dust
 Wall of Earth
 Wall of Faith
 Wall of Fire
@@ -18964,6 +19042,7 @@ Wanderer's Intervention
 Wanderer's Strike
 Wanderer's Twig
 Wanderguard Sentry
+Wandering Eye
 Wandering Fumarole
 Wandering Musicians
 Wandering Ones
@@ -19206,6 +19285,7 @@ Whirler Rogue
 Whirler Virtuoso
 Whirlermaker
 Whirling Catapult
+Whirling Dervish
 Whirling Strike
 Whirlwind
 Whirlwind Adept
@@ -19230,6 +19310,7 @@ White Glove Gourmand
 White Knight
 White Lotus Reinforcements
 White Mage's Staff
+White Mana Battery
 White Orchid Phantom
 White Plume Adventurer
 White Rhystic Study
@@ -19321,6 +19402,7 @@ Willow Dryad
 Willow Elf
 Willow Faerie
 Willow Geist
+Willow Satyr
 Willow-Wind
 Willowdusk, Essence Seer
 Willowrush Verge
@@ -19384,6 +19466,7 @@ Wingspan Mentor
 Wingspan Stride
 Wingsteed Rider
 Winota, Joiner of Forces
+Winter Blast
 Winter Orb
 Winter Soldier, Bucky Barnes
 Winter Soldier, Reborn Avenger
@@ -19477,6 +19560,7 @@ Wolves
 Wonder
 Wonderscape Sage
 Wondrous Crucible
+Wood Elemental
 Wood Elves
 Woodborn Behemoth
 Woodcloaker
