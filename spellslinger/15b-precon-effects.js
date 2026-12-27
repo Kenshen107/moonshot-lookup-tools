@@ -167,7 +167,7 @@ async function preconEffect(P, e, t, src, O, name) {
             if (!X.exile.includes(x)) break;
             x.castAs = 'madness';
             let go = canPay(X, x);
-            if (go && !X.isAI) go = await askYes(X, `Madness: cast ${x.card.name} for ${costSymbols(Rx(x).madness)}? (Otherwise it goes to your graveyard.)`, { card: x.card });
+            if (go && !X.isAI) go = await askYes(X, `Madness: cast ${x.card.name} for ${costSymbols(madOf(x))}? (Otherwise it goes to your graveyard.)`, { card: x.card });
             let ok = false;
             if (go) {
                 if (Rx(x).modes) x.mode = (await pickModes(X, Rx(x), Rx(x).modes, x)) ?? 0;

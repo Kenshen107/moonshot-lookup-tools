@@ -208,7 +208,7 @@ function commonCardType(P) {
 // Alhammarret's Archive: you gain twice that much). Doing it here covers every way life changes.
 // Magic 2010 (Megrim): every card discarded this turn fires "discarded" once
 function discardWatch() {
-    G.players.forEach(X => X.gy.filter(c => c.discardTurn === G.turn && c.madnessSeen !== G.turn && Rx(c).madness).forEach(c => { c.madnessSeen = G.turn; fire('discarded', { P: X, o: c }); c.discardSeen = G.turn; pull(X.gy, c); X.exile.push(c); c.madnessTurn = G.turn; log(`${c.card.name} is discarded into exile (madness).`); (G.trigQ = G.trigQ || []).push({ P: X, o: c, effects: [{ t: 'madnessCast' }] }); }));
+    G.players.forEach(X => X.gy.filter(c => c.discardTurn === G.turn && c.madnessSeen !== G.turn && madOf(c)).forEach(c => { c.madnessSeen = G.turn; fire('discarded', { P: X, o: c }); c.discardSeen = G.turn; pull(X.gy, c); X.exile.push(c); c.madnessTurn = G.turn; log(`${c.card.name} is discarded into exile (madness).`); (G.trigQ = G.trigQ || []).push({ P: X, o: c, effects: [{ t: 'madnessCast' }] }); }));
     G.players.forEach(X => X.gy.forEach(c => { if (c.discardTurn === G.turn && c.discardSeen !== G.turn) { c.discardSeen = G.turn; fire('discarded', { P: X, o: c }); } }));
     // Darksteel Colossus: it's shuffled into its owner's library instead of staying in a graveyard
     G.players.forEach(X => X.gy.filter(c => Rx(c).shuffleInstead).forEach(c => { pull(X.gy, c); const Y = G.players[c.realOwner ?? c.owner]; Y.library.push(c); shuffle(Y.library); log(`${c.card.name} is revealed and shuffled into its owner's library instead.`); }));
@@ -937,12 +937,12 @@ async function activate(P, o, a, presetTarget, presetX) {
         } else if (a.cost.tapOtherN) { tapOtherPool(P, o, a).sort((x, y) => creatureValue(x) - creatureValue(y)).slice(0, a.cost.tapOtherN).forEach(x => { x.tapped = true; fire('tapped', { o: x }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${x.card.name}.`); }); }
         if (a.cost.tapOther && tapFor) { const f = tapFor; fire('tapped', { o: f }); log(`${P.name} ${you(P) ? 'tap' : 'taps'} ${f.card.name} for ${o.card.name}.`); }
         if (a.arnRing && !arnRingPay(P)) return false; // Jandor's Ring: discard the last card drawn
-        for (const kind of [a.cost.sacCreature && 'creature', a.cost.sacPerm].filter(Boolean)) { const f = await chooseSac(P, o, kind, o.card.name); if (!f) return false; /* nothing left to sacrifice (it was tapped for mana) */ if (isCreature(f)) { G.lastSacPow = Math.max(0, pow(f)); G.lastSacTou = Math.max(0, tou(f)); (o.arnSacTou = o.arnSacTou || []).push(G.lastSacTou); } G.lastSacMv = f.card.cmc || 0; log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }
+        for (const kind of [a.cost.sacCreature && 'creature', a.cost.sacPerm].filter(Boolean)) { const f = await chooseSac(P, o, kind, o.card.name); if (!f) return false; /* nothing left to sacrifice (it was tapped for mana) */ o.atqSacMv = f.card.cmc || 0; /* Priest of Yawgmoth */ if (isCreature(f)) { G.lastSacPow = Math.max(0, pow(f)); G.lastSacTou = Math.max(0, tou(f)); (o.arnSacTou = o.arnSacTou || []).push(G.lastSacTou); } G.lastSacMv = f.card.cmc || 0; log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }
         if (a._sacX > 0) { const fs = await chooseSacN(P, sacXPool(P, o, a), a._sacX, o.card.name); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')}.`); }
         if (a.cost.sacN) { const fs = await chooseSacN(P, P.bf.filter(x => new RegExp(`\\b${a.cost.sacN.kind}\\b`).test(x.card.type)), a.cost.sacN.n, o.card.name); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${fs.map(f => f.card.name).join(', ')}.`); fs.forEach(f => { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); }); }
     }
     // Mana abilities don't use the stack (605.3)
-    if (a.effects.every(e => e.t === 'addMana')) { for (const e of a.effects) await applyEffect(P, e, null, o); if (a.cost && a.cost.sacSelf) { fire('sacrificed', { o }); dieOrLeave(o, 'gy'); } renderGame(); return true; }
+    if (a.effects.every(e => e.t === 'addMana' || e.manaAbility)) { for (const e of a.effects) await applyEffect(P, e, null, o); if (a.cost && a.cost.sacSelf) { fire('sacrificed', { o }); dieOrLeave(o, 'gy'); } renderGame(); return true; }
     const abItem = { id: stackSeq++, kind: 'trigger', ability: true, o, P, target, effects: a.effects, name: `${o.card.name}'s ability`, multi: preMulti };
     G.stack.push(abItem);
     if (target && target.o) target.o.dcLastTargeter = abItem;
