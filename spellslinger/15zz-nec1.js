@@ -71,11 +71,11 @@ AI_PRE.nk_katsumasaCounters = P => P.bf.filter(x => !isCreature(x) && /\bArtifac
 CMD.nk_katsumasaCounters = function (P, e, t, src) { (ltPre('nk_katsumasaCounters') || []).map(ltLive).filter(Boolean).forEach(x => putCounters(x, 1, P)); };
 // ---- Dance of the Manse ----
 {
-    const pool = (P, src) => P.gy.filter(c => { const x = src.xVal || 0; return ((/\bArtifact\b/.test(c.card.type)) || (/\bEnchantment\b/.test(c.card.type) && !/\bAura\b/.test(c.card.type))) && (c.card.cmc || 0) <= x; });
+    const pool = (P, src) => gsT(P.gy).filter(c => { const x = src.xVal || 0; return ((/\bArtifact\b/.test(c.card.type)) || (/\bEnchantment\b/.test(c.card.type) && !/\bAura\b/.test(c.card.type))) && (c.card.cmc || 0) <= x; });
     PRE_CMD.nk_dance = async (P, src) => { const got = []; for (let i = 0; i < (src.xVal || 0); i++) { const l = pool(P, src).filter(c => !got.includes(c)); if (!l.length) break; const c = await pickCard(P, l, `${src.card.name}: return an artifact or non-Aura enchantment card (${i + 1} of up to ${src.xVal})`, { optional: true }); if (!c) break; got.push(c); } return got; };
     AI_PRE.nk_dance = (P, src) => pool(P, src).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, src.xVal || 0);
 }
-CMD.nk_dance = function (P, e, t, src) { const X = src.xVal || 0; (ltPre('nk_dance') || []).filter(c => P.gy.includes(c)).forEach(c => { reanimateFrom(P, P, c); if (X >= 6) { const k = ttMakeCard(c.card, { type: ttTypeLine(c.card.type, ['Creature'], []), power: '4', toughness: '4' }); c.card = k; c.sick = true; permVer++; log(`${c.card.name} is a 4/4 creature in addition to its other types.`); } }); };
+CMD.nk_dance = function (P, e, t, src) { const X = src.xVal || 0; (ltPre('nk_dance') || []).filter(c => gsT(P.gy).includes(c)).forEach(c => { reanimateFrom(P, P, c); if (X >= 6) { const k = ttMakeCard(c.card, { type: ttTypeLine(c.card.type, ['Creature'], []), power: '4', toughness: '4' }); c.card = k; c.sick = true; permVer++; log(`${c.card.name} is a 4/4 creature in addition to its other types.`); } }); };
 cbPrePlayer('nk_release', P => foes(P), s => `${s.card.name}: exile target opponent's graveyard`, (a, b) => b.gy.length - a.gy.length);
 CMD.nk_release = function (P, e, t, src) { const X = ltLive(ltPre('nk_release')); if (!X) return; const cards = X.gy.splice(0); X.exile.push(...cards); const n = cards.filter(c => Rx(c).kind === 'creature').length; log(`${X.name}'s graveyard is exiled.`); for (let i = 0; i < n; i++) otcMakeTok(P, otcTokCard('Spirit', 'Creature \u2014 Spirit', 1, 1, [], '')); };
 CMD.nk_access = function (P, e, t, src) { const it = G.lastCountered; const n = it && it.o && it.o.card ? (it.o.card.cmc || 0) + (it.x || 0) : 0; for (let i = 0; i < n; i++) otcMakeTok(P, otcTokCard('Thopter', 'Artifact Creature \u2014 Thopter', 1, 1, [], 'Flying')); };
@@ -89,7 +89,7 @@ CMD.nk_armed = async function (P, e, t, src) {
 };
 // ---- vehicles and others ----
 ncPre('nk_recoveryUnit', P => P.gy.filter(c => (Rx(c).kind === 'creature' || /\bVehicle\b/.test(c.card.type)) && (c.card.cmc || 0) <= 2), s => `${s.card.name}: return a creature or Vehicle card with mana value 2 or less`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.nk_recoveryUnit = function (P, e, t, src) { const c = ltPre('nk_recoveryUnit'); if (c && P.gy.includes(c)) { pull(P.gy, c); resetObj(c); P.hand.push(c); log(`${c.card.name} returns to ${P.name}'s hand.`); } };
+CMD.nk_recoveryUnit = function (P, e, t, src) { const c = ltPre('nk_recoveryUnit'); if (c && gsT(P.gy).includes(c)) { pull(P.gy, c); resetObj(c); P.hand.push(c); log(`${c.card.name} returns to ${P.name}'s hand.`); } };
 ncPre('nk_mobilizer', P => P.bf.filter(x => nkIsVeh(x) && !isCreature(x)), s => `${s.card.name}: up to one other target Vehicle becomes an artifact creature`, { optional: true, rank: (a, b) => (Number(b.card.power) || 0) - (Number(a.card.power) || 0) });
 CMD.nk_mobilizer = function (P, e, t, src) { const x = ltLive(ltPre('nk_mobilizer')); if (x && x !== src) { x.crewed = G.turn; log(`${x.card.name} becomes an artifact creature until end of turn.`); } };
 ncPre('nk_peacewalker', P => P.bf.filter(x => nkIsVeh(x) && x !== null && !isCreature(x)), s => `${s.card.name}: another target Vehicle becomes an artifact creature`, { rank: (a, b) => (Number(b.card.power) || 0) - (Number(a.card.power) || 0) });

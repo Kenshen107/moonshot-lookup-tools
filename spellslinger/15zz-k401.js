@@ -64,7 +64,7 @@ CMD.k4_datasmith = function (P, e, t, src) {
 PRE_CMD.k4_datasmith = async (P, src) => { const pl = G.players.filter(X => !X.out); const a = pl.length > 1 ? await pickPlayer(P, pl, `${src.card.name}: target player draws a card`) : pl[0]; const rest = pl.filter(X => X !== a); const b = rest.length > 1 ? await pickPlayer(P, rest, `${src.card.name}: another target player creates a 4/4 Robot`) : rest[0] || a; return { a, b }; };
 AI_PRE.k4_datasmith = (P, src) => ({ a: P, b: foes(P).sort((a, b) => b.life - a.life)[0] || P });
 ncPre('k4_hospitaller', P => P.gy.filter(c => /\bCreature\b/.test(c.card.type)), s => `${s.card.name}: return target creature card from your graveyard to the battlefield`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.k4_hospitaller = function (P, e, t, src) { const c = ltPre('k4_hospitaller'); if (!c || !P.gy.includes(c)) return; const n = c.card.cmc || 0; reanimateFrom(P, P, c); gainLifeFor(P, n); log(`${P.name} gains ${n} life.`); };
+CMD.k4_hospitaller = function (P, e, t, src) { const c = ltPre('k4_hospitaller'); if (!c || !gsT(P.gy).includes(c)) return; const n = c.card.cmc || 0; reanimateFrom(P, P, c); gainLifeFor(P, n); log(`${P.name} gains ${n} life.`); };
 // ---- Belisarius Cawl: tap X untapped creatures as part of the cost ----
 {
     const ac = activate;
@@ -150,14 +150,14 @@ CMD.k4_cherubael = async function (P, e, t, src) {
 CMD.k4_neyam = async function (P, e, t, src) {
     const F = k4HitFoe(P); if (!F || F.out) return;
     const perm = c => !/\b(Instant|Sorcery)\b/.test(c.card.type);
-    const pool = F.gy.filter(perm); if (!pool.length) return;
+    const pool = gsT(F.gy).filter(perm); if (!pool.length) return;
     if (k4Human(P) && !(await askYes(P, `${src.card.name}: have ${F.name} return a permanent card from their graveyard to their hand?`, { card: src.card }))) return;
     const c = k4Human(P) ? await pickCard(P, pool, `${src.card.name}: target permanent card in ${F.name}'s graveyard`, { required: true }) : pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0];
-    if (!c || !F.gy.includes(c)) return;
+    if (!c || !gsT(F.gy).includes(c)) return;
     pull(F.gy, c); resetObj(c); F.hand.push(c); log(`${F.name} returns ${c.card.name} to their hand.`);
-    const mine = P.gy.filter(perm); if (!mine.length) return;
+    const mine = gsT(P.gy).filter(perm); if (!mine.length) return;
     const g = k4Human(F) ? await pickCard(F, mine, `${src.card.name}: choose a permanent card in ${P.name}'s graveyard (it goes onto the battlefield under ${P.name}'s control)`, { required: true }) : mine.slice().sort((a, b) => (a.card.cmc || 0) - (b.card.cmc || 0))[0];
-    if (g && P.gy.includes(g)) { reanimateFrom(P, P, g); }
+    if (g && gsT(P.gy).includes(g)) { reanimateFrom(P, P, g); }
 };
 // ---- Inquisitorial Rosette ----
 CMD.k4_rosette = function (P, e, t, src) {
@@ -205,7 +205,7 @@ CMD.k4_necronWarriors = function (P, e, t, src) { const n = e.n || 0; for (let k
 CMD.k4_legion = function (P, e, t, src) { const n = Number(e.n) || 0; for (let k = 0; k < n; k++) otcMakeTok(P, k4Necron(), { tapped: true }); const a = P.bf.filter(k4Art).length; gainLifeFor(P, a); src.exileAfter = true; log(`${P.name} creates ${n} tapped Necron Warriors and gains ${a} life.`); };
 // ---- Beacon of Unrest, Technomancer, The War in Heaven (several cards from one graveyard) ----
 ncPre('k4_beacon', P => G.players.flatMap(X => X.gy.filter(c => k4Art(c) || /\bCreature\b/.test(c.card.type))), s => `${s.card.name}: put target artifact or creature card from a graveyard onto the battlefield under your control`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.k4_beacon = function (P, e, t, src) { const c = ltPre('k4_beacon'); const X = c && G.players.find(y => y.gy.includes(c)); if (X) reanimateFrom(P, X, c); };
+CMD.k4_beacon = function (P, e, t, src) { const c = ltPre('k4_beacon'); const X = c && G.players.find(y => gsT(y.gy).includes(c)); if (X) reanimateFrom(P, X, c); };
 // the best set of cards with a total mana value of at most `cap` (the computer), or the player's own picks
 async function k4Budget(P, pool, cap, label, max) {
     if (!pool.length) return [];
@@ -364,7 +364,7 @@ CMD.k4_tombBlade = async function (P, e, t, src) {
     if (sac) { const f = (await k4Choose(X, pool, 1, `${src.card.name}: sacrifice a creature`))[0]; if (f) { fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); log(`${X.name} sacrifices ${f.card.name}.`); return; } }
     otcNoLife(X, n);
 };
-Object.assign(CMD_SCORE, { k4_legion: P => P.bf.length >= 0 ? 7 : 0, k4_beacon: P => G.players.some(X => X.gy.some(c => k4Art(c) || /\bCreature\b/.test(c.card.type))) ? 6 : 0 });
+Object.assign(CMD_SCORE, { k4_legion: P => P.bf.length >= 0 ? 7 : 0, k4_beacon: P => G.players.some(X => gsT(X.gy).some(c => k4Art(c) || /\bCreature\b/.test(c.card.type))) ? 6 : 0 });
 
 // Biotransference: creatures you control, creature spells you control and creature cards you own are artifacts too (a type-line swap that is undone when it leaves)
 function k4BioSync() {

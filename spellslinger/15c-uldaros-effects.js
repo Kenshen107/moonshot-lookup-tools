@@ -259,7 +259,7 @@ async function uldEffect(P, e, t, src, O, name) {
             const chosen = [];
             for (const ty of ULD_TYPES) {
                 const re = new RegExp(`\\b${ty}\\b`);
-                const cands = P.gy.filter(x => !chosen.includes(x) && !/\bLand\b/.test(x.card.type) && re.test(x.card.type));
+                const cands = gsT(P.gy).filter(x => !chosen.includes(x) && !/\bLand\b/.test(x.card.type) && re.test(x.card.type));
                 if (!cands.length) continue;
                 const c = P.isAI || AUTOPLAY
                     ? cands.filter(x => Rx(x).support !== 'none' && (x.card.cmc || 0) <= 6).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]

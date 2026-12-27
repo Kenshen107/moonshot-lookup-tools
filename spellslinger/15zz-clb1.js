@@ -269,7 +269,7 @@ CMD.cb_xenagosUlt = async function (P, e, t, src) {
 };
 // ---- Izzet Chemister ----
 ncPre('cb_chemisterExile', P => P.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type)), s => `${s.card.name}: exile target instant or sorcery card from your graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.cb_chemisterExile = function (P, e, t, src) { const c = ltPre('cb_chemisterExile'); if (c && P.gy.includes(c)) { pull(P.gy, c); c.cbExWith = src.uid; P.exile.push(c); log(`${c.card.name} is exiled with ${src.card.name}.`); } };
+CMD.cb_chemisterExile = function (P, e, t, src) { const c = ltPre('cb_chemisterExile'); if (c && gsT(P.gy).includes(c)) { pull(P.gy, c); c.cbExWith = src.uid; P.exile.push(c); log(`${c.card.name} is exiled with ${src.card.name}.`); } };
 CMD.cb_chemisterCast = async function (P, e, t, src) { for (const c of P.exile.filter(x => x.cbExWith === src.uid).slice()) { if (!P.exile.includes(c)) continue; if (otcHuman(P) && !(await askYes(P, `${src.card.name}: cast ${c.card.name} without paying its mana cost?`, { card: c.card, yes: 'Cast it', no: 'Skip' }))) continue; await castFreeFrom(P, c); } };
 // ---- Sweet-Gum Recluse ----
 cbPreMany('cb_recluse', P => allPerms().filter(x => isCreature(x) && x.enteredTurn === G.turn && !has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i)), 99, s => `${s.card.name}: target creatures that entered this turn`, (a, b) => (a.owner === b.owner ? 0 : a.owner === 0 ? -1 : 1));
@@ -414,7 +414,7 @@ CMD.cb_cripplingFear = async function (P, e, t, src) {
     allPerms().filter(isCreature).forEach(x => { if (!hasType(x, pick)) { x.tp -= 3; x.tq -= 3; } });
 };
 ncPre('cb_memoryPlunder', P => foes(P).flatMap(F => F.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type)), s => `${s.card.name}: target instant or sorcery card in an opponent's graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.cb_memoryPlunder = async function (P, e, t, src) { const c = ltPre('cb_memoryPlunder'); if (!c || !G.players.some(X => X.gy.includes(c))) return; if (otcHuman(P) && !(await askYes(P, `${src.card.name}: cast ${c.card.name} without paying its mana cost?`, { card: c.card, yes: 'Cast it', no: 'No' }))) return; await otcCastFree(P, c); };
+CMD.cb_memoryPlunder = async function (P, e, t, src) { const c = ltPre('cb_memoryPlunder'); if (!c || !G.players.some(X => gsT(X.gy).includes(c))) return; if (otcHuman(P) && !(await askYes(P, `${src.card.name}: cast ${c.card.name} without paying its mana cost?`, { card: c.card, yes: 'Cast it', no: 'No' }))) return; await otcCastFree(P, c); };
 CMD.cb_keyrune = function (P, e, t, src) { if (!onBf(src.uid)) return; ttAnimate(src, 2, 2, ['Horror'], [], ['U', 'B']); src.cbUnblock = G.turn + 1; log(`${src.card.name} becomes a 2/2 Horror artifact creature and can't be blocked this turn.`); };
 // ---- Spellskite ----
 CMD.cb_spellskite = function (P, e, t, src) {
@@ -477,17 +477,17 @@ CMD.cb_grell = function (P, e, t, src) { const art = ltLive(ltPre('cb_grell')); 
 }
 ncPre('cb_psionic', P => G.players.flatMap(X => X.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type)), s => `${s.card.name}: target instant or sorcery card in a graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
 CMD.cb_psionic = async function (P, e, t, src) {
-    const c = ltPre('cb_psionic'); src.exileAfter = true; if (!c) return; const X = G.players.find(Y => Y.gy.includes(c)); if (!X) return;
+    const c = ltPre('cb_psionic'); src.exileAfter = true; if (!c) return; const X = G.players.find(Y => gsT(Y.gy).includes(c)); if (!X) return;
     pull(X.gy, c); X.exile.push(c); log(`${c.card.name} is exiled.`);
     if (otcHuman(P) && !(await askYes(P, `${src.card.name}: cast a copy of ${c.card.name} without paying its mana cost?`, { card: c.card, yes: 'Cast the copy', no: 'No' }))) return;
     await castCopyFree(P, c.card);
 };
 // ---- From the Catacombs ----
 ncPre('cb_catacombs', P => G.players.flatMap(X => X.gy).filter(c => Rx(c).kind === 'creature'), s => `${s.card.name}: target creature card in a graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.cb_catacombs = function (P, e, t, src) { const c = ltPre('cb_catacombs'); const X = c && G.players.find(Y => Y.gy.includes(c)); if (X) { reanimateFrom(P, X, c); ecAddKind(c, 'corpse', 1, P); c.cbExileLeave = true; log(`${c.card.name} enters with a corpse counter; it is exiled if it would leave the battlefield.`); } slTakeInitiative(P, src); };
+CMD.cb_catacombs = function (P, e, t, src) { const c = ltPre('cb_catacombs'); const X = c && G.players.find(Y => gsT(Y.gy).includes(c)); if (X) { reanimateFrom(P, X, c); ecAddKind(c, 'corpse', 1, P); c.cbExileLeave = true; log(`${c.card.name} enters with a corpse counter; it is exiled if it would leave the battlefield.`); } slTakeInitiative(P, src); };
 // ---- Uchuulon ----
 ncPre('cb_uchuulon', P => foes(P).flatMap(F => F.gy).filter(c => Rx(c).kind === 'creature'), s => `${s.card.name}: exile up to one target creature card from an opponent's graveyard`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.cb_uchuulon = function (P, e, t, src) { const c = ltPre('cb_uchuulon'); const X = c && foes(P).find(Y => Y.gy.includes(c)); if (!X || !onBf(src.uid)) return; pull(X.gy, c); X.exile.push(c); log(`${c.card.name} is exiled.`); tokenCopyOf(P, src.card, {}); };
+CMD.cb_uchuulon = function (P, e, t, src) { const c = ltPre('cb_uchuulon'); const X = c && foes(P).find(Y => gsT(Y.gy).includes(c)); if (!X || !onBf(src.uid)) return; pull(X.gy, c); X.exile.push(c); log(`${c.card.name} is exiled.`); tokenCopyOf(P, src.card, {}); };
 // ---- Aboleth Spawn ----
 {
     const fr = fire;
@@ -553,7 +553,7 @@ CMD.cb_glorious = async function (P, e, t, src) {
         return r;
     };
 }
-CMD.cb_whiteclay = function (P, e, t, src) { const l = P.gy.filter(c => Rx(c).kind === 'creature' && (c.card.cmc || 0) <= 3); const c = ltPre('cb_whiteclay'); if (c && P.gy.includes(c)) reanimateFrom(P, P, c); };
+CMD.cb_whiteclay = function (P, e, t, src) { const l = gsT(P.gy).filter(c => Rx(c).kind === 'creature' && (c.card.cmc || 0) <= 3); const c = ltPre('cb_whiteclay'); if (c && gsT(P.gy).includes(c)) reanimateFrom(P, P, c); };
 ncPre('cb_whiteclay', P => P.gy.filter(c => Rx(c).kind === 'creature' && (c.card.cmc || 0) <= 3), s => `${s.card.name}: target creature card with mana value 3 or less from your graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
 CMD.cb_solemnRecruit = function (P, e, t, src) { if (onBf(src.uid)) putCounters(src, 1, P); };
 CMD.cb_squadEnter = function (P, e, t, src) { const n = cbParty(P); for (let i = 0; i < n; i++) otcMakeTok(P, otcTokCard('Kor Warrior', 'Creature \u2014 Kor Warrior', 1, 1, ['W'], '')); };
@@ -562,9 +562,9 @@ CMD.cb_lich = function (P, e, t, src) { const x = G.ctxObj; const X = x && cbDef
 CMD.cb_malakir = function (P, e, t, src) { const n = cbParty(P); foes(P).forEach(X => { X.life -= n; fire('loseLife', { P: X, n }); }); P.life += n; log(`${P.name} gains ${n} life; each opponent loses ${n}.`); };
 { const co = costOf; costOf = function (P, o) { const c = co.apply(this, arguments); if (!G || !o || !o.card || typeof c.generic !== 'number') return c; const R0 = Rx(o); if (R0.cbThwartCost) c.generic = Math.max(0, c.generic - cbParty(P)); if (R0.cbChangelingCost) { const ty = new Set(); P.bf.filter(isCreature).forEach(x => { if (has(x, 'changeling') || hasType(x, 'Changeling')) { for (let i = 0; i < 5; i++) ty.add('ch' + i); } (x.card.type.split('\u2014')[1] || '').trim().split(/\s+/).filter(Boolean).forEach(t => ty.add(t)); }); c.generic = Math.max(0, c.generic - Math.min(5, ty.size)); } return c; }; }
 cbPreMany('cb_thwart', P => P.gy.filter(c => Rx(c).kind === 'creature'), 2, s => `${s.card.name}: target creature card, then up to one Cleric, Rogue, Warrior or Wizard creature card`, cbBest);
-PRE_CMD.cb_thwart = async (P, src) => { const l = P.gy.filter(c => Rx(c).kind === 'creature'); const a = l.length ? await pickCard(P, l, `${src.card.name}: target creature card from your graveyard`, { required: true }) : null; const l2 = P.gy.filter(c => c !== a && Rx(c).kind === 'creature' && CB_ROLES.some(r => hasType(c, r))); const b = l2.length ? await pickCard(P, l2, `${src.card.name}: up to one target Cleric, Rogue, Warrior, or Wizard creature card`, { optional: true }) : null; return [a, b].filter(Boolean); };
-AI_PRE.cb_thwart = P => { const l = P.gy.filter(c => Rx(c).kind === 'creature').sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)); const a = l[0]; const b = l.filter(c => c !== a && CB_ROLES.some(r => hasType(c, r)))[0]; return [a, b].filter(Boolean); };
-CMD.cb_thwart = function (P, e, t, src) { (ltPre('cb_thwart') || []).filter(c => P.gy.includes(c)).forEach(c => reanimateFrom(P, P, c)); };
+PRE_CMD.cb_thwart = async (P, src) => { const l = gsT(P.gy).filter(c => Rx(c).kind === 'creature'); const a = l.length ? await pickCard(P, l, `${src.card.name}: target creature card from your graveyard`, { required: true }) : null; const l2 = gsT(P.gy).filter(c => c !== a && Rx(c).kind === 'creature' && CB_ROLES.some(r => hasType(c, r))); const b = l2.length ? await pickCard(P, l2, `${src.card.name}: up to one target Cleric, Rogue, Warrior, or Wizard creature card`, { optional: true }) : null; return [a, b].filter(Boolean); };
+AI_PRE.cb_thwart = P => { const l = gsT(P.gy).filter(c => Rx(c).kind === 'creature').sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)); const a = l[0]; const b = l.filter(c => c !== a && CB_ROLES.some(r => hasType(c, r)))[0]; return [a, b].filter(Boolean); };
+CMD.cb_thwart = function (P, e, t, src) { (ltPre('cb_thwart') || []).filter(c => gsT(P.gy).includes(c)).forEach(c => reanimateFrom(P, P, c)); };
 CMD.cb_firja2 = function (P, e, t, src) { P.bf.filter(x => isCreature(x) && hasType(x, 'Angel')).forEach(x => { const a = parseActivated('{0}: Draw a card.', Rx(x)); a.cost = { tap: true, mana: parseCost('') }; a.effects = [{ t: 'cmd', id: 'cb_firjaKill', target: 'creature', filter: 'cbPowLess' }]; a.text = `{T}: Destroy target creature with power less than ${x.card.name}'s power.`; x.cbGrant = { turn: G.turn, acts: [a] }; log(`${x.card.name} gains "{T}: Destroy target creature with power less than its power" until end of turn.`); }); };
 CMD.cb_firjaKill = function (P, e, t, src) { const x = t && t.o; if (x && onBf(x.uid) && pow(x) < pow(src)) dieOrLeave(x, 'gy'); };
 { const vt = validTargets; validTargets = function (P, e, src) { const l = vt.apply(this, arguments); if (e && e.filter === 'cbPowLess') return l.filter(v => v.o && src && pow(v.o) < pow(src)); return l; }; }

@@ -20,15 +20,15 @@ async function pipPickPlayer(P, src, title) { const list = G.players.filter(x =>
 Object.assign(PRE_CMD, {
     pip_radTarget: async (P, src) => pipPickPlayer(P, src, `${src.card.name}: target player gets rad counters`),
     async pip_mothman(P, src) { const n = G.pipNonlandN || 0; const out = []; let pool = allPerms().filter(x => isCreature(x) && slLegal(P, x)); for (let k = 0; k < n && pool.length; k++) { const c = await pickCard(P, pool, `${src.card.name}: +1/+1 counter on up to ${n} target creatures (${k + 1} of ${n}; skip to stop)`, { optional: true }); if (!c) break; out.push(c.uid); pool = pool.filter(x => x !== c); } return { n, v: out }; },
-    async pip_master(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type) && c.pipMilledTurn === G.turn)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target a creature card milled this turn`, { optional: true }) || null) : null; },
-    async pip_tatoLand(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\bLand\b/.test(c.card.type) && c.pipMilledTurn === G.turn)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target a land card milled this turn`, { optional: true }) || null) : null; },
+    async pip_master(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type) && c.pipMilledTurn === G.turn)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target a creature card milled this turn`, { optional: true }) || null) : null; },
+    async pip_tatoLand(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\bLand\b/.test(c.card.type) && c.pipMilledTurn === G.turn)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target a land card milled this turn`, { optional: true }) || null) : null; },
     async pip_acolyte(P, src) { const pool = allPerms().filter(x => isCreature(x) && x.enteredTurn === G.turn && slLegal(P, x)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target a creature that entered this turn`, { optional: true }) || null) : null; }
 });
 Object.assign(AI_PRE, {
     pip_radTarget: (P, src) => { const f = foes(P).slice().sort((a, b) => b.life - a.life)[0]; return (f || P).i; },
     pip_mothman: (P, src) => { const n = G.pipNonlandN || 0; return { n, v: P.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a)).slice(0, n).map(x => x.uid) }; },
-    pip_master: (P, src) => G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type) && c.pipMilledTurn === G.turn)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
-    pip_tatoLand: (P, src) => G.players.flatMap(X => X.gy.filter(c => /\bLand\b/.test(c.card.type) && c.pipMilledTurn === G.turn))[0] || null,
+    pip_master: (P, src) => G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type) && c.pipMilledTurn === G.turn)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
+    pip_tatoLand: (P, src) => G.players.flatMap(X => gsT(X.gy).filter(c => /\bLand\b/.test(c.card.type) && c.pipMilledTurn === G.turn))[0] || null,
     pip_acolyte: (P, src) => P.bf.filter(x => isCreature(x) && x.enteredTurn === G.turn).sort((a, b) => creatureValue(b) - creatureValue(a))[0] || null
 });
 // -------- bookkeeping: milled this turn, Radroach from the graveyard, Nuka-Nuke's rad on cast, evolve / monstrous events --------
@@ -130,7 +130,7 @@ Object.assign(CMD, {
     },
     pip_master(P, e, t, src) {
         const pre = slPre('pip_master'); const c = pre && pre.v ? pre.v : null; if (!c) return;
-        const X = G.players.find(Y => Y.gy.includes(c)); if (!X || c.pipMilledTurn !== G.turn) return;
+        const X = G.players.find(Y => gsT(Y.gy).includes(c)); if (!X || c.pipMilledTurn !== G.turn) return;
         pull(X.gy, c); putOntoBattlefield(P, c, false);
         const typ = (c.card.type.split(' — ')[0] || 'Creature').split(' ').filter(w => w !== 'Creature').concat('Creature').join(' ');
         c.pipOrig = c.card; const nc = { ...c.card, id: `${c.card.id}-mut`, type: `${typ} — Mutant`, colors: ['G'], power: '3', toughness: '3' }; delete nc._r; c.card = nc; permVer++;
@@ -155,7 +155,7 @@ Object.assign(CMD, {
     async pip_tato(P, e, t, src) { if (otcHuman(P) && !(await askYes(P, `${src.card.name}: get two rad counters?`, { card: src.card, yes: 'Get two', no: 'No' }))) return; if (!otcHuman(P) && P.rad > 2) return; addRad(P, 2); },
     pip_tatoLand(P, e, t, src) {
         const pre = slPre('pip_tatoLand'); const c = pre && pre.v ? pre.v : null; if (!c) return;
-        const X = G.players.find(Y => Y.gy.includes(c)); if (!X || c.pipMilledTurn !== G.turn) return;
+        const X = G.players.find(Y => gsT(Y.gy).includes(c)); if (!X || c.pipMilledTurn !== G.turn) return;
         pull(X.gy, c); putOntoBattlefield(P, c, true);
     },
     pip_radstag(P, e, t, src) { if (onBf(src.uid)) { const tok = tokenCopyOf(P, src.card); } },

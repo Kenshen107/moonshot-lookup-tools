@@ -185,7 +185,7 @@ const P1_RECON_TYPES = [['artifact', /\bArtifact\b/], ['enchantment', /\bEnchant
         if (kind === 'p1recon') {
             const out = [], name = src && src.card ? src.card.name : 'Reconstruct History';
             for (const [nm, re] of P1_RECON_TYPES) {
-                const pool = P.gy.filter(c => re.test(c.card.type) && !out.includes(c) && c !== src);
+                const pool = gsT(P.gy).filter(c => re.test(c.card.type) && !out.includes(c) && c !== src);
                 if (!pool.length) continue;
                 const c = await pickOwn(P, pool, `${name}: choose up to one target ${nm} card in your graveyard`, { optional: true, rank: (a, b) => aiKeepValue(P, b) - aiKeepValue(P, a) });
                 if (c) out.push(c);
@@ -234,9 +234,9 @@ Object.assign(CMD, {
     async p1_vessel(P, e, t, src) {
         const pre = slPre('p1_vessel');
         let c = pre ? pre.v : null;
-        if (!pre) c = await pickOwn(P, G.players.flatMap(X => X.gy), `${src.card.name}: put a card from a graveyard on the bottom of its owner's library`, { rank: (a, b) => (a.owner === P.i ? 1 : 0) - (b.owner === P.i ? 1 : 0) || aiKeepValue(P, b) - aiKeepValue(P, a) });
+        if (!pre) c = await pickOwn(P, G.players.flatMap(X => gsT(X.gy)), `${src.card.name}: put a card from a graveyard on the bottom of its owner's library`, { rank: (a, b) => (a.owner === P.i ? 1 : 0) - (b.owner === P.i ? 1 : 0) || aiKeepValue(P, b) - aiKeepValue(P, a) });
         if (!c) return;
-        const X = G.players.find(y => y.gy.includes(c)); if (!X) return;
+        const X = G.players.find(y => gsT(y.gy).includes(c)); if (!X) return;
         pull(X.gy, c); G.players[c.owner].library.unshift(c); log(`${c.card.name} is put on the bottom of its owner's library.`);
     },
     // Echo Storm: copy it for each time you've cast your commander from the command zone
@@ -290,14 +290,14 @@ Object.assign(CMD, {
     async p1_trawler(P, e, t, src) {
         const mv = (G.ctxRaw && G.ctxRaw.o ? G.ctxRaw.o.card.cmc : src.card.cmc) || 0;
         const pre = slPre('p1_trawler'); let c = pre ? pre.v : null;
-        if (!pre) c = await pickOwn(P, P.gy.filter(x => p1IsArt(x) && (x.card.cmc || 0) < mv), `${src.card.name}: return an artifact card with lesser mana value`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-        if (!c || !P.gy.includes(c) || !((c.card.cmc || 0) < mv)) return;
+        if (!pre) c = await pickOwn(P, gsT(P.gy).filter(x => p1IsArt(x) && (x.card.cmc || 0) < mv), `${src.card.name}: return an artifact card with lesser mana value`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
+        if (!c || !gsT(P.gy).includes(c) || !((c.card.cmc || 0) < mv)) return;
         pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : `${P.name}'s`} hand.`);
     },
     // Reconstruct History
     p1_reconstruct(P, e, t, src) {
         const m = G.curMulti || { list: [] };
-        (m.list || []).filter(c => c && P.gy.includes(c)).forEach(c => { pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : `${P.name}'s`} hand.`); });
+        (m.list || []).filter(c => c && gsT(P.gy).includes(c)).forEach(c => { pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : `${P.name}'s`} hand.`); });
     },
     // Battlemage's Bracers: pay {1} to copy the ability (the copy goes on the stack above it)
     async p1_bracers(P, e, t, src) {
@@ -406,7 +406,7 @@ Object.assign(CMD, {
     // Loaming Shaman: target player shuffles any number of target cards from their graveyard into their library
     async p1_loaming(P, e, t, src) {
         const pre = slPre('p1_loaming'); const v = pre ? pre.v : null; if (!v || !v.X) return;
-        const X = v.X, cs = (v.cards || []).filter(c => X.gy.includes(c));
+        const X = v.X, cs = (v.cards || []).filter(c => gsT(X.gy).includes(c));
         cs.forEach(c => { pull(X.gy, c); X.library.push(c); });
         libShuffle(X);
         log(`${X.name} shuffle${you(X) ? '' : 's'} ${cs.length} card${cs.length === 1 ? '' : 's'} from ${you(X) ? 'your' : 'their'} graveyard into ${you(X) ? 'your' : 'their'} library.`);
@@ -417,10 +417,10 @@ Object.assign(CMD, {
 
 // ---- Choices made as the ability goes on the stack ----
 Object.assign(PRE_CMD, {
-    async p1_vessel(P, src) { const pool = G.players.flatMap(X => X.gy); if (!pool.length) return false; return await pickCard(P, pool, `${src.card.name}: choose a target card in a graveyard`, { required: true }); },
+    async p1_vessel(P, src) { const pool = G.players.flatMap(X => gsT(X.gy)); if (!pool.length) return false; return await pickCard(P, pool, `${src.card.name}: choose a target card in a graveyard`, { required: true }); },
     async p1_trawler(P, src) {
         const mv = (G.p1Raw && G.p1Raw.o ? G.p1Raw.o.card.cmc : src.card.cmc) || 0;
-        const pool = P.gy.filter(x => p1IsArt(x) && (x.card.cmc || 0) < mv); if (!pool.length) return false;
+        const pool = gsT(P.gy).filter(x => p1IsArt(x) && (x.card.cmc || 0) < mv); if (!pool.length) return false;
         return await pickCard(P, pool, `${src.card.name}: choose a target artifact card with lesser mana value`, { required: true });
     },
     async p1_mordant(P, src) {
@@ -433,16 +433,16 @@ Object.assign(PRE_CMD, {
     async p1_loaming(P, src) {
         const ps = G.players.filter(X => !X.out);
         const X = ps.length <= 1 ? ps[0] : (await frPickPlayer(P, `${src.card.name}: choose target player`, ps)) || P;
-        const out = [], left = X.gy.slice();
+        const out = [], left = gsT(X.gy).slice();
         while (left.length) { const c = await pickCard(P, left, `${src.card.name}: choose a target card from ${X === P ? 'your' : `${X.name}'s`} graveyard (or stop)`, { optional: true }); if (!c) break; out.push(c); left.splice(left.indexOf(c), 1); }
         return { X, cards: out };
     }
 });
 Object.assign(AI_PRE, {
-    p1_vessel: P => { const pool = G.players.flatMap(X => X.gy); return pool.sort((a, b) => (a.owner === P.i ? 1 : 0) - (b.owner === P.i ? 1 : 0) || aiKeepValue(P, b) - aiKeepValue(P, a))[0] || null; },
-    p1_trawler: P => { const mv = (G.p1Raw && G.p1Raw.o ? G.p1Raw.o.card.cmc : 0) || 0; return P.gy.filter(x => p1IsArt(x) && (x.card.cmc || 0) < mv).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
+    p1_vessel: P => { const pool = G.players.flatMap(X => gsT(X.gy)); return pool.sort((a, b) => (a.owner === P.i ? 1 : 0) - (b.owner === P.i ? 1 : 0) || aiKeepValue(P, b) - aiKeepValue(P, a))[0] || null; },
+    p1_trawler: P => { const mv = (G.p1Raw && G.p1Raw.o ? G.p1Raw.o.card.cmc : 0) || 0; return gsT(P.gy).filter(x => p1IsArt(x) && (x.card.cmc || 0) < mv).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
     p1_mordant: P => { const raw = G.p1Raw, V = raw && raw.hit && raw.hit[0], n = raw ? raw.n || 0 : 0; const pool = V ? V.bf.filter(c => isCreature(c) && slLegal(P, c) && tou(c) - c.dmg <= n) : []; const c = pool.sort((a, b) => creatureValue(b) - creatureValue(a))[0]; return c ? { o: c, n } : null; },
-    p1_loaming: P => ({ X: P, cards: P.gy.filter(c => (c.card.cmc || 0) >= 3 || /\bLand\b/.test(c.card.type) === false).sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a)).slice(0, 4) })
+    p1_loaming: P => ({ X: P, cards: gsT(P.gy).filter(c => (c.card.cmc || 0) >= 3 || /\bLand\b/.test(c.card.type) === false).sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a)).slice(0, 4) })
 });
 
 // ---- Computer: scores ----
@@ -460,7 +460,7 @@ Object.assign(CMD_SCORE, {
     p1_golem: P => (P.command.some(c => c.isCommander) ? 6 : 0),
     p1_hoard: P => (foes(P).some(F => F.bf.some(p1IsArt)) ? 4 : 0),
     p1_trawler: () => 2,
-    p1_reconstruct: P => Math.min(10, P.gy.filter(c => /\b(?:Artifact|Enchantment|Instant|Sorcery|Planeswalker)\b/.test(c.card.type)).length * 2),
+    p1_reconstruct: P => Math.min(10, gsT(P.gy).filter(c => /\b(?:Artifact|Enchantment|Instant|Sorcery|Planeswalker)\b/.test(c.card.type)).length * 2),
     p1_bracers: () => 3,
     p1_osgir: () => 6,
     p1_bloodcaster: P => (P.hand.some(c => (c.card.cmc || 0) >= 4 && P.life > 20) ? 3 : 0),

@@ -28,7 +28,7 @@ async function jvBlight(P, n, src) {
 }
 
 Object.assign(CMD_SCORE, {
-    dinaGuidance: P => (P.library.some(jvCreatureCard) ? 5 : 0), beholdSix: P => Math.min(10, P.gy.filter(jvCreatureCard).length * 3), agadeemX: P => (P.gy.filter(jvCreatureCard).length >= 2 ? 8 : 0),
+    dinaGuidance: P => (P.library.some(jvCreatureCard) ? 5 : 0), beholdSix: P => Math.min(10, gsT(P.gy).filter(jvCreatureCard).length * 3), agadeemX: P => (P.gy.filter(jvCreatureCard).length >= 2 ? 8 : 0),
     blightIfNotMain: () => 0, witchKing: P => (P.bf.some(isCreature) && foes(P).some(F => F.bf.some(isCreature)) ? 4 : 0), campfire: P => (P.command.length || P.gy.some(x => x.isCommander) ? 5 : 0), elixir: P => (P.life <= 15 ? 3 : 0),
     callDamageControl: P => (P.gy.length >= 2 ? 4 : 0), pleaReturn: P => (P.gy.some(jvCreatureCard) ? 4 : 0)
 });
@@ -48,7 +48,7 @@ Object.assign(CMD, {
     },
     // Behold the Sinister Six!: up to six creature cards with different names
     async beholdSix(P, e, t, src) {
-        const chosen = await jvPickSeveral(P, P.gy.filter(jvCreatureCard), `${src.card.name}: return creature cards`, 6, (x, ch) => !ch.some(c => c.card.name === x.card.name));
+        const chosen = await jvPickSeveral(P, gsT(P.gy).filter(jvCreatureCard), `${src.card.name}: return creature cards`, 6, (x, ch) => !ch.some(c => c.card.name === x.card.name));
         jvReanimateAll(P, chosen);
         if (!chosen.length) log(`${src.card.name}: no creature cards returned.`);
     },
@@ -106,7 +106,7 @@ Object.assign(CMD, {
     // Desperate Plea mode 1: return a creature card with power no greater than the sacrificed creature's
     async pleaReturn(P, e, t, src) {
         const lim = G.lastSacPow || 0;
-        const pool = P.gy.filter(x => jvCreatureCard(x) && (Number(x.card.power) || 0) <= lim);
+        const pool = gsT(P.gy).filter(x => jvCreatureCard(x) && (Number(x.card.power) || 0) <= lim);
         const pick = await pickOwn(P, pool, `${src.card.name}: return a creature card with power ${lim} or less`, { optional: false });
         if (pick) putOntoBattlefield(P, pick);
     }
@@ -126,7 +126,7 @@ COND_EXTRA.push([/^you control an artifact$/, () => P => P.bf.some(x => /\bArtif
 
 Object.assign(CMD_SCORE, {
     zeroPoint: P => { const mine = P.bf.filter(isCreature).length, theirs = foes(P).reduce((a, F) => a + F.bf.filter(isCreature).length, 0); return theirs - mine >= 3 && P.life > 12 ? 6 : 0; },
-    flareEdict: P => (foes(P).some(F => F.bf.some(isCreature)) ? 6 : 0), winterEtb: () => 1, zodiarEtb: () => 0, technoEtb: () => 0, technoReturn: P => (P.gy.some(jvCreatureCard) ? 3 : 0),
+    flareEdict: P => (foes(P).some(F => F.bf.some(isCreature)) ? 6 : 0), winterEtb: () => 1, zodiarEtb: () => 0, technoEtb: () => 0, technoReturn: P => (gsT(P.gy).some(jvCreatureCard) ? 3 : 0),
     tbwDraw: P => (P.bf.filter(isCreature).length >= 3 ? 2 : 0), tbwReturn: () => 5, garrukMinus: () => 4, garrukSac: P => (P.bf.filter(isCreature).length >= 1 ? 3 : 0), garrukDiscard: P => (foes(P).some(F => F.hand.length >= 2) ? 4 : 0),
     strengthOfWill: () => 3, galufsAct: () => 3, troopPonies: P => (P.library.some(x => /\bBasic\b/.test(x.card.type)) ? 2 : 0), archfiendCounters: () => 5, triadMana: () => 1, selfCounter: () => 5
 });
@@ -194,7 +194,7 @@ Object.assign(CMD, {
     async technoReturn(P, e, t, src) {
         const arts = P.bf.filter(x => /\bArtifact\b/.test(x.card.type));
         if (!arts.length) return;
-        const pool = P.gy.filter(jvCreatureCard);
+        const pool = gsT(P.gy).filter(jvCreatureCard);
         if (!pool.length) return;
         let X;
         if (P.isAI || AUTOPLAY) { const best = pool.slice().sort((a, b) => permValueCard(b) - permValueCard(a)).find(c => (Number(c.card.power) || 0) <= arts.length) || null; if (!best) return; X = Math.max(1, Number(best.card.power) || 0); }
@@ -202,7 +202,7 @@ Object.assign(CMD, {
         if (!X) return;
         const fods = await chooseSacN(P, arts, X, `${src.card.name}: sacrifice ${X} artifacts`);
         fods.forEach(f => jvSacrifice(P, f));
-        const ok = P.gy.filter(c => jvCreatureCard(c) && (Number(c.card.power) || 0) <= X);
+        const ok = gsT(P.gy).filter(c => jvCreatureCard(c) && (Number(c.card.power) || 0) <= X);
         const pick = await pickOwn(P, ok, `${src.card.name}: return a creature card with power ${X} or less`, { optional: false });
         if (pick) putOntoBattlefield(P, pick);
     },

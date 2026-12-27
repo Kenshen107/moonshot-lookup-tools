@@ -101,7 +101,7 @@ CMD.sc_gyUsedMark = function () { };
     activate = async function (P, o, a) { if (G && P && o && P.gy.includes(o)) P.scGyTurn = G.turn; return ac.apply(this, arguments); };
 }
 ncPre('sc_gravespawn', P => G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))), s => `${s.card.name}: put target creature card from a graveyard onto the battlefield under your control`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.sc_gravespawn = function (P, e, t, src) { const c = ltPre('sc_gravespawn'); const X = c && G.players.find(y => y.gy.includes(c)); if (X) { reanimateFrom(P, X, c); log(`${c.card.name} enters the battlefield under ${P.name}'s control.`); } };
+CMD.sc_gravespawn = function (P, e, t, src) { const c = ltPre('sc_gravespawn'); const X = c && G.players.find(y => gsT(y.gy).includes(c)); if (X) { reanimateFrom(P, X, c); log(`${c.card.name} enters the battlefield under ${P.name}'s control.`); } };
 CMD.sc_lilianaPlus = function (P, e, t, src) { const m = doMill(P, 3); if (m.some(c => hasType(c, 'Zombie'))) { foes(P).forEach(F => { F.life -= 2; F.lostTurn = G.turn; F.lostN = (F.lostN || 0) + 2; fire('loseLife', { P: F, n: 2 }); }); gainLifeFor(P, 2); log(`A Zombie was milled: each opponent loses 2 life and ${P.name} gains 2.`); } };
 CMD.sc_lilianaMinus = function (P, e, t, src) { const x = t && t.o && onBf(t.o.uid); if (!x) return; const X = P.bf.filter(scZombie).length; x.tp -= X; x.tq -= X; log(`${x.card.name} gets -${X}/-${X} until end of turn.`); };
 CMD.sc_lilianaUlt = function (P, e, t, src) { P.scLiliZ = G.turn; log(`${P.name} may cast Zombie spells from their graveyard this turn.`); };
@@ -137,7 +137,7 @@ CMD.sc_apocalypse = function (P, e, t, src) { P.gy.filter(c => /\bCreature\b/.te
 }
 // Havengul Lich: cast a creature card from any graveyard this turn; it then gains that card's activated abilities
 ncPre('sc_lich', P => G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))), s => `${s.card.name}: you may cast target creature card in a graveyard this turn`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.sc_lich = function (P, e, t, src) { const c = ltPre('sc_lich'); if (!c || !G.players.some(X => X.gy.includes(c))) return; c.scLichTurn = G.turn; c.scLichBy = P.i; c.scLichSrc = src.uid; log(`${P.name} may cast ${c.card.name} from a graveyard this turn.`); };
+CMD.sc_lich = function (P, e, t, src) { const c = ltPre('sc_lich'); if (!c || !G.players.some(X => gsT(X.gy).includes(c))) return; c.scLichTurn = G.turn; c.scLichBy = P.i; c.scLichSrc = src.uid; log(`${P.name} may cast ${c.card.name} from a graveyard this turn.`); };
 {
     const g = gyCastOk;
     gyCastOk = function (P, o) { if (G && o && o.scLichTurn === G.turn && o.scLichBy === P.i && G.players.some(X => X.gy.includes(o))) return true; return g.apply(this, arguments); };
@@ -167,7 +167,7 @@ CMD.sc_plating = function (P, e, t, src) { P.hexTurn = G.turn; P.bf.forEach(x =>
 ncPre('sc_cruelRevival', P => P.gy.filter(c => hasType(c, 'Zombie')), s => `${s.card.name}: return up to one target Zombie card from your graveyard to your hand`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
 CMD.sc_cruelRevival = function (P, e, t, src) {
     const x = t && t.o && onBf(t.o.uid); if (x) { x.noRegen = G.turn; destroy(x, src.card.name); }
-    const z = ltPre('sc_cruelRevival'); if (z && P.gy.includes(z)) { pull(P.gy, z); resetObj(z); P.hand.push(z); log(`${z.card.name} returns to ${P.name}'s hand.`); }
+    const z = ltPre('sc_cruelRevival'); if (z && gsT(P.gy).includes(z)) { pull(P.gy, z); resetObj(z); P.hand.push(z); log(`${z.card.name} returns to ${P.name}'s hand.`); }
 };
 CMD.sc_lotleth = function (P, e, t, src) { const X = t && t.p; if (!X) return; const n = P.gy.filter(c => /\bCreature\b/.test(c.card.type)).length; if (n) { damage(X, n, src); log(`${src.card.name} deals ${n} damage to ${X.name}.`); } };
 Object.assign(CMD_SCORE, { sc_rally: () => 4, sc_apocalypse: () => 6, sc_cruelRevival: () => 5, sc_plating: () => 1, sc_lilianaPlus: () => 3, sc_lilianaMinus: () => 4, sc_lilianaUlt: () => 2, sc_lich: () => 1, sc_grimoire: () => 7, sc_gravespawn: () => 7 });

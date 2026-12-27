@@ -73,7 +73,7 @@ Object.assign(CMD, {
     },
     // Admiral Brass: a Pirate returns with a finality counter, base 4/4, haste
     async f_brass(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && hasType(c, 'Pirate')); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && hasType(c, 'Pirate')); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a Pirate creature card from your graveyard?`, { optional: true }); if (!c) return;
         reanimateFrom(P, P, c); c.ctr.finality = 1; c.baseForever = { p: 4, q: 4 }; c.f_brass = true; c.tkw.push('haste');
         log(`${c.card.name} gets a finality counter, has base power and toughness 4/4 and gains haste until end of turn.`);
@@ -111,7 +111,7 @@ Object.assign(CMD, {
     },
     // The Dawning Archaic: cast an instant or sorcery from your graveyard free; exile it instead of putting it into the graveyard
     async f_archaic(P, e, t, src) {
-        const pool = P.gy.filter(c => ['instant', 'sorcery'].includes(Rx(c).kind) && Rx(c).support !== 'none'); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => ['instant', 'sorcery'].includes(Rx(c).kind) && Rx(c).support !== 'none'); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: cast an instant or sorcery card from your graveyard without paying its mana cost?`, { optional: true }); if (!c) return;
         c.exileAfter = true; if (!await castFreeAuto(P, c)) c.exileAfter = false;
     },

@@ -242,11 +242,11 @@ Object.assign(PRE_CMD, {
     },
     async lt_trapperA(P, src) { const ls = ltAttackers(); return ls.length ? (await pickCard(P, ls, `${src.card.name}: target attacking creature gets -2/-0`, { required: true })) || null : null; },
     async lt_blade(P, src) { const h = onBf(src.attachedTo); if (!h) return null; const D = G.players[(h.atkTo !== undefined ? h.atkTo : G.defender)]; const pool = D ? D.bf.filter(x => isCreature(x) && !has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i) && !protFrom(x, h)) : []; return pool.length ? (await pickCard(P, pool, `${src.card.name}: target creature defending player controls`, { required: true })) || null : null; },
-    async lt_seeds(P, src) { const out = []; let pool = P.gy.filter(c => c !== src); for (let k = 0; k < 2 && pool.length; k++) { const c = await pickCard(P, pool, `${src.card.name}: return up to two target cards from your graveyard (${k + 1} of 2)`, { optional: true }); if (!c) break; out.push(c); pool = pool.filter(x => x !== c); } return out; },
+    async lt_seeds(P, src) { const out = []; let pool = gsT(P.gy).filter(c => c !== src); for (let k = 0; k < 2 && pool.length; k++) { const c = await pickCard(P, pool, `${src.card.name}: return up to two target cards from your graveyard (${k + 1} of 2)`, { optional: true }); if (!c) break; out.push(c); pool = pool.filter(x => x !== c); } return out; },
     async lt_corsairs(P, src) { const pool = allPerms().filter(x => isCreature(x) && (hasType(x, 'Goblin') || hasType(x, 'Orc') || hasType(x, 'Pirate')) && !has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target Goblin, Orc, or Pirate can't be blocked`, { required: true })) || null : null; },
     async lt_shelobReturn(P, src, e) { const X = e.n || 0; const pool = ltExiledWith(src).filter(c => (c.card.cmc || 0) === X); return pool.length ? (await pickCard(P, pool, `${src.card.name}: put a creature card with mana value ${X} onto the battlefield`, { required: true })) || null : null; },
-    async lt_greedily(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target creature card from a graveyard`, { required: true })) || false : false; },
-    async lt_darkDwellers(P, src) { const pool = P.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && (c.card.cmc || 0) <= 3); return pool.length ? (await pickCard(P, pool, `${src.card.name}: you may cast target instant or sorcery card with mana value 3 or less`, { optional: true })) || null : null; },
+    async lt_greedily(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target creature card from a graveyard`, { required: true })) || false : false; },
+    async lt_darkDwellers(P, src) { const pool = gsT(P.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && (c.card.cmc || 0) <= 3); return pool.length ? (await pickCard(P, pool, `${src.card.name}: you may cast target instant or sorcery card with mana value 3 or less`, { optional: true })) || null : null; },
     async lt_dragonSteal(P, src) { const V = G.players[src.hitTurn && src.hitTurn.players ? src.hitTurn.players[src.hitTurn.players.length - 1] : -1]; const pool = V ? V.bf.filter(x => /\bArtifact\b/.test(x.card.type) && !has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i)) : []; return pool.length ? (await pickCard(P, pool, `${src.card.name}: gain control of target artifact that player controls`, { required: true })) || null : null; },
     async lt_captain(P, src) { const pool = ltFoeCreature(P); return pool.length ? (await pickCard(P, pool, `${src.card.name}: tap target creature an opponent controls`, { required: true })) || null : null; },
     async lt_greyHost(P, src) { const list = G.players.filter(X => !X.out); return await mkPlayerPick(P, list, `${src.card.name}: exile target player's graveyard`); },
@@ -267,11 +267,11 @@ Object.assign(AI_PRE, {
     lt_windswift: (P, src) => { const mine = P.bf.filter(isCreature).sort((a, b) => pow(b) - pow(a))[0]; const theirs = ltFoeCreature(P).filter(x => mine && pow(mine) >= tou(x) - (x.dmg || 0))[0] || ltFoeCreature(P)[0]; return mine && theirs ? { a: mine, b: theirs } : false; },
     lt_trapperA: (P, src) => ltAttackers().filter(x => x.owner !== P.i).sort((a, b) => pow(b) - pow(a))[0] || null,
     lt_blade: (P, src) => { const h = onBf(src.attachedTo); if (!h) return null; const D = G.players[(h.atkTo !== undefined ? h.atkTo : G.defender)]; return D ? D.bf.filter(x => isCreature(x) && !has(x, 'hexproof') && !has(x, 'shroud')).sort((a, b) => (pow(h) >= tou(b) ? 1 : 0) - (pow(h) >= tou(a) ? 1 : 0) || creatureValue(b) - creatureValue(a))[0] || null : null; },
-    lt_seeds: (P, src) => P.gy.filter(c => c !== src).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, 2),
+    lt_seeds: (P, src) => gsT(P.gy).filter(c => c !== src).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, 2),
     lt_corsairs: (P, src) => P.bf.filter(x => isCreature(x) && (hasType(x, 'Goblin') || hasType(x, 'Orc') || hasType(x, 'Pirate'))).sort((a, b) => pow(b) - pow(a))[0] || null,
     lt_shelobReturn: (P, src, e) => ltExiledWith(src).filter(c => (c.card.cmc || 0) === (e.n || 0))[0] || null,
-    lt_greedily: P => G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || false,
-    lt_darkDwellers: P => P.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && (c.card.cmc || 0) <= 3).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
+    lt_greedily: P => G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || false,
+    lt_darkDwellers: P => gsT(P.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && (c.card.cmc || 0) <= 3).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
     lt_dragonSteal: (P, src) => { const V = G.players[src.hitTurn && src.hitTurn.players ? src.hitTurn.players[src.hitTurn.players.length - 1] : -1]; return V ? V.bf.filter(x => /\bArtifact\b/.test(x.card.type) && !has(x, 'hexproof')).sort((a, b) => permValue(b) - permValue(a))[0] || null : null; },
     lt_captain: P => ltFoeCreature(P)[0] || null,
     lt_greyHost: P => foes(P).sort((a, b) => b.gy.length - a.gy.length)[0] || P,
@@ -386,7 +386,7 @@ Object.assign(CMD, {
     lt_songIII(P, e, t, src) { P.bf.filter(x => isCreature(x) && !has(x, 'flying')).forEach(x => { x.ctr.flying = (x.ctr.flying || 0) + 1; log(`${x.card.name} gets a flying counter.`); }); },
     lt_blade(P, e, t, src) { const h = onBf(src.attachedTo), x = ltLive(ltPre('lt_blade')); if (!h || !x) return; damage(x, pow(h), h); },
     lt_warmaster(P, e, t, src) { otcMakeTok(P, ltElfTok()); },
-    lt_seeds(P, e, t, src) { (ltPre('lt_seeds') || []).forEach(c => { if (P.gy.includes(c)) { pull(P.gy, c); P.hand.push(c); log(`${P.name} return${you(P) ? '' : 's'} ${c.card.name} to ${you(P) ? 'your' : 'their'} hand.`); } }); src.exileAfter = true; },
+    lt_seeds(P, e, t, src) { (ltPre('lt_seeds') || []).forEach(c => { if (gsT(P.gy).includes(c)) { pull(P.gy, c); P.hand.push(c); log(`${P.name} return${you(P) ? '' : 's'} ${c.card.name} to ${you(P) ? 'your' : 'their'} hand.`); } }); src.exileAfter = true; },
     async lt_offerTree(P, e, t, src) {
         const X = ltX(src), fs = foes(P); const F = !fs.length ? null : fs.length === 1 ? fs[0] : (!otcHuman(P)) ? fs.slice().sort((a, b) => a.bf.length - b.bf.length)[0] : await mkPlayerPick(P, fs, `${src.card.name}: choose an opponent (you and that player each create a ${X}/${X} Treefolk)`);
         [P, F].filter(Boolean).forEach(Y => otcMakeTok(Y, otcTokCard('Treefolk', 'Token Creature — Treefolk', X, X, ['G'], '')));
@@ -485,13 +485,13 @@ Object.assign(CMD, {
         if (c) await otcCastFree(P, c);
     },
     lt_greedily(P, e, t, src) {
-        const c = ltPre('lt_greedily'); if (!c) return; const H = G.players.find(X => X.gy.includes(c)); if (!H) return;
+        const c = ltPre('lt_greedily'); if (!c) return; const H = G.players.find(X => gsT(X.gy).includes(c)); if (!H) return;
         reanimateFrom(P, H, c); const n = pow(c);
         allPerms().filter(x => isCreature(x) && x !== c).forEach(x => damage(x, n, c));
     },
     lt_dragon(P, e, t, src) { otcMakeTok(P, otcTokCard('Dragon', 'Token Creature — Dragon', 6, 6, ['B', 'R'], 'Flying\nMenace\nWhenever ~ deals combat damage to a player, gain control of target artifact that player controls.')); },
     lt_dragonSteal(P, e, t, src) { const x = ltLive(ltPre('lt_dragonSteal')); if (x && x.owner !== P.i) giveControl(x, P); },
-    async lt_darkDwellers(P, e, t, src) { const c = ltPre('lt_darkDwellers'); if (!c || !P.gy.includes(c)) return; const yes = (!otcHuman(P)) ? true : await askYes(P, `${src.card.name}: cast ${c.card.name} without paying its mana cost?`, { card: c.card, yes: 'Cast it', no: 'No' }); if (yes) await otcCastFree(P, c, { exile: true }); },
+    async lt_darkDwellers(P, e, t, src) { const c = ltPre('lt_darkDwellers'); if (!c || !gsT(P.gy).includes(c)) return; const yes = (!otcHuman(P)) ? true : await askYes(P, `${src.card.name}: cast ${c.card.name} without paying its mana cost?`, { card: c.card, yes: 'Cast it', no: 'No' }); if (yes) await otcCastFree(P, c, { exile: true }); },
     async lt_knollspine(P, e, t, src) {
         const F = ltPre('lt_knollspine'); if (!F) return; const n = F.ltDmg && F.ltDmg.turn === G.turn ? F.ltDmg.n : 0;
         const yes = (!otcHuman(P)) ? n > P.hand.length : await askYes(P, `${src.card.name}: discard your hand and draw ${n} card${n === 1 ? '' : 's'}?`, { card: src.card, yes: 'Discard and draw', no: 'No' });

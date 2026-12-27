@@ -185,7 +185,7 @@ function atqCoffinCheck() {
 COUNT_EXTRA.push([/^atqShape([PQ])$/, m => o => { const n = o.atqNum; return m[1] === 'P' ? (n || 0) : 7 - (n || 0); }]);
 
 async function atqDrafnaTargets(P, src) {
-    const has = G.players.filter(X => !X.out && X.gy.some(atqArtifact));
+    const has = G.players.filter(X => !X.out && gsT(X.gy).some(atqArtifact));
     let X = has.includes(P) ? P : has[0] || P;
     const picks = [];
     if (lea1Human(P)) {
@@ -193,9 +193,9 @@ async function atqDrafnaTargets(P, src) {
         const i = await askMode(P, `${src.card.name}: target player`, live.map(x => x.name));
         if (i < 0) return false;
         X = live[i] || P;
-        const left = X.gy.filter(atqArtifact);
+        const left = gsT(X.gy).filter(atqArtifact);
         while (left.length) { const c = await pickCard(P, left, `${src.card.name}: choose an artifact card (Cancel when done)`, { optional: true }); if (!c) break; picks.push(c); pull(left, c); }
-    } else picks.push(...X.gy.filter(atqArtifact).sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a)));
+    } else picks.push(...gsT(X.gy).filter(atqArtifact).sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a)));
     log(`${src.card.name}: ${picks.length ? picks.map(c => c.card.name).join(', ') : 'no cards'} (${X.name}'s graveyard).`);
     return { pre: [], cmd: { atq_drafna: { who: X.i, cards: picks } }, list: [] };
 }
@@ -250,7 +250,7 @@ Object.assign(CMD, {
     async atq_drafna(P, e, t, src) {
         const picks = G.curMulti && G.curMulti.cmd && G.curMulti.cmd.atq_drafna; if (!picks) return;
         const X = G.players[picks.who];
-        const left = picks.cards.filter(c => X.gy.includes(c)), order = [];
+        const left = picks.cards.filter(c => gsT(X.gy).includes(c)), order = [];
         // chosen from the top of the library downwards
         while (left.length > 1 && lea1Human(P)) { const c = (await pickCard(P, left, `${src.card.name}: which goes ${order.length ? 'next' : 'on top'}?`, { required: true })) || left[0]; order.push(c); pull(left, c); }
         order.push(...left);

@@ -150,7 +150,7 @@ Object.assign(CMD, {
 
     // Renewing Touch: shuffle any number of target creature cards from your graveyard into your library.
     async np_renewingTouch(P, e, t, src) {
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type || ''));
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type || ''));
         if (!pool.length) { shuffle(P.library); return; }
         let chosen = [];
         if (P.isAI || AUTOPLAY) {

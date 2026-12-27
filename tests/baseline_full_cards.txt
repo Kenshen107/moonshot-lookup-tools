@@ -4149,6 +4149,7 @@ Den Protector
 Denethor, Ruling Steward
 Denethor, Stone Seer
 Denizen of the Deep
+Dennick, Pious Apprentice // Dennick, Pious Apparition
 Denry Klin, Editor in Chief
 Deny Entry
 Deny Existence
@@ -7328,6 +7329,7 @@ Grotesque Demise
 Grotesque Mutation
 Grothama, All-Devouring
 Ground Assault
+Ground Seal
 Groundbreaker
 Groundchuck & Dirtbag
 Grounded for Life

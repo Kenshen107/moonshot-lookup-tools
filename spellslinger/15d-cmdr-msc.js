@@ -208,7 +208,7 @@ Object.assign(CMD, {
     loseOpps(P, e) { foes(P).forEach(F => { F.life -= e.n; F.lostTurn = G.turn; fire('loseLife', { P: F, n: e.n }); }); log(`Each opponent loses ${e.n} life.`); },
     async doomCombat(P, e, t, src) { const x = t && t.o; if (!x || !onBf(x.uid)) return; x.tkw.push('menace'); await applyChoiceEffect(P, { t: 'connive', target: 'creature' }, src, { o: x }); },
     async timePlatform(P, e, t, src) {
-        const pool = P.gy.filter(x => !/\bLand\b/.test(x.card.type) && Rx(x).support !== 'none');
+        const pool = gsT(P.gy).filter(x => !/\bLand\b/.test(x.card.type) && Rx(x).support !== 'none');
         const pick = await pickOwn(P, pool, `${src.card.name}: exile a nonland card from your graveyard with two time counters on it`, { optional: false, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (!pick) return;
         pull(P.gy, pick); P.exile.push(pick); pick.ctr = pick.ctr || {}; pick.ctr.time = 2; pick.suspended = true;
@@ -241,7 +241,7 @@ Object.assign(CMD, {
     },
     async zemoAttack(P, e, t, src) {
         const X = Math.max(0, pow(src));
-        const pool = P.gy.filter(x => ['instant', 'sorcery'].includes(Rx(x).kind) && (x.card.cmc || 0) <= X && Rx(x).support !== 'none' && canPay(P, x));
+        const pool = gsT(P.gy).filter(x => ['instant', 'sorcery'].includes(Rx(x).kind) && (x.card.cmc || 0) <= X && Rx(x).support !== 'none' && canPay(P, x));
         const pick = await pickOwn(P, pool, `${src.card.name}: cast an instant or sorcery card with mana value ${X} or less from your graveyard (or none)`, { optional: true });
         if (!pick) return;
         pick.exileAfter = true;
@@ -435,7 +435,7 @@ Object.assign(CMD, {
         G.attackers.map(u => onBf(u)).filter(a => a && a !== src && a.owner === P.i).forEach(a => { a.tp += 2; }); log('Other attacking creatures get +2/+0 until end of turn.');
     },
     async portalExile(P, e, t, src) {
-        const pool = foes(P).flatMap(F => F.gy.map(c => ({ c, F })));
+        const pool = foes(P).flatMap(F => gsT(F.gy).map(c => ({ c, F })));
         if (!pool.length) return;
         let pick;
         if (P.isAI || AUTOPLAY) pick = pool.sort((a, b) => ((/\bCreature\b/.test(b.c.card.type) ? 1 : 0) - (/\bCreature\b/.test(a.c.card.type) ? 1 : 0)))[0];
@@ -459,7 +459,7 @@ Object.assign(CMD, {
         allPerms().filter(c => isCreature(c) && c !== x).forEach(c => damage(c, d, x)); log(`${x.card.name} deals ${d} damage to each other creature.`);
     },
     powerPack(P, e, t, src) {
-        const pool = P.gy.filter(x => ['instant', 'sorcery'].includes(Rx(x).kind)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(x => ['instant', 'sorcery'].includes(Rx(x).kind)); if (!pool.length) return;
         const c = pool[rand(pool.length)]; pull(P.gy, c); P.exile.push(c); exiledOwn(P); src.packCard = c;
         (G.delayed = G.delayed || []).push({ at: 'upkeep', own: true, P, after: G.turn, effects: [{ t: 'cmd', id: 'powerPackCast' }], src, label: `${src.card.name}: cast ${c.card.name}?` });
         log(`${c.card.name} is exiled at random.`);

@@ -1918,6 +1918,8 @@ async function triggerPlayer(P, te, source, effects) {
     return target;
 }
 async function putTriggers(P, source, effects, ctxObj, ctxCount, raw) {
+    // Ground Seal: an ability that needs a target card in a graveyard has none, so it is removed (rule 603.3d)
+    if (effects.some(e => e && e.gsReq) && gsOn()) { effects = effects.filter(e => !(e && e.gsReq)); if (!effects.length) return; }
     const te = effects.find(e => needsTarget(e) && !e.late);
     let target = null;
     if (te && te.ctx) { if (!ctxObj || !onBf(ctxObj.uid)) { log(`${source.card.name}'s ability has nothing to affect.`); return; } target = { o: ctxObj }; }
@@ -2909,7 +2911,7 @@ async function applyChoiceEffect(P, e, src, t) {
     } else if (e.t === 'regrow') {
       for (let k = 0; k < (e.count || 1); k++) {
         const gys = e.anyGy ? [P, opp(P)] : [P];
-        const pool = gys.flatMap(X => X.gy).filter(x => cardFits(x, e.what) && !(e.notSelf && x === src));
+        const pool = gys.flatMap(X => gsT(X.gy)).filter(x => cardFits(x, e.what) && !(e.notSelf && x === src));
         const preP = G.curMulti && Array.isArray(G.curMulti.pre) && G.curMulti.pre.length ? G.curMulti.pre : null; // chosen as it was cast (15x-casting.js)
         const pick = preP ? (pool.includes(preP[k]) ? preP[k] : null) : await pickCard(P, pool, `${src.card.name}: choose a card from ${e.anyGy ? 'a' : 'your'} graveyard${e.count > 1 ? ` (${k + 1} of ${e.count}; skip to stop)` : ''}`, { required: !e.may && !(e.count > 1) });
         if (!pick) break;
@@ -3141,7 +3143,7 @@ async function applyEffect(P, e, t, src) {
         }
         case 'lockReturned': if (G.lastReturned && onBf(G.lastReturned.uid) && onBf(src.uid)) { G.lastReturned.lockedBy = src.uid; log(`${G.lastReturned.card.name} can't attack or block while ${you(P) ? 'you control' : `${P.name} controls`} ${name}.`); } break;
         case 'exileGyMine': {
-            const pool = P.gy.filter(x => cardFits(x, e.what)).sort((a, b) => creatureValueCard(b) - creatureValueCard(a));
+            const pool = gsT(P.gy).filter(x => cardFits(x, e.what)).sort((a, b) => creatureValueCard(b) - creatureValueCard(a));
             const x = pool[0];
             if (x) { pull(P.gy, x); x.exiledBy3 = src.uid; P.exile.push(x); log(`${name} exiles ${x.card.name} from the graveyard.`); }
             break;
@@ -3504,7 +3506,7 @@ async function applyEffect(P, e, t, src) {
         }
         case 'tapAll': if (e.tp) { O.bf.filter(isCreature).forEach(x => { x.tapped = true; }); log(`${O.name}'s creatures are tapped.`); break; } allPerms().filter(x => isCreature(x) && (e.who === 'all' || x.owner !== P.i)).forEach(x => { x.tapped = true; }); log(`${e.who === 'all' ? 'All creatures are' : `${foes(P).map(F => F.name).join(', ')}'s creatures are`} tapped.`); break;
         case 'noPrevent': G.noPrevent = G.turn; if (G.fog === G.turn) G.fog = null; log('Damage can\'t be prevented this turn.'); break;
-        case 'exileGy': { const n = e.all ? O.gy.length : Math.min(e.n || 1, O.gy.length); const gone = O.gy.splice(0, n); O.exile.push(...gone); log(`${name} exiles ${gone.length ? gone.map(x => x.card.name).join(', ') : 'nothing'} from ${O.name}'s graveyard.`); break; }
+        case 'exileGy': { const n = e.all ? O.gy.length : Math.min(e.n || 1, gsT(O.gy).length); const gone = O.gy.splice(0, n); O.exile.push(...gone); log(`${name} exiles ${gone.length ? gone.map(x => x.card.name).join(', ') : 'nothing'} from ${O.name}'s graveyard.`); break; }
         case 'steal': {
             // Threaten effects: you control it until end of turn, untapped and with haste
             const x = t.o;
@@ -3659,7 +3661,7 @@ async function applyEffect(P, e, t, src) {
         case 'discover': await cascade(P, src, e.n); break;
         // ---- Brudiclad deck (2026-10-07) ----
         case 'dmgOpp': if (e.n > 0) { damage(O, e.n, src); log(`${name} deals ${e.n} damage to ${O.name === 'You' ? 'you' : O.name}.`); } break;
-        case 'emryMark': { const pool = P.gy.filter(x => /\bArtifact\b/.test(x.card.type) && Rx(x).support !== 'none'); const pick = P.isAI ? pool.filter(x => canPay(P, x)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || pool[0] : await pickCard(P, pool, `${name}: choose an artifact card you may cast from your graveyard this turn`); if (pick) { pick.gyCastTurn = G.turn; log(`${P.name} may cast ${pick.card.name} from the graveyard this turn.`); } break; }
+        case 'emryMark': { const pool = gsT(P.gy).filter(x => /\bArtifact\b/.test(x.card.type) && Rx(x).support !== 'none'); const pick = P.isAI ? pool.filter(x => canPay(P, x)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || pool[0] : await pickCard(P, pool, `${name}: choose an artifact card you may cast from your graveyard this turn`); if (pick) { pick.gyCastTurn = G.turn; log(`${P.name} may cast ${pick.card.name} from the graveyard this turn.`); } break; }
         case 'reshape': {
             const shown = []; let hit = null;
             while (P.library.length) { const x = P.library.pop(); shown.push(x); if (/\bArtifact\b/.test(x.card.type)) { hit = x; break; } }
@@ -3821,7 +3823,7 @@ async function applyEffect(P, e, t, src) {
         }
         case 'mustAttackT': if (t && t.o) { t.o.mustAttackTurn = G.turn; log(`${t.o.card.name} attacks this turn if able.`); } break;
         case 'reaper': {
-            const pool = G.players.flatMap(X => X.gy.filter(c => /Creature/.test(c.card.type)));
+            const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /Creature/.test(c.card.type)));
             const pick = P.isAI ? pool.sort((a, b) => (a.owner === P.i) - (b.owner === P.i) || (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${name}: exile a creature card from a graveyard`, { required: true });
             if (!pick) { log(`${name}: there's no creature card in a graveyard.`); break; }
             const X = G.players.find(Y => Y.gy.includes(pick)); pull(X.gy, pick); X.exile.push(pick);
@@ -4396,7 +4398,7 @@ async function applyEffect(P, e, t, src) {
             break;
         }
         case 'conscription': {
-            const pool = G.players.filter(X => X !== P).flatMap(X => X.gy.filter(x => /Creature/.test(x.card.type) && Rx(x).kind === 'creature'));
+            const pool = G.players.filter(X => X !== P).flatMap(X => gsT(X.gy).filter(x => /Creature/.test(x.card.type) && Rx(x).kind === 'creature'));
             const pick = P.isAI ? pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${name}: choose a creature card from an opponent's graveyard`);
             if (!pick) break;
             const X = G.players[pick.owner];
@@ -4407,9 +4409,9 @@ async function applyEffect(P, e, t, src) {
         }
         case 'onceFuture': {
             const adamant = (src.greenSpent || 0) >= 3;
-            const first = await pickCard(P, P.gy.filter(x => x !== src), `${name}: return a card from your graveyard to your hand`);
+            const first = await pickCard(P, gsT(P.gy).filter(x => x !== src), `${name}: return a card from your graveyard to your hand`);
             if (first) { pull(P.gy, first); P.hand.push(first); log(`${first.card.name} returns to ${you(P) ? 'your' : `${P.name}'s`} hand.`); }
-            const second = await pickCard(P, P.gy.filter(x => x !== src), `${name}: ${adamant ? 'return another card to your hand' : 'put another card on top of your library'} (or None)`);
+            const second = await pickCard(P, gsT(P.gy).filter(x => x !== src), `${name}: ${adamant ? 'return another card to your hand' : 'put another card on top of your library'} (or None)`);
             if (second) { pull(P.gy, second); if (adamant) { P.hand.push(second); log(`${second.card.name} returns to hand too (adamant).`); } else { P.library.push(second); log(`${P.name} ${you(P) ? 'put' : 'puts'} ${second.card.name} on top of the library.`); } }
             src.exileAfter = true;
             break;
@@ -4441,12 +4443,12 @@ async function applyEffect(P, e, t, src) {
         }
         case 'victimize': {
             const chosen = [];
-            for (let k = 0; k < 2; k++) { const pool = P.gy.filter(x => Rx(x).kind === 'creature' && !chosen.includes(x)); const c = await pickCard(P, pool, `${name}: choose a creature card in your graveyard (${k + 1} of 2)`); if (c) chosen.push(c); }
+            for (let k = 0; k < 2; k++) { const pool = gsT(P.gy).filter(x => Rx(x).kind === 'creature' && !chosen.includes(x)); const c = await pickCard(P, pool, `${name}: choose a creature card in your graveyard (${k + 1} of 2)`); if (c) chosen.push(c); }
             const pool = P.bf.filter(isCreature);
             if (!pool.length) { log(`${name}: no creature to sacrifice.`); break; }
             const f = (P.isAI ? null : await pickCard(P, pool, `${name}: sacrifice a creature`)) || sacFodder(P, src, 'creature');
             log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); fire('sacrificed', { o: f }); dieOrLeave(f, 'gy');
-            chosen.filter(x => P.gy.includes(x)).forEach(x => putOntoBattlefield(P, x, true));
+            chosen.filter(x => gsT(P.gy).includes(x)).forEach(x => putOntoBattlefield(P, x, true));
             break;
         }
         case 'powDoubleN': { if (!t || !t.o) break; const p = Math.max(0, pow(t.o)), k = Math.min(Number(e.n) || 0, 20), add = p * (2 ** k - 1); t.o.tp += add; log(`${t.o.card.name}'s power is doubled ${k} time${k === 1 ? '' : 's'} (+${add}/+0).`); break; }
@@ -4566,7 +4568,7 @@ async function applyEffect(P, e, t, src) {
         }
         case 'conduit': {
             if ((G.castBy || Z())[P.i] > 0) { log(`${name}: ${P.name} already cast a spell this turn.`); break; }
-            const pool = P.gy.filter(x => !['instant', 'sorcery', 'land'].includes(Rx(x).kind) && Rx(x).support !== 'none' && canPay(P, x));
+            const pool = gsT(P.gy).filter(x => !['instant', 'sorcery', 'land'].includes(Rx(x).kind) && Rx(x).support !== 'none' && canPay(P, x));
             const pick = P.isAI ? pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${name}: cast a permanent card from your graveyard (or None)`);
             if (!pick) break;
             const te = firstTargetEffect(pick), tg = te ? await chooseTarget(P, te, pick, true) : null;

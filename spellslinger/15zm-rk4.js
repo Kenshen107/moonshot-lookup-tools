@@ -91,7 +91,7 @@ Object.assign(CMD, {
         }
     },
     async rk4_portal(P, e, t, src) {
-        const pool = G.players.flatMap(X => X.gy.filter(x => /\bCreature\b/.test(x.card.type)));
+        const pool = G.players.flatMap(X => gsT(X.gy).filter(x => /\bCreature\b/.test(x.card.type)));
         const x = await rkPick(P, pool, `${src.card.name}: put a creature card from a graveyard onto the battlefield`, (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0));
         if (!x) return;
         const from = G.players[x.owner]; x.realOwner = x.owner;
@@ -112,7 +112,7 @@ Object.assign(CMD, {
     },
     async rk4_engineer(P, e, t, src) {
         const sac = G.rk4LastSac;
-        const pool = P.gy.filter(x => /\bArtifact\b/.test(x.card.type) && (x.card.cmc || 0) <= 3 && x !== sac);
+        const pool = gsT(P.gy).filter(x => /\bArtifact\b/.test(x.card.type) && (x.card.cmc || 0) <= 3 && x !== sac);
         const x = await rkPick(P, pool, `${src.card.name}: return an artifact card with mana value 3 or less from your graveyard to the battlefield`, (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0));
         if (x) putOntoBattlefield(P, x, false); else log(`${src.card.name}: no artifact card to return.`);
     },

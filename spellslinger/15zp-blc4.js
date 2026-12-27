@@ -146,10 +146,10 @@ function blcChatterXAI(P, o, pool) {
 Object.assign(AI_PRE, {
     blc_brewing: () => [],
     blc_brewmaster(P, src) {
-        const cards = G.players.flatMap(X => X.gy);
+        const cards = G.players.flatMap(X => gsT(X.gy));
         const mine = P.bf.some(x => Rx(x).blcBrewmaster);
         const c = cards.filter(k => /\bCreature\b/.test(k.card.type) && rulesFor(k.card).acts.length).sort((a, b) => ((b.owner === P.i ? 0 : 1) - (a.owner === P.i ? 0 : 1)) || (b.card.cmc || 0) - (a.card.cmc || 0))[0]
-            || foes(P).flatMap(F => F.gy).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null;
+            || foes(P).flatMap(F => gsT(F.gy)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null;
         return c;
     }
 });
@@ -160,7 +160,7 @@ Object.assign(PRE_CMD, {
         return await pickPlayers(P, `${src.card.name}: choose any number of target opponents (each draws a card)`, fs, []);
     },
     async blc_brewmaster(P, src) {
-        const cards = G.players.flatMap(X => X.gy);
+        const cards = G.players.flatMap(X => gsT(X.gy));
         if (!cards.length) return null;
         return await pickCard(P, cards, `${src.card.name}: exile up to one target card from a graveyard`, { optional: true });
     }
@@ -230,7 +230,7 @@ Object.assign(CMD, {
         if (!onBf(src.uid)) return;
         const pre = slPre('blc_brewmaster');
         const c = pre ? pre.v : AI_PRE.blc_brewmaster(P, src);
-        const owner = c && G.players.find(X => X.gy.includes(c));
+        const owner = c && G.players.find(X => gsT(X.gy).includes(c));
         if (c && owner) {
             pull(owner.gy, c); owner.exile.push(c);
             if (/\bCreature\b/.test(c.card.type)) (src.blcBrewExiled = src.blcBrewExiled || []).push(c);

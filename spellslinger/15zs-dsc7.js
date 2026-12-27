@@ -56,20 +56,20 @@ const dsIsInsect = c => !!c && !!c.card && (/\bInsect\b/.test(c.card.type) || !!
 })();
 
 Object.assign(AI_PRE, {
-    ds_whip(P) { return P.gy.filter(c => /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
+    ds_whip(P) { return gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
     ds_sisterCall(P) {
-        const pool = P.gy.filter(c => Rx(c).kind !== 'instant' && Rx(c).kind !== 'sorcery' && /\b(Artifact|Creature|Enchantment|Land|Planeswalker|Battle)\b/.test(c.card.type) && !/\b(Instant|Sorcery)\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => Rx(c).kind !== 'instant' && Rx(c).kind !== 'sorcery' && /\b(Artifact|Creature|Enchantment|Land|Planeswalker|Battle)\b/.test(c.card.type) && !/\b(Instant|Sorcery)\b/.test(c.card.type));
         return pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null;
     },
     ds_eldest(P) {
-        const pool = G.players.flatMap(X => X.gy.filter(c => /\b(Creature|Planeswalker)\b/.test(c.card.type)));
+        const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\b(Creature|Planeswalker)\b/.test(c.card.type)));
         return pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null;
     }
 });
 Object.assign(PRE_CMD, {
-    async ds_whip(P, src) { const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type)); return pool.length ? await pickCard(P, pool, `${src.card.name}: return target creature card from your graveyard to the battlefield`) : null; },
-    async ds_sisterCall(P, src) { const pool = P.gy.filter(c => /\b(Artifact|Creature|Enchantment|Land|Planeswalker|Battle)\b/.test(c.card.type) && !/\b(Instant|Sorcery)\b/.test(c.card.type)); return pool.length ? await pickCard(P, pool, `${src.card.name}: choose target permanent card in your graveyard`) : null; },
-    async ds_eldest(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\b(Creature|Planeswalker)\b/.test(c.card.type))); return pool.length ? await pickCard(P, pool, `${src.card.name}: choose a creature or planeswalker card from a graveyard`) : null; }
+    async ds_whip(P, src) { const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)); return pool.length ? await pickCard(P, pool, `${src.card.name}: return target creature card from your graveyard to the battlefield`) : null; },
+    async ds_sisterCall(P, src) { const pool = gsT(P.gy).filter(c => /\b(Artifact|Creature|Enchantment|Land|Planeswalker|Battle)\b/.test(c.card.type) && !/\b(Instant|Sorcery)\b/.test(c.card.type)); return pool.length ? await pickCard(P, pool, `${src.card.name}: choose target permanent card in your graveyard`) : null; },
+    async ds_eldest(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\b(Creature|Planeswalker)\b/.test(c.card.type))); return pool.length ? await pickCard(P, pool, `${src.card.name}: choose a creature or planeswalker card from a graveyard`) : null; }
 });
 Object.assign(CMD_SCORE, { ds_obEmblem: () => 25, ds_onyx: () => 20, ds_whip: () => 6, ds_wrennLands: () => 4, ds_wrennUlt: () => 10, ds_gristPlus: () => 6, ds_chant: () => 0, ds_stickfingers: () => 0, ds_masterKeys: () => 0 });
 Object.assign(CMD, {
@@ -89,7 +89,7 @@ Object.assign(CMD, {
     ds_whip(P, e, t, src) {
         const pre = slPre('ds_whip');
         const x = pre ? pre.v : AI_PRE.ds_whip(P);
-        if (!x || !P.gy.includes(x)) return;
+        if (!x || !gsT(P.gy).includes(x)) return;
         reanimateFrom(P, P, x);
         if (onBf(x.uid)) { x.tkw.push('haste'); x.unearthed = true; x.exileAtEnd = G.turn; }
         sba();
@@ -131,21 +131,21 @@ Object.assign(CMD, {
     async ds_sisterCall(P, e, t, src) {
         const pre = slPre('ds_sisterCall');
         const x = pre ? pre.v : AI_PRE.ds_sisterCall(P);
-        if (!x || !P.gy.includes(x)) return;
+        if (!x || !gsT(P.gy).includes(x)) return;
         const types = (x.card.type.split('—')[0].match(/\b(Artifact|Creature|Enchantment|Land|Planeswalker|Battle)\b/g)) || [];
         const pool = P.bf.filter(a => types.some(ty => new RegExp(`\\b${ty}\\b`).test(a.card.type)));
         if (!pool.length) return;
         const s = P.isAI || AUTOPLAY ? pool.sort((a, b) => permValue(a) - permValue(b))[0] : await pickCard(P, pool, `${src.card.name}: you may sacrifice a permanent that shares a card type with ${x.card.name}`, { optional: true });
         if (!s || (P.isAI && permValue(s) >= permValue(x))) return;
         fire('sacrificed', { o: s }); dieOrLeave(s, 'gy'); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${s.card.name}.`);
-        if (P.gy.includes(x)) { reanimateFrom(P, P, x); if (onBf(x.uid)) x.unearthed = true; }
+        if (gsT(P.gy).includes(x)) { reanimateFrom(P, P, x); if (onBf(x.uid)) x.unearthed = true; }
         sba();
     },
     ds_eldest(P, e, t, src) {
         const pre = slPre('ds_eldest');
         const x = pre ? pre.v : AI_PRE.ds_eldest(P);
         if (!x) return;
-        const X = G.players.find(Z => Z.gy.includes(x)); if (!X) return;
+        const X = G.players.find(Z => gsT(Z.gy).includes(x)); if (!X) return;
         reanimateFrom(P, X, x);
         sba();
     },

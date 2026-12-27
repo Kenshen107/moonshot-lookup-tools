@@ -149,14 +149,14 @@ Object.assign(PRE_CMD, {
         const rest = all.filter(x => x.owner !== a.owner); const b = await pickCard(P, rest, `${src.card.name}: choose the second creature (a different player's)`, { required: true }); if (!b) return false;
         return { a, b };
     },
-    async wc_forager(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && planPayment(P, { ...parseCost(''), generic: c.card.cmc || 0 }))); return pool.length ? (await pickCard(P, pool, `${src.card.name}: you may pay {X} and cast an instant or sorcery with mana value X from a graveyard`, { optional: true })) || null : null; },
+    async wc_forager(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && planPayment(P, { ...parseCost(''), generic: c.card.cmc || 0 }))); return pool.length ? (await pickCard(P, pool, `${src.card.name}: you may pay {X} and cast an instant or sorcery with mana value X from a graveyard`, { optional: true })) || null : null; },
     async wc_ellivere(P, src) { const pool = wcCreatures(P).filter(x => x !== src && !has(x, 'shroud')); return pool.length ? (await pickCard(P, pool, `${src.card.name}: attach a Virtuous Role to another creature you control`, { required: true })) || null : null; },
     async wc_gylwain(P, src) { const i = await askMode(P, `${src.card.name}: choose one`, ['Create a Royal Role token attached to that creature', 'Create a Sorcerer Role token attached to that creature', 'Create a Monster Role token attached to that creature']); return i; },
     async wc_oxDrover(P, src) { const list = foes(P); return list.length ? await mkPlayerPick(P, list, `${src.card.name}: target opponent creates a 2/4 Ox`) : null; },
     async wc_giantTrig(P, src) { const pool = ltAttackers(); return pool.length ? (await pickCard(P, pool, `${src.card.name}: up to one target attacking creature gets a Monster Role`, { optional: true })) || null : null; },
     async wc_syr(P, src) { const pool = wcCreatures(P).filter(x => x !== src); return pool.length ? (await pickCard(P, pool, `${src.card.name}: attach a Monster Role to another creature you control`, { required: true })) || null : null; },
     async wc_warbriar(P, src) { const pool = allPerms().filter(x => isCreature(x) && x.owner !== P.i && !has(x, 'shroud') && !has(x, 'hexproof')); return pool.length ? (await pickCard(P, pool, `${src.card.name}: enchanted creature fights up to one target creature you don't control`, { optional: true })) || null : null; },
-    async wc_spectral(P, src) { const pool = P.gy.filter(c => c !== src && /\b(Aura|Equipment)\b/.test(c.card.type)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: return another target Aura or Equipment card to your hand`, { required: true })) || false : false; },
+    async wc_spectral(P, src) { const pool = gsT(P.gy).filter(c => c !== src && /\b(Aura|Equipment)\b/.test(c.card.type)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: return another target Aura or Equipment card to your hand`, { required: true })) || false : false; },
     async wc_spinner(P, src) { const pool = P.bf.filter(x => /\bLand\b/.test(x.card.type)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target land you control becomes an Elemental creature`, { required: true })) || false : false; }
 });
 const wcAssignUn = atk => attachmentsOf(atk.uid).some(a => Rx(a).wcAssignUnblocked && !lostAbilities(a));
@@ -165,14 +165,14 @@ Object.assign(AI_PRE, {
     wc_alelaGoad: (P, src) => { const H = G.players[(src.wcHitQ || [])[0]]; return H ? H.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a))[0] || null : null; },
     wc_sower: P => wcFoeBest(P),
     wc_runAway: P => { const a = wcFoeBest(P); if (!a) return false; const mine = P.bf.filter(x => isCreature(x) && !x.token).sort((x, y) => creatureValue(x) - creatureValue(y))[0] || allPerms().filter(x => isCreature(x) && x.owner !== P.i && x.owner !== a.owner).sort((x, y) => creatureValue(y) - creatureValue(x))[0]; return mine && mine.owner !== a.owner ? { a, b: mine } : false; },
-    wc_forager: P => G.players.flatMap(X => X.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && planPayment(P, { ...parseCost(''), generic: c.card.cmc || 0 }))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
+    wc_forager: P => G.players.flatMap(X => gsT(X.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && planPayment(P, { ...parseCost(''), generic: c.card.cmc || 0 }))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
     wc_ellivere: (P, src) => wcCreatures(P).filter(x => x !== src).sort((a, b) => pow(b) - pow(a))[0] || null,
     wc_gylwain: P => 2,
     wc_oxDrover: P => foes(P).sort((a, b) => a.bf.length - b.bf.length)[0] || null,
     wc_giantTrig: P => ltAttackers().filter(x => x.owner === P.i).sort((a, b) => pow(b) - pow(a))[0] || null,
     wc_syr: (P, src) => wcCreatures(P).filter(x => x !== src).sort((a, b) => pow(b) - pow(a))[0] || null,
     wc_warbriar: P => wcFoeBest(P),
-    wc_spectral: (P, src) => P.gy.filter(c => c !== src && /\b(Aura|Equipment)\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || false,
+    wc_spectral: (P, src) => gsT(P.gy).filter(c => c !== src && /\b(Aura|Equipment)\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || false,
     wc_spinner: P => P.bf.filter(x => /\bLand\b/.test(x.card.type) && !x.tapped)[0] || P.bf.filter(x => /\bLand\b/.test(x.card.type))[0] || false
 });
 // -------- the cards --------
@@ -208,7 +208,7 @@ Object.assign(CMD, {
     },
     wc_runAway(P, e, t, src) { const v = ltPre('wc_runAway'); if (!v || !v.a || !v.b) return; [v.a, v.b].forEach(x => { const y = ltLive(x); if (y) leaveBattlefield(y, 'hand'); }); },
     async wc_forager(P, e, t, src) {
-        const c = ltPre('wc_forager'); if (!c || !G.players.some(X => X.gy.includes(c))) return; const X = c.card.cmc || 0;
+        const c = ltPre('wc_forager'); if (!c || !G.players.some(X => gsT(X.gy).includes(c))) return; const X = c.card.cmc || 0;
         const plan = planPayment(P, { ...parseCost(''), generic: X }); if (!plan) return;
         const yes = !otcHuman(P) ? true : await askYes(P, `${src.card.name}: pay {${X}} to cast ${c.card.name} without paying its mana cost?`, { card: c.card, yes: 'Pay and cast', no: 'No' }); if (!yes) return;
         plan.forEach(s => tapSource(P, s)); await otcCastFree(P, c, { exile: true });
@@ -244,7 +244,7 @@ Object.assign(CMD, {
             wcAttach(P, a, host);
         }
     },
-    wc_spectral(P, e, t, src) { const c = ltPre('wc_spectral'); if (c && P.gy.includes(c)) { pull(P.gy, c); P.hand.push(c); log(`${P.name} return${you(P) ? '' : 's'} ${c.card.name} to ${you(P) ? 'your' : 'their'} hand.`); } },
+    wc_spectral(P, e, t, src) { const c = ltPre('wc_spectral'); if (c && gsT(P.gy).includes(c)) { pull(P.gy, c); P.hand.push(c); log(`${P.name} return${you(P) ? '' : 's'} ${c.card.name} to ${you(P) ? 'your' : 'their'} hand.`); } },
     wc_spinner(P, e, t, src) { const l = ltLive(ltPre('wc_spinner')); if (!l) return; const X = allPerms().filter(x => x.owner === P.i && /\bEnchantment\b/.test(x.card.type)).length; ttAnimate(l, X, X, ['Elemental'], ['trample', 'haste'], null); log(`${l.card.name} becomes a ${X}/${X} Elemental creature with trample and haste until end of turn.`); },
     wc_warbriar(P, e, t, src) { const a = onBf(src.attachedTo), b = ltLive(ltPre('wc_warbriar')); if (!a || !b) return; log(`${a.card.name} fights ${b.card.name}.`); damage(b, pow(a), a); damage(a, pow(b), b); },
     wc_pollenbright(P, e, t, src) { const n = (G.ctxRaw && G.ctxRaw.n) || 0; for (let i = 0; i < n; i++) otcMakeTok(P, otcTokCard('Saproling', 'Token Creature — Saproling', 1, 1, ['G'], '')); if (n) log(`${P.name} create${you(P) ? '' : 's'} ${n} Saproling token${n === 1 ? '' : 's'}.`); },

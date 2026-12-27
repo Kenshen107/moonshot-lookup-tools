@@ -139,13 +139,13 @@ Object.assign(CMD, {
     },
     sv_sire(P, e, t, src, O) { const V = G.players[(O && O.o ? O.o.owner : (G.ctxObj ? G.ctxObj.owner : 0))] || opp(P); for (let i = 0; i < 2 && V.library.length; i++) V.exile.push(V.library.pop()); drawCards(P, 2); },
     async sv_protector(P, e, t, src) {
-        const pool = P.gy.filter(c => /Creature/.test(c.card.type) && /\bEldrazi\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /Creature/.test(c.card.type) && /\bEldrazi\b/.test(c.card.type));
         const c = pool.length ? await pickOwn(P, pool, `${src.card.name}: return an Eldrazi creature card`, { optional: true }) : null;
         if (c) { pull(P.gy, c); P.hand.push(c); log(`${P.name} returns ${c.card.name} to hand.`); }
     },
     async sv_suffer(P, e, t, src) {
         const V = (t && t.p) || opp(P); if (!V) return;
-        const n = Math.min(e.x || 0, V.gy.length); const ex = V.gy.splice(0, n); ex.forEach(c => V.exile.push(c));
+        const n = Math.min(e.x || 0, gsT(V.gy).length); const ex = V.gy.splice(0, n); ex.forEach(c => V.exile.push(c));
         V.life -= n; gainLifeFor(P, n); log(`${src.card.name}: ${n} cards exiled, ${V.name} loses ${n} life.`);
     },
     sv_vanguard(P, e, t, src) { P.bf.filter(c => isCreature(c) && svColorless(c)).forEach(c => putCounters(c, 1)); },
@@ -373,8 +373,8 @@ Object.assign(CMD, {
     },
     async sv_phoenixRaise(P, e, t, src) {
         const pre = slPre('sv_phoenixRaise'); let c = pre ? pre.v : undefined;
-        if (c === undefined || (c && !P.gy.includes(c))) { const gy = P.gy.filter(x => /Creature/.test(x.card.type) && svMV(x) <= 4); c = gy.length ? await pickOwn(P, gy, `${src.card.name}: return a creature card`) : null; }
-        if (c && P.gy.includes(c)) { pull(P.gy, c); putOntoBattlefield(P, c, true); log(`${c.card.name} returns tapped.`); }
+        if (c === undefined || (c && !gsT(P.gy).includes(c))) { const gy = gsT(P.gy).filter(x => /Creature/.test(x.card.type) && svMV(x) <= 4); c = gy.length ? await pickOwn(P, gy, `${src.card.name}: return a creature card`) : null; }
+        if (c && gsT(P.gy).includes(c)) { pull(P.gy, c); putOntoBattlefield(P, c, true); log(`${c.card.name} returns tapped.`); }
     },
     async sv_phoenixExile(P, e, t, src) {
         const okT = x => isCreature(x) && (hasType(x, 'Skeleton') || hasType(x, 'Spirit') || hasType(x, 'Zombie'));
@@ -817,7 +817,7 @@ Object.assign(CMD, {
         cr.filter(c => !keep.includes(c)).forEach(c => sacPerm(A, c));
     },
     async sv_emergencyWeld(P, e, t, src) {
-        const pool = P.gy.filter(c => /Artifact|Creature/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /Artifact|Creature/.test(c.card.type));
         const c = pool.length ? await pickOwn(P, pool, `${src.card.name}: return an artifact or creature card`) : null;
         if (c) { pull(P.gy, c); P.hand.push(c); }
         await applyEffect(P, { t: 'token', n: 1, p: 1, q: 1, name: 'colorless Soldier', kw: [], text: '', types: 'Artifact Creature' }, null, src);
@@ -1171,7 +1171,7 @@ Object.assign(PRE_CMD, {
         }
         return out;
     },
-    async sv_phoenixRaise(P, src) { const gy = P.gy.filter(x => /Creature/.test(x.card.type) && svMV(x) <= 4); return gy.length ? await slAsk(P, gy, `${src.card.name}: choose a creature card with mana value 4 or less`, true) : null; },
+    async sv_phoenixRaise(P, src) { const gy = gsT(P.gy).filter(x => /Creature/.test(x.card.type) && svMV(x) <= 4); return gy.length ? await slAsk(P, gy, `${src.card.name}: choose a creature card with mana value 4 or less`, true) : null; },
     async sv_phoenixExile(P, src) { const bad = allPerms().filter(x => isCreature(x) && (hasType(x, 'Skeleton') || hasType(x, 'Spirit') || hasType(x, 'Zombie')) && slLegal(P, x)); return bad.length ? await slAsk(P, bad, `${src.card.name}: choose target Skeleton, Spirit or Zombie`, true) : null; }
 });
 

@@ -156,13 +156,13 @@ const rtrDeath = (kind) => ({
 });
 const RTR_SHAMAN = { rtr_shamanLand: rtrDeath(t => /\bLand\b/.test(t)), rtr_shamanSpell: rtrDeath(t => /\b(Instant|Sorcery)\b/.test(t)), rtr_shamanCreature: rtrDeath(t => /\bCreature\b/.test(t)) };
 Object.entries(RTR_SHAMAN).forEach(([id, k]) => {
-    PRE_CMD[id] = async (P, src) => (await rtrPick(P, k.pool(), `${src.card.name}: target card in a graveyard`, true)) || false;
+    PRE_CMD[id] = async (P, src) => (await rtrPick(P, gsF(k.pool()), `${src.card.name}: target card in a graveyard`, true)) || false;
     AI_PRE[id] = P => k.ai(P);
 });
-const rtrSerenityPool = (P, src) => [...allPerms().filter(x => x !== src && isCreature(x) && rtrCanTarget(P, x) && !protFrom(x, src)), ...G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type)))];
+const rtrSerenityPool = (P, src) => [...allPerms().filter(x => x !== src && isCreature(x) && rtrCanTarget(P, x) && !protFrom(x, src)), ...G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type)))];
 AI_PRE.rtr_serenity = (P, src) => [
     ...allPerms().filter(x => x !== src && x.owner !== P.i && isCreature(x) && rtrCanTarget(P, x) && !protFrom(x, src)).sort((a, b) => creatureValue(b) - creatureValue(a)),
-    ...rtrByValue(P.gy.filter(c => /\bCreature\b/.test(c.card.type)))
+    ...rtrByValue(gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)))
 ].slice(0, 3);
 PRE_CMD.rtr_serenity = async (P, src) => {
     const out = [];
@@ -186,11 +186,11 @@ PRE_CMD.rtr_sweeper = async (P, src) => pickCard(P, rtrAuraLands().filter(x => r
 Object.assign(CMD, {
     async rtr_serenity(P, e, t, src) {
         const list = (await rtrChoose('rtr_serenity', src, P)) || [];
-        const live = list.filter(x => onBf(x.uid) ? isCreature(x) : G.players.some(X => X.gy.includes(x)));
+        const live = list.filter(x => onBf(x.uid) ? isCreature(x) : G.players.some(X => gsT(X.gy).includes(x)));
         if (!live.length) return;
         if (rtrHuman(P) && !(await askYes(P, `${src.card.name}: exile ${live.map(x => x.card.name).join(', ')}?`, { card: src.card, yes: 'Exile them', no: 'No' }))) return;
         live.forEach(x => {
-            const X = G.players.find(y => y.gy.includes(x));
+            const X = G.players.find(y => gsT(y.gy).includes(x));
             if (X) { pull(X.gy, x); X.exile.push(x); } else leaveBattlefield(x, 'exile');
             x.rtrSerenity = src.uid;
             log(`${x.card.name} is exiled (${src.card.name}).`);
@@ -394,7 +394,7 @@ CMD_SCORE.rtr_skullRend = P => 5 + foes(P).reduce((n, F) => n + Math.min(2, F.ha
 // an ability that targets a card in a graveyard needs one to target
 {
     const ca = canActivate;
-    canActivate = function (P, o, a) { const k = a && a.effects && a.effects[0] && RTR_SHAMAN[a.effects[0].id]; if (k && !k.pool().length) return false; return ca.apply(this, arguments); };
+    canActivate = function (P, o, a) { const k = a && a.effects && a.effects[0] && RTR_SHAMAN[a.effects[0].id]; if (k && !gsF(k.pool()).length) return false; return ca.apply(this, arguments); };
 }
 // what each ability is worth to the computer (a cost in cards is only paid when it gets something for it)
 CMD_SCORE.rtr_troll = () => 0;

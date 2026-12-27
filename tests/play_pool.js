@@ -20,7 +20,7 @@ async function shard(i, n) {
     const { page } = await openTestPage(h.ctx, h.server);
     await installHelpers(page);
     page.setDefaultTimeout(0);
-    const res = await page.evaluate(async ({ i, n, only, limit, grep, person }) => {
+    const res = await page.evaluate(async ({ i, n, only, limit, grep, person, seal }) => {
         const raw = await (await fetch('/tests/data/cards_all.json')).json(), by = new Map();
         raw.forEach(c => { if (!by.has(c.name)) by.set(c.name, c); });
         const pick = x => { const s = slimCard(by.get(x)); CARDS.set(s.id, s); return s; };
@@ -44,6 +44,16 @@ async function shard(i, n) {
                 const host = document.querySelector('#modalHost'); if (!host || !host.firstElementChild) return; // any other panel: press its first real button
                 const bs = [...host.querySelectorAll('button')].filter(b => !b.disabled && !/^(cancel|✕|×|−|\+|min|max)$/i.test(b.innerText.trim())); const b = bs.find(x => x.classList.contains('primary')) || bs[0]; if (b) b.click(); }, 2);
         }
+        // --seal: Ground Seal is on the table. Cards whose text targets a card in a graveyard are played, and any graveyard card they
+        // offer in a picker or move out of a graveyard is listed (a "leak"; some are fine: a cost, or a part that isn't targeted).
+        const sealCard = seal ? pick('Ground Seal') : null, moreGy = seal ? ['Raging Goblin', 'Walking Corpse', 'Bonesplitter', 'Pacifism', 'Jace Beleren', 'Shivan Dragon', 'Lightning Bolt', 'Divination', 'Mountain', 'Sol Ring'].map(pick) : [];
+        const SEAL_RX = /[Tt]argets?\b[^.\n]{0,80}?\bcards?\b[^.\n]{0,60}?\b(from|in)\b[^.\n]{0,30}?graveyards?/;
+        const leak = []; let cur = null, self = null;
+        if (seal) {
+            const inGy = c => !!c && G.players.some(P => P.gy.includes(c));
+            const pc = pickCard; pickCard = async (P, list, ...a) => { const l = (list || []).filter(x => x !== self && inGy(x)); if (cur && l.length) leak.push([cur, 'offers ' + l[0].card.name + ': ' + String(a[0]).slice(0, 80)]); return pc(P, list, ...a); };
+            const pl = pull; pull = (list, x) => { if (cur && x && x !== self && G.players.some(P => P.gy === list) && list.includes(x)) leak.push([cur, 'moves ' + x.card.name + ' | ' + String(new Error().stack).split('\n').slice(2, 6).join(' ').replace(/http:\/\/spellslinger\.test\/spellslinger\/|\?v=\w+/g, '')]); return pl(list, x); };
+        }
         const setup = () => {
             T.clear(); G.turn = (G.turn || 1) + 8; G.active = 0; G.phase = 'main1'; G.busy = false; G.firstTurn = false; G.priority = null; G.over = false; G.delayed = []; G.monarch = undefined; G.trigCount = 0; G.extra = null; LOG.length = 0;
             Object.keys(G).forEach(k => { if (!G0.has(k)) delete G[k]; }); G.castsBy = undefined;
@@ -54,6 +64,7 @@ async function shard(i, n) {
                 for (let k = 0; k < 6; k++) [...extra, basics[k % 5]].forEach(c => P.library.push(makeObj(c, P.i)));
                 board.forEach(c => { const o = makeObj(c, P.i); o.sick = false; P.bf.push(o); if (c.name === 'Jace Beleren') o.ctr.loyalty = 5; });
                 basics.forEach(c => { for (let k = 0; k < 3; k++) { const o = makeObj(c, P.i); P.bf.push(o); } });
+                if (seal) { moreGy.forEach(c => P.gy.push(makeObj(c, P.i))); if (P.i === 1) P.bf.push(makeObj(sealCard, 1)); }
                 grave.forEach(c => P.gy.push(makeObj(c, P.i))); extra.slice(0, 3).forEach(c => P.hand.push(makeObj(c, P.i)));
             });
             G.trigQ = []; sba();
@@ -64,16 +75,17 @@ async function shard(i, n) {
         const settleAll = async () => { for (let k = 0; k < 40 && (G.stack.length || (G.trigQ || []).length) && !G.over; k++) { await settle(); if (G.stack.length) await resolveTop(); } sba(); };
         const timed = p => Promise.race([p, new Promise((_, r) => sl(() => r(new Error('timed out (4 s)')), 4000))]);
         const bad = () => { const seen = new Map(); let msg = ''; G.players.forEach(P => { ['bf', 'hand', 'gy', 'exile', 'library', 'command'].forEach(z => P[z].forEach(o => { if (!o) { msg = msg || 'an empty slot in ' + z; return; } if (seen.has(o.uid)) msg = msg || o.card.name + ' in two zones (' + seen.get(o.uid) + ', ' + z + ')'; seen.set(o.uid, z); })); if (!Number.isFinite(P.life)) msg = msg || 'life is ' + P.life; P.bf.forEach(o => { if (isCreature(o) && !(Number.isFinite(pow(o)) && Number.isFinite(tou(o)))) msg = msg || o.card.name + ' has power/toughness ' + pow(o) + '/' + tou(o); if (!Number.isFinite(o.counters)) msg = msg || o.card.name + ' has ' + o.counters + ' counters'; }); }); return msg; };
-        const out = { played: 0, acts: 0, errors: [], broken: [], nothing: [] };
+        const out = { played: 0, acts: 0, errors: [], broken: [], nothing: [], leak };
         const names = [...by.keys()].filter((x, k) => k % n === i); let done = 0;
         for (const nm of names) {
             const c = by.get(nm); if (grep && !(nm + ' ' + (c.oracle_text || '')).toLowerCase().includes(grep.toLowerCase())) continue;
+            if (seal && !SEAL_RX.test(c.oracle_text || '')) continue;
             const s = slimCard(c); let R; try { R = rulesFor(s); } catch (e) { out.errors.push([nm, 'reading', String(e && e.stack || e).slice(0, 300)]); continue; }
             if (R.support !== 'full' || (only && !only.includes(R.kind)) || /\b(Plane|Phenomenon|Scheme|Vanguard|Conspiracy|Dungeon|Emblem|Card)\b/.test(s.type)) continue;
             if (limit && done >= limit) break; done++;
             const rk = c.edhrec_rank || 1e6;
             try {
-                CARDS.set(s.id, s); setup(); const P = G.players[0], o = makeObj(s, 0);
+                CARDS.set(s.id, s); cur = null; setup(); const P = G.players[0], o = makeObj(s, 0); cur = nm; self = o;
                 if (R.kind === 'instant' || R.kind === 'sorcery') {
                     P.hand.push(o); if (R.modes) { let bi = 0, bs = -1e9; for (let k = 0; k < R.modes.length; k++) { o.mode = k; const te = firstTargetEffect(o), t = te ? aiPickTarget(P, te, o) : null; if (te && !t) continue; const v = aiScore(P, o, t); if (v > bs) { bs = v; bi = k; } } o.mode = bi; }
                     o.xVal = 3; o._free = true; const te = firstTargetEffect(o); let t = null;
@@ -91,7 +103,7 @@ async function shard(i, n) {
             } catch (e) { out.errors.push([nm, rk, (person && /timed out/.test(e) ? 'waiting: ' + (document.querySelector('#modalHost') || { innerText: '' }).innerText.replace(/\s+/g, ' ').slice(0, 90) + ' ' + ((G.mode && G.mode.type) || '') + ' | ' : '') + String(e && e.stack || e).split('\n').slice(0, 3).join(' | ').slice(0, 320)]); G.stack.length = 0; G.over = false; G.stackRunning = false; G.mode = null; try { closeModal(); } catch (e2) { /* no panel */ } }
         }
         return out;
-    }, { i, n, only: arg('only', '') ? arg('only', '').split(',') : null, limit: +arg('limit', 0), grep: arg('grep', ''), person: process.argv.includes('--person') });
+    }, { i, n, only: arg('only', '') ? arg('only', '').split(',') : null, limit: +arg('limit', 0), grep: arg('grep', ''), person: process.argv.includes('--person'), seal: process.argv.includes('--seal') });
     fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, `play_pool.${i}.json`), JSON.stringify(res));
     await h.close();
 }
@@ -99,8 +111,8 @@ async function shard(i, n) {
     const one = arg('shard', null), n = +arg('shards', 4);
     if (one !== null) { await shard(+one, n); process.exit(0); }
     const codes = await Promise.all(Array.from({ length: n }, (_, i) => new Promise(r => { const p = spawn(process.execPath, [__filename, ...process.argv.slice(2), '--shard', String(i), '--shards', String(n)], { stdio: 'inherit', env: { ...process.env, TEST_PROFILE: `pool${i}` } }); p.on('exit', r); })));
-    const all = { played: 0, acts: 0, errors: [], broken: [], nothing: [] };
-    for (let i = 0; i < n; i++) { const f = path.join(OUT, `play_pool.${i}.json`); if (codes[i] || !fs.existsSync(f)) { console.log(`shard ${i} did not finish (exit ${codes[i]})`); continue; } const r = JSON.parse(fs.readFileSync(f)); fs.unlinkSync(f); all.played += r.played; all.acts += r.acts; ['errors', 'broken', 'nothing'].forEach(k => all[k].push(...r[k])); }
+    const all = { played: 0, acts: 0, errors: [], broken: [], nothing: [], leak: [] };
+    for (let i = 0; i < n; i++) { const f = path.join(OUT, `play_pool.${i}.json`); if (codes[i] || !fs.existsSync(f)) { console.log(`shard ${i} did not finish (exit ${codes[i]})`); continue; } const r = JSON.parse(fs.readFileSync(f)); fs.unlinkSync(f); all.played += r.played; all.acts += r.acts; ['errors', 'broken', 'nothing', 'leak'].forEach(k => all[k].push(...r[k])); }
     all.nothing.sort((a, b) => a[0] - b[0]);
     fs.writeFileSync(path.join(OUT, 'play_pool.json'), JSON.stringify(all, null, 1));
     console.log(`played ${all.played} cards, used ${all.acts} abilities: ${all.errors.length} errors, ${all.broken.length} broken states, ${all.nothing.length} spells that changed nothing`);
@@ -109,5 +121,6 @@ async function shard(i, n) {
     const short = s => String(s).replace(/http:\/\/spellslinger\.test\/spellslinger\//g, '').replace(/\?v=\w+/g, '');
     group(all.errors, x => short(x[2])).slice(0, 40).forEach(([k, l]) => console.log(`  error  x${l.length}  ${l.slice(0, 4).map(x => x[0]).join('; ')}  ${k}`));
     group(all.broken, x => x[2].replace(/^.*?(in two zones|has|is|an empty)/, '$1')).slice(0, 30).forEach(([k, l]) => console.log(`  broken x${l.length}  ${l.slice(0, 4).map(x => x[1]).join('; ')}  ${l[0][2]}`));
+    if (all.leak.length) { const g = group(all.leak, x => x[0]); console.log(`with Ground Seal out, ${g.length} cards still offered or moved a graveyard card (tests/.out/play_pool.json)`); g.slice(0, 80).forEach(([k, l]) => console.log(`  leak  ${k}: ${l[0][1].slice(0, 200)}`)); }
     process.exit(codes.some(Boolean) ? 1 : 0);
 })();
