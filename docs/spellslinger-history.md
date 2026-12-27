@@ -249,3 +249,7 @@ Shahrazad and Ring of Ma'rûf. The subgame (rule 720) takes the libraries, and c
 ## Antiquities, complete (2026-12-26)
 
 The last 23 cards, 85 of 85: the artifact tap triggers, Titania's Song, Tawnos's Coffin, Tetravus, Transmute Artifact, Drafna's Restoration, Golgothian Sylex, the two Mishra lands, Power Artifact, Reverse Polarity, Shapeshifter and the rest. Checked by `tests/suites/atq2.js`; not played by hand in a browser.
+
+## Legends, batch 1 (2026-12-27)
+
+58 cards, 171 of 310: sweepers and burn, the color-change instants, the landwalk answers, attack and combat restrictions, upkeep costs, Divine Intervention's draw, and the world rule. Also fixed: "enters with counters" now applies to permanents that are not cast. Not played by hand in a browser.

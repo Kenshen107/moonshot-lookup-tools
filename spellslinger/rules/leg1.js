@@ -1,0 +1,57 @@
+// Spellslinger Duels - rules pack leg1 (2026-12-27): Legends, batch 1. Engine: 15zz-leg1.js (CMD ids start with lg_).
+const lgAct = (cost, id, extra, patch) => (R, m, ctx) => { const a = act(R, ctx.line, cost, [cmd(id, extra)]); if (patch) patch(a); };
+const lgSpell = (id, extra) => R => { R.spell = [cmd(id, extra)]; };
+const lgWalk = kw => R => { (R.lgWalkOff = R.lgWalkOff || []).push(kw); };
+const lgTrig = (ev, id, extra) => R => { R.trig.push({ ev, effects: [cmd(id)], ...(extra || {}) }); };
+['plains', 'island', 'swamp', 'mountain', 'forest'].forEach(l => clx(`Creatures with ${l}walk can be blocked as though they didn't have ${l}walk.`, lgWalk(`${l}walk`)));
+[['white', 'W'], ['blue', 'U'], ['black', 'B'], ['red', 'R'], ['green', 'G']].forEach(([w, c]) => clx(`One or more target creatures become ${w} until end of turn.`, lgSpell('lg_paint', { c })));
+clx('Destroy all black creatures.', lgSpell('lg_cleanse'));
+clx('Destroy all Forests.', lgSpell('lg_acidRain'));
+clx('Destroy target artifact. You gain life equal to its mana value.', lgSpell('lg_offering', { target: 'perm', filter: 'artifact', good: false }));
+clx('Destroy all nonblack creatures. ~ deals X plus 3 damage to you, where X is the number of creatures that died this way.', lgSpell('lg_hellfire'));
+clx('~ deals X damage to target opponent, where X is twice the number of white creatures that player controls.', lgSpell('lg_jovial', { target: 'player', opp: true, good: false }));
+clx('~ deals 2 damage to each other player. You gain life equal to the damage dealt this way.', lgSpell('lg_syphon'));
+clx('~ deals damage to target player equal to the number of cards in that player\'s hand.', lgSpell('lg_seeker', { target: 'player', good: false }));
+clx('~ deals damage to each opponent equal to the number of Islands that player controls.', lgSpell('lg_typhoon'));
+clx('At the beginning of each player\'s upkeep, ~ deals X damage to that player, where X is 4 minus the number of cards in their hand.', lgTrig('upkeep', 'lg_stormWorld', { who: 'each' }));
+clx('Except for creatures named ~ and artifact creatures, creatures you control can\'t attack.', R => { R.lgAkron = true; });
+clx('Creatures you control get +1/+1 as long as you control no nonartifact, nonwhite creatures.', R => { R.lgVoices = true; });
+clx('Artifacts, creatures, and lands your opponents control enter tapped.', R => { R.lgKismet = true; });
+clx('Creatures without flying can\'t attack.', R => { R.lgMoat = true; });
+clx('Creatures named ~ get +1/+1 as long as an opponent controls a nontoken red permanent.', R => { R.lgGuardians = true; });
+clx('~ gets +1/+1 as long as an opponent controls a nontoken white permanent.', R => { R.lgBeasts = true; });
+clx('Non-Eye creatures you control can\'t attack.', R => { R.lgEye = true; });
+clx('Enchanted creature can\'t attack.', R => { R.lgHostNoAttack = true; });
+clx('Prevent all combat damage that would be dealt by enchanted creature.', R => { R.lgHostNoDamage = true; });
+clx('When ~ blocks, it loses defender.', lgTrig('blocks', 'lg_wurm'));
+clx('Target creature gets +0/+X until end of turn, where X is its mana value.', lgSpell('lg_greatDefender', { target: 'creature', good: true }));
+const lgGaze = (key, v) => R => { R.lgGaze = { ...(R.lgGaze || {}), [key]: v }; if (!R.trig.some(t => t.fn === 'lg_gaze')) R.trig.push({ ev: 'blocked', fn: 'lg_gaze', effects: [] }, { ev: 'blocks', fn: 'lg_gaze', effects: [] }); };
+clx('Whenever ~ blocks or becomes blocked by a green or white creature, destroy that creature at end of combat.', R => { lgGaze('blocks', 'GW')(R); lgGaze('blocked', 'GW')(R); });
+clx('Whenever ~ blocks a creature, destroy that creature at end of combat.', lgGaze('blocks', 'any'));
+clx('Whenever ~ becomes blocked by a non-Wall creature, destroy that creature at end of combat.', lgGaze('blocked', 'nonWall'));
+clx('Whenever ~ deals damage to a player, that player gets a poison counter.', R => { R.trig.push({ ev: 'dealsDamage', fn: 'lg_toPlayer', effects: [cmd('lg_poison')] }); });
+clx('At the beginning of your upkeep, remove an intervention counter from ~.', lgTrig('upkeep', 'lg_intervene'));
+clx('When you remove the last intervention counter from ~, the game is a draw.', R => { R.lgDraw = true; });
+clx('At the beginning of each player\'s upkeep, if that player controls a Plains, they gain 1 life.', lgTrig('upkeep', 'lg_sanctuary', { who: 'each' }));
+clx('Whenever a player casts an enchantment spell, counter it.', R => { R.trig.push({ ev: 'cast', who: 'any', fn: 'lg_enchantCast', effects: [] }); });
+clx('At the beginning of your upkeep, destroy ~ unless you pay {3}{B}{B}{B}. If ~ is destroyed this way, it deals 7 damage to you.', lgTrig('upkeep', 'lg_horror'));
+clx('When ~ enters, sacrifice it unless you sacrifice two Swamps.', R => { R.etb.push(cmd('lg_moldDemon')); });
+clx('At the beginning of your upkeep, unless you sacrifice an Island, sacrifice ~ and it deals 6 damage to you.', lgTrig('upkeep', 'lg_elderSpawn'));
+clx('When enchanted land becomes tapped, destroy it.', R => { R.lgTapAura = 'lg_blight'; });
+clx('Sacrifice a Swamp: Regenerate target black creature.', (R, m, ctx) => { act(R, ctx.line, 'Sacrifice a Swamp', [{ t: 'regenTarget', target: 'perm', filter: 'lg_blackCreature', good: true }]); });
+clx('{T}, Sacrifice ~: Exchange life totals with target opponent. Activate only during your upkeep.', lgAct('{T}, Sacrifice ~', 'lg_mirror', { target: 'player', opp: true, good: false }, a => { a.upkeepOnly = true; }));
+clx('Sacrifice a creature: You gain life equal to the sacrificed creature\'s toughness. Activate only during your upkeep.', lgAct('Sacrifice a creature', 'lg_chisel', {}, a => { a.upkeepOnly = true; }));
+clx('{T}: Destroy target enchanted creature.', lgAct('{T}', 'lg_destroy', { target: 'perm', filter: 'lg_enchanted', good: false }));
+clx('~ can\'t be the target of Aura spells.', R => { R.lgNoAuraTarget = true; });
+clx('{2}{B}{R}, {T}: Create a 1/1 black and red Demon creature token named Minor Demon.', lgAct('{2}{B}{R}, {T}', 'lg_boris'));
+clx('{W}{B}, {T}: Prevent all combat damage that would be dealt by target creature this turn.', lgAct('{W}{B}, {T}', 'lg_noDamage', { target: 'creature', good: false }));
+clx('{2}, {T}: Prevent all combat damage that would be dealt by target creature this turn.', lgAct('{2}, {T}', 'lg_noDamage', { target: 'creature', good: false }));
+clx('{T}: Target creature loses flying until end of turn.', lgAct('{T}', 'lg_ground', { target: 'creature', good: false }));
+clx('{T}: Target 1/1 creature gets +1/+2 until end of turn.', lgAct('{T}', 'lg_haven', { target: 'perm', filter: 'lg_oneOne', good: true }));
+clx('{T}: ~ deals 2 damage to any target and 3 damage to itself.', lgAct('{T}', 'lg_psionic', { target: 'any', good: false }));
+clx('Switch target creature\'s power and toughness until end of turn.', lgSpell('lg_switch', { target: 'creature', good: false }));
+clx('{T}: Prevent the next 2 damage that would be dealt to target creature this turn.', (R, m, ctx) => { act(R, ctx.line, '{T}', [{ t: 'preventNext', n: 2, target: 'creature', good: true }]); });
+registerRules({ name: 'leg1', effects: [
+    [/^destroy target (blue|red) permanent$/i, m => cmd('lg_destroy', { target: 'perm', filter: `lg_${m[1].toLowerCase()}`, good: false })],
+    [/^return target (Island|Mountain) to its owner's hand$/i, m => cmd('lg_bounce', { target: 'perm', filter: `lg_${m[1].toLowerCase()}`, good: false })]
+], triggers: [], examples: [] });
