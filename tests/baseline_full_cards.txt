@@ -389,6 +389,7 @@ Alisaie Leveilleur
 Alistair, the Brigadier
 Alive // Well
 All Good Things...
+All Hallow's Eve
 All Is Dust
 All That Glitters
 All of History, All at Once
@@ -628,6 +629,7 @@ Antagonist Incorporator
 Antagonize
 Anthem of Champions
 Anthropological Mission
+Anti-Magic Aura
 Anticipate
 Anurid Barkripper
 Anurid Murkdiver
@@ -1183,6 +1185,7 @@ Baba Lysaga, Night Witch
 Back for More
 Back in Town
 Back to Nature
+Backfire
 Backup Agent
 Backwoods Survivalists
 Bad Advice
@@ -2198,6 +2201,7 @@ Brimstone Trebuchet
 Brimstone Volley
 Brindle Boar
 Brindle Shoat
+Brine Hag
 Brine Shaman
 Brinebarrow Intruder
 Brineborn Cutthroat
@@ -2725,6 +2729,7 @@ Chained Brute
 Chainer's Edict
 Chainflinger
 Chains of Custody
+Chains of Mephistopheles
 Chainwhip Cyclops
 Chakram Slinger
 Chalice of Life // Chalice of Death
@@ -3001,6 +3006,7 @@ Cleaving Reaper
 Cleaving Sliver
 Cleon, Merry Champion
 Clergy en-Vec
+Clergy of the Holy Nimbus
 Cleric Class
 Cleric of Chill Depths
 Clerics
@@ -4646,6 +4652,7 @@ Dreadwing Scavenger
 Dreadwurm
 Dream Beavers
 Dream Chisel
+Dream Coat
 Dream Eater
 Dream Fracture
 Dream Harvest
@@ -5157,9 +5164,11 @@ Emry, Lurker of the Loch
 Enatu Golem
 Encampment Keeper
 Enchanted
+Enchanted Being
 Enchanted Carriage
 Enchanted Prairie
 Enchanter's Bane
+Enchantment Alteration
 Enchantress's Presence
 Enclave Elite
 Encounter
@@ -5198,6 +5207,7 @@ Energizer
 Energy Bolt
 Energy Flux
 Energy Refractor
+Energy Tap
 Enervate
 Enfeeblement
 Enforcer Griffin
@@ -5269,6 +5279,7 @@ Epistolary Librarian
 Epitaph Golem
 Epochrasite
 Equilibrium
+Equinox
 Equipped
 Era of Enlightenment // Hand of Enlightenment
 Era of Innovation
@@ -5330,6 +5341,7 @@ Essence Capture
 Essence Depleter
 Essence Drain
 Essence Extraction
+Essence Flare
 Essence Flux
 Essence Fracture
 Essence Harvest
@@ -5844,6 +5856,7 @@ Fevered Visions
 Field Creeper
 Field Research
 Field Trip
+Field of Dreams
 Field of Ruin
 Field of Souls
 Field of the Dead
@@ -6724,6 +6737,7 @@ Giant Ladybug
 Giant Mantis
 Giant Octopus
 Giant Scorpion
+Giant Slug
 Giant Space Amoeba
 Giant Spectacle
 Giant Spider
@@ -6907,6 +6921,9 @@ Gluttonous Slug
 Gluttonous Troll
 Gluttonous Zombie
 Glyph Elemental
+Glyph of Delusion
+Glyph of Doom
+Glyph of Life
 Glóin the Mighty // Easy Pickings
 Glóin, Dwarf Emissary
 Gnarlback Rhino
@@ -7264,6 +7281,7 @@ Greater Forgeling
 Greater Gargadon
 Greater Good
 Greater Mossdog
+Greater Realm of Preservation
 Greater Sandwurm
 Greater Tanuki
 Greatsword
@@ -8295,6 +8313,7 @@ Impossible Inferno
 Imposter Mech
 Impostor of the Sixth Pride
 Impractical Joke
+Imprison
 Imprisoned in the Moon
 Improbable Alliance
 Improvisation Capstone
@@ -8310,6 +8329,7 @@ In Garruk's Wake
 In Oketra's Name
 In Too Deep
 In the Darkness Bind Them
+In the Eye of Chaos
 In the Pale Moonlight
 In the Trenches
 In the Web of War
@@ -8387,6 +8407,7 @@ Infested Thrinax
 Infesting Radroach
 Infiltrate
 Infiltrator il-Kor
+Infinite Authority
 Infinite Diversity
 Infinity Formula
 Infirmary Healer // Stream of Life
@@ -8549,6 +8570,7 @@ Invisible Stalker
 Invisible Woman
 Invisible Woman, Sue Storm
 Invoke Justice
+Invoke Prejudice
 Invoke the Divine
 Invoke the Firemind
 Involuntary Employment
@@ -8884,6 +8906,7 @@ Just the Wind
 Justice Strike
 Justiciar's Portal
 Juvenile Gloomwidow
+Juxtapose
 Juzám Djinn
 Jwar Isle Avenger
 Jwar Isle Refuge
@@ -9434,6 +9457,7 @@ Lampad of Death's Vigil
 Lamplighter of Selhoff
 Lance
 Lancer Sliver
+Land Equilibrium
 Land Leeches
 Land Tax
 Landfall
@@ -9597,6 +9621,7 @@ Leori, Sparktouched Hunter
 Leshrac's Rite
 Lesser Gargadon
 Lesser Masticore
+Lesser Werewolf
 Lessons
 Lessons from Life
 Let the Galaxy Burn
@@ -9655,6 +9680,7 @@ Life Insurance
 Life from the Loam
 Life of the Party
 Life's Legacy
+Lifeblood
 Lifeblood Hydra
 Lifecrafter's Bestiary
 Lifecrafter's Gift
@@ -10087,9 +10113,11 @@ Magnigoth Sentry
 Magnivore
 Magnus the Red
 Magus Lucea Kane
+Magus of the Abyss
 Magus of the Balance
 Magus of the Bazaar
 Magus of the Candelabra
+Magus of the Chains
 Magus of the Coffers
 Magus of the Disk
 Magus of the Future
@@ -11300,6 +11328,7 @@ Netcaster Spider
 Nether Horror
 Nether Shadow
 Nether Traitor
+Nether Void
 Netherborn Phalanx
 Nethroi, Apex of Death
 Nettle Drone
@@ -11869,6 +11898,7 @@ Orzhov Racketeers
 Orzhov Signet
 Orzhov Syndicate
 Orzhova, the Church of Deals
+Osai Vultures
 Oscorp Research Team
 Osgir, the Reconstructor
 Osgood, Operation Double
@@ -12043,6 +12073,7 @@ Pariah
 Parish-Blade Trainee
 Park Heights Maverick
 Parnesse, the Subtle Brush
+Part Water
 Part in Friendship
 Pashalik Mons
 Passionate Archaeologist
@@ -12185,6 +12216,7 @@ Pet Avengers
 Pet Sehlat
 Peter Parker // Amazing Spider-Man
 Peter Parker's Camera
+Petra Sphinx
 Petrahydrox
 Petravark
 Petrified Field
@@ -12714,6 +12746,7 @@ Psychic Drain
 Psychic Impetus
 Psychic Membrane
 Psychic Paper
+Psychic Purge
 Psychic Spear
 Psychic Spiral
 Psychic Strike
@@ -12746,6 +12779,7 @@ Puncturing Light
 Punish Ignorance
 Punishing Punch
 Punk Frogs
+Puppet Master
 Puppet Master, String Puller
 Puppet Strings
 Puppeteer
@@ -13069,6 +13103,7 @@ Raphael, Tag Team Tough
 Raphael, Tough Turtle
 Raphael, the Muscle
 Rapid Augmenter
+Rapid Fire
 Rapid Hybridization
 Rapier Wit
 Raptor Companion
@@ -13206,6 +13241,7 @@ Reborn Hope
 Rebuff the Wicked
 Rebuild
 Rebuke
+Recall
 Reckless Abandon
 Reckless Air Strike
 Reckless Assault
@@ -13334,6 +13370,7 @@ Relentless Rats
 Relentless Rohirrim
 Relic Bane
 Relic Barrier
+Relic Bind
 Relic Retriever
 Relic Sloth
 Relic of Legends
@@ -13349,6 +13386,7 @@ Remnant Elemental
 Remorseful Cleric
 Remote Isle
 Remove
+Remove Enchantments
 Remove Soul
 Renari, Merchant of Marvels
 Rendclaw Trow
@@ -13401,6 +13439,7 @@ Resculpt
 Research Assistant
 Research Thief
 Resentful Revelation
+Reset
 Reshape
 Reshape the Earth
 Resistance Is Futile
@@ -13474,6 +13513,7 @@ Revenge of the Drowned
 Revenge of the Rats
 Reverberate
 Reverberating Summons
+Reverberation
 Revered Dead
 Reverent Howl
 Reverse Damage
@@ -14412,6 +14452,7 @@ Seedship Agrarian
 Seedship Impact
 Seek the Horizon
 Seek the Wilds
+Seeker
 Seeker of Insight
 Seeker of Skybreak
 Seeker of Slaanesh
@@ -14745,6 +14786,7 @@ Shifting Wall
 Shigeki, Jukai Visionary
 Shiko and Narset, Unified
 Shiko, Paragon of the Way
+Shimian Night Stalker
 Shimian Specter
 Shimmer Dragon
 Shimmer Myr
@@ -14935,6 +14977,7 @@ Silent Sentinel
 Silent-Blade Oni
 Silhana Ledgewalker
 Silhana Starfletcher
+Silhouette
 Silicate Surveyor
 Silk Net
 Silk, Web Weaver
@@ -15564,6 +15607,7 @@ Specter of the Fens
 Specter's Shroud
 Specter's Wail
 Spectral Arcanist
+Spectral Cloak
 Spectral Denial
 Spectral Flight
 Spectral Hunt-Caller
@@ -15718,6 +15762,7 @@ Spirit Link
 Spirit Loop
 Spirit Mantle
 Spirit Mascot
+Spirit Shackle
 Spirit Summoning
 Spirit Weaver
 Spirit of Malevolence
@@ -16624,6 +16669,7 @@ Take the Bait
 Taken by Nightmares
 Takenuma Bleeder
 Takenuma, Abandoned Mire
+Takklemaggot
 Tal Shiar Analyst
 Tal Shiar Operative
 Talarian Hook Spider
@@ -16780,8 +16826,10 @@ Tel-Jilad Justice
 Tel-Jilad Lifebreather
 Tel-Jilad Outrider
 Tel-Jilad Stylus
+Telekinesis
 Telepathic Spies
 Telepathy
+Teleport
 Teleportal
 Teleportation Circle
 Telethopter
@@ -16968,6 +17016,7 @@ Thaumatic Compass // Spires of Orazca
 Thaumaton Torpedo
 Thaumaturge's Familiar
 Thawbringer
+The Abyss
 The Aesir Escape Valhalla
 The Akroan War
 The Alright Henge
@@ -17191,6 +17240,7 @@ The Wise Mothman
 The Wondrous Wasp
 The World Tree
 The Wrath of Khan
+The Wretched
 Theater of Horrors
 Theft of Dreams
 Their Name Is Death
@@ -17444,6 +17494,7 @@ Timbermaw Larva
 Timberpack Wolf
 Time Beetle
 Time Ebb
+Time Elemental
 Time Lord Regeneration
 Time Reaper
 Time Reversal
@@ -18439,6 +18490,7 @@ Veloheart Bike
 Velomachus Lorehold
 Velvetwing Butterflies // Gaze in Wonder
 Venarian Glimmer
+Venarian Gold
 Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal
 Vendilion Clique
 Venerable Knight
@@ -18657,6 +18709,7 @@ Vishgraz, the Doomhive
 Vision Skeins
 Vision, Synthezoid Avenger
 Visionary Augmenter
+Visions
 Visions of Beyond
 Visions of Glory
 Visions of Villainy
@@ -18859,6 +18912,7 @@ Wall of Blood
 Wall of Blossoms
 Wall of Bone
 Wall of Brambles
+Wall of Caltrops
 Wall of Denial
 Wall of Distortion
 Wall of Earth
@@ -18879,18 +18933,23 @@ Wall of Mulch
 Wall of Omens
 Wall of Opposition
 Wall of Pine Needles
+Wall of Putrid Flesh
 Wall of Razors
 Wall of Reverence
 Wall of Roots
 Wall of Runes
+Wall of Shadows
 Wall of Shields
 Wall of Spears
 Wall of Stone
 Wall of Swords
 Wall of Tanglecord
+Wall of Tombstones
 Wall of Torches
+Wall of Vapor
 Wall of Vines
 Wall of Water
+Wall of Wonder
 Wall of Wood
 Wallop
 Walls
@@ -19396,6 +19455,7 @@ Wizards of Thay
 Wizards' School
 Wizened Cenn
 Wizened Mentor
+Wizened Snitches
 Woe Strider
 Woebearer
 Wojek Bodyguard

@@ -253,3 +253,7 @@ The last 23 cards, 85 of 85: the artifact tap triggers, Titania's Song, Tawnos's
 ## Legends, batch 1 (2026-12-27)
 
 58 cards, 171 of 310: sweepers and burn, the color-change instants, the landwalk answers, attack and combat restrictions, upkeep costs, Divine Intervention's draw, and the world rule. Also fixed: "enters with counters" now applies to permanents that are not cast. Not played by hand in a browser.
+
+## Legends, batch 2 (2026-12-27)
+
+The remaining 56 white, blue and black cards: `rules/leg2.js`, `15zz-leg2.js`, test `tests/suites/leg2.js` (157 checks). New pieces: -0/-1 and -0/-2 counters, a draw replacement (Chains of Mephistopheles), a land-entry replacement (Land Equilibrium), a trial run that asks whether a spell would destroy your land (Equinox), damage redirection (Reverberation, Shimian Night Stalker), lasting color changes, exile with scream counters that returns graveyards (All Hallow's Eve), and an Aura that stays on as a plain enchantment (Takklemaggot).

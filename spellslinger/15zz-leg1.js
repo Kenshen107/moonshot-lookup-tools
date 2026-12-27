@@ -10,7 +10,7 @@ function lgScan() {
         if (!Rx(w).lgTapAura || !w.attachedTo) continue;
         const h = onBf(w.attachedTo); if (!h) continue;
         if (w.lgSeenOn !== h.uid) { w.lgSeenOn = h.uid; w.lgSeen = !!h.tapped; continue; }
-        if (!w.lgSeen && h.tapped && !lostAbilities(w)) (G.trigQ = G.trigQ || []).push({ P: G.players[w.owner], o: w, effects: [cmd(Rx(w).lgTapAura, { uid: h.uid })] });
+        if (!w.lgSeen && h.tapped && !lostAbilities(w)) (G.trigQ = G.trigQ || []).push({ P: G.players[w.owner], o: w, effects: Rx(w).lgTapAura === 'modal' ? [{ t: 'modal', modes: Rx(w).lgModes, n: 1 }] : [cmd(Rx(w).lgTapAura, { uid: h.uid })] });
         w.lgSeen = !!h.tapped;
     }
 }
