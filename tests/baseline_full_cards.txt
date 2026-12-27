@@ -47,6 +47,7 @@ Abstruse Appropriation
 Abstruse Archaic
 Abu Ja'far
 Abuelo, Ancestral Echo
+Abuna Acolyte
 Abundance
 Abundant Countryside
 Abundant Growth
@@ -537,6 +538,7 @@ Angel of Renewal
 Angel of Retribution
 Angel of Salvation
 Angel of Sanctions
+Angel of Serenity
 Angel of Vitality
 Angel of the Dawn
 Angel of the Dire Hour
@@ -591,6 +593,7 @@ Animate Wall
 Animating Faerie // Bring to Life
 Animist's Awakening
 Animist's Might
+Anje's Ravager
 Ankh of Mishra
 Ankle Biter
 Ankle Shanker
@@ -780,6 +783,7 @@ Arena Athlete
 Ares, God of War
 Argentum Armor
 Argivian Archaeologist
+Argivian Blacksmith
 Argivian Cavalier
 Argivian Find
 Argivian Phalanx
@@ -787,8 +791,10 @@ Argivian Restoration
 Argoth, Sanctum of Nature
 Argothian Elder
 Argothian Enchantress
+Argothian Pixies
 Argothian Sprite
 Argothian Swine
+Argothian Treefolk
 Arguel's Blood Fast // Temple of Aclazotz
 Arid Archway
 Arid Mesa
@@ -802,6 +808,7 @@ Arm-Mounted Anchor
 Armada Wurm
 Armadillo Cloak
 Armageddon
+Armageddon Clock
 Armaggon, Future Shark
 Armament Corps
 Armed
@@ -853,13 +860,16 @@ Arrogant Vampire
 Arrogant Wurm
 Arrow Storm
 Arrows of Justice
+Arterial Alchemy
 Arterial Flow
 Artful Dodge
 Artful Maneuver
 Artful Takedown
 Arthur, Marigold Knight
+Artifact Blast
 Artifact Mutation
 Artifact Unknown Shores
+Artifact Ward
 Artifacts
 Artificer Class
 Artificer's Assistant
@@ -888,6 +898,7 @@ Ascending Aven
 Asceticism
 Asgardian Citadel
 Ash Barrens
+Ash Zealot
 Ash, Party Crasher
 Asha's Favor
 Ashad, the Lone Cyberman
@@ -911,6 +922,7 @@ Ashling, the Limitless
 Ashmouth Hound
 Ashnod the Uncaring
 Ashnod's Altar
+Ashnod's Battle Gear
 Ashnod's Harvester
 Asmodeus the Archfiend
 Aspect of Gorgon
@@ -926,6 +938,7 @@ Assassin Den
 Assassin Gauntlet
 Assassin Initiate
 Assassin's Blade
+Assassin's Strike
 Assassin's Trophy
 Assassinate
 Assault // Battery
@@ -1045,6 +1058,7 @@ Auton Soldier
 Autumn Willow, Harmony
 Autumn's Veil
 Autumnal Gloom // Ancient of the Equinox
+Avacyn's Judgment
 Avacyn's Memorial
 Avacyn's Pilgrim
 Avacyn, Angel of Hope
@@ -1096,6 +1110,7 @@ Avengers Disassembled
 Avengers Hangar
 Avengers Quinjet
 Avengers Tower
+Avenging Arrow
 Avenging Huntbonder
 Avenging Hunter
 Avian Changeling
@@ -1129,6 +1144,7 @@ Azimaet Drake
 Aziza, Mage Tower Captain
 Azlask, the Swelling Scourge
 Azog, Moria's Ruin
+Azor's Elocutors
 Azorius Arrester
 Azorius Chancery
 Azorius Charm
@@ -1827,6 +1843,7 @@ Bloodthirsty Conqueror
 Bloodthorn Taunter
 Bloodthrone Vampire
 Bloodtithe Collector
+Bloodtithe Harvester
 Bloodtracker
 Bloodwater Entity
 Bloody
@@ -1984,6 +2001,7 @@ Borderland Ranger
 Boreal Druid
 Boreal Elemental
 Boreal Shelf
+Boreas Charger
 Borg Cube
 Borg Incursion
 Borg Queen, Perfection Manifest
@@ -2118,6 +2136,7 @@ Breath Weapon
 Breath of Fire
 Breath of Life
 Breath of Malfegor
+Breath of the Sleepless
 Breathstealer
 Bred for the Hunt
 Breeches, Brazen Plunderer
@@ -2800,6 +2819,7 @@ Cheerful Osteomancer // Raise Dead
 Chekov and McCoy
 Chelonian Tackle
 Chemister's Insight
+Chemister's Trick
 Chief Kyle, Transporter Tech
 Chief Miles O'Brien
 Chief Montgomery Scott
@@ -2887,6 +2907,7 @@ Circle of Dreams Druid
 Circle of Elders
 Circle of Flame
 Circle of Power
+Circle of Protection: Artifacts
 Circle of Protection: Black
 Circle of Protection: Blue
 Circle of Protection: Green
@@ -2910,6 +2931,7 @@ City of Death
 City on Fire
 Citywatch Sphinx
 Citywide Bust
+Civic Saber
 Civic Stalwart
 Civic Wayfinder
 Clachan Festival
@@ -3212,6 +3234,7 @@ Confusticate and Bebother
 Congregate
 Congregation Gryff
 Conifer Strider
+Conjured Currency
 Conjurer's Closet
 Conjurer's Mantle
 Connive // Concoct
@@ -3358,6 +3381,7 @@ Counsel of the Soratami
 Count on Luck
 Counterargument
 Counterbore
+Counterflux
 Counterintelligence
 Countermand
 Counterpoint
@@ -3462,6 +3486,7 @@ Criminal Enterprise
 Crimson Acolyte
 Crimson Caravaneer
 Crimson Fleet Commodore
+Crimson Honor Guard
 Crimson Kobolds
 Crimson Mage
 Crimson Manticore
@@ -3515,6 +3540,7 @@ Cruel Truths
 Cruel Tutor
 Cruel Ultimatum
 Cruel Witness
+Crumble
 Crumbling Colossus
 Crumbling Necropolis
 Crumbling Vestige
@@ -3542,6 +3568,7 @@ Crypt Ripper
 Crypt Sliver
 Crypt of Agadeem
 Crypt of the Eternals
+Cryptborn Horror
 Cryptbreaker
 Cryptek
 Cryptic Annelid
@@ -3629,10 +3656,13 @@ Cursed Flesh
 Cursed Land
 Cursed Minotaur
 Cursed Mirror
+Cursed Rack
 Cursed Ronin
 Curtains' Call
 Curzon Dax, Bound by Blood
 Custodi Lich
+Custodi Soulbinders
+Custodi Squire
 Custodian of the Trove
 Customs Depot
 Cut // Ribbons
@@ -3709,6 +3739,7 @@ Damnation
 Damning Verdict
 Damocles Base, Sword of Kang
 Dampening Pulse
+Damping Field
 Damping Matrix
 Dan Lewis
 Dance of Shadows
@@ -3753,6 +3784,7 @@ Dark Favor
 Dark Fortress
 Dark Hatchling
 Dark Heart of the Wood
+Dark Impostor
 Dark Inquiry
 Dark Nourishment
 Dark Offering
@@ -3760,6 +3792,7 @@ Dark Petition
 Dark Privilege
 Dark Prophecy
 Dark Remedy
+Dark Revenant
 Dark Ritual
 Dark Sphere
 Dark Tutelage
@@ -3949,6 +3982,7 @@ Deathmark
 Deathmask Nezumi
 Deathmist Raptor
 Deathreap Ritual
+Deathrite Shaman
 Deathsprout
 Debilitating Injury
 Debris Beetle
@@ -4120,6 +4154,7 @@ Descendants' Path
 Desculpting Blast
 Desdemona, Freedom's Edge
 Desecrate Reality
+Desecration Demon
 Desecration Elemental
 Desecration Plague
 Desert
@@ -4166,6 +4201,7 @@ Detained by Legionnaires
 Detective
 Detective of the Month
 Detention Chariot
+Detention Sphere
 Determined Iteration
 Detonate
 Devastate
@@ -4431,6 +4467,7 @@ Doomskar Titan
 Doomwake Giant
 Door of Destinies
 Door to Nothingness
+Doorkeeper
 Doppelgang
 Dora Milaje Elite
 Doran, Besieged by Time
@@ -4454,6 +4491,7 @@ Douse in Gloom
 Douser of Lights
 Dovin's Automaton
 Dovin's Veto
+Dovin, Grand Arbiter
 Down // Dirty
 Down, Down to Goblin-town
 Downpour
@@ -4606,6 +4644,7 @@ Drogskol Captain
 Drogskol Cavalry
 Drogskol Infantry // Drogskol Armaments
 Drogskol Reaver
+Drogskol Reinforcements
 Drogskol Shieldmate
 Dromad Purebred
 Dromar's Attendant
@@ -4665,6 +4704,7 @@ Drumbellower
 Drumhunter
 Dry Spell
 Dryad Arbor
+Dryad Militant
 Dryad Sophisticate
 Dryad of the Ilysian Grove
 Dryad's Favor
@@ -5110,6 +5150,7 @@ Enemy of the Guildpact
 Energize
 Energizer
 Energy Bolt
+Energy Flux
 Energy Refractor
 Enervate
 Enfeeblement
@@ -5512,6 +5553,7 @@ Falconer Adept
 Faldorn, Dread Wolf Herald
 Falkenrath Celebrants
 Falkenrath Exterminator
+Falkenrath Gorger
 Falkenrath Marauders
 Falkenrath Noble
 Falkenrath Pit Fighter
@@ -5669,6 +5711,7 @@ Feeling of Dread
 Feisty Spikeling
 Feiyi Snake
 Feldon of the Third Path
+Feldon's Cane
 Felhide Brawler
 Felhide Minotaur
 Felhide Petrifier
@@ -5751,6 +5794,7 @@ Field Creeper
 Field Research
 Field Trip
 Field of Ruin
+Field of Souls
 Field of the Dead
 Field-Tested Frying Pan
 Fields of Strife
@@ -5864,6 +5908,7 @@ Firemane Avenger
 Firemane Commando
 Firemantle Mage
 Firemaw Kavu
+Firemind's Foresight
 Fires of Invention
 Fires of Mount Doom
 Fires of Undeath
@@ -6004,6 +6049,7 @@ Flockchaser Phantom
 Flood
 Flood Plain
 Flood of Recollection
+Flood of Tears
 Flooded Grove
 Flooded Strand
 Floodfarm Verge
@@ -6336,6 +6382,7 @@ Gabriel Lorca, Mirror Menace
 Gadrak, the Crown-Scourge
 Gadwick, the Wizened
 Gaea's Anthem
+Gaea's Avenger
 Gaea's Bounty
 Gaea's Courser
 Gaea's Cradle
@@ -7327,6 +7374,7 @@ Guidelight Synergist
 Guiding Bolt
 Guiding Hydra
 Guiding Voice
+Guild Feud
 Guild Summit
 Guild Thief
 Guildless Commons
@@ -7409,6 +7457,7 @@ Hallway Heckler // Vicious Verse
 Halo Forager
 Halo Hopper
 Halo Scarab
+Halt Order
 Hamato Guardian Stance
 Hamato Ninpō
 Hamletback Goliath
@@ -7514,6 +7563,7 @@ Haunted One
 Haunted Ridge
 Haunter of Nightveil
 Haunting Echoes
+Haunting Imitation
 Haunting Voyage
 Haven of the Spirit Dragon
 Havengul Laboratory // Havengul Mystery
@@ -7633,6 +7683,7 @@ Hell to Pay
 Hell's Caretaker
 Hell's Kitchen
 Hell's Thunder
+Hellhole Flailer
 Hellion Crucible
 Hellkite Charger
 Hellkite Courser
@@ -7883,6 +7934,7 @@ Horn of Greed
 Horn of Ramos
 Horn of Valhalla // Ysgard's Call
 Horn of the Mark
+Horncaller's Chant
 Horned Cheetah
 Horned Helm
 Horned Kavu
@@ -7998,6 +8050,7 @@ Hunting Cheetah
 Hunting Moa
 Hunting Pack
 Hurkyl's Final Meditation
+Hurkyl's Recall
 Hurler Cyclops
 Hurloon Battle Hymn
 Hurloon Minotaur
@@ -8111,6 +8164,7 @@ Ilysian Caryatid
 Imaginary Friends
 Imaginary Threats
 Imaryll, Elfhame Elite
+Imi Statue
 Immersturm Raider
 Immersturm Skullcairn
 Immobilizing Ink
@@ -8156,6 +8210,7 @@ Implement of Malice
 Implements of Sacrifice
 Implode
 Impolite Entrance
+Imposing Grandeur
 Imposing Sovereign
 Imposing Vantasaur
 Imposing Visage
@@ -8532,6 +8587,7 @@ Izzet Keyrune
 Izzet League
 Izzet Locket
 Izzet Signet
+Izzet Staticaster
 Jace Beleren
 Jace's Archivist
 Jace's Erasure
@@ -8578,6 +8634,7 @@ Jamuraan Lion
 Jandor's Ring
 Jandor's Saddlebags
 Janice Rand, Essential Aide
+Jarad's Orders
 Jarad, Golgari Lich Lord
 Jared Carthalion
 Jareth, Leonine Titan
@@ -9008,6 +9065,7 @@ Kirk, Enterprising Captain
 Kirk, Man of Action
 Kirol, History Buff // Pack a Punch
 Kirri, Talented Sprout
+Kirtar's Wrath
 Kishla Skimmer
 Kishla Village
 Kiss of Death
@@ -9744,6 +9802,7 @@ Lothlórien Blade
 Lothlórien Lookout
 Lotho, Corrupt Shirriff
 Lotleth Giant
+Lotleth Troll
 Lotus Bloom
 Lotus Cobra
 Lotus Field
@@ -10105,6 +10164,7 @@ Markov Baron
 Markov Blademaster
 Markov Crusader
 Markov Dreadknight
+Markov Enforcer
 Markov Patrician
 Markov Purifier
 Markov Warlord
@@ -10306,6 +10366,7 @@ Merciless Executioner
 Merciless Harlequin
 Merciless Javelineer
 Merciless Repurposing
+Mercurial Chemister
 Mercurial Geists
 Meren of Clan Nel Toth
 Merfolk
@@ -10383,6 +10444,7 @@ Michelangelo, the Heart
 Michiko Konda, Truth Seeker
 Midgar, City of Mako // Reactor Raid
 Midnight Angel Armor
+Midnight Arsonist
 Midnight Assassin
 Midnight Banshee
 Midnight Charm
@@ -10401,6 +10463,7 @@ Might of Murasa
 Might of Oaks
 Might of the Ancestors
 Mightform Harmonizer
+Mightstone
 Mighty Emergence
 Mighty Leap
 Mighty Mutanimals
@@ -10424,6 +10487,7 @@ Military Intelligence
 Militia Bugler
 Militia Rallier
 Millennial Gargoyle
+Millicent, Restless Revenant
 Millikin
 Milling
 Millstone
@@ -10553,6 +10617,7 @@ Mishra's Bauble
 Mishra's Juggernaut
 Mishra's Onslaught
 Mishra's Self-Replicator
+Mishra's War Machine
 Mishra, Claimed by Gix
 Mishra, Eminent One
 Mishra, Excavation Prodigy
@@ -10611,6 +10676,7 @@ Moaning Wall
 Moat Piranhas
 Mob
 Mob Lookout
+Mob Rule
 Mob Verdict
 Mobile Homestead
 Mobilize
@@ -10655,6 +10721,7 @@ Molimo, Maro-Sorcerer
 Molly Hayes, Runaway
 Molten Blast
 Molten Disaster
+Molten Echoes
 Molten Frame
 Molten Gatekeeper
 Molten Man, Inferno Incarnate
@@ -11039,6 +11106,7 @@ Ne'er-Do-Wells
 Nearheath Chaplain
 Nearheath Stalker
 Nebelgast Beguiler
+Nebelgast Herald
 Nebelgast Intruder
 Nebula Dragon
 Neck Snap
@@ -11277,6 +11345,7 @@ Niv-Mizzet, Visionary
 Niv-Mizzet, the Firemind
 Nivix Barrier
 Nivix Guildmage
+Nivmagus Elemental
 No Admittance
 No Escape
 No Mercy
@@ -11389,6 +11458,7 @@ Nyxborn Triton
 Nyxborn Wolf
 O'aka, Traveling Merchant
 O-Kagachi, Vengeful Kami
+Oak Street Innkeeper
 Oakenform
 Oakgnarl Warrior
 Oakhame Ranger // Bring Back
@@ -11417,6 +11487,7 @@ Obelisk of Esper
 Obelisk of Grixis
 Obelisk of Jund
 Obelisk of Naya
+Obelisk of Undoing
 Obelisk of Urd
 Oberth-Class Starship
 Obliterating Bolt
@@ -11476,6 +11547,7 @@ Ogre Arsonist
 Ogre Battledriver
 Ogre Berserker
 Ogre Gatecrasher
+Ogre Jailbreaker
 Ogre Leadfoot
 Ogre Menial
 Ogre Resister
@@ -11818,6 +11890,7 @@ Pale Bears
 Pale Rider of Trostad
 Paleoloth
 Palinchron
+Palisade Giant
 Palladia-Mors
 Palladium Myr
 Panacea
@@ -11872,6 +11945,7 @@ Patagia Golem
 Patchwork Automaton
 Patchwork Banner
 Patchwork Beastie
+Patchwork Crawler
 Patchwork Gnomes
 Path of Ancestry
 Path of Anger's Flame
@@ -12371,6 +12445,8 @@ Priest of Gix
 Priest of Iroas
 Priest of Titania
 Priest of Urabrask
+Priest of Yawgmoth
+Priest of the Blessed Graf
 Priest of the Blood Rite
 Priest of the Crossing
 Priests of Norn
@@ -12463,6 +12539,7 @@ Prognostic Sphinx
 Progress
 Project Deathlok Soldier
 Promise of Aclazotz // Foul Rebirth
+Promise of Bunrei
 Promise of Loyalty
 Promise of Power
 Promised Kannushi
@@ -12524,6 +12601,7 @@ Psychic Impetus
 Psychic Membrane
 Psychic Paper
 Psychic Spear
+Psychic Spiral
 Psychic Strike
 Psychic Symbiont
 Psychic Venom
@@ -12779,6 +12857,7 @@ Raise the Past
 Raised by Wolves
 Raiyuu, Storm's Edge
 Raka Disciple
+Rakalite
 Rakdos Cackler
 Rakdos Carnarium
 Rakdos Charm
@@ -12893,6 +12972,7 @@ Rathi Trapper
 Rats
 Rats of Rath
 Rattleblaze Scarecrow
+Rattlechains
 Rattleclaw Mystic
 Raucous Audience
 Raucous Carnival
@@ -13298,6 +13378,7 @@ Reyhan, Last of the Abzan
 Rhet-Crop Spearmaster
 Rhet-Tomb Mystic
 Rhino, Barreling Brute
+Rhoda, Geist Avenger
 Rhonas the Indomitable
 Rhonas's Monument
 Rhox
@@ -13453,6 +13534,7 @@ Riveteers Decoy
 Riveteers Initiate
 Riveteers Overlook
 Riveteers Requisitioner
+Rix Maadi Guildmage
 Rix Maadi, Dungeon Palace
 Ro Laren, Double Agent
 Road // Ruin
@@ -13483,6 +13565,7 @@ Rock Basilisk
 Rock Hydra
 Rock Soldiers
 Rockcaster Platoon
+Rocket Launcher
 Rockfall Vale
 Rockshard Elemental
 Rockslide Ambush
@@ -14008,6 +14091,7 @@ Scion of Calamity
 Scion of Darkness
 Scion of Glaciers
 Scion of Oona
+Scion of Opulence
 Scion of Ugin
 Scion of Vitu-Ghazi
 Scion of the Swarm
@@ -14154,6 +14238,7 @@ Search Party Captain
 Search Warrant
 Search for Azcanta // Azcanta, the Sunken Ruin
 Search for Tomorrow
+Search the City
 Search the Premises
 Searchlight Companion
 Searchlight Geist
@@ -14396,6 +14481,7 @@ Sewerdreg
 Sewn-Eye Drake
 Seymour Flux
 Shabraz, the Skyshark
+Shacklegeist
 Shackles
 Shade of Trokair
 Shade's Form
@@ -14418,6 +14504,7 @@ Shadowcloak Vampire
 Shadowed Caravel
 Shadowfax, Lord of Horses
 Shadowfeed
+Shadowgrange Archfiend
 Shadowheart, Dark Justiciar
 Shadowmage Infiltrator
 Shadows of the Past
@@ -14622,6 +14709,7 @@ Shriek, Treblemaker
 Shriekdiver
 Shriekgeist
 Shriekhorn
+Shrieking Affliction
 Shrieking Drake
 Shrieking Specter
 Shriekmaw
@@ -14808,6 +14896,7 @@ Sinister Hideout
 Sinister Monolith
 Sinister Sabotage
 Sinister Starfish
+Sinister Waltz
 Sink into Stupor // Soporific Springs
 Sinkhole
 Sinking Feeling
@@ -14818,6 +14907,7 @@ Siphon Insight
 Sir Shandlar of Eberyn
 Sire of Seven Deaths
 Sire of Stagnation
+Sire of the Storm
 Siren Lookout
 Siren Reaver
 Siren Song Lyre
@@ -14899,6 +14989,7 @@ Skulking Knight
 Skull Catapult
 Skull Fracture
 Skull Prophet
+Skull Rend
 Skull of Orm
 Skull of Ramos
 Skullbriar, the Walking Grave
@@ -14948,6 +15039,7 @@ Skyline Predator
 Skyline Scout
 Skymarch Bloodletter
 Skymarcher Aspirant
+Skymark Roc
 Skyraker Giant
 Skyreach Manta
 Skyscanner
@@ -14995,6 +15087,7 @@ Slate Street Ruffian
 Slate of Ancestry
 Slaughter Cry
 Slaughter Drone
+Slaughter Games
 Slaughter Specialist
 Slaughter the Strong
 Slaughterhorn
@@ -15249,6 +15342,7 @@ Soul Shred
 Soul Snare
 Soul Snuffers
 Soul Swallower
+Soul Tithe
 Soul Warden
 Soul of Eternity
 Soul of Migration
@@ -15344,6 +15438,7 @@ Spectator Seating
 Specter of the Fens
 Specter's Shroud
 Specter's Wail
+Spectral Arcanist
 Spectral Denial
 Spectral Flight
 Spectral Hunt-Caller
@@ -15352,6 +15447,7 @@ Spectral Procession
 Spectral Reserves
 Spectral Rider
 Spectral Sailor
+Spectral Shepherd
 Spectral Snatcher
 Spectral Steel
 Spectrum Sentinel
@@ -15395,6 +15491,7 @@ Sphinx of Jwar Isle
 Sphinx of Magosi
 Sphinx of New Prahv
 Sphinx of Uthuun
+Sphinx of the Chimes
 Sphinx of the Final Word
 Sphinx of the Revelation
 Sphinx of the Second Sun
@@ -15626,6 +15723,7 @@ Staff of the Flame Magus
 Staff of the Mind Magus
 Staff of the Storyteller
 Staff of the Wild Magus
+Stag Beetle
 Stagecoach Security
 Staggering Insight
 Staggering Size
@@ -15919,8 +16017,11 @@ Stream of Acid
 Stream of Life
 Stream of Unconsciousness
 Street Level Villains
+Street Spasm
+Street Sweeper
 Street Wraith
 Streetbreaker Wurm
+Strefan, Maurer Progenitor
 Strength Bobblehead
 Strength of Arms
 Strength of Isolation
@@ -16006,6 +16107,7 @@ Sudden Breakthrough
 Sudden Death
 Sudden Edict
 Sudden Reclamation
+Sudden Salvation
 Sudden Shock
 Sudden Spoiling
 Sudden Strength
@@ -16343,6 +16445,7 @@ TCRI Building
 TVA Bureaucrat
 Tabaxi Toucaneers
 Tablet of Compleation
+Tablet of Epityr
 Tablet of the Guilds
 Taborax, Hope's Demise
 Tactical Officer
@@ -16481,7 +16584,9 @@ Taunting Challenge
 Taunting Elf
 Taunting Sliver
 Taurean Mauler
+Tavern Swindler
 Tawnos's Wand
+Tawnos's Weaponry
 Tawnos, Solemn Survivor
 Tawnos, Urza's Apprentice
 Tawnos, the Toymaker
@@ -17875,6 +17980,7 @@ Underworld Hermit
 Underworld Sentinel
 Undo
 Undulating Witness
+Undying Beast
 Undying Evil
 Undying Rage
 Unearth
@@ -17991,6 +18097,7 @@ Urdnan, Dromoka Warrior
 Ureni of the Unwritten
 Ureni's Rebuff
 Ureni, the Song Unending
+Urge to Feed
 Urianger Augurelt
 Uril, the Miststalker
 Urn of Godfire
@@ -18002,6 +18109,7 @@ Urtet, Remnant of Memnarch
 Uruk-hai Berserker
 Urza's
 Urza's Armor
+Urza's Avenger
 Urza's Bauble
 Urza's Blueprints
 Urza's Cave
@@ -18009,6 +18117,7 @@ Urza's Chalice
 Urza's Hot Tub
 Urza's Incubator
 Urza's Mine
+Urza's Miter
 Urza's Power Plant
 Urza's Rebuff
 Urza's Ruinous Blast
@@ -18238,6 +18347,7 @@ Verduran Emissary
 Verduran Enchantress
 Verdurous Gearhulk
 Verge Rangers
+Verity Circle
 Verix Bladewing
 Vermiculos
 Vermin Gorger
@@ -18471,6 +18581,7 @@ Voidwielder
 Voja, Jaws of the Conclave
 Volatile Fault
 Volatile Fjord
+Volatile Rig
 Volatile Wanderglyph
 Volcanic Awakening
 Volcanic Dragon
@@ -18535,6 +18646,7 @@ Voyage's End
 Voyager Quickwelder
 Voyaging Satyr
 Vraan, Executioner Thane
+Vraska the Unseen
 Vraska's Conquistador
 Vraska's Contempt
 Vraska's Fall
@@ -18795,6 +18907,7 @@ Wayward Servant
 Wayward Swordtooth
 We Ride at Dawn
 Weakness
+Weakstone
 Weapon Surge
 Weaponcraft Enthusiast
 Weaponize the Monsters
@@ -19310,6 +19423,7 @@ Yavimaya Steelcrusher
 Yavimaya Wurm
 Yavimaya's Embrace
 Yavimaya, Cradle of Growth
+Yawgmoth Demon
 Yawgmoth's Bargain
 Yawgmoth's Edict
 Yawgmoth's Vile Offering

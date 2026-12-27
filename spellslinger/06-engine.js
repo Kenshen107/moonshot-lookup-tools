@@ -77,6 +77,7 @@ function attachmentsOf(uid) {
 function bumpCaches() { permVer++; attVer++; }
 // A filtered copy of allPerms() kept until the battlefield changes (permsBy('lord', a => Rx(a).lordAddSub)): for rare card properties asked about on every check
 const permsByCache = {};
+function madOf(c) { return Rx(c).madness || (typeof vcMad === 'function' ? vcMad(c) : null); } // madness cost of a card; Falkenrath Gorger grants it to Vampire cards (15zz-voc1.js)
 function permsBy(key, pred) {
     const all = allPerms(), c = permsByCache[key];
     if (c && c.all === all) return c.list;
@@ -1017,7 +1018,7 @@ function castAsOk(P, o, mode) {
     if (mode === 'warp') return !!R.warp && P.hand.includes(o);
     if (mode === 'bestow') return !!R.bestow && P.hand.includes(o);
     if (mode === 'blitz') return !!R.blitz && (P.hand.includes(o) || (R.blitzGy && P.gy.includes(o))) && P.life > R.blitz.life;
-    if (mode === 'madness') return !!R.madness && P.exile.includes(o) && o.madnessTurn === G.turn;
+    if (mode === 'madness') return !!madOf(o) && P.exile.includes(o) && o.madnessTurn === G.turn;
     if (mode === 'dash') return !!R.dash && P.hand.includes(o) && R.kind === 'creature';
     if (mode === 'impending') return !!R.impending && P.hand.includes(o);
     if (mode === 'energy') return energyAltOk(P, o);
@@ -1034,7 +1035,7 @@ function costOf(P, o) {
         if (o.castAs === 'warp') return { ...R.warp };
         if (o.castAs === 'bestow') return { ...R.bestow };
         if (o.castAs === 'blitz') return { ...R.blitz.cost };
-        if (o.castAs === 'madness') return { ...R.madness };
+        if (o.castAs === 'madness') return { ...madOf(o) };
         if (o.castAs === 'dash') return dashCost(P, o);
         if (o.castAs === 'impending') return { ...R.impending.cost };
         if (o.castAs === 'morph') return parseCost('{3}');
@@ -1541,9 +1542,12 @@ function stackMatches(it, filter) {
     if (COLOR_WORDS[filter]) return it.kind === 'spell' && (it.o.card.colors || []).includes(COLOR_WORDS[filter]);
     { const cm = filter.match(/^(white|blue|black|red|green) or (white|blue|black|red|green)$/); if (cm) return it.kind === 'spell' && [cm[1], cm[2]].some(c => (it.o.card.colors || []).includes(COLOR_WORDS[c])); } // Flashfreeze
     if (it.kind !== 'spell') return false;
+    // by card type, so an artifact creature spell is an artifact spell
+    if (filter === 'artifact') return /\bArtifact\b/.test(it.o.card.type);
+    if (filter === 'artifact or enchantment') return /\b(Artifact|Enchantment)\b/.test(it.o.card.type);
     const k = Rx(it.o).kind;
     return filter === 'any' || (filter === 'creature' && k === 'creature') || (filter === 'noncreature' && k !== 'creature')
-        || (filter === 'instant or sorcery' && (k === 'instant' || k === 'sorcery')) || (filter === 'artifact or enchantment' && (k === 'artifact' || k === 'enchantment'));
+        || (filter === 'instant or sorcery' && (k === 'instant' || k === 'sorcery'));
 }
 function sameTarget(a, b) {
     if (!a || !b) return false;
