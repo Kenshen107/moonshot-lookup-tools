@@ -4875,6 +4875,7 @@ function combatDamage(A) {
             if (keep.length < events.length) { log('Some combat damage is prevented.'); events.splice(0, events.length, ...keep); }
         }
         G.combatDmgStep = (G.combatDmgStep || 0) + 1;
+        if (typeof miZombieMill === 'function') miZombieMill(events); // Undead Alchemist: a Zombie's combat damage to a player becomes milling
         G.inCombatDamage = true;
         events.forEach(([src, t, n]) => damage(t, n, src));
         G.inCombatDamage = false;
