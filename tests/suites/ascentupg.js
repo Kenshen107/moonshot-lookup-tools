@@ -163,6 +163,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
     });
     const results = formatChecks(r);
     results.push(...formatChecks([['no page errors', errors.length === 0, errors.slice(0, 3)]]));
-    printResults('ascentupg', results, []);
+    const ok = printResults('ascentupg', results, []);
     await h.close();
+    process.exit(ok ? 0 : 1);
 })();

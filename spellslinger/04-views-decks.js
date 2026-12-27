@@ -41,7 +41,7 @@ function ensureProfile() {
 
 // How much of Magic the game can run: every paper card (one per name, from Scryfall) through rulesFor.
 // Measured after each rules round with the coverage test; update these numbers when it's rerun.
-const CARD_COVERAGE = { measured: '2026-12-27', total: 34577, full: 19677, partial: 11597, none: 3303, top1000: { full: 977, partial: 17, none: 6 } };
+const CARD_COVERAGE = { measured: '2026-12-27', total: 34577, full: 19702, partial: 11576, none: 3299, top1000: { full: 977, partial: 17, none: 6 } };
 function coverageHTML() {
     const c = CARD_COVERAGE, pct = n => Math.round(100 * n / c.total), play = c.full + c.partial;
     const seg = (n, cls, label) => `<span class="cov-seg ${cls}" style="width:${(100 * n / c.total).toFixed(2)}%" title="${label}: ${n.toLocaleString()} cards (${pct(n)}%)"></span>`;
@@ -775,6 +775,7 @@ async function renderDeckPicker() {
                     <button type="button" class="btn primary" onclick="dkNewMenu()">➕ New Deck</button>
                     <button type="button" class="btn" onclick="importDialog()">📥 Import</button>
                     <button type="button" class="btn gold" onclick="starterPicker()">🎁 Starters</button>
+                    ${typeof drPanel === 'function' ? `<button type="button" class="btn" id="dkTogether" onclick="${DR.joined ? 'drShow()' : 'drPanel()'}">👥 ${DR.joined ? `Back to ${esc(DR.deck.name)}` : 'Build together'}</button>` : ''}
                 </div>
             </div>
         </div>
@@ -1350,6 +1351,7 @@ function renderBuilderHead() {
                         <button class="btn gold" onclick="playtestDeck()">🧪 Playtest</button>
                         <button class="btn" onclick="if (typeof deckLabJump === 'function') deckLabJump()" title="Run Turn-4 stress test, AI Gauntlet &amp; A/B card swap tests">🔬 Deck Lab</button>
                         <button class="btn" onclick="bulkEdit()">✏️ Bulk edit</button>
+                        ${typeof drFromBuilder === 'function' ? '<button class="btn" onclick="drFromBuilder()" title="Open this deck in a room your friends can edit with you">👥 Build together</button>' : ''}
                         <button class="btn primary" onclick="saveDeck()">💾 Save</button>
                         <button class="btn" onclick="closeBuilder()">← Back</button>
                     </div>

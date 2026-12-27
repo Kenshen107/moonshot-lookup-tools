@@ -71,6 +71,7 @@ function liveStopOf(seat, which) {
 function liveStopsSet(end, all) {
     if (!liveIsLive() || LIVE.viewer) return;
     liveSendDec({ k: 'sp', end: !!end, all: !!all });
+    if (typeof authIsOn === 'function' && authIsOn()) liveStopsApply({ end: !!end, all: !!all }, LIVE.seat); // the server keeps the real one; this is what the panel shows
     toast('Stops changed: they start at the next point where the game waits.');
 }
 function liveStopsApply(d, from) {

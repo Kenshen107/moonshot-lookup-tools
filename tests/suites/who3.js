@@ -65,7 +65,7 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
 
             const tokN = (P, n) => { for (let k = 0; k < n; k++) otcMakeTok(P, otcTokCard('Zombie', 'Creature \u2014 Zombie', 2, 2, ['B'], '')); };
             const tokOf = (P, n) => P.bf.filter(x => x.token && x.card.name === n);
-            const strip = A2 => { A2.pool = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 }; };
+            const strip = A2 => { A2.pool = []; };
             await tc('thirteenth', async () => {
                 reset4(); const td = putQ(A, 'The Thirteenth Doctor'); const g = putQ(A, 'Grizzly Bears'); const spell = makeObj(C['Lightning Bolt'], A.i); spell.castFromHand = 0; A.exile.push(spell);
                 fire('cast', { P: A, o: spell }); await settle2(); ok('Thirteenth Doctor: a spell cast from exile puts a +1/+1 counter on a creature', A.bf.some(x => isCreature(x) && x.counters >= 1), A.bf.map(x => [x.card.name, x.counters]));
@@ -123,7 +123,7 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
             await tc('flux', async () => {
                 reset4(); const fx = give(A, 'Impending Flux'); const v = putQ(B, 'Hill Giant'); A.whoCastTurn = G.turn; A.whoNotHandN = 2; A.whoHistN = 0; A.whoSpellN = 2; const l0 = B.life; await run(A, [cmd('who_impendingFlux')], null, fx);
                 ok('Impending Flux: X = 1 + spells cast from elsewhere = 3 to each opponent and their creatures', B.life === l0 - 3 && !B.bf.includes(v), [l0 - B.life]);
-                reset4(); strip(A); await run(A, [cmd('who_fluxMana')], null, putQ(A, 'The Flux')); ok('The Flux VI: adds six {R}', (A.pool.R || 0) === 6, A.pool);
+                reset4(); strip(A); await run(A, [cmd('who_fluxMana')], null, putQ(A, 'The Flux')); ok('The Flux VI: adds six {R}', A.pool.filter(c => c === 'R').length === 6, A.pool);
             });
             await tc('counters', async () => {
                 reset4(); const sk = putQ(A, 'Sisterhood of Karn'); sk.counters = 3; await run(A, [cmd('who_doubleCounters')], null, sk); ok('Sisterhood of Karn: doubles its +1/+1 counters', sk.counters === 6, sk.counters);
@@ -208,7 +208,7 @@ DECKS.forEach(d => fs.readFileSync(path.join(ROOT, 'tests', 'decks', d + '.txt')
                 reset4(); const tc2 = give(A, 'Truth or Consequences'); A.library.push(...Array.from({ length: 5 }, () => makeObj(C['Plains'], A.i))); const hh = A.hand.length, lf = [B.life, Cc.life]; await run(A, [cmd('who_truthConsequences')], null, tc2);
                 const drew = A.hand.length - hh, lost = (lf[0] - B.life) + (lf[1] - Cc.life); ok('Truth or Consequences: you draw per truth vote, and a random opponent takes 3 per consequences vote', drew >= 1 && lost === 3 * (3 - drew), [drew, lost]);
                 reset4(); const sr = putQ(A, 'Sol Ring'); const bg = putQ(A, 'Bigger on the Inside'); bg.attachedTo = sr.uid; permVer++; ok('Bigger on the Inside: the enchanted permanent gets the ability', actsOf(sr).some(a => /adds two mana/.test(a.text)), actsOf(sr).map(a => a.text));
-                strip(A); await run(A, [cmd('who_bigger', { target: 'player' })], { p: A }, sr); ok('...it adds two mana of one color and the next spell has cascade', Object.values(A.pool).reduce((a, b) => a + b, 0) === 2 && A.whoNextCascade === G.turn, A.pool);
+                strip(A); await run(A, [cmd('who_bigger', { target: 'player' })], { p: A }, sr); ok('...it adds two mana of one color and the next spell has cascade', A.pool.length === 2 && A.pool[0] === A.pool[1] && A.whoNextCascade === G.turn, A.pool);
             });
 
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }

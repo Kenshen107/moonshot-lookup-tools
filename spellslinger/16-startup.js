@@ -10,6 +10,7 @@ async function init() {
     loadBasics().catch(() => {});
     if (!AUTOPLAY && !window.__LAB && typeof ascProbeArt === 'function') ascProbeArt(); // optional pixel art: icons, backdrops, effects (13h, 13j)
     if (AUTOPLAY) autoTest();
+    else if (typeof drInviteCheck === 'function' && drInviteCheck()) { /* an invite to a shared deck (?deck=CODE) */ }
     else if (needsOnboarding()) preconPicker(true);
     if (typeof liveInviteCheck === 'function') liveInviteCheck(); // an invite link (?join=CODE) opens Play online and joins that room
     if (typeof liveAutoResume === 'function') liveAutoResume();

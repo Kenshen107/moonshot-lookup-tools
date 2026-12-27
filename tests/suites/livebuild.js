@@ -74,12 +74,12 @@ const PREP = async ({ LIST }) => {
     fs.writeFileSync(persist + '/bundle.json', JSON.stringify(bundle));
     const seed = spawnSync('npx', ['wrangler', 'r2', 'object', 'put', `spellslinger-builds/builds/${BID}/bundle.json`, '--file', persist + '/bundle.json', '--local', '--persist-to', persist], { cwd: SERVER_REPO, shell: process.platform === 'win32', encoding: 'utf8' });
     if (seed.status !== 0) { console.log('could not seed the local R2', (seed.stdout || '') + (seed.stderr || '')); process.exit(1); }
-    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--persist-to', persist, '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--persist-to', persist, '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, shell: process.platform === 'win32', detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
     let devLog = '', ready = false;
     dev.stdout.on('data', d => { devLog += d; if (/Ready on/.test(devLog)) ready = true; });
     dev.stderr.on('data', d => { devLog += d; });
     for (let i = 0; i < 120 && !ready; i++) await new Promise(r => setTimeout(r, 500));
-    if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : dev.kill('SIGTERM')); process.exit(1); }
+    if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : process.kill(-dev.pid, 'SIGTERM')); process.exit(1); }
     const out = [], ok = (label, cond, detail) => out.push([label, !!cond, detail]);
     const wait = ms => new Promise(r => setTimeout(r, ms));
     let h, errors = [], A, B; const clog = [];
@@ -90,7 +90,7 @@ const PREP = async ({ LIST }) => {
         await h.ctx.addInitScript(port => { window.__BUILD_BASE = 'http://127.0.0.1:' + port; }, PORT);
         h.ctx.on('console', m => { const t = m.text(); if (/live:|build:/.test(t)) clog.push(t.slice(0, 300)); });
         // both players open the stored build, as if they had started the game before the page was updated
-        A = await openTestPage(h.ctx, h.server, `format=none&build=${BID}`); B = await openTestPage(h.ctx, h.server, `format=none&build=${BID}`);
+        A = await openTestPage(h.ctx, h.server, `format=none&legacy=1&build=${BID}`); B = await openTestPage(h.ctx, h.server, `format=none&legacy=1&build=${BID}`);
         ok('both pages loaded the stored build', (await state({ page: A.page })) === null && await A.page.evaluate(() => window.__BUILD && window.__BUILD.files && window.__BUILD.files.length > 100), BID);
         for (const p of [A, B]) await setup(p);
         const code = await A.page.evaluate(() => liveCreateRoom());
@@ -106,7 +106,7 @@ const PREP = async ({ LIST }) => {
         await B.page.evaluate(() => STORAGE.flush()); await B.page.close();
         await wait(2000);
         // Bo comes back on the NEWEST page (different files): the game must be opened on the build it started on
-        const B2 = await openTestPage(h.ctx, h.server, 'format=none'); await B2.page.evaluate(`store.set('liveServer', 'ws://127.0.0.1:${PORT}')`);
+        const B2 = await openTestPage(h.ctx, h.server, 'format=none&legacy=1'); await B2.page.evaluate(`store.set('liveServer', 'ws://127.0.0.1:${PORT}')`);
         await B2.page.evaluate(([c, t]) => store.set('liveTok:' + c, t), [code, tok]);
         const newest = await B2.page.evaluate(async () => { await liveCodeHash(); return LIVE.codeHash; });
         ok('the newest page really has other game files than the game started on', newest !== BID, [newest, BID]);
@@ -131,7 +131,7 @@ const PREP = async ({ LIST }) => {
         errors = [...A.errors, ...B2.errors];
     } catch (e) { ok('test ran', false, String(e && e.message)); console.log('LOG', JSON.stringify(clog.slice(-12))); }
     try { if (h) await h.close(); } catch (e) { /* closed */ }
-    (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : dev.kill('SIGTERM'));
+    (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : process.kill(-dev.pid, 'SIGTERM'));
     const real = errors.filter(e => !/Failed to load resource|favicon|net::ERR|Scryfall|ERR_BLOCKED/i.test(e));
     ok('no page errors', real.length === 0, real.slice(0, 3));
     out.forEach(([l, c, d]) => console.log((c ? 'PASS ' : 'FAIL ') + l + (c ? '' : ' ' + JSON.stringify(d))));
