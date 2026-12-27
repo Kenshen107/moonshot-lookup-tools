@@ -9,19 +9,20 @@ let thinkMemo = null;
     buffsOn = function (o) {
         const T = thinkMemo;
         if (!T || !o) return base.apply(this, arguments);
-        if (T.pv !== permVer || T.av !== attVer) { T.map.clear(); T.pv = permVer; T.av = attVer; }
+        const ck = G ? ((G.attackers || []).join(',') + '|' + (G.blocks && Object.keys(G.blocks).length ? JSON.stringify(G.blocks) : '') + '|' + G.defender) : '';
+        if (T.pv !== permVer || T.av !== attVer || T.ck !== ck) { T.map.clear(); T.pv = permVer; T.av = attVer; T.ck = ck; } // who is attacking or blocking changes "while attacking" bonuses (Unchained Berserker)
         const hit = T.map.get(o);
         if (hit) {
             if (window.__MEMO_CHECK) { const s = window.__MEMO_CHECK; s.n++; thinkMemo = null; const f = base.call(this, o); thinkMemo = T; if (JSON.stringify(f) !== JSON.stringify(hit)) { s.bad++; if (s.ex.length < 5) s.ex.push([o.card.name, f, hit]); } }
             return hit;
         }
         const b = base.apply(this, arguments);
-        if (T.pv === permVer && T.av === attVer) T.map.set(o, b);
+        if (T.pv === permVer && T.av === attVer && T.ck === ck) T.map.set(o, b);
         return b;
     };
     const thinking = f => function () {
         if (thinkMemo) return f.apply(this, arguments);
-        thinkMemo = { map: new Map(), pv: permVer, av: attVer };
+        thinkMemo = { map: new Map(), pv: permVer, av: attVer, ck: null };
         try { return f.apply(this, arguments); } finally { thinkMemo = null; }
     };
     aiChooseAttackers = thinking(aiChooseAttackers);
