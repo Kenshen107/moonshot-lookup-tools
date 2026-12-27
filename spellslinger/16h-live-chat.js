@@ -94,8 +94,8 @@ function liveLinkInfo() {
         : 'If the game ever looks different on the two screens, the reload rebuilds it from the room\'s saved moves. The game also does this by itself once if it notices a difference.';
     menuSheet('☰ Table', `<div data-live-menu="1"><p class="note">${state}</p>${privNote}<div class="menu-list">
         <button class="btn" onclick="closeSheet(); liveInviteShare()">🔗 Share invite link</button>
-        ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me</button>' : ''}
-        ${LIVE.on && !LIVE.viewer && !auth && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveDealsPanel()">🤝 Make a deal with another player</button>' : ''}
+        ${LIVE.on && !LIVE.viewer && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveStopsPanel()">✋ Stops: when the game waits for me</button>' : ''}
+        ${LIVE.on && !LIVE.viewer && typeof liveStopsOn === 'function' && liveStopsOn() ? '<button class="btn" onclick="closeSheet(); liveDealsPanel()">🤝 Make a deal with another player</button>' : ''}
         ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); toggleFullControl()">🎛️ Full Control: ${LIVE.fullControl ? 'ON (always stop)' : 'OFF (smart auto-pass)'}</button>` : ''}
         ${LIVE.on && !LIVE.viewer ? `<button class="btn" onclick="closeSheet(); livePauseToggle()">${LIVE.paused ? '▶ Resume game' : '⏸️ Pause 5-min AI takeover'}</button>` : ''}
         ${LIVE.on && !LIVE.viewer ? undoBtn : ''}
