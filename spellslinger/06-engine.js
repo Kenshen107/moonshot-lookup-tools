@@ -338,7 +338,20 @@ async function startMatch(again) {
 }
 
 // `more` is a list of extra opponent decks for a pod of 3 or 4 players (free-for-all; seats clockwise)
+// Abilities granted by another card ("gains flashback / escape / cycling") are written on the card's cached rules,
+// which outlive the turn and the game. The grants are resynced while their source is out, so clear them all here.
+function clearGrantedRules() {
+    for (const c of CARDS.values()) {
+        const R = c._r; if (!R) continue;
+        if (R.whoFlashGranted || R.tdFlashGranted) { delete R.flashback; delete R.whoFlashGranted; delete R.tdFlashGranted; }
+        if (R.whoEscGranted) { delete R.escape; delete R.whoEscGranted; }
+        if (R.escape && (R.escape.dsGranted || R.escape.hsGranted || R.escape.pipGranted)) delete R.escape;
+        if (R.drCycleGranted) { delete R.cycling; delete R.drCycleGranted; }
+    }
+}
+
 async function newGame(myDeck, oppDeck, friend, more = []) {
+    clearGrantedRules();
     uidSeq = 1;
     actReset();
     G = { format: myDeck.format, players: [], active: 0, turn: 1, phase: 'setup', log: [], attackers: [], blocks: {}, mode: null, over: false, busy: true,
@@ -4891,6 +4904,7 @@ async function beginTurn() {
     if (G.over) return;
     // A lock nobody can break (for example The Mindskinner against Shared Fate with an empty library) would never end: call it a draw
     if (G.turn >= STALEMATE_TURN) { endGame(null, `Stalemate: nobody has been able to win in ${STALEMATE_TURN} turns.`); return; }
+    for (const c of CARDS.values()) if (c._r && c._r.escape && c._r.escape.pipGranted) delete c._r.escape; // "gains escape until end of turn"
     const P = G.players[G.active];
     if (typeof leaTimeVault === 'function' && await leaTimeVault(P)) { await passTurn(P); return; }
     G.phase = 'beginning';
