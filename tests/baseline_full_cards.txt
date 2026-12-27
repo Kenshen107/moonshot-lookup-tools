@@ -868,6 +868,7 @@ Artful Takedown
 Arthur, Marigold Knight
 Artifact Blast
 Artifact Mutation
+Artifact Possession
 Artifact Unknown Shores
 Artifact Ward
 Artifacts
@@ -924,6 +925,7 @@ Ashnod the Uncaring
 Ashnod's Altar
 Ashnod's Battle Gear
 Ashnod's Harvester
+Ashnod's Transmogrant
 Asmodeus the Archfiend
 Aspect of Gorgon
 Aspect of Lamprey
@@ -1347,6 +1349,7 @@ Batterbone
 Batterhorn
 Battering Craghorn
 Battering Krasis
+Battering Ram
 Battering Wurm
 Battershield Warrior
 Batterskull
@@ -2212,6 +2215,7 @@ Brokers Hideout
 Bronze Guardian
 Bronze Sable
 Bronze Sword
+Bronze Tablet
 Bronze Walrus
 Bronzebeak Foragers
 Bronzebeak Moa
@@ -3003,6 +3007,7 @@ Cloak of the Bat
 Cloaked Siren
 Clock of Omens
 Clockspinning
+Clockwork Avian
 Clockwork Beast
 Clockwork Beetle
 Clockwork Condor
@@ -3011,6 +3016,8 @@ Clockwork Drawbridge
 Clockwork Droid
 Clockwork Hydra
 Clockwork Percussionist
+Clockwork Steed
+Clockwork Swarm
 Clockwork Vorrac
 Cloistered Telepath
 Cloistered Youth // Unholy Fiend
@@ -3331,6 +3338,7 @@ Coral Atoll
 Coral Barrier
 Coral Commando
 Coral Eel
+Coral Helm
 Coral Merfolk
 Coral Sword
 Coralhelm Commander
@@ -4509,6 +4517,7 @@ Draconic Disciple
 Draconic Lore
 Draconic Muralists
 Dracosaur Auxiliary
+Drafna's Restoration
 Drafna, Founder of Lat-Nam
 Drag Under
 Drag the Canal
@@ -6481,6 +6490,7 @@ Gary Clone
 Garza Zol, Plague Queen
 Gaseous Anomaly
 Gaseous Form
+Gate to Phyrexia
 Gate to the Aether
 Gate to the Afterlife
 Gatebreaker Ram
@@ -6883,6 +6893,7 @@ Gobland
 Goblin Anarchomancer
 Goblin Arsonist
 Goblin Artillery
+Goblin Artisans
 Goblin Assailant
 Goblin Assault Team
 Goblin Balloon Brigade
@@ -7050,6 +7061,7 @@ Golgari Rotwurm
 Golgari Signet
 Golgari Swarm
 Golgari Thug
+Golgothian Sylex
 Goliath Beetle
 Goliath Paladin
 Goliath Sphinx
@@ -7565,6 +7577,7 @@ Haunter of Nightveil
 Haunting Echoes
 Haunting Imitation
 Haunting Voyage
+Haunting Wind
 Haven of the Spirit Dragon
 Havengul Laboratory // Havengul Mystery
 Havengul Lich
@@ -10193,6 +10206,7 @@ Martial Law
 Martok, Hero of the Empire
 Martyr for the Cause
 Martyr of Dusk
+Martyrs of Korlis
 Marvelous
 Marvelous Melee
 Marvo, Deep Operative
@@ -10614,10 +10628,12 @@ Misfortune Teller
 Misfortune's Gain
 Misguided Rage
 Mishra's Bauble
+Mishra's Factory
 Mishra's Juggernaut
 Mishra's Onslaught
 Mishra's Self-Replicator
 Mishra's War Machine
+Mishra's Workshop
 Mishra, Claimed by Gix
 Mishra, Eminent One
 Mishra, Excavation Prodigy
@@ -12369,6 +12385,7 @@ Pouncing Cheetah
 Pouncing Jaguar
 Pouncing Lynx
 Powder Ganger
+Power Artifact
 Power Boost
 Power Conduit
 Power Fist
@@ -12379,6 +12396,7 @@ Power Sink
 Power Surge
 Power of Fire
 Powerful
+Powerleech
 Powerstone Fracture
 Powerstone Shard
 Powerstones
@@ -13357,6 +13375,7 @@ Revered Dead
 Reverent Howl
 Reverse Damage
 Reverse Engineer
+Reverse Polarity
 Reverse the Polarity
 Revitalize
 Revitalizing Repast // Old-Growth Grove
@@ -14542,6 +14561,7 @@ Shao Jun
 Shape the Sands
 Shaper Apprentice
 Shaper Guildmage
+Shapeshifter
 Shapeshifters
 Shard Convergence
 Shard Phoenix
@@ -16585,6 +16605,7 @@ Taunting Elf
 Taunting Sliver
 Taurean Mauler
 Tavern Swindler
+Tawnos's Coffin
 Tawnos's Wand
 Tawnos's Weaponry
 Tawnos, Solemn Survivor
@@ -16789,6 +16810,7 @@ Testament of Faith
 Tether Technician
 Tethermage's Advantage
 Tethmos High Priest
+Tetravus
 Tetsuko Umezawa, Fugitive
 Teval's Judgment
 Teval, the Balanced Scale
@@ -17350,6 +17372,7 @@ Titan's Strength
 Titania's Boon
 Titania's Chosen
 Titania's Command
+Titania's Song
 Titania, Nature's Force
 Titania, Protector of Argoth
 Titania, Proud Pummeler
@@ -17552,6 +17575,7 @@ Transguild Courier
 Transguild Promenade
 Transmogrant Altar
 Transmogrifying Wand
+Transmute Artifact
 Transplant Theorist
 Transporter Malfunction
 Transpose
@@ -19386,6 +19410,7 @@ Xavier Sal, Infested Captain
 Xenagos's Strike
 Xenagos, God of Revels
 Xenagos, the Reveler
+Xenic Poltergeist
 Xenobotanist
 Xerex Strobe-Knight
 Xiahou Dun, the One-Eyed

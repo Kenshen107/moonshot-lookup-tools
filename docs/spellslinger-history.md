@@ -245,3 +245,7 @@ Shahrazad and Ring of Ma'rûf. The subgame (rule 720) takes the libraries, and c
 
 27 cards: protection from artifact sources, the two stones, artifacts leaving for the graveyard (Tablet of Epityr, Urza's Miter see those that leave with them), Armageddon Clock (any player may remove counters in an upkeep), Energy Flux (one upkeep trigger per artifact), and the choice to leave Tawnos's Weaponry or Ashnod's Battle Gear tapped. Not played by hand in a browser.
 
+
+## Antiquities, complete (2026-12-26)
+
+The last 23 cards, 85 of 85: the artifact tap triggers, Titania's Song, Tawnos's Coffin, Tetravus, Transmute Artifact, Drafna's Restoration, Golgothian Sylex, the two Mishra lands, Power Artifact, Reverse Polarity, Shapeshifter and the rest. Checked by `tests/suites/atq2.js`; not played by hand in a browser.
