@@ -64,7 +64,9 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
             ok('a broken effect call never throws', (() => { try { ascFxPlay('nonsense', 99); ascFxPlay('land-W', 123456); return true; } catch (e) { return false; } })());
             leaveGame();
 
-            // ---- portraits and dialogue on screen ----
+            // ---- portraits and dialogue on screen (the Campaign screen left the page on 2026-12-11; checked again if #ascentApp comes back) ----
+            const screen = !!document.getElementById('ascentApp');
+            if (screen) {
             showView('campaign'); await renderAscent();
             await ascChooseStarter('R'); ASC.tab = 'map'; await renderAscent();
             ok('the map shows the guide idling (not talking), as a placeholder portrait', document.querySelectorAll('#ascBody .asc-npc .asc-portrait.ph').length === 1 && document.querySelectorAll('#ascBody .asc-npc .asc-portrait.talk').length === 0);
@@ -77,12 +79,14 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
             ascPlay('t1-cal'); await new Promise(r => setTimeout(r, 50));
             ok('Battle first shows the opponent talking, with Let us play and Not yet', /Let's play/.test($('modalHost').textContent) && /Not yet/.test($('modalHost').textContent) && !!$('modalHost').querySelector('.asc-portrait'));
             closeModal();
+            }
             G = { campaign: { ascent: true, node: 't1-cal', tier: 1, name: 'Cinder Cal' } };
             const win = ascentResult(true), lose = ascentResult(false);
             ok('the result lines quote the opponent', win.includes('Cinder Cal') && win.includes('“') && lose.includes('Cinder Cal'), [win, lose]);
             G = null;
 
             // ---- Campaign mode keeps everything to itself ----
+            if (screen) {
             setMode('campaign', { quiet: true }); applyModeUI(true);
             const tabs = VIEWS.filter(k => !$(`tab-${k}`).classList.contains('hidden'));
             ok('Campaign mode has only Home, Campaign and Rules tabs', JSON.stringify(tabs) === JSON.stringify(['home', 'campaign', 'rules']), tabs);
@@ -91,11 +95,13 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
             setMode('sandbox', { quiet: true }); applyModeUI(true);
             ok('Sandbox still shows coins and no Aether', $('aetherPill').classList.contains('hidden') && !$('coinPill').classList.contains('hidden'));
             setMode('campaign', { quiet: true });
+            }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 4)]); }
         return out;
     });
     const results = formatChecks(r);
     results.push(...formatChecks([['no page errors', errors.length === 0, errors.slice(0, 3)]]));
-    printResults('ascentart', results, []);
+    const ok = printResults('ascentart', results, []);
     await h.close();
+    process.exit(ok ? 0 : 1);
 })();

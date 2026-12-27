@@ -89,7 +89,7 @@ CMD.who_impendingFlux = function (P, e, t, src) {
     const x = 1 + whoNotHandCount(P); log(`${src.card.name}: X is ${x}.`);
     foes(P).forEach(F => { damage(F, x, src); F.bf.filter(isCreature).forEach(c => damage(c, x, src)); });
 };
-CMD.who_fluxMana = function (P, e, t, src) { for (let k = 0; k < 6; k++) P.pool.R = (P.pool.R || 0) + 1; log(`${P.name} adds {R}{R}{R}{R}{R}{R}.`); };
+CMD.who_fluxMana = function (P) { P.pool = (P.pool || []).concat(Array(6).fill('R')); log(`${P.name} adds {R}{R}{R}{R}{R}{R}.`); };
 // ---- Dan Lewis: noncreature, non-Equipment artifacts are Equipment with equip {1} ----
 {
     const sa = sba;
@@ -352,6 +352,6 @@ CMD.who_truthConsequences = async function (P, e, t, src) {
 CMD.who_bigger = async function (P, e, t, src) {
     const X = (t && t.p) || P; const cols = ['W', 'U', 'B', 'R', 'G'];
     const c = whoHuman(P) ? cols[await askMode(P, `${src.card.name}: choose a color`, ['White', 'Blue', 'Black', 'Red', 'Green'], { card: src.card })] : (Object.entries(X.hand.reduce((m, x) => { (x.card.colors || []).forEach(k => { m[k] = (m[k] || 0) + 1; }); return m; }, {})).sort((a, b) => b[1] - a[1])[0] || ['G'])[0];
-    X.pool[c] = (X.pool[c] || 0) + 2; X.whoNextCascade = G.turn; log(`${X.name} adds two ${c} mana; the next spell they cast this turn has cascade.`);
+    X.pool = (X.pool || []).concat(c, c); X.whoNextCascade = G.turn; log(`${X.name} adds two ${c} mana; the next spell they cast this turn has cascade.`);
 };
 Object.assign(CMD_SCORE, { who_flatline: P => foes(P).some(F => F.bf.some(isCreature)) && P.bf.some(isCreature) ? 4 : 0, who_impendingFlux: P => foes(P).reduce((a, F) => a + F.bf.filter(isCreature).length, 0) >= 2 ? 6 : 2, who_surge: P => whoNotHandCount(P) >= 2 ? 6 : 0, who_startTardis: () => 4, who_truthConsequences: () => 5, who_lastNight: P => P.bf.filter(isCreature).length >= 2 ? 6 : 0 });

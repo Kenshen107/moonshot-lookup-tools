@@ -73,7 +73,7 @@ const EXTRA = ['Grizzly Bears', 'Hill Giant', 'Serra Angel', 'Swamp', 'Forest', 
             reset();
             { const v = put(A, 'Time Vault'); v.tapped = true; G.active = 0; G.view = 0; const t = G.turn; window.__PRE_FORCE = true; const wasAI = A.isAI; A.isAI = false; await beginTurn(); window.__PRE_FORCE = false; A.isAI = wasAI; for (let k = 0; k < 60 && G.turn === t; k++) await new Promise(r => setTimeout(r, 50)); ok('the skipped turn passes to the opponent', G.turn === t + 1 && G.active === 1 && !v.tapped, [t, G.turn, G.active]); }
             reset();
-            { const av = put(A, 'Clockwork Avian'); ok('Clockwork Avian does not get the Beast\'s seven counters', !av.ctr['+1/+0'], av.ctr); }
+            { const av = put(A, 'Clockwork Avian'); ok('Clockwork Avian gets its own four counters, not the Beast\'s seven', av.ctr['+1/+0'] === 4, av.ctr); }
         } catch (e) { out.push(['no crash', false, String(e && e.stack || e)]); }
         return out;
     }, [CARDS20, EXTRA]);

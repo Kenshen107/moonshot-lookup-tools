@@ -22,5 +22,6 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
     check('new log lines are shown in order, once', JSON.stringify(r.second) === JSON.stringify(['Greg plays Forest.', 'Greg casts Bear.', 'Bear enters the battlefield.']) && r.total === 4, r);
     check('a private-log entry shows its public text', r.last === 'Greg attacks with Bear.', r);
     check('page errors', errors.length === 0, errors.slice(0, 3));
-    printResults('authlog', results); await h.close();
+    const ok = printResults('authlog', results); await h.close();
+    process.exit(ok ? 0 : 1);
 })();

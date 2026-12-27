@@ -50,5 +50,6 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
     check('a replica (online) card keeps its front face so the back-face button works', r.repHasFront === true, [r.repHasFront, r.repErr]);
     check('the land back can be played from the card sheet', r.hasBackBtn && r.landPlayed && r.landsPlayed === 1, r);
     check('page errors', errors.length === 0, errors.slice(0, 3));
-    printResults('mdfc', results); await h.close();
+    const ok = printResults('mdfc', results); await h.close();
+    process.exit(ok ? 0 : 1);
 })();
