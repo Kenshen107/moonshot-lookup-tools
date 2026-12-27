@@ -20,7 +20,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
         const df = T.put(A, C['Dark Fortress']); df.enteredTurn = G.turn;
         ok('Dark Fortress taps for {B} or {R} the turn it enters', !!manaOf(df) && manaOf(df).colors.join('') === 'BR', manaOf(df));
         df.enteredTurn = G.turn - 2;
-        ok('later, without a basic land, it makes no mana', !manaOf(df));
+        ok('later, without a basic land, it makes only {C}', !!manaOf(df) && manaOf(df).colors.join('') === 'C', manaOf(df));
         T.put(A, C['Swamp']);
         ok('with a basic land it taps again', !!manaOf(df));
         // 3. Leech: your white spells cost {W} more, nobody else's and no other color

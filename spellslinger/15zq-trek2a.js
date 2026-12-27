@@ -26,7 +26,7 @@ const t2Named = P => (typeof tkNamedLands === 'function' ? tkNamedLands(P) : 0);
     };
     const ht = hasType;
     hasType = function (o, type) { // De-evolve: the enchanted creature is only a Salamander
-        if (G && o && o.uid && typeof sxCreatureTypeWord === 'function' && sxCreatureTypeWord(type) && isCreature(o) && allPerms().some(a => a.attachedTo === o.uid && Rx(a).t2aSalamander && !lostAbilities(a))) return type === 'Salamander';
+        if (G && o && o.uid && typeof sxCreatureTypeWord === 'function' && sxCreatureTypeWord(type) && isCreature(o) && attachmentsOf(o.uid).some(a => Rx(a).t2aSalamander && !lostAbilities(a))) return type === 'Salamander';
         return ht.apply(this, arguments);
     };
     const cf = cardFits;

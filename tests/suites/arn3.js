@@ -1,7 +1,7 @@
 // Arabian Nights, batch 3 (2026-12-25): in-play checks for rules/arn3.js and 15zz-arn3.js.
 'use strict';
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut } = require('../lib/harness');
-const CARDS = ['Eye for an Eye', 'Cuombajj Witches', 'Guardian Beast', 'Oubliette', 'Ifh-Bíff Efreet', 'Metamorphosis', 'Nafs Asp', "Aladdin's Lamp", 'City in a Bottle', 'Pyramids', 'Desert'];
+const CARDS = ['Eye for an Eye', 'Cuombajj Witches', 'Guardian Beast', 'Oubliette', 'Ifh-Bíff Efreet', 'Metamorphosis', 'Nafs Asp', "Aladdin's Lamp", 'City in a Bottle', 'Pyramids', 'Desert', "Ring of Ma'rûf", 'Shahrazad'];
 const EXTRA = ['Grizzly Bears', 'Serra Angel', 'Sol Ring', 'Island', 'Forest', 'Holy Strength', 'Animate Artifact', 'Control Magic', 'Squallmonger', 'Flying Men', 'Kird Ape'];
 (async () => {
     const h = await launch({ profileDir: undefined });
@@ -59,6 +59,26 @@ const EXTRA = ['Grizzly Bears', 'Serra Angel', 'Sol Ring', 'Island', 'Forest', '
             { const py = put(A, 'Pyramids'), l = put(A, 'Forest'), ou = put(B, 'Animate Artifact'); ou.attachedTo = l.uid; const acts = Rx(py).acts; ok('Pyramids: two modes', acts.length === 2); ok('the first takes an Aura on a land', validTargets(A, acts[0].effects[0], py).some(t => t.o === ou)); destroy(ou); await flush(); await use(A, py, l, 1); const mark = [l.arnPyr, G.turn, !!onBf(l.uid)]; destroy(l); ok('the second saves a land once', !!onBf(l.uid), mark); destroy(l); ok('only once', !onBf(l.uid)); }
             reset();
             { const d = put(A, 'Desert'), a = put(B, 'Grizzly Bears'), men = put(B, 'Flying Men'); const act2 = Rx(d).acts.find(x => x.arnEndCombat); G.active = 1; G.phase = 'declareBlocks'; G.attackers = [men.uid]; ok('Desert: not before the end of combat step', !canActivate(A, d, act2)); combatDamage(B); ok('the step is held open with the attacker still attacking', !!G.arnEoc && G.attackers.includes(men.uid)); await settle(); ok('the Desert shoots it', !onBf(men.uid) && d.tapped && !G.attackers.length && !G.arnEoc); }
+            reset();
+            { window.__PRE_FORCE = 1; A.isAI = false; const ring = put(A, "Ring of Ma'rûf"); for (let i = 0; i < 5; i++) put(A, 'Forest'); const a = Rx(ring).acts[0]; await activate(A, ring, a); await flush(); ok('Ring: exiles itself as a cost and arms', !onBf(ring.uid) && A.exile.includes(ring) && A.arnLamp.length === 1, A.arnLamp.length);
+              const had = profile.collection; profile.collection = { [C['Serra Angel'].id]: 1, [C['Sol Ring'].id]: 1 }; const spare = makeObj(C['Sol Ring'], 0); A.gy.push(spare);
+              const names = arnOwnedNames(profile, arnInGame(A)); ok('outside the game: owned cards not already in it', names.includes('Serra Angel') && !names.includes('Sol Ring') && names.includes('Island'), names);
+              const real = askName; let offered = null; askName = async (P, m, o) => { offered = o.names; return 'Serra Angel'; }; const lib = A.library.length;
+              await resolveEffects(A, [{ t: 'draw', n: 2 }], null, ring); ok('the first draw becomes the outside card, the second is drawn', A.hand.map(o => o.card.name).sort().join() === 'Forest,Serra Angel' && A.library.length === lib - 1 && offered.includes('Serra Angel'), A.hand.map(o => o.card.name)); askName = real; profile.collection = had; delete window.__PRE_FORCE; A.isAI = true; }
+            reset();
+            { const bear = put(A, 'Grizzly Bears'); A.library = []; B.library = []; for (let i = 0; i < 9; i++) A.library.push(makeObj(C['Forest'], 0)); for (let i = 0; i < 3; i++) B.library.push(makeObj(C['Forest'], 1)); A.hand.push(makeObj(C['Sol Ring'], 0)); A.life = 20; B.life = 15;
+              const main = G, lib = [...A.library, ...B.library]; const sh = makeObj(C['Shahrazad'], 0); const end = endGame; await resolveEffects(A, Rx(sh).spell, null, sh); await flush();
+              ok('Shahrazad: the main game comes back as it was', G === main && !G.over && !!onBf(bear.uid) && A.hand.length === 1 && endGame === end);
+              ok('every card returns to its owner\'s library', A.library.length === 9 && B.library.length === 3 && lib.every(o => A.library.includes(o) || B.library.includes(o)), [A.library.length, B.library.length]);
+              ok('who didn\'t win loses half their life, rounded up', A.life === 20 && B.life === 7, [A.life, B.life]); }
+            reset();
+            { A.isAI = true; B.isAI = true; A.hand.length = 0; B.hand.length = 0; A.library = []; B.library = []; for (const P of [A, B]) for (let i = 0; i < 14; i++) P.library.push(makeObj(C[i % 2 ? 'Forest' : 'Grizzly Bears'], P.i)); A.life = 20; B.life = 20; const main = G, turn = G.turn; let subTurns = 0, subLife = [];
+              const sh = makeObj(C['Shahrazad'], 0); window.__LAB = true; const testing = window.__TEST; window.__TEST = false; /* test pages don't start the next turn by themselves */ const auto = AUTOPLAY; AUTOPLAY = true; const spy = setInterval(() => { if (G !== main) { subTurns = Math.max(subTurns, G.turn); subLife = G.players.map(P => P.life); } }, 5);
+              await resolveEffects(A, Rx(sh).spell, null, sh); clearInterval(spy); window.__LAB = false; window.__TEST = testing; AUTOPLAY = auto; await flush();
+              ok('a whole subgame is played', subTurns > 3, [subTurns, subLife]); ok('then the main game goes on, same turn', G === main && G.turn === turn && !G.over, [G.turn, turn]);
+              ok('every card is back', A.library.length === 14 && B.library.length === 14, [A.library.length, B.library.length]);
+              ok('the loser, or both, lost half their life', [A.life, B.life].includes(10) && [A.life, B.life].every(l => l === 10 || l === 20), [A.life, B.life]);
+              await new Promise(r => setTimeout(r, 500)); ok('nothing from the subgame runs on', G === main && G.turn === turn && A.hand.length === 0 && !A.bf.length, [G.turn, A.hand.length, A.bf.length]); }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
         return out;
     }, [CARDS, EXTRA]);

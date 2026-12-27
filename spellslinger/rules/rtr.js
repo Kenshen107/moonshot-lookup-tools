@@ -1,0 +1,65 @@
+// Spellslinger Duels - rules pack rtr (2026-12-26): Return to Ravnica cards. Engine: 15zz-rtr.js (CMD ids start with rtr_).
+{
+const trg = (ev, effects, extra) => R => { R.trig.push({ ev, effects, ...(extra || {}) }); };
+const abil = (cost, effects, patch) => (R, m, ctx) => { act(R, ctx.line, cost, effects, patch); };
+const spell = (id, extra) => R => { R.spell = [cmd(id, extra)]; };
+const etb = (id, extra) => R => { R.etb.push(cmd(id, extra)); };
+const flag = k => R => { R[k] = true; };
+
+clx('When ~ enters, you may exile up to three other target creatures from the battlefield and/or creature cards from graveyards.', etb('rtr_serenity'));
+clx('When ~ leaves the battlefield, return the exiled cards to their owners\' hands.', trg('leaves', [cmd('rtr_serenityBack')]));
+clx('Whenever a player casts a spell from a graveyard, ~ deals 3 damage to that player.', trg('cast', [cmd('rtr_zealot')], { who: 'any', fn: 'rtr_fromGy' }));
+clx('Destroy target creature. Its controller discards a card.', spell('rtr_strike', { target: 'creature', good: false }));
+clx('Destroy target creature that dealt damage this turn.', R => { R.spell = [{ t: 'destroy', target: 'creature', only: 'rtrDealt', good: false }]; });
+clx('At the beginning of your upkeep, put a filibuster counter on ~. Then if ~ has five or more filibuster counters on it, you win the game.', trg('upkeep', [cmd('rtr_filibuster')]));
+clx('Whenever a source deals damage to you, remove a filibuster counter from ~.', trg('playerDamaged', [cmd('rtr_unfilibuster')], { who: 'any', fn: 'rtr_damagesMe' }));
+clx('Target creature you don\'t control gets -2/-0 until end of turn and attacks this turn if able.', spell('rtr_trick', { target: 'creature', theirs: true, good: false }));
+clx('Equipped creature gets +1/+0 for each of its colors.', flag('rtrSaber'));
+clx('At the beginning of your upkeep, you may exchange control of ~ and target permanent you neither own nor control.', trg('upkeep', [cmd('rtr_currency')]));
+clx('Counter target spell you don\'t control.', spell('rtr_counterflux', { target: 'spell', filter: 'notMine' }));
+clx('~ enters with X +1/+1 counters on it, where X is the total life lost by your opponents this turn.', R => { R.etbCountersPer = 'rtrLost'; });
+clx('When ~ dies, put it on top of its owner\'s library.', trg('dies', [cmd('rtr_revenant')]));
+clx('{T}: Exile target land card from a graveyard. Add one mana of any color.', abil('{T}', [cmd('rtr_shamanLand', { good: true })]));
+clx('{B}, {T}: Exile target instant or sorcery card from a graveyard. Each opponent loses 2 life.', abil('{B}, {T}', [cmd('rtr_shamanSpell', { good: true })]));
+clx('{G}, {T}: Exile target creature card from a graveyard. You gain 2 life.', abil('{G}, {T}', [cmd('rtr_shamanCreature', { good: true })]));
+clx('At the beginning of each combat, any opponent may sacrifice a creature of their choice. If a player does, tap ~ and put a +1/+1 counter on it.', trg('combat', [cmd('rtr_demon')], { who: 'each' }));
+clx('When ~ enters, you may exile target nonland permanent not named ~ and all other permanents with the same name as that permanent.', etb('rtr_sphere', { good: false }));
+clx('When ~ leaves the battlefield, return the exiled cards to the battlefield under their owner\'s control.', trg('leaves', [cmd('rtr_sphereBack')]));
+clx('{2}{U}, {T}: Target player mills X cards, where X is the number of creatures you control with defender.', abil('{2}{U}, {T}', [cmd('rtr_doorkeeper', { target: 'player', theirs: true, good: false })]));
+clx('If an instant or sorcery card would be put into a graveyard from anywhere, exile it instead.', flag('rtrMilitant'));
+clx('Search your library for an instant card with mana value 3, reveal it, and put it into your hand. Then repeat this process for instant cards with mana values 2 and 1. Then shuffle.', spell('rtr_foresight'));
+clx('At the beginning of your upkeep, target opponent reveals the top three cards of their library, may put a creature card from among them onto the battlefield, then puts the rest into their graveyard. You do the same with the top three cards of your library. If two creatures are put onto the battlefield this way, those creatures fight each other.', trg('upkeep', [cmd('rtr_feud', { target: 'player', oppOnly: true, tp: true, good: false })]));
+clx('{2}{B}{R}, Sacrifice ~: It deals damage equal to its power to target player or planeswalker.', abil('{2}{B}{R}, Sacrifice ~', [cmd('rtr_flail', { target: 'player', rtrPw: true, good: false })]));
+clx('Create a 4/4 green Rhino creature token with trample, then populate.', R => { R.spell = [{ t: 'token', n: 1, p: 4, q: 4, name: 'green Rhino', kw: ['trample'] }, { t: 'populate' }]; });
+clx('{T}: ~ deals 1 damage to target creature and each other creature with the same name as that creature.', abil('{T}', [cmd('rtr_static', { target: 'creature', good: false })]));
+clx('Search your library for up to two creature cards and reveal them. Put one into your hand and the other into your graveyard. Then shuffle.', spell('rtr_jarad'));
+clx('Discard a creature card: Put a +1/+1 counter on ~.', abil('{0}', [cmd('rtr_troll')], a => { a.rtrDiscardCreature = true; }));
+clx('{R}, {T}, Discard a card: ~ deals damage to target creature equal to the discarded card\'s mana value.', abil('{R}, {T}', [cmd('rtr_chemist', { target: 'creature', good: false })], a => { a.rtrDiscardMv = true; }));
+clx('Exile an instant or sorcery spell you control: Put two +1/+1 counters on ~.', abil('{0}', [cmd('rtr_nivmagus')], a => { a.rtrExileSpell = true; }));
+clx('During turns other than yours, tapped creatures you control have hexproof.', flag('rtrInnkeeper'));
+clx('~ can attack as though it didn\'t have defender as long as you control a Gate.', flag('rtrGate'));
+clx('All damage that would be dealt to you and other permanents you control is dealt to ~ instead.', flag('rtrPalisade'));
+clx('Shuffle all cards from your graveyard into your library. Target player mills that many cards.', spell('rtr_spiral', { target: 'player', good: false }));
+clx('{B}{R}: Target player who lost life this turn loses 1 life.', abil('{B}{R}', [cmd('rtr_guildmage', { target: 'player', only: 'rtrLostLife', theirs: true, good: false })]));
+clx('Whenever you play a card with the same name as one of the exiled cards, you may put one of those cards with that name into its owner\'s hand. Then if there are no cards exiled with ~, sacrifice it. If you do, take an extra turn after this one.', R => {
+    R.trig.push({ ev: 'cast', who: 'any', fn: 'rtr_cityCast', effects: [cmd('rtr_city')] });
+    R.trig.push({ ev: 'landPlayed', who: 'any', fn: 'rtr_cityLand', effects: [cmd('rtr_city')] });
+});
+clx('At the beginning of each opponent\'s upkeep, if that player has one or fewer cards in hand, they lose 3 life.', trg('upkeep', [cmd('rtr_affliction')], { who: 'opp', fn: 'rtr_fewCards' }));
+clx('~ deals 2 damage to each opponent. Those players each discard two cards at random.', spell('rtr_skullRend'));
+clx('Whenever ~ attacks, you may return target creature defending player controls with toughness 2 or less to its owner\'s hand.', trg('attacks', [cmd('rtr_roc', { good: false })]));
+clx('Choose a nonland card name. Search target opponent\'s graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffles.', spell('rtr_slaughter', { target: 'player', oppOnly: true, tp: true, good: false }));
+clx('Enchant nonland permanent', R => { R.aura = true; R.isAura = true; R.auraTarget = 'nonland permanent'; R.buffBad = true; });
+clx('At the beginning of the upkeep of enchanted permanent\'s controller, that player sacrifices it unless they pay {X}, where X is its mana value.', trg('upkeep', [cmd('rtr_tithe')], { who: 'host' }));
+clx('Discard two nonland cards with the same name: Draw four cards.', abil('{0}', [{ t: 'draw', n: 4 }], a => { a.rtrDiscardPair = true; }));
+clx('Whenever ~ attacks, destroy all Auras attached to target land.', trg('attacks', [cmd('rtr_sweeper', { good: false })]));
+clx('{T}, Pay 3 life: Flip a coin. If you win the flip, you gain 6 life.', abil('{T}, Pay 3 life', [cmd('rtr_swindle')]));
+clx('Whenever ~ is dealt damage, flip a coin. If you lose the flip, sacrifice ~.', trg('dealtDamage', [cmd('rtr_rigHurt')]));
+clx('When ~ dies, flip a coin. If you lose the flip, it deals 4 damage to each creature and each player.', trg('dies', [cmd('rtr_rigBoom')]));
+clx('When ~ enters, exile the top five cards of your library.', (R, m, ctx) => { if (ctx.card.name !== 'Search the City') return false; R.etb.push(cmd('rtr_cityExile')); });
+clx('Whenever ~ deals combat damage to a player, that player loses the game.', trg('hitPlayer', [cmd('rtr_assassin')]));
+clx('+1: Until your next turn, whenever a creature deals combat damage to ~, destroy that creature.', (R, m, ctx) => { R.acts.push({ loyalty: 1, effects: [cmd('rtr_vraska1')], text: ctx.line, sorcery: true }); });
+clx('Overload {3}{U}{R}', (R, m, ctx) => { if (ctx.card.name !== "Chemister's Trick") return false; R.overload = { cost: parseCost('{3}{U}{R}'), spell: [cmd('rtr_trickAll')], text: '{3}{U}{R}' }; });
+clx('Overload {1}{U}{U}{R}', (R, m, ctx) => { if (ctx.card.name !== "Counterflux") return false; R.overload = { cost: parseCost('{1}{U}{U}{R}'), spell: [cmd('rtr_counterfluxAll')], text: '{1}{U}{U}{R}' }; });
+clx('Overload {X}{X}{R}{R}', (R, m, ctx) => { if (ctx.card.name !== "Street Spasm") return false; R.overload = { cost: parseCost('{X}{X}{R}{R}'), spell: [cmd('rtr_spasmAll')], text: '{X}{X}{R}{R}' }; });
+}

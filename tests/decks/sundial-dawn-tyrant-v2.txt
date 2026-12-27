@@ -1,0 +1,78 @@
+1 Adeline, Resplendent Cathar
+1 Akroma's Will
+1 Akroma, Angel of Wrath
+1 All That Glitters
+1 Ancient Den
+1 Ancient Tomb
+1 Angel of Invention
+1 Arcane Signet
+1 Archangel of Thune
+1 Avacyn, Angel of Hope
+1 Baneslayer Angel
+1 Batterskull
+1 Bronze Guardian
+1 Buried Ruin
+1 Castle Ardenvale
+1 Cathars' Crusade
+1 Chief of the Foundry
+1 Chrome Mox
+1 Commander's Plate
+1 Darksteel Citadel
+1 Darksteel Juggernaut
+1 Eiganjo, Seat of the Empire
+1 Elesh Norn, Grand Cenobite
+1 Elesh Norn, Mother of Machines
+1 Elspeth, Knight-Errant
+1 Elspeth, Sun's Champion
+1 Esper Sentinel
+1 Etched Champion
+1 Farewell
+1 Foundry Inspector
+1 Ghostly Prison
+1 Gold Myr
+1 Grim Monolith
+1 Hangarback Walker
+1 Hero of Bladehold
+1 Inkmoth Nexus
+1 Inventors' Fair
+1 Kaldra Compleat
+1 Loxodon Warhammer
+1 Luminarch Aspirant
+1 Lyra Dawnbringer
+1 Maul of the Skyclaves
+1 Metalwork Colossus
+1 Mind Stone
+1 Mondrak, Glory Dominus
+1 Myr Battlesphere
+1 Myr Enforcer
+1 Nettlecyst
+1 Nykthos, Shrine to Nyx
+1 Palladium Myr
+1 Path to Exile
+1 Pearl Medallion
+24 Plains
+1 Platoon Dispenser
+1 Salvation Engine
+1 Serra Ascendant
+1 Signal Pest
+1 Smothering Tithe
+1 Sol Ring
+1 Steel Overseer
+1 Stoneforge Mystic
+1 Sun Titan
+1 Swiftfoot Boots
+1 Sword of Fire and Ice
+1 Swords to Plowshares
+1 Tempered Steel
+1 The Eternal Wanderer
+1 The Seriema
+1 Thran Dynamo
+1 Triplicate Titan
+1 Urza's Saga
+1 Walking Ballista
+1 Welcoming Vampire
+1 Windbrisk Heights
+1 Worn Powerstone
+1 Wurmcoil Engine
+
+1 Sundial, Dawn Tyrant

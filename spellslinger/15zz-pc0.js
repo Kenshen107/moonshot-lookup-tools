@@ -33,7 +33,7 @@ const p0Mono = o => (o.card.colors || []).length === 1;
     const bar = cmdBarredFrom;
     cmdBarredFrom = function (o, i) {
         if (G && i != null && o && o.uid !== undefined) {
-            if (allPerms().some(a => a.attachedTo === o.uid && Rx(a).p0Vow && a.owner === i && !lostAbilities(a))) return true;
+            if (attachmentsOf(o.uid).some(a => Rx(a).p0Vow && a.owner === i && !lostAbilities(a))) return true;
             const X = G.players[o.owner];
             if (X && X.p0NoAtk && X.p0NoAtk.some(r => r.against === i && G.turn <= r.until)) return true; // Orzhov Advokist
         }

@@ -381,7 +381,7 @@ Object.assign(CMD, {
     tkCopyCommunicator(P, e, t, src) { tokenCopyOf(P, src.card); },
     async tkCommunicator(P, e, t, src) {
         const host = onBf(src.attachedTo); if (!host) return;
-        const X = P.bf.filter(c => isCreature(c) && c !== host && allPerms().some(a => a.attachedTo === c.uid && hasType(a, 'Communicator'))).length;
+        const X = P.bf.filter(c => isCreature(c) && c !== host && attachmentsOf(c.uid).some(a => hasType(a, 'Communicator'))).length;
         if (X <= 0) return;
         drawCards(P, X);
         const lands = P.hand.filter(x => /\bLand\b/.test(x.card.type));
@@ -756,7 +756,7 @@ Object.assign(CMD_SCORE, { tkFetchHandLastCtrl: () => 1, tkDeathDraw: () => 2, t
 
 
 // ===== Beam me up: cast it from your graveyard for its beam me up cost by returning a creature you control to its owner's hand; then exile it =====
-const tkMarooned = x => allPerms().some(a => a.attachedTo === x.uid && Rx(a).marooned);
+const tkMarooned = x => attachmentsOf(x.uid).some(a => Rx(a).marooned);
 function beamCostRaw(P, o) {
     const R = Rx(o);
     if (R.beam) return R.beam;

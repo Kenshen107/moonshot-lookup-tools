@@ -53,7 +53,14 @@ function voiceUnlockAudio() {
     }
 }
 
-const voiceHere = () => typeof liveInRoom === 'function' && liveInRoom() && (LIVE.status === 'lobby' || LIVE.status === 'playing' || LIVE.status === 'over') && !LIVE.viewer;
+// Voice belongs to one room at a time: the online game you are in, else the shared deckbuilding room (16q-deck-room.js). VOICE.room is the one you joined.
+const voiceInGame = () => typeof liveInRoom === 'function' && liveInRoom() && (LIVE.status === 'lobby' || LIVE.status === 'playing' || LIVE.status === 'over') && !LIVE.viewer;
+function voiceRoom() {
+    if (voiceInGame()) return { kind: 'game', path: `/api/rooms/${encodeURIComponent(LIVE.code)}/voice`, token: LIVE.token };
+    if (typeof DR === 'object' && DR.joined) return { kind: 'deck', path: `/api/decks/${encodeURIComponent(DR.code)}/voice`, token: DR.token };
+    return null;
+}
+const voiceHere = () => { const r = voiceRoom(); return !!r && (VOICE.st !== 'on' || !VOICE.room || VOICE.room.path === r.path); }; // still in the room whose voice you joined
 const voiceTouch = () => { VOICE.active = Date.now(); };
 function voiceLoadSdk() {
     if (window.RealtimeKitClient) return Promise.resolve(window.RealtimeKitClient);
@@ -65,13 +72,15 @@ function voiceLoadSdk() {
     });
 }
 async function voicePass(op) {
-    const r = await fetch(`${liveHttp()}/api/rooms/${encodeURIComponent(LIVE.code)}/voice`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: LIVE.token, op }), keepalive: op === 'leave' });
+    const at = op === 'leave' ? VOICE.room || voiceRoom() : VOICE.room = (VOICE.st === 'on' && VOICE.room) || voiceRoom(); // a pass goes back to the room that gave it
+    if (!at) return {};
+    const r = await fetch(liveHttp() + at.path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: at.token, op }), keepalive: op === 'leave' });
     let j = {}; try { j = await r.json(); } catch { /* not JSON */ }
     return j;
 }
 async function voiceJoin() {
     if (VOICE.joining || VOICE.st === 'on') return;
-    if (!voiceHere()) { toast('Voice works in an online room.'); return; }
+    if (!voiceHere()) { toast('Voice works in an online game or a shared deck room.'); return; }
     VOICE.joining = true; VOICE.err = ''; VOICE.st = 'joining'; voiceDraw();
     try {
         const pass = await voicePass('join');
@@ -124,7 +133,7 @@ async function voiceTick() {
     if (!voiceHere()) { voiceLeave('The game ended, so voice ended.'); return; }
     if (voiceMicOn()) voiceTouch();
     if (Date.now() - VOICE.active > VOICE_IDLE_MS) { voiceLeave('You were away for 10 minutes, so voice was switched off to save minutes. Tap Join voice to come back.'); return; }
-    if (Date.now() >= VOICE.gameEnds) { voiceLeave('Voice for this game has reached its 2-hour limit. Text chat still works.'); return; }
+    if (Date.now() >= VOICE.gameEnds) { voiceLeave('Voice here has reached its 2-hour limit. Text chat still works.'); return; }
     if (VOICE.until - Date.now() < VOICE_RENEW_BEFORE_MS && !VOICE.renewing) {
         VOICE.renewing = true;
         try {
@@ -171,6 +180,7 @@ function voicePanel() {
     voiceDraw(true);
 }
 function voiceDraw(open) {
+    if (typeof drRender === 'function' && DR.shown) drRender();
     const btn = document.getElementById('liveVoiceBtn');
     const liveHot = VOICE.st === 'on' && voiceMicOn();
     if (btn) {
@@ -193,7 +203,7 @@ function voiceDraw(open) {
     const host = document.getElementById('sheetHost'), mine = host && host.querySelector('[data-voice]');
     if (!open && !mine) return;
     const names = (() => { try { return [...VOICE.meeting.participants.joined.toArray()].map(p => p.name); } catch { return []; } })();
-    const state = VOICE.st === 'on' ? `You are in voice${names.length ? ` with ${esc(names.join(', '))}` : ''}. About ${voiceLeft()} minutes of voice are left in this game.`
+    const state = VOICE.st === 'on' ? `You are in voice${names.length ? ` with ${esc(names.join(', '))}` : ''}. About ${voiceLeft()} minutes of voice are left.`
         : VOICE.st === 'joining' ? 'Joining voice...' : VOICE.st === 'resting' ? 'Voice chat is resting until next month. Text chat still works.' : 'Voice is not on. Joining uses your microphone only when you talk.';
     const talking = VOICE.talk.size ? `<p class="note">🔊 ${esc([...VOICE.talk].join(', '))} talking</p>` : '';
     const body = `<div data-voice="1"><p class="note">${state}</p>${talking}${VOICE.err ? `<p class="note" style="color:var(--color-warning)">${esc(VOICE.err)}</p>` : ''}<div class="menu-list">`
@@ -204,7 +214,7 @@ function voiceDraw(open) {
                <button class="btn" onclick="voiceTogglePtt()">${VOICE.ptt ? 'Switch to open mic (mute / unmute)' : 'Switch to push-to-talk'}</button>
                <button class="btn" onclick="voiceLeave('')">Leave voice</button>`
             : VOICE.st === 'resting' ? '' : '<button class="btn primary" onclick="voiceJoin()">🎙️ Join voice</button>')
-        + `</div><p class="note">Voice goes between players through Cloudflare and is never recorded. Each game gets 2 hours of voice. You are switched out after 10 idle minutes.</p></div>`;
+        + `</div><p class="note">Voice goes between players through Cloudflare and is never recorded. Each game, and each shared deck room each day, gets 2 hours of voice. You are switched out after 10 idle minutes.</p></div>`;
     menuSheet('🎙️ Voice chat', body);
 }
 document.addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'v' && !e.repeat && VOICE.st === 'on' && VOICE.ptt && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) voiceTalkDown(); });
@@ -236,7 +246,7 @@ document.addEventListener('pointerdown', () => { if (VOICE.st === 'on') { voiceT
         }
         let b = document.getElementById('liveVoiceBtn');
         if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'liveVoiceBtn'; b.className = 'live-chat-btn live-voice-btn'; b.setAttribute('aria-label', 'Voice chat'); b.textContent = '🎙️'; b.onclick = voicePanel; el.appendChild(b); }
-        b.classList.toggle('hidden', !voiceHere());
+        b.classList.toggle('hidden', !voiceInGame());
         if (!voiceHere() && VOICE.st === 'on') voiceLeave('');
         voiceDraw();
     };

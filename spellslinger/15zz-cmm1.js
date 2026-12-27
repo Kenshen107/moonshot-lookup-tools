@@ -295,7 +295,7 @@ CMD.cm_bane = async function (P, e, t, src) { const D = cbDefenderOf(src); if (!
 TRIG_FN.cm_selfEnters = (o, ctx) => ctx.o === o;
 const cmEnch = o => !!o && o.card && /\bEnchantment\b/.test(o.card.type);
 const cmMVsum = (P, f) => P.bf.filter(f).reduce((a, x) => a + (x.card.cmc || 0), 0);
-const cmStarfieldOn = o => !!G && !!o && !!o.uid && !!o.card && cmEnch(o) && !/\bAura\b/.test(o.card.type) && !/\bCreature\b/.test(o.card.type) && onBf(o.uid) && allPerms().some(s => s !== o && s.owner === o.owner && Rx(s).cmStarfield && !lostAbilities(s)) && G.players[o.owner].bf.filter(cmEnch).length >= 5;
+const cmStarfieldOn = o => !!G && !!o && !!o.uid && !!o.card && cmEnch(o) && !/\bAura\b/.test(o.card.type) && !/\bCreature\b/.test(o.card.type) && permsBy('cmStarfield', a => !!Rx(a).cmStarfield).some(s => s !== o && s.owner === o.owner && !lostAbilities(s)) && onBf(o.uid) && G.players[o.owner].bf.filter(cmEnch).length >= 5;
 {
     const land = leaLandCreature;
     leaLandCreature = function (o) { return cmStarfieldOn(o) || land.apply(this, arguments); };
@@ -507,7 +507,7 @@ const cmNearest = (X, dir) => { const n = G.players.length; for (let k = 1; k < 
             if (!x) return false;
             x.tapped = true; fire('tapped', { o: x });
         }
-        if (a && a.loyalty !== undefined && G) G.cmLoyPending = { P, o, a };
+        if (a && G && (a.loyalty !== undefined || (a.cost && a.cost.mana && a.cost.mana.x && typeof k4MagusReady === 'function' && k4MagusReady(P)))) G.cmLoyPending = { P, o, a };
         let r; try { r = await ac.apply(this, arguments); } finally { if (G) G.cmLoyPending = null; }
         if (r !== false && a && a.loyalty !== undefined && G) P.cmLoyTurn = G.turn;
         return r;
@@ -534,6 +534,7 @@ const cmNearest = (X, dir) => { const n = G.players.length; for (let k = 1; k < 
         const pend = G && G.cmLoyPending; if (!pend) return;
         const it = [...G.stack].reverse().find(i => i.o === pend.o && i.ability && !i.copy && !i.cmLoySeen); if (!it) return;
         G.cmLoyPending = null; it.cmLoySeen = true; const P = pend.P, o = pend.o;
+        if (pend.a && pend.a.loyalty === undefined) { if (typeof k4MagusTake === 'function' && k4MagusTake(P)) (G.cbQ = G.cbQ || []).push({ P, item: it }); return; }
         if (P.cmLeori && P.cmLeori.turn === G.turn && hasType(o, P.cmLeori.type)) (G.cbQ = G.cbQ || []).push({ P, item: it });
         if (P.cmCopyNext && P.cmCopyNext.length) { P.cmCopyNext.shift(); (G.cbQ = G.cbQ || []).push({ P, item: it }); }
         if (P.cmReverb === G.turn) { P.cmReverb = 0; (G.cbQ = G.cbQ || []).push({ P, item: it }); (G.cbQ = G.cbQ || []).push({ P, item: it }); log('Repeated Reverberation copies the ability twice.'); }

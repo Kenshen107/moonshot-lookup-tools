@@ -241,7 +241,7 @@ function botChatApply(d, from) {
 }
 const BC_SUGGEST = ['peace?', 'hands off my stuff', 'gang up on <name>', 'will you attack me?', 'do you have a counterspell?', "who's the biggest threat?", 'nice play'];
 // "Why did you attack me?" answers from what the bot's attack choice stored (07-ai.js aiPickDefender, P.lastWhy). The reason is the real one, never a guess.
-const BC_WHY = { lethal: 'whyLethal', pact: 'whyPact', doomed: 'whyDoomed', poison: 'whyPoison', archenemy: 'whyArchenemy', weak: 'whyWeak', revenge: 'whyRevenge', threat: 'whyThreat' };
+const BC_WHY = { lethal: 'whyLethal', pact: 'whyPact', doomed: 'whyDoomed', poison: 'whyPoison', archenemy: 'whyArchenemy', weak: 'whyWeak', revenge: 'whyRevenge', threat: 'whyThreat', open: 'whyOpen' };
 function bcWhy(B, V) {
     const w = B.lastWhy;
     if (!w || G.turn - w.turn > G.players.length * 2) { say(B, 'whyNone', 'calm', { foe: nm(V) }, null); return false; }
@@ -371,8 +371,8 @@ function bcAiBoard(B) {
         const life = alive.map(P => `${label(P)} ${P.life}`).join(', ');
         const big = [];
         for (const P of alive) {
-            const top = (P.bf || []).filter(o => o.card && /\bCreature\b/.test(o.card.type || '')).sort((a, b) => (powOf(b) + tghOf(b)) - (powOf(a) + tghOf(a)))[0];
-            if (top) big.push(`${label(P)}: ${top.card.name.split(',')[0]} (${powOf(top)}/${tghOf(top)})`);
+            const top = (P.bf || []).filter(o => o.card && /\bCreature\b/.test(o.card.type || '')).sort((a, b) => (pow(b) + tou(b)) - (pow(a) + tou(a)))[0];
+            if (top) big.push(`${label(P)}: ${top.card.name.split(',')[0]} (${pow(top)}/${tou(top)})`);
         }
         const arch = G.arch != null && G.players[G.arch] && !G.players[G.arch].out ? ` Ahead: ${label(G.players[G.arch])}.` : '';
         const deals = (G.deals || []).filter(d => !d.over && (d.a === B.i || d.b === B.i)).slice(0, 2).map(d => `${d.type} w/${label(G.players[d.a === B.i ? d.b : d.a])}`).join(', ');
@@ -528,6 +528,7 @@ if (BC_NEED && typeof TALK !== 'undefined') {
     add('whyWeak', ["You were the weakest. Easy pickings.", "You were low on life. That's all.", "I go after whoever's closest to dead. That was you.", "You looked the easiest to knock out."]);
     add('whyRevenge', ["You hurt me first. I remember.", "This is for what you did to me.", "You went after me. Now we're even.", "I keep score. You owed me."]);
     add('whyThreat', ["You had the biggest board. Nothing personal.", "You were the biggest threat on the table.", "You looked the most dangerous. So I hit you.", "It's just the numbers. You were the threat."]);
+    add('whyOpen', ["You were open. My creatures could get through.", "I looked at the whole table, and you had the fewest blockers in my way.", "The other attacks were worse. Yours was the door left unlocked.", "I'd have lost creatures anywhere else. You were the clean swing."]);
     add('openPeace', ["{card} and I have an understanding.", "I've made peace with {card}. Just so you all know.", "{card} and I won't be bothering each other.", "Consider {card} and me at peace."]);
     add('openPact', ["{foe} and I are going after {card}.", "I'm with {foe}. {card} is our problem.", "{foe} and I have agreed on {card}. Fair warning.", "We're teaming up on {card}, {foe} and I."]);
     add('leakDeal', ["I hear {foe} and {card} have made a deal.", "{foe} and {card} look awfully friendly all of a sudden.", "Something's going on between {foe} and {card}.", "Funny how {foe} and {card} stopped fighting."]);

@@ -34,7 +34,7 @@ Object.assign(CMD, {
                 const item = [...G.stack].reverse().find(s => s.o === ctx.o && s.kind !== 'trigger' && !s.copy);
                 if (item && n > 0) { P.rxStormBusy = true; (async () => { for (let i = 0; i < n; i++) await copySpellItem(P, item); P.rxStormBusy = false; })(); }
             }
-        } catch (e) { P && (P.rxStormBusy = false); }
+        } catch (e) { if (ctx && ctx.P) ctx.P.rxStormBusy = false; }
         return r;
     };
     // Rok-Tahk: every creature you control taps for {G}{G}; Autumn Willow: land creatures add one more {G}

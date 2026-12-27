@@ -210,3 +210,11 @@ Object.assign(CMD, {
         sba();
     }
 });
+
+// The Sibsig Ceremony: a creature you cast is destroyed as it enters and leaves a 2/2 Zombie Druid. Tokens, reanimated and blinked creatures were not cast.
+TRIG_FN.td_castCreatureMine = (o, ctx) => !!ctx.o && !!ctx.o.wasCast && ctx.o.owner === o.owner && isCreature(ctx.o);
+CMD.td_sibsig = async (P, e, t, src) => {
+    const x = G.ctxRaw && G.ctxRaw.o;
+    if (x && onBf(x.uid)) destroy(x, src);
+    await applyEffect(P, { t: 'token', n: 1, p: 2, q: 2, name: 'black zombie druid', kw: [] }, null, src);
+};

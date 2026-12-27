@@ -731,7 +731,7 @@ TRIG_FN.breena = (o, ctx) => {
 };
 TRIG_FN.calligrapher = (o, ctx) => { const a = (ctx.list || [])[0]; if (!a) return false; const d = gAttackDefender(a.owner); return d != null && d !== o.owner; };
 TRIG_FN.attackedByTwo = (o, ctx) => { const l = (ctx.list || []).filter(x => x.owner !== o.owner); return l.length >= 2 && gAttackDefender(l[0].owner) === o.owner; };
-TRIG_FN.enchantedAttack = (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner && allPerms().some(a => a.attachedTo === x.uid && a.owner === o.owner && isAuraLike(a)));
+TRIG_FN.enchantedAttack = (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner && attachmentsOf(x.uid).some(a => a.owner === o.owner && isAuraLike(a)));
 TRIG_FN.enchantedDies = (o, ctx) => { const n = allPerms().filter(a => a.attachedTo === ctx.o.uid && a.owner === o.owner && isAuraLike(a)).length; const any = allPerms().some(a => a.attachedTo === ctx.o.uid && isAuraLike(a)); if (!any) return false; ctx.o._hatefulN = n; return true; };
 TRIG_FN.auraOnModified = (o, ctx) => { const t = ctx.target; const x = t && t.o; return !!x && x.owner === o.owner && (x.counters > 0 || Object.values(x.ctr || {}).some(v => v > 0) || allPerms().some(a => a.attachedTo === x.uid)); };
 COUNT_EXTRA.push([/^(?:the number of )?instant and sorcery cards in your graveyard$/, () => o => G.players[o.owner].gy.filter(x => ['instant', 'sorcery'].includes(Rx(x).kind)).length]);
@@ -903,7 +903,7 @@ Object.assign(CMD, {
         const toBf = P.isAI || AUTOPLAY || P.bf.some(isCreature) && await askYes(P, `${src.card.name}: put ${aura.card.name} onto the battlefield? (Otherwise it goes to your hand.)`, { card: aura.card, yes: 'Battlefield', no: 'Hand' });
         if (toBf && P.bf.some(isCreature)) { putOntoBattlefield(P, aura); await attachTo(P, aura); } else { P.hand.push(aura); log(`${aura.card.name} goes to ${you(P) ? 'your' : 'their'} hand.`); }
     },
-    windsOfRath() { allPerms().filter(c => isCreature(c) && !allPerms().some(a => a.attachedTo === c.uid && isAuraLike(a)) && !has(c, 'indestructible')).forEach(c => { dieOrLeave(c, 'gy'); }); log('Each creature that isn\'t enchanted is destroyed.'); },
+    windsOfRath() { allPerms().filter(c => isCreature(c) && !attachmentsOf(c.uid).some(a => isAuraLike(a)) && !has(c, 'indestructible')).forEach(c => { dieOrLeave(c, 'gy'); }); log('Each creature that isn\'t enchanted is destroyed.'); },
     async replenish(P) {
         for (const x of P.gy.filter(c => /\bEnchantment\b/.test(c.card.type))) {
             if (hasType(x, 'Aura')) { if (!allPerms().some(isCreature)) continue; reanimateFrom(P, P, x); await attachTo(P, x); } else reanimateFrom(P, P, x);

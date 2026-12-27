@@ -67,12 +67,12 @@ const PREP = async ({ LIST }) => {
 
 (async () => {
     if (!fs.existsSync(path.join(SERVER_REPO, 'wrangler.toml'))) { console.log('SKIP: room server repo not found at ' + SERVER_REPO); process.exit(0); }
-    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--persist-to', fs.mkdtempSync(require('os').tmpdir() + '/botrejoin-'), '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+    const dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--local', '--persist-to', fs.mkdtempSync(require('os').tmpdir() + '/botrejoin-'), '--var', 'ALLOWED_ORIGINS:http://spellslinger.test', '--var', 'HUB_KEY:test-key'], { cwd: SERVER_REPO, shell: process.platform === 'win32', detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
     let devLog = '', ready = false;
     dev.stdout.on('data', d => { devLog += d; if (/Ready on/.test(devLog)) ready = true; });
     dev.stderr.on('data', d => { devLog += d; });
     for (let i = 0; i < 120 && !ready; i++) await new Promise(r => setTimeout(r, 500));
-    if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : dev.kill('SIGTERM')); process.exit(1); }
+    if (!ready) { console.log('room server did not start\n' + devLog.slice(-1200)); (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : process.kill(-dev.pid, 'SIGTERM')); process.exit(1); }
     const out = [], ok = (label, cond, detail) => out.push([label, !!cond, detail]);
     const wait = ms => new Promise(r => setTimeout(r, ms));
     let h, errors = [], A, B, B2; const clog = [];
@@ -81,7 +81,7 @@ const PREP = async ({ LIST }) => {
     try {
         h = await launch({ profileDir: undefined, args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests'] });
         h.ctx.on('console', m => { const t = m.text(); if (/live:/.test(t)) clog.push(t.slice(0, 400)); });
-        A = await openTestPage(h.ctx, h.server, 'format=none'); B = await openTestPage(h.ctx, h.server, 'format=none');
+        A = await openTestPage(h.ctx, h.server, 'format=none&legacy=1'); B = await openTestPage(h.ctx, h.server, 'format=none&legacy=1');
         for (const p of [A, B]) await setup(p);
         const code = await A.page.evaluate(() => liveCreateRoom());
         await A.page.evaluate(c => liveJoin(c, 'Ana'), code); await B.page.evaluate(c => liveJoin(c, 'Bo'), code);
@@ -99,7 +99,7 @@ const PREP = async ({ LIST }) => {
         // let the game move on a turn, then Bo closes the tab and comes back with his token
         const t1 = Date.now(); while (Date.now() - t1 < 90000) { const s = await state(A); if (s.turn >= sa0.turn + 2) break; await wait(1000); }
         await B.page.evaluate(() => STORAGE.flush()); await B.page.close();
-        B2 = await openTestPage(h.ctx, h.server, 'format=none'); await setup(B2);
+        B2 = await openTestPage(h.ctx, h.server, 'format=none&legacy=1'); await setup(B2);
         await B2.page.evaluate(([c, t]) => store.set('liveTok:' + c, t), [code, tok]);
         await B2.page.evaluate(c => liveJoin(c, 'Bo'), code);
         await B2.page.waitForFunction(() => typeof G !== 'undefined' && G && LIVE.on && !LIVE.loading && !LIVE.fast, null, { timeout: 120000 });
@@ -112,7 +112,7 @@ const PREP = async ({ LIST }) => {
         errors = [...A.errors, ...B2.errors];
     } catch (e) { ok('test ran', false, String(e && e.message)); console.log('LIVE LOG', JSON.stringify(clog.slice(-10))); }
     try { if (h) await h.close(); } catch (e) { /* closed */ }
-    (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : dev.kill('SIGTERM'));
+    (process.platform === 'win32' ? require('child_process').spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F']) : process.kill(-dev.pid, 'SIGTERM'));
     const real = errors.filter(e => !/Failed to load resource|favicon|net::ERR|Scryfall|ERR_BLOCKED/i.test(e));
     ok('no page errors', real.length === 0, real.slice(0, 3));
     out.forEach(([l, c, d]) => console.log((c ? 'PASS ' : 'FAIL ') + l + (c ? '' : ' ' + JSON.stringify(d))));

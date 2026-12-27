@@ -13,7 +13,7 @@
                 const fee = T.reduce((a, s) => a + manaOf(s).fee, 0);
                 const plan = basePlan.call(this, P, cost, extra + fee, exclude, { ...opts, virt });
                 const real = plan && plan.filter(o => !o.virtual);
-                if (real && real.length) return real.concat(T); // at least one real source must start the chain: a Signet's {1} can't come from nothing
+                if (real && real.length) { const out = real.concat(T); if (plan._excess) out._excess = plan._excess; if (plan._two) out._two = plan._two; return out; } // at least one real source must start the chain: a Signet's {1} can't come from nothing
             }
         }
         return r;
