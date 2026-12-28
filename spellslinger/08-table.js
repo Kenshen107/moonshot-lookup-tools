@@ -37,8 +37,8 @@ function aetherTokenImg(card) {
     return '';
 }
 function cardImg(card, big) {
-    const src = (big ? (card.img || card.imgS) : (card.imgS || card.img)) || aetherTokenImg(card);
-    return src ? `<img src="${src}" alt="${esc(card.name)}" loading="lazy">`
+    const src = (card.img || card.imgS) || aetherTokenImg(card);
+    return src ? `<img src="${src}" alt="${esc(card.name)}" loading="lazy" decoding="async">`
         : `<span class="noimg">${esc(card.name)}${card.power !== undefined ? `<br>${esc(card.power)}/${esc(card.toughness)}` : ''}</span>`;
 }
 
@@ -489,7 +489,7 @@ function renderAct() {
     el.classList.toggle('turn', a.turn);
     el.dataset.kind = kind;
     el.style.setProperty('--act-ms', `${Math.max(250, a.ms)}ms`);
-    el.innerHTML = `${a.cards.length ? `<div class="act-cards${big ? ' one' : ''}">${a.cards.map(c => (c.img || c.imgS) ? `<img src="${big ? (c.img || c.imgS) : (c.imgS || c.img)}" alt="${esc(c.name)}">` : `<span class="noimg">${esc(c.name)}</span>`).join('')}</div>` : ''}
+    el.innerHTML = `${a.cards.length ? `<div class="act-cards${big ? ' one' : ''}">${a.cards.map(c => (c.img || c.imgS) ? `<img src="${c.img || c.imgS}" alt="${esc(c.name)}">` : `<span class="noimg">${esc(c.name)}</span>`).join('')}</div>` : ''}
         <div class="act-text"><span class="act-pill">${badge}</span><strong>${esc(a.msg.replace(/^— | —$/g, ''))}</strong>${a.subs.map(s => `<div>${esc(s)}</div>`).join('')}
         <small>${actQ.length ? `${actQ.length} more · click or Space to skip` : 'click to close'}</small></div><span class="act-prog" aria-hidden="true"></span>`;
 }
