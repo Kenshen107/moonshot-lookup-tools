@@ -254,18 +254,19 @@ body.hide-right .inspector { overflow: hidden; padding: 0; border: 0; opacity: 0
 @keyframes pulseRec { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
 
 /* Broadcast Slide Transitions & Card Spotlight */
-@keyframes trFade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes trPush { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
-@keyframes trZoom { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
-.slide-stage.anim-fade > * { animation: trFade 0.26s ease-out both; }
-.slide-stage.anim-push > * { animation: trPush 0.28s cubic-bezier(0.22,1,0.36,1) both; }
-.slide-stage.anim-zoom > * { animation: trZoom 0.28s cubic-bezier(0.22,1,0.36,1) both; }
+@keyframes trFade { from { opacity: 0; } }
+@keyframes trPush { from { opacity: 0; transform: translateX(28px); } }
+@keyframes trZoom { from { opacity: 0; transform: scale(0.96); } }
+.slide-stage.anim-fade > * { animation: trFade 0.26s ease-out backwards; }
+.slide-stage.anim-push > * { animation: trPush 0.28s cubic-bezier(0.22,1,0.36,1) backwards; }
+.slide-stage.anim-zoom > * { animation: trZoom 0.28s cubic-bezier(0.22,1,0.36,1) backwards; }
 .slide-stage.spotlight .slide-card-frame {
   transform: scale(1.13) translateX(2.4cqi); z-index: 12;
   box-shadow: 0 2.5cqi 6cqi rgba(0,0,0,0.95), 0 0 5cqi rgba(230,190,108,0.65), 0 0 0 3px var(--gold);
 }
 .slide-stage .slide-card-frame { transition: transform 0.28s cubic-bezier(0.22,1,0.36,1), box-shadow 0.28s ease; }
-.slide-stage.spotlight .slide-right { opacity: 0.28; filter: blur(1.5px); transition: opacity 0.25s, filter 0.25s; }
+.slide-stage .slide-right { transition: opacity 0.3s, filter 0.3s; }
+.slide-stage.spotlight .slide-right { opacity: 0.28; filter: blur(1.5px); }
 
 /* Built-In Eye-Line Teleprompter Presenter Mode */
 .tele-wrap {
@@ -829,6 +830,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
         <div class="field">
           <label>Broadcast Overlays</label>
           <div class="chk-row">
+            <label><span>🔍 Card slides open popped out</span><input type="checkbox" id="chkSpot" checked onchange="setOpenSpot(this.checked); this.blur();"></label>
             <label><span>📷 Webcam Safe Zone</span><input type="checkbox" id="chkCam" onchange="saveState(); renderSlide();"></label>
             <label><span>🔗 EDHREC Synergy Footer</span><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"></label>
           </div>
@@ -905,6 +907,7 @@ function loadState() {
   if ($('themeSel')) $('themeSel').value = STATE.theme || 'prismatic';
   if ($('chkCam')) $('chkCam').checked = !!STATE.showCam;
   if ($('chkSyn')) $('chkSyn').checked = STATE.showSyn !== false;
+  if ($('chkSpot')) $('chkSpot').checked = STATE.openSpot !== false;
   syncStyleControls();
 }
 function saveState() {
@@ -1513,23 +1516,47 @@ async function loadSlideImages() {
   saveState(); renderAll();
 }
 
-// Reveal mode: show the first s.shown cards without redrawing the slide (so no transition replays)
-function applyReveal(s) {
+// In-slide steps: card slides open popped out, image slides can reveal one card at a time.
+// These only switch classes, so the slide transition doesn't replay.
+function hasPopOut(s) { return !!s && (!s.kind || s.kind === 'card' || s.kind === 'commander'); }
+function applyStep(s) {
+  if (!s) return;
   document.querySelectorAll('#slideStage .ci-grid img').forEach((img, i) => img.classList.toggle('wait', !!s.reveal && i >= (s.shown || 0)));
+  const spot = hasPopOut(s) && !!(STATE.spotlight || s.spot);
+  $('slideStage').classList.toggle('spotlight', spot);
+  if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', spot);
+}
+// Set where a slide starts when you land on it (d < 0 means stepping backwards)
+function arriveOn(s, d) {
+  if (!s) return;
+  if (s.kind === 'images') s.shown = d < 0 ? (s.cards || []).length : 0;
+  s.spot = hasPopOut(s) && d >= 0 && STATE.openSpot !== false;
 }
 function setReveal(on) {
   const s = STATE.slides[STATE.active]; if (!s || s.kind !== 'images') return;
   s.reveal = on; s.shown = 0;
-  saveState(); applyReveal(s); broadcastStage();
+  saveState(); applyStep(s); broadcastStage();
 }
-// Next / Prev first steps through the cards on a reveal slide
-function stepReveal(d) {
+function setOpenSpot(on) {
+  STATE.openSpot = on;
   const s = STATE.slides[STATE.active];
-  if (!s || s.kind !== 'images' || !s.reveal) return false;
-  const shown = (s.shown || 0) + d;
-  if (shown < 0 || shown > (s.cards || []).length) return false;
-  s.shown = shown;
-  saveState(); applyReveal(s); broadcastStage();
+  if (s) s.spot = hasPopOut(s) && on;
+  saveState(); applyStep(s); broadcastStage();
+}
+// Next / Prev first steps inside the slide
+function stepInside(d) {
+  const s = STATE.slides[STATE.active];
+  if (!s) return false;
+  if (s.kind === 'images') {
+    if (!s.reveal) return false;
+    const shown = (s.shown || 0) + d;
+    if (shown < 0 || shown > (s.cards || []).length) return false;
+    s.shown = shown;
+  } else {
+    if (!hasPopOut(s) || STATE.openSpot === false || !!s.spot !== d > 0) return false;
+    s.spot = d < 0;
+  }
+  saveState(); applyStep(s); broadcastStage();
   return true;
 }
 
@@ -1596,11 +1623,11 @@ async function loadSampleDeckTech(mode) {
 }
 
 function setGroupFilter(g) { STATE.groupFilter = g; renderList(); }
-function selectSlide(i) { STATE.active = i; if (STATE.slides[i]) STATE.slides[i].shown = 0; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[i]); }
-function stepSlide(d) { if (!STATE.slides.length || stepReveal(d)) return; STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length; const to = STATE.slides[STATE.active]; if (to.kind === 'images') to.shown = d < 0 ? (to.cards || []).length : 0; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]); }
+function selectSlide(i) { STATE.active = i; arriveOn(STATE.slides[i], 1); saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[i]); }
+function stepSlide(d) { if (!STATE.slides.length || stepInside(d)) return; STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length; arriveOn(STATE.slides[STATE.active], d); saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]); }
 function moveSlide(i, d, ev) { ev.stopPropagation(); const j = i + d; if (j < 0 || j >= STATE.slides.length) return; const tmp = STATE.slides[i]; STATE.slides[i] = STATE.slides[j]; STATE.slides[j] = tmp; STATE.active = j; saveState(); renderAll(); }
 function removeSlide(i, ev) { if (ev) ev.stopPropagation(); STATE.slides.splice(i, 1); if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1); saveState(); renderAll(); }
-function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; if (k === 'good' || k === 'why') s._userEdited = true; saveState(); if (k === 'cardText') return; renderSlide(); renderList(); }
+function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; if (k === 'good' || k === 'why') { s._userEdited = true; s.spot = false; } saveState(); if (k === 'cardText') return; renderSlide(); renderList(); }
 function flipActiveCard() { const s = STATE.slides[STATE.active]; if (!s || !s.sc || !s.sc.imgBack) return; s.flipped = !s.flipped; saveState(); renderSlide(); }
 
 function colorGlow(colors) {
@@ -1689,9 +1716,9 @@ function renderSlide() {
   const s = STATE.slides[STATE.active];
   const fullCol = s && (s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group');
   const tr = STATE.transition && STATE.transition !== 'none' ? ' anim-' + STATE.transition : '';
-  stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (STATE.showCam ? ' has-cam' : '') + (STATE.spotlight && !fullCol ? ' spotlight' : '') + tr;
+  stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '') + tr;
   if ($('navPos')) $('navPos').textContent = STATE.slides.length ? `${STATE.active + 1} / ${STATE.slides.length}` : '0 / 0';
-  if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', !!STATE.spotlight);
+  if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', !!(STATE.spotlight || (s && s.spot)));
   if (!s) {
     stage.innerHTML = `<div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.4cqi;">
       <h2 style="font-family:'Cinzel',serif;font-size:2.7cqi;color:var(--gold);">Spellslinger Creator Studio</h2>
@@ -1950,8 +1977,11 @@ function setTransition(tr) {
   renderSlide();
 }
 function toggleSpotlight() {
-  STATE.spotlight = !STATE.spotlight;
-  renderSlide();
+  const s = STATE.slides[STATE.active];
+  const on = !!(STATE.spotlight || (s && s.spot));
+  if (s) s.spot = false;
+  STATE.spotlight = !on;
+  saveState(); applyStep(s); broadcastStage();
 }
 
 // ---- Dual-Screen Clean Broadcast Pop-Out Window (OBS / StreamYard) ----
@@ -2091,6 +2121,8 @@ function toggleRecTimer() {
 
 function togglePresent() {
   document.body.classList.toggle('presenting');
+  const cur = STATE.slides[STATE.active];
+  if (cur && document.body.classList.contains('presenting')) { arriveOn(cur, 1); applyStep(cur); broadcastStage(); }
   if (document.body.classList.contains('presenting') && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   else if (!document.body.classList.contains('presenting') && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
@@ -2265,12 +2297,12 @@ if (IS_STAGE_ONLY) {
       if (!d || d.type !== 'sync' || !d.state) return;
       STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition;
       STATE.spotlight = d.state.spotlight; STATE.showCam = d.state.showCam; STATE.showSyn = d.state.showSyn;
-      const next = d.state.slide, key = x => JSON.stringify([d.state.title, d.state.theme, d.state.showCam, Object.assign({}, x, { shown: 0 })]);
-      const onlyReveal = next && next.kind === 'images' && key(next) === stageKey;
+      const next = d.state.slide, key = x => JSON.stringify([d.state.title, d.state.theme, d.state.showCam, d.state.showSyn, Object.assign({}, x, { shown: 0, spot: false })]);
+      const onlyStep = next && key(next) === stageKey;
       stageKey = next ? key(next) : '';
       STATE.slides = next ? [next] : [];
       STATE.active = 0;
-      if (onlyReveal) applyReveal(next); else _renderSlideCore();
+      if (onlyStep) applyStep(next); else _renderSlideCore();
     };
     STAGE_CH.postMessage({ type: 'hello' });
   }
