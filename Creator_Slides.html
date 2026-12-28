@@ -748,8 +748,9 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
           <div class="sec-title">
             <span>Active Slide</span>
             <div style="display:flex;gap:4px;">
-              <button class="btn small" onclick="duplicateActiveSlide()">⧉ Duplicate</button>
-              <button class="btn small rose" onclick="removeSlide(STATE.active)">✕</button>
+              <button class="btn small cyan" onclick="refreshActiveCardNotes()" title="Re-analyze this card's mechanics & Commander synergy">✨ Refresh Notes</button>
+              <button class="btn small" onclick="duplicateActiveSlide()" title="Duplicate slide">⧉</button>
+              <button class="btn small rose" onclick="removeSlide(STATE.active)" title="Delete slide">✕</button>
             </div>
           </div>
           <div class="field-row">
@@ -1045,40 +1046,241 @@ function analyzeDeck99(deck, cmdEdh) {
   };
 }
 
-function autoAnalyzeCard(sc, edh, cmdName, synVal) {
-  const txt = (sc.oracle || sc.text || '').toLowerCase();
+function countColoredPips(mana) {
+  const syms = String(mana || '').match(/\{[^}]+\}/g) || [];
+  let n = 0;
+  syms.forEach(t => { if (/^\{[WUBRG](\/[WUBRGP2])?\}$/i.test(t)) n++; });
+  return n;
+}
+function cleanOracleSentences(oracle) {
+  return String(oracle || '')
+    .replace(/\([^)]*\)/g, '')
+    .split(/\n+/)
+    .map(l => l.replace(/\s+/g, ' ').trim())
+    .filter(l => l.length > 6);
+}
+function getStudioDeckCtx() {
+  const dm = STATE.deckMeta || {};
+  const names = (STATE.fullDeck && STATE.fullDeck.cards ? STATE.fullDeck.cards.map(c => c.name) : []);
+  return { cmdSc: dm.cmdSc || null, themes: dm.themes || [], avgMv: dm.avgMv || null, deckNames: new Set(names.map(n => n.toLowerCase())) };
+}
+
+function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
+  ctx = ctx || getStudioDeckCtx();
+  const cmdSc = ctx.cmdSc || null;
+  const rawOracle = String(sc.oracle || sc.text || '');
+  const txt = rawOracle.toLowerCase();
+  const typeLine = String(sc.type || '');
+  const typeLow = typeLine.toLowerCase();
+  const mainType = typeLine.split('—')[0].trim() || 'Spell';
+  const mv = Number(sc.cmc || 0);
+  const coloredPips = countColoredPips(sc.mana);
+  const cmdTxt = String((cmdSc && (cmdSc.oracle || cmdSc.text)) || '').toLowerCase();
+  const activeCmd = cmdName || (cmdSc && cmdSc.name) || (STATE.deckMeta && STATE.deckMeta.commander) || '';
+
+  // 1. Detect granular mechanical roles
   const roles = [];
-  if (/draw (a|two|three|x|\d+) card|whenever.*draw/.test(txt)) roles.push('Card Draw');
-  if (/add \{|search your library for.*land|treasure token/.test(txt)) roles.push('Ramp');
-  if (/destroy target|exile target|counter target/.test(txt)) roles.push('Interaction');
-  if (/destroy all|exile all|each creature gets -/.test(txt)) roles.push('Board Wipe');
+  if (/without paying (its|their) mana cost|\bcascade\b|\bdiscover\b|\bparadigm\b/.test(txt)) roles.push('Free Spells');
+  if (/\bparadigm\b|\brebound\b|at the beginning of (your|each) (upkeep|first main|combat|end step)/.test(txt)) roles.push('Repeatable Engine');
+  if (/start your engines|max speed|your speed/.test(txt)) roles.push('Speed Engine');
+  if (/draw (a|two|three|four|x|\d+) card|whenever.*draw|exile.*top.*you may (play|cast)/.test(txt)) roles.push('Card Advantage');
+  if (/add \{|search your library for.*land|treasure token|cost \{[^}]+\} less/.test(txt)) roles.push('Ramp');
+  if (/destroy target|exile target|counter target|return target.*to its owner's hand/.test(txt)) roles.push('Interaction');
+  if (/destroy all|exile all|each creature gets -|damage to each creature/.test(txt)) roles.push('Board Wipe');
   if (/hexproof|indestructible|protection from|phase out/.test(txt)) roles.push('Protection');
   if (/search your library for a/.test(txt) && !/basic land/.test(txt)) roles.push('Tutor');
   if (/unless.*pays|spells.*cost \{?\d+\}? more|can't cast/.test(txt)) roles.push('Tax / Stax');
   if (/create.*token/.test(txt)) roles.push('Token Engine');
-  if (/return.*from your graveyard/.test(txt)) roles.push('Recursion');
-  if (!roles.length) roles.push((sc.type || '').split('—')[0].trim() || 'Synergy');
+  if (/return.*from your graveyard|reanimate|\bunearth\b|\bescape\b|\bflashback\b/.test(txt)) roles.push('Recursion');
+  if (/twice that many|additional time|double the (damage|number|amount|power)/.test(txt)) roles.push('Multiplier');
+  if (!roles.length) roles.push(mainType);
 
-  const mv = sc.cmc || 0;
+  // 2. Left Box — WHAT YOU ACTUALLY GET FOR THE MANA (Mechanical Breakdown)
   const good = [];
-  if (mv <= 2) good.push(`Ultra-efficient at ${mv} mana — comes down early and stays relevant all game.`);
-  else if (mv <= 4) good.push(`High impact for ${mv} mana — immediately advances our gameplan.`);
-  else good.push(`Game-ending top-end threat at ${mv} mana that demands an answer.`);
-  if (roles.includes('Card Draw')) good.push('Keeps your hand full so you never run out of gas in long pods.');
-  if (roles.includes('Interaction')) good.push('Flexible answer that stops opponents before they can combo off.');
-  if (roles.includes('Ramp')) good.push('Accelerates your mana curve ahead of the entire table.');
-  if (roles.includes('Protection')) good.push('Blows out targeted removal or board wipes to save your board.');
-  if (edh && edh.pct >= 15) good.push(`Proven Commander staple — played in ${edh.pct.toFixed(1)}% of eligible EDHREC decks.`);
-  else if (edh && edh.numDecks >= 15000) good.push(`Battle-tested across ${edh.numDecks.toLocaleString()} EDHREC decks.`);
 
+  const mvThreshold = txt.match(/total mana value (\d+) or greater/);
+  if (/without paying (its|their) mana cost/.test(txt) && /exile.*top of your library/.test(txt)) {
+    if (mvThreshold) {
+      good.push(`For ${mv} mana, exiles off the top until hitting ${mvThreshold[1]}+ total mana value and lets you cast ANY number of those spells for free — turning one cast into multiple free spells.`);
+    } else {
+      good.push(`Exiles cards off the top of your library and casts them for free, turning ${mv} mana into explosive multi-spell value.`);
+    }
+  } else if (/without paying (its|their) mana cost/.test(txt)) {
+    good.push(`Cheats spells or permanents directly onto the stack/battlefield for free, multiplying your mana output.`);
+  }
+
+  if (/\bparadigm\b/.test(txt)) {
+    good.push(`Paradigm exiles this spell and recasts a free copy at the start of every one of your first main phases — pay ${mv} mana once for free spells every single turn.`);
+  } else if (/\brebound\b/.test(txt)) {
+    good.push(`Rebound casts it a second time for free on your next upkeep — giving you 2× spell value and 2× cast triggers.`);
+  } else if (/\bwarp\b/.test(txt)) {
+    good.push(`Warp lets you deploy it early for cheap, trigger ETB/LTB payoffs, and recast it from exile later.`);
+  } else if (/\bcascade\b|\bdiscover\b/.test(txt)) {
+    good.push(`Chains directly into another free spell off the top of your library, guaranteeing a 2-for-1 on cast.`);
+  }
+
+  const turnTrig = rawOracle.match(/at the beginning of (your|each) (upkeep|first main phase|combat|end step)[^.\n]*/i);
+  if (turnTrig && !/\bparadigm\b/.test(txt)) {
+    const cleanT = turnTrig[0].replace(/\([^)]*\)/g, '').trim();
+    good.push(`Repeatable engine: ${cleanT.slice(0, 128)}${cleanT.length > 128 ? '…' : ''}.`);
+  }
+
+  if (/twice that many|additional time|double the (damage|number|amount|power)/.test(txt)) {
+    good.push(`Force-multiplier that doubles your engine's triggers, tokens, or damage — turning normal turns into lethal ones.`);
+  }
+
+  const redMatch = txt.match(/(noncreature|instant and sorcery|artifact|enchantment|creature)?\s*spells? you cast cost \{(\d+|x)\} less/);
+  if (redMatch) {
+    good.push(`Discounts ${redMatch[1] || 'your'} spells by {${redMatch[2].toUpperCase()}} — effectively generating multiple mana every turn you double-spell.`);
+  } else if (/search your library for.*land/.test(txt)) {
+    good.push(`Puts lands directly from your library onto the field — permanent ramp that survives artifact board wipes.`);
+  } else if (/treasure token/.test(txt)) {
+    good.push(`Creates Treasure tokens for burst mana fixing, instant-speed interaction, and artifact-count payoffs.`);
+  } else if (/add \{/.test(txt) && mv <= 3) {
+    good.push(`Low-cost mana accelerator (${mv} mana) that pulls you ahead of the table's curve right away.`);
+  }
+
+  if (/whenever.*draw (a|\d+) card/.test(txt)) {
+    good.push(`Repeatable card-draw engine that refills your hand automatically as you execute your normal gameplan.`);
+  } else if (/draw (two|three|four|five|x|\d+) cards/.test(txt)) {
+    good.push(`Burst card draw that reloads your hand with action and keeps you from stalling out mid-game.`);
+  }
+  if (/create.*token/.test(txt)) {
+    good.push(`Generates token bodies that simultaneously build board presence, combat pressure, and sacrifice/ETB fodder.`);
+  }
+  if (/destroy all|exile all|each creature gets -/.test(txt)) {
+    good.push(`Resets out-of-control boards in one card — crucial panic button when an opponent pulls ahead.`);
+  } else if (/destroy target|exile target|counter target/.test(txt)) {
+    good.push(`${/instant/i.test(typeLine) ? 'Instant-speed' : 'Targeted'} removal that stops opposing win-cons and problem permanents on demand.`);
+  }
+  if (/hexproof|indestructible|protection from|phase out/.test(txt)) {
+    good.push(`Protects your key board pieces from targeted removal and board wipes at critical moments.`);
+  }
+  if (/start your engines|max speed|your speed/.test(txt)) {
+    good.push(`Directly accelerates or pays off Speed — helping you hit and abuse Max Speed ahead of schedule.`);
+  }
+  if (/return.*from your graveyard/.test(txt)) {
+    good.push(`Recurs key pieces from your graveyard so removal and board wipes never permanently shut you down.`);
+  }
+  if (/extra combat|extra turn/.test(txt)) {
+    good.push(`Chains extra combat or turn steps to convert an established board straight into a table kill.`);
+  }
+
+  // Smart mechanical fallback using actual oracle text (no generic fluff!)
+  if (good.length < 2) {
+    const sents = cleanOracleSentences(rawOracle);
+    if (sents.length && !good.some(g => g.includes(sents[0].slice(0, 28)))) {
+      const s0 = sents[0].length > 135 ? sents[0].slice(0, 132) + '…' : sents[0];
+      good.push(`${mv ? `At ${mv} mana: ` : ''}${s0}`);
+    }
+    if (good.length < 2 && sents[1]) {
+      const s1 = sents[1].length > 135 ? sents[1].slice(0, 132) + '…' : sents[1];
+      good.push(s1);
+    }
+  }
+  if (good.length < 2 && edh && edh.numDecks >= 10000) {
+    good.push(`Proven across ${edh.numDecks.toLocaleString()} EDHREC decks (${edh.pct.toFixed(1)}% of eligible lists).`);
+  }
+
+  // 3. Right Box — HOW IT INTERACTS WITH YOUR COMMANDER & 99
   const why = [];
-  if (cmdName && typeof synVal === 'number' && synVal > 0.05) why.push(`+${Math.round(synVal * 100)}% EDHREC synergy directly with ${cmdName} — a signature piece of this strategy.`);
-  else if (edh && edh.topCommanders && edh.topCommanders.length) why.push(`Shines alongside commanders like ${edh.topCommanders.slice(0, 2).map(c => c.name).join(' & ')}.`);
-  if (sc.usd && sc.usd <= 3) why.push(`Budget-friendly pickup (~$${sc.usd.toFixed(2)}) with way higher ceiling than its price tag.`);
-  else if (sc.usd && sc.usd >= 20) why.push(`Premium staple (~$${sc.usd.toFixed(2)}) — major payoff worth prioritizing.`);
-  else why.push('Slots cleanly into the deck\'s core engine without awkward build-around hoops.');
-  if (edh && edh.topSynergies && edh.topSynergies.length) why.push(`Pairs naturally with ${edh.topSynergies.slice(0, 2).map(c => c.name).join(' and ')}.`);
-  return { roles: roles.slice(0, 3).join(', '), good: good.slice(0, 3).join('\n'), why: why.slice(0, 3).join('\n') };
+  const isCreature = /\bcreature\b/.test(typeLow);
+  const isNoncreature = !isCreature && !/\bland\b/.test(typeLow);
+  const isInstantOrSorc = /\b(instant|sorcery)\b/.test(typeLow);
+
+  if (activeCmd && cmdTxt) {
+    if (/noncreature spells you cast cost .* less/.test(cmdTxt) && isNoncreature) {
+      if (/speed/.test(cmdTxt)) {
+        const minCost = Math.max(coloredPips, mv - 4);
+        why.push(`${activeCmd} discounts noncreature spells by your Speed — dropping this ${mv}-mana ${mainType} down to as low as ${minCost} mana at Max Speed!`);
+      } else {
+        why.push(`${activeCmd} directly discounts this ${mv}-mana ${mainType}, letting you cast it turns ahead of curve.`);
+      }
+    } else if (/instant and sorcery spells you cast cost .* less/.test(cmdTxt) && isInstantOrSorc) {
+      why.push(`${activeCmd} reduces the cost of instants and sorceries, making this ${mv}-mana spell far easier to cast and double-spell.`);
+    } else if (/artifact spells you cast cost .* less/.test(cmdTxt) && /\bartifact\b/.test(typeLow)) {
+      why.push(`${activeCmd} discounts artifacts directly, accelerating this piece onto the board ahead of schedule.`);
+    }
+
+    if (/whenever you cast (an instant or sorcery|a noncreature)/.test(cmdTxt) && (isNoncreature || /\bparadigm\b|without paying/.test(txt))) {
+      why.push(`Directly triggers ${activeCmd}'s spell-cast ability${/\bparadigm\b|without paying/.test(txt) ? ' — and casting free copies/spells multiplies those triggers every turn!' : '.'}`);
+    }
+    if (/from exile|anywhere other than your hand/.test(cmdTxt) && (/exile.*cast|exile.*play|\bparadigm\b|\bcascade\b|\bdiscover\b|\bwarp\b/.test(txt))) {
+      why.push(`Casts spells directly from exile — triggering ${activeCmd}'s cast-from-exile payoff every time it fires!`);
+    }
+    if (/copy/.test(cmdTxt) && isInstantOrSorc) {
+      why.push(`High-impact ${mainType} target for ${activeCmd}'s copy effect — doubling the payoff for zero extra cards.`);
+    }
+    if (/speed|start your engines/.test(cmdTxt) && (/speed|start your engines/.test(txt) || /deals.*damage to (each|an) opponent|haste|first strike/.test(txt))) {
+      why.push(`Feeds ${activeCmd}'s Speed engine by pushing your Speed counter up early so your discounts and payoffs turn online fast.`);
+    }
+    if (/proliferate|\+1\/\+1 counter|poison counter|loyalty/.test(cmdTxt) && /proliferate|\+1\/\+1 counter|counter on|planeswalker|toxic|infect/.test(txt)) {
+      why.push(`Combines directly with ${activeCmd}'s counter/proliferate engine to snowball value every single turn cycle.`);
+    }
+    if (/token/.test(cmdTxt) && /token/.test(txt)) {
+      why.push(`Synergizes directly with ${activeCmd}'s token strategy to multiply board presence and payoffs.`);
+    }
+    if (/gain life|lifelink/.test(cmdTxt) && /gain.*life|lifelink|loses.*life/.test(txt)) {
+      why.push(`Triggers ${activeCmd}'s lifegain engine every turn to convert life swings into card advantage or table drain.`);
+    }
+    if (/sacrifice|dies/.test(cmdTxt) && /sacrifice|dies|create.*token|return.*graveyard/.test(txt)) {
+      why.push(`Fuels ${activeCmd}'s sacrifice/death-trigger loop so every creature generates extra value on the way out.`);
+    }
+    if (/enters/.test(cmdTxt) && /exile.*return|enters|create.*token/.test(txt)) {
+      why.push(`Stacks with ${activeCmd}'s ETB triggers to generate repeated enter-the-battlefield value.`);
+    }
+    if (/graveyard|mill/.test(cmdTxt) && /graveyard|mill|discard|flashback|escape|unearth/.test(txt)) {
+      why.push(`Turns your graveyard into a second hand alongside ${activeCmd}'s recursion/mill engine.`);
+    }
+    if (/artifact/.test(cmdTxt) && (/artifact|treasure/.test(txt) || /\bartifact\b/.test(typeLow))) {
+      why.push(`Counts toward and triggers ${activeCmd}'s artifact synergies while advancing your board.`);
+    }
+    if (/enchantment/.test(cmdTxt) && (/enchantment/.test(txt) || /\benchantment\b/.test(typeLow))) {
+      why.push(`Triggers ${activeCmd}'s enchantress payoffs and scales with your enchantment count.`);
+    }
+  }
+
+  if (mvThreshold && ctx.avgMv) {
+    why.push(`With your deck's ${ctx.avgMv} average mana value, exiling until ${mvThreshold[1]}+ MV reliably hits 2+ playable spells per trigger.`);
+  }
+  if (activeCmd && typeof synVal === 'number' && synVal > 0.05) {
+    why.push(`+${Math.round(synVal * 100)}% EDHREC synergy with ${activeCmd} — a proven high-lift card for this commander.`);
+  }
+  if (edh && edh.topSynergies && edh.topSynergies.length) {
+    const inDeck = ctx.deckNames && ctx.deckNames.size ? edh.topSynergies.filter(x => ctx.deckNames.has(x.name.toLowerCase())) : [];
+    if (inDeck.length) why.push(`Pairs directly with cards already in your 99: ${inDeck.slice(0, 2).map(c => c.name).join(' & ')}.`);
+    else if (why.length < 2) why.push(`Popular EDHREC pairings include ${edh.topSynergies.slice(0, 2).map(c => c.name).join(' and ')}.`);
+  }
+  if (why.length < 2 && edh && edh.topCommanders && edh.topCommanders.length && !activeCmd) {
+    why.push(`Top commanders playing this card: ${edh.topCommanders.slice(0, 2).map(c => c.name).join(' & ')}.`);
+  }
+  if (why.length < 2 && sc.usd) {
+    if (sc.usd <= 2.5) why.push(`Strong budget value at ~$${sc.usd.toFixed(2)} — punches way above its price tag.`);
+    else if (sc.usd >= 15) why.push(`Higher-ticket staple (~$${sc.usd.toFixed(2)}) — earns its slot as a major ceiling-raiser.`);
+  }
+  if (!why.length) {
+    const primaryTheme = (ctx.themes && ctx.themes[0]) || roles[0] || 'Core Value';
+    why.push(`Supports your ${primaryTheme} plan${activeCmd ? ` alongside ${activeCmd}` : ''} as a dedicated ${roles[0] || mainType} slot.`);
+  }
+
+  return {
+    roles: roles.slice(0, 3).join(', '),
+    good: good.slice(0, 3).join('\n'),
+    why: why.slice(0, 3).join('\n')
+  };
+}
+
+function refreshActiveCardNotes() {
+  const s = STATE.slides[STATE.active];
+  if (!s || !s.sc) return;
+  const auto = autoAnalyzeCard(s.sc, s.edh, s.cmdName, s.cmdSyn, getStudioDeckCtx());
+  s.roles = auto.roles;
+  s.good = auto.good;
+  s.why = auto.why;
+  s._userEdited = false;
+  saveState();
+  renderAll();
+  setStatus(`✨ Refreshed mechanical & Commander synergy notes for ${s.sc.name}!`);
 }
 
 async function fetchScryfallCard(name) {
@@ -1171,9 +1373,15 @@ async function enrichSlideIfNeeded(s) {
     ]);
     s.sc = Object.assign({}, s.sc, sc);
     if (edh) s.edh = edh;
+    if (!s._userEdited) {
+      const auto = autoAnalyzeCard(s.sc, s.edh, s.cmdName, s.cmdSyn, getStudioDeckCtx());
+      s.roles = auto.roles;
+      s.good = auto.good;
+      s.why = auto.why;
+    }
     s._enriched = true;
     saveState();
-    if (STATE.slides[STATE.active] === s) renderSlide();
+    if (STATE.slides[STATE.active] === s) { renderEditor(); renderSlide(); }
   } finally { s._enriching = false; }
 }
 
@@ -1233,6 +1441,13 @@ async function buildCommanderDeckTech(deck, mode) {
     why: `Removal: ${analysis.removal} (8–12)\nBoard Wipes: ${analysis.wipes} (2–4)\nProtection: ${analysis.prot} (4–8)`
   });
 
+  const deckCtx = {
+    cmdSc,
+    themes: analysis.themes.map(t => t.name),
+    avgMv: analysis.avgMv,
+    deckNames: new Set((deck.cards || []).map(c => (c.name || '').toLowerCase()))
+  };
+
   if (mode === 'all') {
     // Full Deck Mode: Group EVERY nonland card by Key Deck Themes & Packages!
     let seq = 10;
@@ -1252,11 +1467,11 @@ async function buildCommanderDeckTech(deck, mode) {
       // Individual Card Breakdown Slides for every card in this theme
       items.forEach((c, idx) => {
         const scObj = { name: c.name, mana: c.mana || '', cmc: c.cmc || 0, type: c.type || '', oracle: c.text || '', artist: c.artist || '', set: c.set || '', year: '', colors: c.colors || [], usd: c.usd, img: c.img || '', imgBack: '' };
-        const auto = autoAnalyzeCard(scObj, null, cmdSc.name, c.syn);
+        const auto = autoAnalyzeCard(scObj, null, cmdSc.name, c.syn, deckCtx);
         slides.push({
           id: Date.now() + seq++, kind: 'card', group: bucket, rank: `${bucket.split(' ')[0]} #${idx + 1}`,
           cmdName: cmdSc.name, cmdSyn: c.syn, sc: scObj, edh: null, flipped: false, _enriched: false,
-          roles: auto.roles, headL: "✨ Why It's Good", headR: '🎯 Role In This Theme',
+          roles: auto.roles, headL: "✨ What You Get", headR: '🤝 Commander & Deck Synergy',
           good: auto.good, why: auto.why
         });
       });
@@ -1269,11 +1484,11 @@ async function buildCommanderDeckTech(deck, mode) {
       try {
         const sc = await fetchScryfallCard(pick.name);
         const edh = await fetchEdhrecCard(sc.name);
-        const auto = autoAnalyzeCard(sc, edh, cmdSc.name, pick.syn);
+        const auto = autoAnalyzeCard(sc, edh, cmdSc.name, pick.syn, deckCtx);
         slides.push({
           id: Date.now() + 10 + i, kind: 'card', group: pick.bucket || '🔥 Top 5 Synergy', rank: `#${i + 1}`,
           cmdName: cmdSc.name, cmdSyn: pick.syn, sc, edh, flipped: false, _enriched: true,
-          roles: auto.roles, headL: "✨ Why It's Good", headR: '🎯 Why Play It In Your Deck',
+          roles: auto.roles, headL: "✨ What You Get", headR: '🤝 Commander & Deck Synergy',
           good: auto.good, why: auto.why
         });
       } catch (e) {}
@@ -1294,7 +1509,7 @@ async function buildCommanderDeckTech(deck, mode) {
   STATE.slides = slides;
   STATE.active = 0;
   STATE.groupFilter = 'ALL';
-  STATE.deckMeta = { name: deck.name, commander: cmdSc.name, themes: analysis.themes.map(t => t.name), totalUsd: analysis.totalUsd };
+  STATE.deckMeta = { name: deck.name, commander: cmdSc.name, cmdSc, themes: analysis.themes.map(t => t.name), avgMv: analysis.avgMv, totalUsd: analysis.totalUsd };
   // Save full 100-card roster (Commander + all 99 including lands) for the interactive 100-Card Overview Board
   const synMap = (cmdEdh && cmdEdh.synMap) || new Map();
   const fullCards = [];
@@ -1423,8 +1638,8 @@ function setGroupFilter(g) { STATE.groupFilter = g; renderList(); }
 function selectSlide(i) { STATE.active = i; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[i]); }
 function stepSlide(d) { if (!STATE.slides.length) return; STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]); }
 function moveSlide(i, d, ev) { ev.stopPropagation(); const j = i + d; if (j < 0 || j >= STATE.slides.length) return; const tmp = STATE.slides[i]; STATE.slides[i] = STATE.slides[j]; STATE.slides[j] = tmp; STATE.active = j; saveState(); renderAll(); }
-function removeSlide(i, ev) { ev.stopPropagation(); STATE.slides.splice(i, 1); if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1); saveState(); renderAll(); }
-function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; saveState(); renderSlide(); renderList(); }
+function removeSlide(i, ev) { if (ev) ev.stopPropagation(); STATE.slides.splice(i, 1); if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1); saveState(); renderAll(); }
+function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; if (k === 'good' || k === 'why') s._userEdited = true; saveState(); renderSlide(); renderList(); }
 function flipActiveCard() { const s = STATE.slides[STATE.active]; if (!s || !s.sc || !s.sc.imgBack) return; s.flipped = !s.flipped; saveState(); renderSlide(); }
 
 function colorGlow(colors) {
