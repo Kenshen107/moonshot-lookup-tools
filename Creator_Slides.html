@@ -318,6 +318,8 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
   border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
   box-shadow: 0 26px 70px rgba(0,0,0,0.88); max-height: 88vh; overflow-y: auto;
 }
+.thumb-card { max-width: 760px; }
+.thumb-card canvas { width: 100%; height: auto; flex: none; border-radius: 8px; border: 1px solid var(--border); }
 .modal-card h2 { font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--gold); display: flex; justify-content: space-between; align-items: center; }
 
 /* 16:9 Broadcast Slide — Full-Bleed Art Backdrop, Big Card, Large Typography, Zero Dead Space */
@@ -616,6 +618,10 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <div class="menu-pop" id="exportMenu">
         <button onclick="closeExportMenu(); exportSlidePNG();">🖼️ Download 1080p PNG</button>
         <button onclick="closeExportMenu(); copyYouTubeDesc();">📋 Copy YouTube Chapters &amp; Desc</button>
+        <button onclick="closeExportMenu(); openThumbMaker();">🎯 Make Thumbnail (1280×720)</button>
+        <hr>
+        <button onclick="closeExportMenu(); saveProjectFile();">💾 Save Project File</button>
+        <button onclick="closeExportMenu(); $('projectFile').click();">📂 Open Project File</button>
         <hr>
         <button onclick="closeExportMenu(); resetStudio();" style="color:#fda4af;">🗑️ Reset Studio (Clear All)</button>
       </div>
@@ -623,6 +629,32 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
     <button class="btn icon-only" id="btnToggleRight" onclick="togglePane('right')" title="Toggle Slide Inspector (])">◨</button>
   </div>
 </header>
+
+<input type="file" id="projectFile" accept=".json,application/json" style="display:none;" onchange="openProjectFile(this)">
+
+<!-- Thumbnail maker -->
+<div class="modal-bg" id="thumbModal" onclick="if(event.target===this)closeThumbMaker()">
+  <div class="modal-card thumb-card">
+    <h2><span>🎯 Thumbnail Maker</span><button class="btn small" onclick="closeThumbMaker()">✕</button></h2>
+    <canvas id="thCanvas" width="1280" height="720" aria-label="Thumbnail preview"></canvas>
+    <div class="field"><label for="thHead">Big words (3 or 4 read best, Enter for a new line)</label><textarea id="thHead" rows="2" oninput="thumbChanged()"></textarea></div>
+    <div class="field-row">
+      <div class="field"><label for="thSub">Small line</label><input type="text" id="thSub" oninput="thumbChanged()"></div>
+      <div class="field"><label for="thColor">Word color</label><select id="thColor" onchange="thumbChanged()"><option value="#ffd34d">Gold</option><option value="#ffffff">White</option><option value="#5ee7ff">Cyan</option><option value="#ff5c6c">Red</option><option value="#7dff8a">Green</option></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="thCard">Card</label><select id="thCard" onchange="thumbChanged()"></select></div>
+      <div class="field"><label for="thOther">Or look up another card</label><input type="text" id="thOther" placeholder="Card name, then Enter" onkeydown="if(event.key==='Enter')thumbLookup()"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="thBg">Background</label><select id="thBg" onchange="thumbChanged()"><option value="gilded-sanctum">Gilded Sanctum</option><option value="emberforge">Emberforge</option><option value="tidecrown">Tidecrown</option><option value="grave-lantern">Grave Lantern</option><option value="verdant-hollow">Verdant Hollow</option><option value="dawnspire">Dawnspire</option><option value="frostveil">Frostveil</option><option value="own">My own picture</option></select></div>
+      <div class="field"><label for="thSide">Card on the</label><select id="thSide" onchange="thumbChanged()"><option value="right">Right</option><option value="left">Left</option></select></div>
+    </div>
+    <div class="field"><label for="thOwn">My own picture (for example from Midjourney)</label><input type="file" id="thOwn" accept="image/*" onchange="thumbOwnPicture(this)"></div>
+    <div id="thMsg" style="font-size:0.8rem;color:var(--muted);min-height:1.2em;" role="status"></div>
+    <button class="btn gold" onclick="downloadThumb()">⬇ Download Thumbnail</button>
+  </div>
+</div>
 
 <!-- Unified Deck Loader Modal (Saved Decks + Paste List + Samples) -->
 <div class="modal-bg" id="deckModal" onclick="if(event.target===this)closeDeckModal()">
@@ -934,6 +966,9 @@ function loadState() {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (raw && Array.isArray(raw.slides)) Object.assign(STATE, raw);
   } catch (e) {}
+  applyStateToControls();
+}
+function applyStateToControls() {
   if ($('deckTitle')) $('deckTitle').value = STATE.title;
   if ($('themeSel')) $('themeSel').value = STATE.theme || 'prismatic';
   if ($('chkCam')) $('chkCam').checked = !!STATE.showCam;
@@ -946,7 +981,8 @@ function saveState() {
   if ($('themeSel')) STATE.theme = $('themeSel').value;
   if ($('chkCam')) STATE.showCam = $('chkCam').checked;
   if ($('chkSyn')) STATE.showSyn = $('chkSyn').checked;
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); } catch (e) {}
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); }
+  catch (e) { setStatus('⚠️ This browser is out of storage. Use Export → Save Project File to keep your work.'); }
 }
 function setStatus(msg) {
   const el = $('statusMsg'); if (!el) return;
@@ -2118,7 +2154,7 @@ function applyTeleFont() {
 }
 
 // ---- Live Recording Timer & Automatic YouTube Chapter Stamper ----
-let _recStart = 0, _recTick = null, _recChapters = [];
+let _recStart = 0, _recTick = null;
 function fmtMMSS(sec) {
   const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
@@ -2128,8 +2164,10 @@ function recordSlideTimestamp() {
   const s = STATE.slides[STATE.active]; if (!s) return;
   const label = `${s.rank ? s.rank + ' ' : ''}${s.title || (s.sc ? s.sc.name : 'Slide')}`.trim();
   const sec = Math.max(0, Math.floor((Date.now() - _recStart) / 1000));
-  if (_recChapters.length && _recChapters[_recChapters.length - 1].label === label) return;
-  _recChapters.push({ sec, label });
+  const list = STATE.chapters || (STATE.chapters = []);
+  if (list.length && list[list.length - 1].label === label) return;
+  list.push({ sec, label });
+  saveState();
 }
 function toggleRecTimer() {
   const btns = [$('recTimerBtn'), $('teleRecBtn')].filter(Boolean);
@@ -2137,11 +2175,11 @@ function toggleRecTimer() {
   if (_recStart) {
     clearInterval(_recTick); _recTick = null; _recStart = 0;
     btns.forEach(b => b.classList.remove('recording'));
-    setStatus(`⏱️ Stopped timer (${_recChapters.length} chapters stamped — click Export → Copy YouTube Chapters!)`);
+    setStatus(`⏱️ Stopped timer (${(STATE.chapters || []).length} chapters stamped — click Export → Copy YouTube Chapters!)`);
     return;
   }
   _recStart = Date.now();
-  _recChapters = [];
+  STATE.chapters = [];
   recordSlideTimestamp();
   btns.forEach(b => b.classList.add('recording'));
   txts.forEach(t => t.textContent = '00:00');
@@ -2283,18 +2321,31 @@ async function exportSlidePNG() {
   save();
 }
 
+// YouTube only shows chapters that start at 0:00, number at least three and last 10 seconds each
+function youTubeChapters(list) {
+  const out = [];
+  (list || []).forEach(c => {
+    const sec = out.length ? c.sec : 0;
+    if (!out.length || sec - out[out.length - 1].sec >= 10) out.push({ sec, label: c.label });
+    else if (out.length > 1) out[out.length - 1].label = c.label; // skipped past quickly: keep where you stopped
+  });
+  return out.length >= 3 ? out : [];
+}
+
 function copyYouTubeDesc() {
   if (!STATE.slides.length) return;
   const lines = [STATE.title || 'Commander Deck Tech'];
   if (STATE.deckMeta) lines.push(`Commander: ${STATE.deckMeta.commander} · Themes: ${(STATE.deckMeta.themes || []).join(', ')} · Est. ~$${Math.round(STATE.deckMeta.totalUsd || 0)}`);
-  lines.push('', '⏱️ Chapters:');
-  if (_recChapters.length >= 2) {
-    _recChapters.forEach(c => lines.push(`${fmtMMSS(c.sec)} ${c.label}`));
+  const ch = youTubeChapters(STATE.chapters);
+  if (ch.length) {
+    lines.push('', '⏱️ Chapters:');
+    ch.forEach(c => lines.push(`${fmtMMSS(c.sec)} ${c.label}`));
   } else {
-    STATE.slides.forEach((s, i) => lines.push(`${i}:00 ${s.rank || ('#' + (i + 1))} ${s.title || (s.sc ? s.sc.name : '')}`));
+    lines.push('', '📋 In this video:');
+    STATE.slides.forEach((s, i) => lines.push(`• ${s.rank ? s.rank + ' ' : ''}${s.title || (s.sc ? s.sc.name : 'Slide ' + (i + 1))}`));
   }
   lines.push('', '🎮 Play & test this deck free in your browser: https://spellslingerduels.app/');
-  navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus(_recChapters.length >= 2 ? '✅ Copied YouTube description + REAL timed chapters!' : '✅ Copied YouTube description + chapters!')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
+  navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus(ch.length ? '✅ Copied YouTube description with your timed chapters!' : '✅ Copied without chapter times. Run the ● timer while recording (3+ slides, 10s each) to get them.')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
 }
 
 function resetStudio() {
@@ -2306,6 +2357,8 @@ function resetStudio() {
   STATE.fullDeck = null;
   STATE.ovCustomCols = {};
   STATE.ovExtraGroups = [];
+  STATE.thumb = null;
+  STATE.chapters = [];
   STATE.title = 'Commander Deck Tech';
   $('deckTitle').value = STATE.title;
   saveState();
@@ -2328,6 +2381,196 @@ function loadLocalSavedDeck(mode) {
   const d = SAVED_DECKS[Number(sel.value)];
   if (d) buildCommanderDeckTech(d, mode || 'summary');
 }
+
+// ---- Project files: everything in the studio, saved to a file you keep ----
+const BLANK_STATE = JSON.stringify(STATE);
+const PROJECT_APP = 'spellslinger-creator-studio';
+function fileSlug() { return String(($('deckTitle') && $('deckTitle').value) || 'video').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'video'; }
+function downloadURL(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function saveProjectFile() {
+  saveState();
+  const blob = new Blob([JSON.stringify({ app: PROJECT_APP, version: 1, saved: new Date().toISOString(), state: STATE })], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  downloadURL(url, `${fileSlug()}-${new Date().toISOString().slice(0, 10)}.json`);
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  setStatus(`💾 Saved ${STATE.slides.length} slides to a project file`);
+}
+// A file can come from anyone, so nothing in it may turn into page markup or a script
+function cleanProject(v, key) {
+  if (typeof v === 'string') {
+    if (/^(img|imgBack|artCrop|own)$/.test(key)) return /^(https:\/\/|spellslinger\/|data:image\/)[^\s"'<>()\\]*$/.test(v) ? v : '';
+    const s = v.replace(/</g, '‹').replace(/>/g, '›').replace(/"([^"]*)"/g, '“$1”').replace(/"/g, '”').replace(/`/g, '’');
+    return key === 'id' ? s.replace(/[^\w.-]/g, '') : s;
+  }
+  if (Array.isArray(v)) return v.map(x => cleanProject(x, key));
+  if (v && typeof v === 'object') {
+    const out = {};
+    Object.keys(v).forEach(k => { if (k !== '__proto__') out[cleanProject(k, '')] = cleanProject(v[k], k); });
+    return out;
+  }
+  return v;
+}
+async function openProjectFile(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 20e6) throw new Error('too big');
+    const data = JSON.parse(await file.text());
+    if (!data || data.app !== PROJECT_APP || !data.state || !Array.isArray(data.state.slides)) throw new Error('not a project');
+    if (STATE.slides.length && !confirm(`Replace the ${STATE.slides.length} slides on screen with this project (${data.state.slides.length} slides)? Save the current one first if you want to keep it.`)) return;
+    Object.keys(STATE).forEach(k => delete STATE[k]);
+    Object.assign(STATE, JSON.parse(BLANK_STATE), cleanProject(data.state, ''));
+    STATE.active = Math.min(Math.max(0, STATE.active | 0), Math.max(0, STATE.slides.length - 1));
+    applyStateToControls();
+    renderAll();
+    if (document.body.classList.contains('mode-overview')) renderOverview();
+    saveState();
+    setStatus(`📂 Opened ${STATE.slides.length} slides`);
+  } catch (e) {
+    alert("That file isn't a Creator Studio project, so nothing was changed.");
+  }
+}
+
+// ---- Thumbnail maker (1280×720, the size YouTube asks for) ----
+const thImages = new Map();
+function thImage(src) {
+  if (!thImages.has(src)) thImages.set(src, new Promise((res, rej) => {
+    const im = new Image();
+    if (!src.startsWith('data:')) im.crossOrigin = 'anonymous';
+    im.onload = () => res(im); im.onerror = () => { thImages.delete(src); rej(new Error(src)); };
+    im.src = src;
+  }));
+  return thImages.get(src);
+}
+function thumbCards() {
+  const seen = new Map();
+  const add = c => { if (c && c.img && c.name && !seen.has(c.name)) seen.set(c.name, c.img); };
+  if (STATE.thumb && STATE.thumb.card) add(STATE.thumb.card);
+  add(STATE.deckMeta && STATE.deckMeta.cmdSc);
+  STATE.slides.forEach(s => { if (s.kind === 'commander') add(s.sc); });
+  STATE.slides.forEach(s => { add(s.sc); (s.cards || []).forEach(add); });
+  return seen;
+}
+function fillThumbCards(pick) {
+  const cards = thumbCards(), sel = $('thCard');
+  sel.innerHTML = '<option value="">No card</option>' + [...cards.keys()].map(n => `<option>${esc(n)}</option>`).join('');
+  sel.value = cards.has(pick) ? pick : '';
+}
+function openThumbMaker() {
+  const cmd = (STATE.deckMeta && STATE.deckMeta.commander) || '';
+  const t = STATE.thumb || (STATE.thumb = {
+    head: cmd ? cmd.split(/,| \/\/ /)[0].toUpperCase() + '\nDECK TECH' : 'DECK TECH', sub: 'COMMANDER', color: '#ffd34d', side: 'right',
+    bg: PAINTED_BG[STATE.theme] ? STATE.theme : 'gilded-sanctum', card: null, own: ''
+  });
+  $('thHead').value = t.head; $('thSub').value = t.sub; $('thColor').value = t.color; $('thSide').value = t.side; $('thBg').value = t.bg;
+  const first = thumbCards().keys().next().value;
+  fillThumbCards(t.card ? t.card.name : (t.picked ? '' : first));
+  $('thMsg').textContent = '';
+  $('thumbModal').classList.add('open');
+  thumbChanged();
+}
+function closeThumbMaker() { $('thumbModal').classList.remove('open'); }
+function thumbChanged() {
+  const t = STATE.thumb; if (!t) return;
+  const name = $('thCard').value, img = thumbCards().get(name);
+  Object.assign(t, { head: $('thHead').value, sub: $('thSub').value, color: $('thColor').value, side: $('thSide').value, bg: $('thBg').value, card: img ? { name, img } : null, picked: true });
+  saveState();
+  drawThumb();
+}
+async function thumbLookup() {
+  const name = $('thOther').value.trim(); if (!name) return;
+  $('thMsg').textContent = 'Looking up…';
+  try {
+    const c = await fetchScryfallCard(name);
+    STATE.thumb.card = { name: c.name, img: c.img };
+    fillThumbCards(c.name); $('thOther').value = ''; $('thMsg').textContent = '';
+    thumbChanged();
+  } catch (e) { $('thMsg').textContent = "Couldn't find that card."; }
+}
+async function thumbOwnPicture(input) {
+  const file = input.files && input.files[0]; if (!file) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image();
+    await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
+    const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+    coverImage(cv.getContext('2d'), im, 1280, 720);
+    STATE.thumb.own = cv.toDataURL('image/jpeg', 0.85);
+    $('thBg').value = 'own';
+    thumbChanged();
+  } catch (e) { $('thMsg').textContent = "Couldn't read that picture."; }
+  URL.revokeObjectURL(url);
+}
+function coverImage(ctx, im, W, H) {
+  const k = Math.max(W / im.width, H / im.height);
+  ctx.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k);
+}
+let thDrawId = 0;
+async function drawThumb() {
+  const t = STATE.thumb, id = ++thDrawId, problems = [];
+  const bgSrc = t.bg === 'own' ? t.own : `spellslinger/art/themes/${t.bg}/bg.jpg`;
+  const load = async (src, what) => { if (!src) return null; try { return await thImage(src); } catch (e) { problems.push(what); return null; } };
+  const [bg, card] = await Promise.all([load(bgSrc, 'background'), load(t.card && t.card.img, 'card picture')]);
+  try { await document.fonts.load('900 100px Inter'); } catch (e) {}
+  if (id !== thDrawId) return;
+  const ctx = $('thCanvas').getContext('2d'), W = 1280, H = 720, right = t.side !== 'left';
+  ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, W, H);
+  if (bg) coverImage(ctx, bg, W, H);
+  const dim = ctx.createLinearGradient(right ? 0 : W, 0, right ? W : 0, 0);
+  dim.addColorStop(0, 'rgba(4,6,12,0.82)'); dim.addColorStop(0.55, 'rgba(4,6,12,0.45)'); dim.addColorStop(1, 'rgba(4,6,12,0.1)');
+  ctx.fillStyle = dim; ctx.fillRect(0, 0, W, H);
+  if (card) {
+    const h = 640, w = h * 63 / 88;
+    ctx.save();
+    ctx.translate(right ? W - 60 - w / 2 : 60 + w / 2, H / 2);
+    ctx.rotate((right ? 5 : -5) * Math.PI / 180);
+    ctx.shadowColor = t.color; ctx.shadowBlur = 45; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, w * 0.045); ctx.fill();
+    ctx.shadowBlur = 0; ctx.clip(); ctx.drawImage(card, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+  const room = card ? 660 : 1160, x = right || !card ? 60 : W - 60 - room;
+  const typed = t.head.split('\n').map(l => l.trim().toUpperCase()).filter(Boolean).slice(0, 4);
+  const font = n => `900 ${n}px Inter, Impact, sans-serif`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  // Long lines wrap onto new ones so the words stay big; each keeps the color of the line it came from
+  const wrapAt = n => {
+    ctx.font = font(n);
+    return typed.flatMap((line, from) => line.split(/\s+/).reduce((out, word) => {
+      const last = out[out.length - 1];
+      if (last && ctx.measureText(last.text + ' ' + word).width <= room) last.text += ' ' + word;
+      else out.push({ text: word, from });
+      return out;
+    }, []));
+  };
+  let size = 190, lines = wrapAt(size);
+  while (size > 50 && (lines.some(l => ctx.measureText(l.text).width > room) || lines.length * size * 1.05 > 540)) lines = wrapAt(size -= 4);
+  const subH = t.sub.trim() ? 80 : 0;
+  let y = (H - lines.length * size * 1.05 - subH) / 2;
+  if (subH) {
+    ctx.font = font(40);
+    const label = t.sub.trim().toUpperCase(), w = Math.min(room, ctx.measureText(label).width + 40);
+    ctx.fillStyle = t.color; ctx.beginPath(); ctx.roundRect(x, y, w, 60, 10); ctx.fill();
+    ctx.fillStyle = '#0b1020'; ctx.fillText(label, x + 20, y + 44, w - 40);
+    y += subH;
+  }
+  ctx.font = font(size);
+  lines.forEach((l, i) => {
+    const by = y + size * 0.86 + i * size * 1.05;
+    ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(0,0,0,0.92)'; ctx.strokeText(l.text, x, by, room);
+    ctx.fillStyle = l.from === 0 ? t.color : '#ffffff'; ctx.fillText(l.text, x, by, room);
+  });
+  $('thMsg').textContent = problems.length ? `Couldn't load the ${problems.join(' and ')}.` : '';
+}
+async function downloadThumb() {
+  await drawThumb();
+  try {
+    downloadURL($('thCanvas').toDataURL('image/jpeg', 0.92), `${fileSlug()}-thumbnail.jpg`);
+    $('thMsg').textContent = 'Downloaded. It is 1280×720 and well under YouTube\'s 2 MB limit.';
+  } catch (e) { $('thMsg').textContent = 'This browser blocked the download. Open the studio from the website, not from a file on your computer.'; }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeThumbMaker(); });
 
 loadState();
 refreshSavedDecks();
