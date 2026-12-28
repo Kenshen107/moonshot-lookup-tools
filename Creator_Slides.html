@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Spellslinger Creator Studio // Commander Deck Tech &amp; Top-5 Slides</title>
+<title>Spellslinger Creator Studio // Commander Deck Tech &amp; Card Breakdown Slides</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -16,16 +16,16 @@
 body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
 
 .studio-bar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 20px; background: #0b0e18; border-bottom: 1px solid rgba(230,190,108,0.25);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 18px; background: #0b0e18; border-bottom: 1px solid rgba(230,190,108,0.25);
 }
-.brand h1 { font-family: 'Cinzel', serif; font-size: 1.12rem; letter-spacing: 0.06em; color: #fbf5e6; }
-.brand span { font-size: 0.7rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.12em; display: block; }
+.brand h1 { font-family: 'Cinzel', serif; font-size: 1.08rem; letter-spacing: 0.06em; color: #fbf5e6; }
+.brand span { font-size: 0.68rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.12em; display: block; }
 .bar-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .btn {
-  padding: 7px 13px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.14);
-  background: rgba(255,255,255,0.06); color: var(--text); font-size: 0.8rem; font-weight: 600;
-  cursor: pointer; font-family: inherit; transition: border-color 0.14s, background 0.14s;
+  padding: 7px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06); color: var(--text); font-size: 0.79rem; font-weight: 600;
+  cursor: pointer; font-family: inherit; transition: border-color 0.14s, background 0.14s; white-space: nowrap;
 }
 .btn:hover { border-color: var(--gold); background: rgba(255,255,255,0.12); }
 .btn.gold { background: linear-gradient(180deg, #f1cb77, #c89235); color: #161005; border-color: #f7dc96; font-weight: 700; }
@@ -34,18 +34,21 @@ body { background: var(--bg); color: var(--text); font-family: 'Inter', system-u
 .btn.small { padding: 4px 9px; font-size: 0.74rem; border-radius: 7px; }
 select, input[type="text"], textarea {
   padding: 8px 11px; border-radius: 9px; background: #090c15; border: 1px solid rgba(255,255,255,0.15);
-  color: var(--text); font-size: 0.83rem; font-family: inherit;
+  color: var(--text); font-size: 0.83rem; font-family: inherit; width: 100%;
 }
-textarea { width: 100%; resize: vertical; min-height: 62px; line-height: 1.45; }
+.bar-acts select, .bar-acts input[type="text"] { width: auto; }
+textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
 
-.workspace { flex: 1; display: grid; grid-template-columns: 350px minmax(0, 1fr); min-height: 0; }
-@media (max-width: 1060px) { .workspace { grid-template-columns: 1fr; } }
+/* Wider, Comfortable Sidebar (430px) */
+.workspace { flex: 1; display: grid; grid-template-columns: 430px minmax(0, 1fr); min-height: 0; }
+@media (max-width: 1120px) { .workspace { grid-template-columns: 360px minmax(0, 1fr); } }
+@media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
 
 .sidebar {
-  background: var(--panel); border-right: 1px solid var(--border); padding: 14px;
-  display: flex; flex-direction: column; gap: 14px; overflow-y: auto; max-height: calc(100vh - 60px);
+  background: var(--panel); border-right: 1px solid var(--border); padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 14px; overflow-y: auto; overflow-x: hidden; max-height: calc(100vh - 58px);
 }
-.sec-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.sec-title { font-size: 0.73rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--gold); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
 .add-box { position: relative; display: flex; gap: 6px; }
 .add-box input { flex: 1; min-width: 0; }
 .ac-list {
@@ -57,117 +60,146 @@ textarea { width: 100%; resize: vertical; min-height: 62px; line-height: 1.45; }
 .ac-item:hover { background: rgba(230,190,108,0.15); color: #fff; }
 .ac-list:empty { display: none; }
 
-.slide-list { display: grid; gap: 7px; }
-.slide-item {
-  display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 10px;
-  background: #0b0f1b; border: 1px solid var(--border); cursor: pointer;
+.group-filter { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.g-pill {
+  padding: 3px 9px; border-radius: 999px; font-size: 0.71rem; font-weight: 600; cursor: pointer;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: var(--muted);
 }
-.slide-item.active { border-color: var(--gold); background: rgba(230,190,108,0.1); }
-.slide-item img { width: 32px; height: 44px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #141928; }
-.slide-item .ico-thumb { width: 32px; height: 44px; border-radius: 5px; background: rgba(230,190,108,0.14); border: 1px solid rgba(230,190,108,0.3); display: flex; align-items: center; justify-content: center; font-size: 1.05rem; flex-shrink: 0; }
+.g-pill.on { background: rgba(230,190,108,0.18); border-color: var(--gold); color: #fde68a; }
+
+.slide-list { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; padding-right: 4px; }
+.slide-group-hdr {
+  font-size: 0.69rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--cyan); padding: 6px 4px 2px; border-bottom: 1px solid rgba(88,166,255,0.2);
+}
+.slide-item {
+  display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 10px;
+  background: #0b0f1b; border: 1px solid var(--border); cursor: pointer; min-width: 0;
+}
+.slide-item.active { border-color: var(--gold); background: rgba(230,190,108,0.12); }
+.slide-item img { width: 30px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #141928; }
+.slide-item .ico-thumb { width: 30px; height: 42px; border-radius: 5px; background: rgba(230,190,108,0.14); border: 1px solid rgba(230,190,108,0.3); display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
 .slide-item-info { flex: 1; min-width: 0; }
 .slide-item-info strong { display: block; font-size: 0.81rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .slide-item-info span { font-size: 0.71rem; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.slide-item-btns { display: flex; gap: 3px; }
-.icon-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); width: 24px; height: 24px; border-radius: 6px; cursor: pointer; font-size: 0.72rem; }
+.slide-item-btns { display: flex; gap: 3px; flex-shrink: 0; }
+.icon-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--muted); width: 23px; height: 23px; border-radius: 6px; cursor: pointer; font-size: 0.7rem; }
 .icon-btn:hover { color: #fff; border-color: var(--gold); }
 
-.edit-panel { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
-.field label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.edit-panel { display: grid; gap: 9px; padding-top: 10px; border-top: 1px solid var(--border); }
+.field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .chk-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); }
 .chk-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-.status-msg { font-size: 0.78rem; color: var(--cyan); min-height: 18px; margin-top: 4px; }
+.status-msg { font-size: 0.77rem; color: var(--cyan); min-height: 18px; margin-top: 4px; }
 
+/* Right Live Stage */
 .stage-wrap {
-  padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
   background: radial-gradient(circle at 50% 20%, #141c33 0%, #070910 72%);
   overflow: auto;
 }
-.slide-nav { display: flex; align-items: center; gap: 12px; font-size: 0.84rem; color: var(--muted); }
+.slide-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; font-size: 0.84rem; color: var(--muted); }
 
-/* 16:9 Broadcast Slide */
+/* 16:9 Broadcast Slide — Container-Query (cqi) Responsive Typography so Fullscreen & Small Preview Both Fill Cleanly! */
 .slide-stage {
-  width: 100%; max-width: 1120px; aspect-ratio: 16 / 9; position: relative; overflow: hidden;
-  border-radius: 18px; border: 1px solid rgba(230,190,108,0.34);
+  container-type: inline-size;
+  width: 100%; max-width: 1240px; aspect-ratio: 16 / 9; position: relative; overflow: hidden;
+  border-radius: 16px; border: 1px solid rgba(230,190,108,0.34);
   box-shadow: 0 28px 70px rgba(0,0,0,0.82);
-  display: grid; grid-template-columns: 34% 1fr; gap: 28px; padding: 32px 36px;
+  display: grid; grid-template-columns: 33% 1fr; gap: 2.6cqi; padding: 2.8cqi 3.2cqi;
   background: radial-gradient(circle at 18% 35%, var(--glow, rgba(88,166,255,0.22)), transparent 55%),
               linear-gradient(135deg, #0b1020 0%, #0e1529 52%, #080b14 100%);
 }
-.slide-stage.full-col { grid-template-columns: 1fr; gap: 16px; }
+.slide-stage.full-col { grid-template-columns: 1fr; gap: 1.6cqi; }
 .slide-stage.theme-gold { background: radial-gradient(circle at 18% 35%, rgba(230,190,108,0.24), transparent 55%), linear-gradient(135deg, #161108 0%, #1e170b 55%, #0c0904 100%); }
 .slide-stage.theme-crimson { background: radial-gradient(circle at 18% 35%, rgba(248,113,113,0.24), transparent 55%), linear-gradient(135deg, #180a0e 0%, #220d13 55%, #0c0608 100%); }
 .slide-stage.theme-emerald { background: radial-gradient(circle at 18% 35%, rgba(74,222,128,0.22), transparent 55%), linear-gradient(135deg, #081611 0%, #0d2219 55%, #050c09 100%); }
 .slide-stage.theme-clean { background: linear-gradient(135deg, #111827 0%, #0f172a 100%); }
 
-.slide-left { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; position: relative; z-index: 2; }
-.slide-card-frame { position: relative; width: 100%; max-width: 315px; aspect-ratio: 63 / 88; border-radius: 15px; overflow: hidden; box-shadow: 0 22px 48px rgba(0,0,0,0.75), 0 0 0 2px rgba(230,190,108,0.35); background: #0c101d; }
+.slide-left { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9cqi; position: relative; z-index: 2; }
+.slide-card-frame { position: relative; width: 100%; max-width: 28.5cqi; aspect-ratio: 63 / 88; border-radius: 1.4cqi; overflow: hidden; box-shadow: 0 2cqi 4.5cqi rgba(0,0,0,0.75), 0 0 0 2px rgba(230,190,108,0.38); background: #0c101d; }
 .slide-card-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .slide-rank {
-  display: inline-block; padding: 3px 12px; border-radius: 999px; font-family: 'Cinzel', serif; font-weight: 800; font-size: 0.92rem;
+  display: inline-block; padding: 0.32cqi 1.15cqi; border-radius: 999px; font-family: 'Cinzel', serif; font-weight: 800; font-size: 1.45cqi;
   background: linear-gradient(180deg, #f7dc96, #c89235); color: #160f04;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.45); vertical-align: middle; margin-right: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.45); vertical-align: middle; margin-right: 0.9cqi;
 }
-.slide-artist { font-size: 0.72rem; color: rgba(210,218,240,0.68); text-align: center; }
+.slide-artist { font-size: 1.05cqi; color: rgba(210,218,240,0.72); text-align: center; }
 
-.slide-right { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; gap: 12px; position: relative; z-index: 2; }
-.slide-kicker { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--gold); font-weight: 700; }
-.slide-title { font-family: 'Cinzel', serif; font-size: clamp(1.45rem, 2.4vw, 2.25rem); font-weight: 800; color: #fff; line-height: 1.1; margin-top: 2px; }
-.slide-sub { font-size: 0.86rem; color: #b5c0dc; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-.role-pill { font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(88,166,255,0.16); border: 1px solid rgba(88,166,255,0.38); color: #a5d3ff; }
+.slide-right { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; gap: 1.25cqi; position: relative; z-index: 2; height: 100%; }
+.slide-kicker { display: flex; align-items: center; justify-content: space-between; gap: 1cqi; font-size: 1.1cqi; text-transform: uppercase; letter-spacing: 0.14em; color: var(--gold); font-weight: 700; }
+.slide-title { font-family: 'Cinzel', serif; font-size: 3.15cqi; font-weight: 800; color: #fff; line-height: 1.08; margin-top: 0.25cqi; }
+.slide-sub { font-size: 1.3cqi; color: #b5c0dc; margin-top: 0.4cqi; display: flex; flex-wrap: wrap; gap: 0.6cqi; align-items: center; }
+.role-pill { font-size: 1.05cqi; font-weight: 700; padding: 0.3cqi 0.9cqi; border-radius: 999px; background: rgba(88,166,255,0.16); border: 1px solid rgba(88,166,255,0.38); color: #a5d3ff; }
 .role-pill.theme { background: rgba(230,190,108,0.16); border-color: rgba(230,190,108,0.45); color: #fde68a; }
-.role-pill.syn { background: rgba(74,222,128,0.16); border-color: rgba(74,222,128,0.42); color: #86efac; }
 
-.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1cqi; }
 .stat-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.stat-card { padding: 10px 13px; border-radius: 12px; background: rgba(8,11,20,0.78); border: 1px solid rgba(255,255,255,0.12); }
-.stat-card .sk { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 700; }
-.stat-card .sv { font-family: 'Cinzel', serif; font-size: clamp(1rem, 1.45vw, 1.35rem); font-weight: 800; color: #fff; margin-top: 2px; }
+.stat-card { padding: 1cqi 1.25cqi; border-radius: 1.1cqi; background: rgba(8,11,20,0.82); border: 1px solid rgba(255,255,255,0.13); }
+.stat-card .sk { font-size: 0.95cqi; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 700; }
+.stat-card .sv { font-family: 'Cinzel', serif; font-size: 2.15cqi; font-weight: 800; color: #fff; margin-top: 0.2cqi; }
 .stat-card .sv.gold { color: var(--gold); }
 .stat-card .sv.green { color: var(--green); }
 .stat-card .sv.cyan { color: var(--cyan); }
-.stat-card .ss { font-size: 0.72rem; color: #9db0d4; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-card .ss { font-size: 1.05cqi; color: #9db0d4; margin-top: 0.2cqi; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.points-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 0; }
+.points-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.3cqi; flex: 1; min-height: 0; }
 .point-box {
-  padding: 13px 15px; border-radius: 12px; background: rgba(9,13,24,0.76);
-  border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 7px; overflow: hidden;
+  padding: 1.4cqi 1.65cqi; border-radius: 1.2cqi; background: rgba(9,13,24,0.8);
+  border: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; justify-content: space-between; gap: 0.8cqi; overflow: hidden;
 }
-.point-box h3 { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); }
-.point-box ul { list-style: none; display: grid; gap: 6px; font-size: clamp(0.8rem, 1.04vw, 0.94rem); color: #e8edf9; line-height: 1.38; }
+.point-box h3 { font-size: 1.18cqi; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); margin-bottom: 0.3cqi; }
+.point-box ul { list-style: none; display: grid; gap: 0.85cqi; font-size: 1.52cqi; color: #edf1fc; line-height: 1.38; }
 .point-box li::before { content: "▸ "; color: var(--cyan); font-weight: 800; }
+.slide-stage.full-col .point-box ul { font-size: 1.72cqi; gap: 1cqi; }
+
+/* Visual Card Strip inside Full-Col Slides (eliminates dead space!) */
+.card-strip {
+  display: flex; align-items: center; gap: 0.9cqi; margin-top: auto; padding-top: 0.8cqi;
+  border-top: 1px solid rgba(255,255,255,0.08); overflow: hidden;
+}
+.card-strip-item {
+  width: 7.4cqi; aspect-ratio: 63 / 88; border-radius: 0.6cqi; overflow: hidden;
+  border: 1px solid rgba(230,190,108,0.35); box-shadow: 0 0.6cqi 1.4cqi rgba(0,0,0,0.65); flex-shrink: 0; background: #101524;
+}
+.card-strip-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Theme Group Gallery Slide */
+.theme-gallery {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(9.2cqi, 1fr)); gap: 1cqi;
+  align-content: start; flex: 1; overflow: hidden;
+}
+.tg-card {
+  position: relative; aspect-ratio: 63 / 88; border-radius: 0.7cqi; overflow: hidden;
+  border: 1px solid rgba(230,190,108,0.35); box-shadow: 0 0.8cqi 1.8cqi rgba(0,0,0,0.65); background: #0f1423;
+}
+.tg-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tg-card .tg-lbl { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.35cqi 0.5cqi; background: rgba(7,9,16,0.86); font-size: 0.9cqi; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 
 /* Ratios & Curve Slide */
-.ratio-list { display: grid; gap: 9px; }
-.ratio-row { display: grid; grid-template-columns: 135px 1fr 78px; align-items: center; gap: 10px; font-size: 0.84rem; }
-.ratio-bar { height: 12px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; position: relative; }
+.ratio-list { display: grid; gap: 1.1cqi; margin: auto 0; }
+.ratio-row { display: grid; grid-template-columns: 12cqi 1fr 8.5cqi; align-items: center; gap: 1cqi; font-size: 1.38cqi; }
+.ratio-bar { height: 1.2cqi; border-radius: 999px; background: rgba(255,255,255,0.09); overflow: hidden; }
 .ratio-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #4ade80); }
 .ratio-fill.warn { background: linear-gradient(90deg, #f59e0b, #fb7185); }
-.curve-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; align-items: end; height: 165px; padding-top: 16px; }
-.curve-col { display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
-.curve-bar { width: 100%; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, #f1cb77, #c89235); min-height: 4px; }
-.curve-n { font-size: 0.74rem; font-weight: 700; color: #fff; }
-.curve-l { font-size: 0.72rem; color: var(--muted); }
+.curve-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.9cqi; align-items: end; flex: 1; min-height: 18cqi; padding-top: 1.4cqi; }
+.curve-col { display: flex; flex-direction: column; align-items: center; gap: 0.5cqi; height: 100%; justify-content: flex-end; }
+.curve-bar { width: 100%; border-radius: 0.5cqi 0.5cqi 0.2cqi 0.2cqi; background: linear-gradient(180deg, #f1cb77, #c89235); min-height: 4px; }
+.curve-n { font-size: 1.25cqi; font-weight: 700; color: #fff; }
+.curve-l { font-size: 1.15cqi; color: var(--muted); }
 
-/* Upgrade / Secret Tech Cards */
-.mini-card-list { display: grid; gap: 8px; }
-.mini-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px; border-radius: 9px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); font-size: 0.84rem; }
-.mini-card strong { color: #fff; }
-.mini-card span { color: var(--green); font-weight: 700; font-size: 0.8rem; }
-
-.syn-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.76rem; color: #b5c0dc; }
-.syn-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.syn-chip { padding: 3px 8px; border-radius: 7px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f6; font-size: 0.73rem; }
-.brand-mark { font-family: 'Cinzel', serif; font-size: 0.74rem; color: rgba(230,190,108,0.8); letter-spacing: 0.08em; }
+.syn-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8cqi; padding-top: 0.8cqi; border-top: 1px solid rgba(255,255,255,0.1); font-size: 1.1cqi; color: #b5c0dc; }
+.syn-chips { display: flex; flex-wrap: wrap; gap: 0.6cqi; align-items: center; }
+.syn-chip { padding: 0.3cqi 0.8cqi; border-radius: 0.6cqi; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f6; font-size: 1.05cqi; }
+.brand-mark { font-family: 'Cinzel', serif; font-size: 1.1cqi; color: rgba(230,190,108,0.85); letter-spacing: 0.08em; }
 
 .cam-safe {
-  position: absolute; right: 18px; bottom: 18px; width: 210px; height: 118px; border-radius: 12px;
-  border: 2px dashed rgba(74,222,128,0.55); background: rgba(74,222,128,0.08);
-  display: flex; align-items: center; justify-content: center; font-size: 0.74rem; font-weight: 700; color: #86efac; z-index: 6;
+  position: absolute; right: 1.6cqi; bottom: 1.6cqi; width: 18cqi; height: 10.2cqi; border-radius: 1cqi;
+  border: 2px dashed rgba(74,222,128,0.6); background: rgba(74,222,128,0.1);
+  display: flex; align-items: center; justify-content: center; font-size: 1.05cqi; font-weight: 700; color: #86efac; z-index: 6;
 }
-.slide-stage.has-cam .points-grid { padding-bottom: 18px; }
-.slide-stage.has-cam .syn-footer { padding-right: 220px; }
+.slide-stage.has-cam .syn-footer { padding-right: 19cqi; }
 
 body.presenting .studio-bar, body.presenting .sidebar, body.presenting .slide-nav { display: none !important; }
 body.presenting .workspace { display: block; }
@@ -182,10 +214,10 @@ body.presenting .present-hud { display: flex; }
 <header class="studio-bar">
   <div class="brand">
     <span>Spellslinger Creator Studio</span>
-    <h1>🎬 COMMANDER DECK TECH &amp; TOP-5 SLIDES</h1>
+    <h1>🎬 COMMANDER DECK TECH &amp; CARD BREAKDOWN</h1>
   </div>
   <div class="bar-acts">
-    <input type="text" id="deckTitle" value="Commander Deck Tech" style="width:260px;" oninput="saveState(); renderSlide();" title="Video / Presentation Title">
+    <input type="text" id="deckTitle" value="Commander Deck Tech" style="width:240px;" oninput="saveState(); renderSlide();" title="Video / Presentation Title">
     <select id="themeSel" onchange="saveState(); renderSlide();">
       <option value="obsidian">Theme: Aether Obsidian</option>
       <option value="gold">Theme: Arcane Gold</option>
@@ -193,8 +225,8 @@ body.presenting .present-hud { display: flex; }
       <option value="emerald">Theme: Emerald Wilds</option>
       <option value="clean">Theme: Clean Broadcast</option>
     </select>
-    <button class="btn cyan" onclick="exportSlidePNG()">🖼️ Export 1080p PNG</button>
-    <button class="btn green" onclick="copyYouTubeDesc()">📋 Copy YT Description</button>
+    <button class="btn cyan" onclick="exportSlidePNG()">🖼️ 1080p PNG</button>
+    <button class="btn green" onclick="copyYouTubeDesc()">📋 YT Description</button>
     <button class="btn gold" onclick="togglePresent()">▶ Present (16:9)</button>
   </div>
 </header>
@@ -208,9 +240,15 @@ body.presenting .present-hud { display: flex; }
 <div class="workspace">
   <aside class="sidebar">
     <div>
-      <div class="sec-title"><span>1. Add Card or Build Deck Tech</span><button class="btn small" onclick="openBulkModal()">📋 Paste List</button></div>
+      <div class="sec-title">
+        <span>1. Add Card / Custom Slide</span>
+        <div style="display:flex;gap:4px;">
+          <button class="btn small" onclick="addCustomSlide()">+ Custom Slide</button>
+          <button class="btn small" onclick="openBulkModal()">📋 Paste List</button>
+        </div>
+      </div>
       <div class="add-box">
-        <input type="text" id="cardSearch" placeholder="Type any MTG card or Commander..." autocomplete="off" oninput="onSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCardByName(this.value);}">
+        <input type="text" id="cardSearch" placeholder="Search any MTG card or Commander..." autocomplete="off" oninput="onSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCardByName(this.value);}">
         <button class="btn gold small" onclick="addCardByName(document.getElementById('cardSearch').value)">+ Add</button>
         <div class="ac-list" id="acList"></div>
       </div>
@@ -218,15 +256,36 @@ body.presenting .present-hud { display: flex; }
     </div>
 
     <div>
-      <div class="sec-title"><span>2. Slides (<span id="slideCount">0</span>)</span><button class="btn small" onclick="loadSampleDeckTech()">👑 Sample Deck Tech</button></div>
+      <div class="sec-title">
+        <span>2. Slides (<span id="slideCount">0</span>)</span>
+        <div style="display:flex;gap:4px;">
+          <button class="btn small" onclick="loadSampleDeckTech('summary')">👑 Sample Top 5</button>
+          <button class="btn small" onclick="loadSampleDeckTech('all')">📚 Sample All Cards</button>
+        </div>
+      </div>
+      <div class="group-filter" id="groupFilter"></div>
       <div class="slide-list" id="slideList"></div>
     </div>
 
     <div class="edit-panel" id="editPanel" style="display:none;">
-      <div class="sec-title"><span>3. Edit Active Slide</span><button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()">🔄 Flip Face</button></div>
+      <div class="sec-title">
+        <span>3. Customize Active Slide</span>
+        <div style="display:flex;gap:4px;">
+          <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()">🔄 Flip</button>
+          <button class="btn small" onclick="duplicateActiveSlide()">⧉ Duplicate</button>
+        </div>
+      </div>
       <div class="field-row">
-        <div class="field"><label>Badge / Label</label><input type="text" id="edRank" placeholder="#1" oninput="updateField('rank', this.value)"></div>
-        <div class="field"><label>Tags / Themes (comma)</label><input type="text" id="edRoles" placeholder="Blink, Value" oninput="updateField('roles', this.value)"></div>
+        <div class="field"><label>Slide Group / Theme</label><input type="text" id="edGroup" placeholder="e.g. Lifegain, Ramp" oninput="updateField('group', this.value)"></div>
+        <div class="field"><label>Rank / Badge</label><input type="text" id="edRank" placeholder="#1" oninput="updateField('rank', this.value)"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Slide Title (optional override)</label><input type="text" id="edTitle" placeholder="Auto card / section title" oninput="updateField('title', this.value)"></div>
+        <div class="field"><label>Role / Theme Tags (comma)</label><input type="text" id="edRoles" placeholder="Card Draw, Synergy" oninput="updateField('roles', this.value)"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Left Box Heading</label><input type="text" id="edHeadL" placeholder="Why It's Good" oninput="updateField('headL', this.value)"></div>
+        <div class="field"><label>Right Box Heading</label><input type="text" id="edHeadR" placeholder="Why Play It" oninput="updateField('headR', this.value)"></div>
       </div>
       <div class="field">
         <label id="lblGood">Left Box Bullets (one per line)</label>
@@ -249,13 +308,13 @@ body.presenting .present-hud { display: flex; }
       <button class="btn small" onclick="stepSlide(-1)">◀ Previous</button>
       <span id="navPos">Slide 0 / 0</span>
       <button class="btn small" onclick="stepSlide(1)">Next ▶</button>
-      <span style="font-size:0.75rem;">Tip: Pick a deck above &amp; click <b>🎬 Generate Deck Tech Slides</b>, or use <b>▶ Present (16:9)</b> for OBS</span>
+      <span style="font-size:0.75rem;">Tip: Click <b>▶ Present (16:9)</b> for full-size OBS recording · Arrows <b>← / →</b> advance slides</span>
     </div>
   </main>
 </div>
 
 <script>
-const STORE_KEY = 'spellslingerCreatorSlidesV2';
+const STORE_KEY = 'spellslingerCreatorSlidesV3';
 const CLOUD_BASE = 'https://cloud.spellslingerduels.app';
 const $ = id => document.getElementById(id);
 
@@ -265,6 +324,7 @@ let STATE = {
   showCam: false,
   showSyn: true,
   active: 0,
+  groupFilter: 'ALL',
   deckMeta: null,
   slides: []
 };
@@ -292,7 +352,6 @@ function edhSlug(name) {
   return String(name || '').split(' // ')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-// ---- Theme & Deck Analyzer (Scans all 99 cards to figure out what the deck is ACTUALLY doing) ----
 const ARCHETYPE_RULES = [
   { name: 'Aristocrats', emoji: '🩸', pitch: 'Sacrifices creatures for value and drains the whole table on death triggers.', re: /sacrifice a creature|whenever.*dies|blood artist|zulaport|cruel celebrant|ashnod's altar|phyrexian altar/i },
   { name: 'Blink / ETB', emoji: '💫', pitch: 'Flickers permanents to repeatedly abuse enter-the-battlefield triggers.', re: /exile.*return.*to the battlefield|enters the battlefield.*additional time|panharmonicon|ephemerate|conjurer's closet/i },
@@ -314,24 +373,35 @@ const ARCHETYPE_RULES = [
 ];
 const GENERIC_STAPLES = new Set(['sol ring', 'arcane signet', 'command tower', 'exotic orchard', 'fellwar stone', 'thought vessel', 'mind stone', 'wayfarer\'s bauble', 'cultivate', 'kodama\'s reach', 'rampant growth', 'farseek', 'swiftfoot boots', 'lightning greaves', 'swords to plowshares', 'path to exile', 'beast within', 'generous gift', 'chaos warp', 'counterspell', 'negate', 'blasphemous act', 'relinquary tower', 'bojuka bog']);
 
+function classifyCardBucket(c, primaryThemes) {
+  const o = (c.text || '').toLowerCase(), t = c.type || '';
+  for (const th of primaryThemes.slice(0, 2)) {
+    if (th.re && th.re.test(c.text || '')) return `${th.emoji} ${th.name}`;
+    if (th.typeRe && th.typeRe.test(t)) return `${th.emoji} ${th.name}`;
+    if (th.tribe && new RegExp('\\b' + th.tribe + '\\b', 'i').test(t)) return `${th.emoji} ${th.name}`;
+  }
+  if (/destroy all|exile all|each creature gets -|damage to each creature/.test(o)) return '🎯 Removal & Wipes';
+  if (/destroy target|exile target|counter target|return target.*to its owner's hand/.test(o)) return '🎯 Removal & Wipes';
+  if (/add \{|search your library for.*land|treasure token|mana of any color|cost \{1\} less/.test(o)) return '⚡ Ramp & Mana';
+  if (/draw (a|two|three|four|x|\d+) card|whenever.*draw|exile the top.*you may play/.test(o)) return '📚 Card Advantage';
+  if (/hexproof|indestructible|protection from|phase out|ward \{/.test(o)) return '🛡️ Protection';
+  return '⚙️ Synergy & Utility';
+}
+
 function analyzeDeck99(deck, cmdEdh) {
   const all = (deck.cards || []).slice();
   const cmdName = deck.commander ? deck.commander.name : '';
   const cmdTxt = ((deck.commander && deck.commander.text) || '') + ' ' + ((deck.commander2 && deck.commander2.text) || '');
 
-  // 1. Ratios & Mana Curve
   let lands = 0, ramp = 0, draw = 0, removal = 0, wipes = 0, prot = 0, totalUsd = 0, nonlandN = 0, mvSum = 0;
   const curve = [0, 0, 0, 0, 0, 0, 0, 0];
-  const tribeCounts = {};
-  const wincons = [];
+  const tribeCounts = {}, wincons = [];
 
   if (deck.commander && deck.commander.usd) totalUsd += deck.commander.usd;
   if (deck.commander2 && deck.commander2.usd) totalUsd += deck.commander2.usd;
 
   all.forEach(c => {
-    const q = c.qty || 1;
-    const t = c.type || '';
-    const o = (c.text || '').toLowerCase();
+    const q = c.qty || 1, t = c.type || '', o = (c.text || '').toLowerCase();
     if (c.usd) totalUsd += c.usd * q;
     const isLand = /\bLand\b/.test(t) && !/\/\//.test(t);
     if (isLand) { lands += q; return; }
@@ -339,29 +409,19 @@ function analyzeDeck99(deck, cmdEdh) {
     const mv = Math.max(0, Math.round(c.cmc || 0));
     mvSum += mv * q;
     curve[Math.min(7, mv)] += q;
-
     if (/add \{|search your library for.*land|treasure token|mana of any color|cost \{1\} less/.test(o)) ramp += q;
-    if (/draw (a|two|three|four|x|\d+) card|whenever.*draw|impulse|exile the top.*you may play/.test(o)) draw += q;
+    if (/draw (a|two|three|four|x|\d+) card|whenever.*draw|exile the top.*you may play/.test(o)) draw += q;
     if (/destroy all|exile all|each creature gets -|damage to each creature/.test(o)) wipes += q;
     else if (/destroy target|exile target|counter target|return target.*to its owner's hand|deals \d+ damage to target/.test(o)) removal += q;
     if (/hexproof|indestructible|protection from|phase out|ward \{|regenerate/.test(o)) prot += q;
-
-    if (/you win the game|creatures you control get \+[3-9]|craterhoof|overrun|triumph of the hordes|akroma's will|aetherflux|torment of hailfire|exsanguinate|gray merchant|approach of the second|thassa's oracle|extra combat|extra turn/.test(o)) {
-      wincons.push(c.name);
-    }
-
-    // Creature subtype counting for Tribal detection
+    if (/you win the game|creatures you control get \+[3-9]|craterhoof|overrun|triumph of the hordes|akroma's will|aetherflux|torment of hailfire|exsanguinate|gray merchant|approach of the second|thassa's oracle|extra combat|extra turn/.test(o)) wincons.push(c.name);
     if (/\bCreature\b/.test(t) && t.includes('—')) {
-      const subs = t.split('—')[1].trim().split(/\s+/);
-      subs.forEach(sub => {
-        if (!/^(Legendary|Artifact|Enchantment|Snow|Basic|Phyrexian)$/i.test(sub)) {
-          tribeCounts[sub] = (tribeCounts[sub] || 0) + q;
-        }
+      t.split('—')[1].trim().split(/\s+/).forEach(sub => {
+        if (!/^(Legendary|Artifact|Enchantment|Snow|Basic|Phyrexian)$/i.test(sub)) tribeCounts[sub] = (tribeCounts[sub] || 0) + q;
       });
     }
   });
 
-  // 2. Score themes from actual 99 + Commander text (3x weight on commander!)
   const themeScores = ARCHETYPE_RULES.map(a => {
     let score = 0;
     if (a.re.test(cmdTxt)) score += 9;
@@ -376,12 +436,11 @@ function analyzeDeck99(deck, cmdEdh) {
   const topTribe = Object.entries(tribeCounts).sort((a, b) => b[1] - a[1])[0];
   const detectedThemes = [];
   if (topTribe && topTribe[1] >= 14) {
-    detectedThemes.push({ name: `Tribal ${topTribe[0]}s`, emoji: '🛡️', pitch: `Built around ${topTribe[1]} ${topTribe[0]}s with tribal payoffs and synergistic board presence.`, score: topTribe[1] * 1.5 });
+    detectedThemes.push({ name: `Tribal ${topTribe[0]}s`, emoji: '🛡️', tribe: topTribe[0], pitch: `Built around ${topTribe[1]} ${topTribe[0]}s with tribal payoffs and synergistic board presence.`, score: topTribe[1] * 1.5 });
   }
   themeScores.slice(0, 3).forEach(th => { if (th.score >= 8) detectedThemes.push(th); });
   if (!detectedThemes.length) detectedThemes.push({ name: 'Midrange Value', emoji: '⚡', pitch: 'Out-values the table with efficient threats, card advantage, and flexible interaction.' });
 
-  // 3. Match EDHREC combos actually present in the 99
   const haveSet = new Set([cmdName.toLowerCase(), ...all.map(c => c.name.toLowerCase())]);
   const matchedCombos = [];
   if (cmdEdh && cmdEdh.combos) {
@@ -391,19 +450,20 @@ function analyzeDeck99(deck, cmdEdh) {
     });
   }
 
-  // 4. Rank nonland cards by EDHREC Commander Synergy to find Top 5 Signature Cards + Budget Gems
   const synMap = (cmdEdh && cmdEdh.synMap) || new Map();
-  const nonlands = all.filter(c => !/\bLand\b/.test(c.type || ''));
+  const nonlands = all.filter(c => !(/\bLand\b/.test(c.type || '') && !/\/\//.test(c.type || '')));
   const ranked = nonlands.map(c => {
     const e = synMap.get(c.name.toLowerCase());
     const isGeneric = GENERIC_STAPLES.has(c.name.toLowerCase());
     const synScore = e ? e.syn : (themeScores[0] && themeScores[0].re.test(c.text || '') ? 0.15 : 0);
-    return { ...c, syn: e ? e.syn : null, inc: e ? e.inc : null, rankScore: synScore - (isGeneric ? 0.45 : 0) };
+    return { ...c, syn: e ? e.syn : null, inc: e ? e.inc : null, rankScore: synScore - (isGeneric ? 0.45 : 0), bucket: classifyCardBucket(c, detectedThemes) };
   }).sort((a, b) => b.rankScore - a.rankScore);
 
-  const top5 = ranked.slice(0, 5);
-  const budgetGems = ranked.filter(c => c.usd && c.usd <= 2.5 && !GENERIC_STAPLES.has(c.name.toLowerCase())).slice(0, 5);
-  const upgrades = ((cmdEdh && cmdEdh.topCards) || []).filter(u => !haveSet.has(u.name.toLowerCase()) && !GENERIC_STAPLES.has(u.name.toLowerCase())).slice(0, 5);
+  const grouped = new Map();
+  ranked.forEach(c => {
+    if (!grouped.has(c.bucket)) grouped.set(c.bucket, []);
+    grouped.get(c.bucket).push(c);
+  });
 
   return {
     lands, ramp, draw, removal, wipes, prot,
@@ -413,14 +473,16 @@ function analyzeDeck99(deck, cmdEdh) {
     themes: detectedThemes.slice(0, 3),
     wincons: [...new Set(wincons)].slice(0, 5),
     matchedCombos,
-    top5,
-    budgetGems,
-    upgrades
+    top5: ranked.slice(0, 5),
+    allNonlands: ranked,
+    grouped,
+    budgetGems: ranked.filter(c => c.usd && c.usd <= 2.5 && !GENERIC_STAPLES.has(c.name.toLowerCase())).slice(0, 5),
+    upgrades: ((cmdEdh && cmdEdh.topCards) || []).filter(u => !haveSet.has(u.name.toLowerCase()) && !GENERIC_STAPLES.has(u.name.toLowerCase())).slice(0, 5)
   };
 }
 
 function autoAnalyzeCard(sc, edh, cmdName, synVal) {
-  const txt = (sc.oracle || '').toLowerCase();
+  const txt = (sc.oracle || sc.text || '').toLowerCase();
   const roles = [];
   if (/draw (a|two|three|x|\d+) card|whenever.*draw/.test(txt)) roles.push('Card Draw');
   if (/add \{|search your library for.*land|treasure token/.test(txt)) roles.push('Ramp');
@@ -431,7 +493,7 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal) {
   if (/unless.*pays|spells.*cost \{?\d+\}? more|can't cast/.test(txt)) roles.push('Tax / Stax');
   if (/create.*token/.test(txt)) roles.push('Token Engine');
   if (/return.*from your graveyard/.test(txt)) roles.push('Recursion');
-  if (!roles.length) roles.push(sc.type.split('—')[0].trim() || 'Synergy');
+  if (!roles.length) roles.push((sc.type || '').split('—')[0].trim() || 'Synergy');
 
   const mv = sc.cmc || 0;
   const good = [];
@@ -446,17 +508,12 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal) {
   else if (edh && edh.numDecks >= 15000) good.push(`Battle-tested across ${edh.numDecks.toLocaleString()} EDHREC decks.`);
 
   const why = [];
-  if (cmdName && typeof synVal === 'number' && synVal > 0.05) {
-    why.push(`+${Math.round(synVal * 100)}% EDHREC synergy directly with ${cmdName} — a signature piece of this strategy.`);
-  } else if (edh && edh.topCommanders && edh.topCommanders.length) {
-    why.push(`Shines alongside commanders like ${edh.topCommanders.slice(0, 2).map(c => c.name).join(' & ')}.`);
-  }
+  if (cmdName && typeof synVal === 'number' && synVal > 0.05) why.push(`+${Math.round(synVal * 100)}% EDHREC synergy directly with ${cmdName} — a signature piece of this strategy.`);
+  else if (edh && edh.topCommanders && edh.topCommanders.length) why.push(`Shines alongside commanders like ${edh.topCommanders.slice(0, 2).map(c => c.name).join(' & ')}.`);
   if (sc.usd && sc.usd <= 3) why.push(`Budget-friendly pickup (~$${sc.usd.toFixed(2)}) with way higher ceiling than its price tag.`);
   else if (sc.usd && sc.usd >= 20) why.push(`Premium staple (~$${sc.usd.toFixed(2)}) — major payoff worth prioritizing.`);
   else why.push('Slots cleanly into the deck\'s core engine without awkward build-around hoops.');
-  if (edh && edh.topSynergies && edh.topSynergies.length) {
-    why.push(`Pairs naturally with ${edh.topSynergies.slice(0, 2).map(c => c.name).join(' and ')}.`);
-  }
+  if (edh && edh.topSynergies && edh.topSynergies.length) why.push(`Pairs naturally with ${edh.topSynergies.slice(0, 2).map(c => c.name).join(' and ')}.`);
   return { roles: roles.slice(0, 3).join(', '), good: good.slice(0, 3).join('\n'), why: why.slice(0, 3).join('\n') };
 }
 
@@ -514,8 +571,7 @@ async function fetchEdhrecCommander(name) {
       const panels = j.panels || {};
       if (!d || !d.card) continue;
       const c = d.card;
-      const synMap = new Map();
-      const topCards = [];
+      const synMap = new Map(), topCards = [];
       for (const l of (d.cardlists || [])) {
         for (const v of (l.cardviews || [])) {
           const syn = +(v.synergy || 0);
@@ -529,21 +585,34 @@ async function fetchEdhrecCommander(name) {
       }
       topCards.sort((a, b) => b.syn - a.syn);
       return {
-        numDecks: c.num_decks || 0,
-        rank: c.rank || null,
-        salt: typeof c.salt === 'number' ? c.salt : null,
+        numDecks: c.num_decks || 0, rank: c.rank || null, salt: typeof c.salt === 'number' ? c.salt : null,
         themes: (panels.taglinks || []).slice(0, 6).map(t => t.value),
         combos: (panels.combocounts || []).map(x => x.value).filter(v => v && !/^see more/i.test(v)),
-        synMap,
-        topCards
+        synMap, topCards
       };
     } catch (e) {}
   }
   return null;
 }
 
-// ---- Build Complete Commander Deck Tech Presentation ----
-async function buildCommanderDeckTech(deck) {
+// Lazy-enrich active card slide with live Scryfall + EDHREC when viewed in Full Deck Mode
+async function enrichSlideIfNeeded(s) {
+  if (!s || s.kind !== 'card' || s._enriched || s._enriching || !s.sc) return;
+  s._enriching = true;
+  try {
+    const [sc, edh] = await Promise.all([
+      s.sc.artist && s.sc.img ? Promise.resolve(s.sc) : fetchScryfallCard(s.sc.name).catch(() => s.sc),
+      fetchEdhrecCard(s.sc.name).catch(() => null)
+    ]);
+    s.sc = Object.assign({}, s.sc, sc);
+    if (edh) s.edh = edh;
+    s._enriched = true;
+    saveState();
+    if (STATE.slides[STATE.active] === s) renderSlide();
+  } finally { s._enriching = false; }
+}
+
+async function buildCommanderDeckTech(deck, mode) {
   const cmdName = (deck.commander && deck.commander.name) || (deck.cards[0] && deck.cards[0].name) || 'Commander';
   setStatus(`Analyzing "${deck.name}" & pulling EDHREC Commander data for ${cmdName}...`);
   STATE.title = `${deck.name} — Commander Deck Tech`;
@@ -552,19 +621,14 @@ async function buildCommanderDeckTech(deck) {
   const cmdSc = await fetchScryfallCard(cmdName);
   const cmdEdh = await fetchEdhrecCommander(cmdSc.name);
   const analysis = analyzeDeck99(deck, cmdEdh);
-  const themeNames = analysis.themes.map(t => `${t.emoji} ${t.name}`);
-
   const slides = [];
-  // Slide 1: Meet the Commander & Deck Identity
+
+  // Slide 1: Commander Overview
   slides.push({
-    id: Date.now() + 1,
-    kind: 'commander',
-    rank: '👑 COMMANDER',
-    sc: cmdSc,
-    cmdEdh,
-    analysis,
-    flipped: false,
+    id: Date.now() + 1, kind: 'commander', group: '👑 Overview', rank: '👑 COMMANDER',
+    sc: cmdSc, cmdEdh, analysis, flipped: false,
     roles: analysis.themes.map(t => t.name).join(', '),
+    headL: '🎯 What This Deck Does', headR: '📋 Deck Snapshot',
     good: [
       analysis.themes[0].pitch,
       analysis.themes[1] ? `Secondary angle (${analysis.themes[1].name}): ${analysis.themes[1].pitch}` : `Built with an average mana value of ${analysis.avgMv} across ${deck.cards.length} cards in the 99.`,
@@ -577,87 +641,96 @@ async function buildCommanderDeckTech(deck) {
     ].join('\n')
   });
 
-  // Slide 2: Core Strategy & Win Conditions
+  // Slide 2: Core Strategy & Win Conditions (with live card thumbnails of Top 5 Engine cards!)
   const winLines = [];
   if (analysis.matchedCombos.length) analysis.matchedCombos.slice(0, 3).forEach(c => winLines.push(`Combo: ${c}`));
   if (analysis.wincons.length) winLines.push(`Key Finishers: ${analysis.wincons.join(', ')}`);
   if (!winLines.length) winLines.push(`Overwhelm the table through ${analysis.themes[0].name} value engines and combat pressure.`);
   winLines.push(`Primary Theme: ${analysis.themes[0].name} — ${analysis.themes[0].pitch}`);
-
-  const engineLines = analysis.top5.map(c => `${c.name}${c.syn != null ? ` (+${Math.round(c.syn * 100)}% synergy)` : ''}`);
   slides.push({
-    id: Date.now() + 2,
-    kind: 'strategy',
-    rank: '🎯 GAMEPLAN',
-    title: 'Core Strategy & Win Conditions',
-    subtitle: `${cmdSc.name} · ${themeNames.join(' · ')}`,
-    sc: cmdSc,
-    analysis,
+    id: Date.now() + 2, kind: 'strategy', group: '👑 Overview', rank: '🎯 GAMEPLAN',
+    title: 'Core Strategy & Win Conditions', sc: cmdSc, analysis,
+    stripCards: analysis.top5.filter(c => c.img).slice(0, 5),
     roles: analysis.themes.map(t => t.name).join(', '),
+    headL: '🏆 How The Deck Wins', headR: '⚙️ Core Synergy Engine',
     good: winLines.join('\n'),
-    why: engineLines.length ? engineLines.join('\n') : 'Add your key synergy engine cards here.'
+    why: analysis.top5.map(c => `${c.name}${c.syn != null ? ` (+${Math.round(c.syn * 100)}% synergy)` : ''}`).join('\n')
   });
 
-  // Slide 3: Deck Health & Package Ratios + Mana Curve
+  // Slide 3: Deck Health & Mana Curve
   slides.push({
-    id: Date.now() + 3,
-    kind: 'ratios',
-    rank: '📊 DECK HEALTH',
+    id: Date.now() + 3, kind: 'ratios', group: '👑 Overview', rank: '📊 DECK HEALTH',
     title: 'Package Ratios & Mana Curve',
     subtitle: `Command Zone Benchmarks · ${analysis.lands} Lands · Avg MV ${analysis.avgMv} · ~$${analysis.totalUsd.toFixed(0)}`,
-    sc: cmdSc,
-    analysis,
-    roles: `${analysis.lands} Lands, ${analysis.ramp} Ramp, ${analysis.draw} Draw`,
-    good: `Lands: ${analysis.lands} (target 33–38)\nRamp: ${analysis.ramp} (target 10–14)\nCard Draw: ${analysis.draw} (target 10–14)`,
-    why: `Removal: ${analysis.removal} (target 8–12)\nBoard Wipes: ${analysis.wipes} (target 2–4)\nProtection: ${analysis.prot} (target 4–8)`
+    sc: cmdSc, analysis, roles: `${analysis.lands} Lands, ${analysis.ramp} Ramp, ${analysis.draw} Draw`,
+    headL: '📊 Package Ratios', headR: '📈 Mana Curve',
+    good: `Lands: ${analysis.lands} (33–38)\nRamp: ${analysis.ramp} (10–14)\nCard Draw: ${analysis.draw} (10–14)`,
+    why: `Removal: ${analysis.removal} (8–12)\nBoard Wipes: ${analysis.wipes} (2–4)\nProtection: ${analysis.prot} (4–8)`
   });
 
-  // Slides 4–8: Top 5 Signature Synergy Cards from the 99
-  for (let i = 0; i < analysis.top5.length; i++) {
-    const pick = analysis.top5[i];
-    setStatus(`Loading signature card ${i + 1}/${analysis.top5.length}: ${pick.name}...`);
-    try {
-      const sc = await fetchScryfallCard(pick.name);
-      const edh = await fetchEdhrecCard(sc.name);
-      const auto = autoAnalyzeCard(sc, edh, cmdSc.name, pick.syn);
+  if (mode === 'all') {
+    // Full Deck Mode: Group EVERY nonland card by Key Deck Themes & Packages!
+    let seq = 10;
+    for (const [bucket, items] of analysis.grouped.entries()) {
+      const avgSyn = items.filter(x => x.syn != null);
+      const avgSynTxt = avgSyn.length ? `Avg +${Math.round(100 * avgSyn.reduce((a, b) => a + b.syn, 0) / avgSyn.length)}% synergy` : `${items.length} cards`;
+      // Theme Group Overview Gallery Slide
       slides.push({
-        id: Date.now() + 10 + i,
-        kind: 'card',
-        rank: `#${i + 1}`,
-        cmdName: cmdSc.name,
-        cmdSyn: pick.syn,
-        sc,
-        edh,
-        flipped: false,
-        roles: auto.roles,
-        good: auto.good,
-        why: auto.why
+        id: Date.now() + seq++, kind: 'group', group: bucket, rank: `${items.length} CARDS`,
+        title: bucket.replace(/^[^\w+]+/, '').trim(),
+        subtitle: `Key Deck Theme Package · ${avgSynTxt} · Click any card slide next to break it down`,
+        sc: cmdSc, groupCards: items.slice(0, 12), roles: bucket,
+        headL: 'Package Overview', headR: 'Key Notes',
+        good: `This package contains ${items.length} card${items.length === 1 ? '' : 's'} driving our ${bucket} plan.`,
+        why: items.slice(0, 5).map(c => `${c.name}${c.syn != null ? ` (+${Math.round(c.syn * 100)}%)` : ''}`).join('\n')
       });
-    } catch (e) {}
+      // Individual Card Breakdown Slides for every card in this theme
+      items.forEach((c, idx) => {
+        const scObj = { name: c.name, mana: c.mana || '', cmc: c.cmc || 0, type: c.type || '', oracle: c.text || '', artist: c.artist || '', set: c.set || '', year: '', colors: c.colors || [], usd: c.usd, img: c.img || '', imgBack: '' };
+        const auto = autoAnalyzeCard(scObj, null, cmdSc.name, c.syn);
+        slides.push({
+          id: Date.now() + seq++, kind: 'card', group: bucket, rank: `${bucket.split(' ')[0]} #${idx + 1}`,
+          cmdName: cmdSc.name, cmdSyn: c.syn, sc: scObj, edh: null, flipped: false, _enriched: false,
+          roles: auto.roles, headL: "✨ Why It's Good", headR: '🎯 Role In This Theme',
+          good: auto.good, why: auto.why
+        });
+      });
+    }
+  } else {
+    // Summary Top-5 Mode: Fetch full live Scryfall + EDHREC for Top 5 Signature Cards
+    for (let i = 0; i < analysis.top5.length; i++) {
+      const pick = analysis.top5[i];
+      setStatus(`Loading signature card ${i + 1}/${analysis.top5.length}: ${pick.name}...`);
+      try {
+        const sc = await fetchScryfallCard(pick.name);
+        const edh = await fetchEdhrecCard(sc.name);
+        const auto = autoAnalyzeCard(sc, edh, cmdSc.name, pick.syn);
+        slides.push({
+          id: Date.now() + 10 + i, kind: 'card', group: pick.bucket || '🔥 Top 5 Synergy', rank: `#${i + 1}`,
+          cmdName: cmdSc.name, cmdSyn: pick.syn, sc, edh, flipped: false, _enriched: true,
+          roles: auto.roles, headL: "✨ Why It's Good", headR: '🎯 Why Play It In Your Deck',
+          good: auto.good, why: auto.why
+        });
+      } catch (e) {}
+    }
   }
 
-  // Slide 9: Secret Tech (Budget Gems) & EDHREC Suggested Upgrades
+  // Final Slide: Secret Tech & Upgrades
   slides.push({
-    id: Date.now() + 30,
-    kind: 'upgrades',
-    rank: '🌶️ TECH & UPGRADES',
+    id: Date.now() + 999, kind: 'upgrades', group: '🌶️ Upgrades', rank: '🌶️ TECH & UPGRADES',
     title: 'Secret Tech & EDHREC Upgrades',
     subtitle: `Budget Gems in the 99 vs. Top High-Synergy Upgrades for ${cmdSc.name}`,
-    sc: cmdSc,
-    analysis,
-    roles: 'Budget Gems, Upgrades',
-    good: analysis.budgetGems.length
-      ? analysis.budgetGems.map(c => `${c.name} ($${c.usd.toFixed(2)})${c.syn ? ` — +${Math.round(c.syn * 100)}% synergy` : ''}`).join('\n')
-      : 'Add your favorite under-$2 secret tech picks here.',
-    why: analysis.upgrades.length
-      ? analysis.upgrades.map(u => `${u.name} (+${Math.round(u.syn * 100)}% synergy · ${Math.round(u.inc * 100)}% of decks)`).join('\n')
-      : 'All top EDHREC high-synergy cards are already in your 99!'
+    sc: cmdSc, analysis, stripCards: analysis.budgetGems.filter(c => c.img).slice(0, 5),
+    roles: 'Budget Gems, Upgrades', headL: '🌶️ Budget Secret Tech (Under $2.50)', headR: '🚀 Top EDHREC High-Synergy Upgrades',
+    good: analysis.budgetGems.length ? analysis.budgetGems.map(c => `${c.name} ($${c.usd.toFixed(2)})${c.syn ? ` — +${Math.round(c.syn * 100)}% syn` : ''}`).join('\n') : 'Add your favorite under-$2.50 secret tech picks here.',
+    why: analysis.upgrades.length ? analysis.upgrades.map(u => `${u.name} (+${Math.round(u.syn * 100)}% synergy · ${Math.round(u.inc * 100)}% of decks)`).join('\n') : 'All top EDHREC high-synergy cards are already in your 99!'
   });
 
   STATE.slides = slides;
   STATE.active = 0;
+  STATE.groupFilter = 'ALL';
   STATE.deckMeta = { name: deck.name, commander: cmdSc.name, themes: analysis.themes.map(t => t.name), totalUsd: analysis.totalUsd };
-  setStatus(`✅ Generated ${slides.length}-slide Commander Deck Tech for ${cmdSc.name} (${analysis.themes.map(t => t.name).join(' + ')})!`);
+  setStatus(`✅ Built ${slides.length} slides for ${cmdSc.name} (${mode === 'all' ? 'All Cards Grouped by Theme' : 'Top-5 Deck Tech'})!`);
   saveState();
   renderAll();
 }
@@ -671,14 +744,40 @@ async function addCardByName(rawName, customRank) {
     const sc = await fetchScryfallCard(name);
     const edh = await fetchEdhrecCard(sc.name);
     const auto = autoAnalyzeCard(sc, edh);
-    const rank = customRank || `#${STATE.slides.length + 1}`;
-    STATE.slides.push({ id: Date.now() + Math.random(), kind: 'card', rank, sc, edh, flipped: false, roles: auto.roles, good: auto.good, why: auto.why });
+    const cur = STATE.slides[STATE.active];
+    const grp = (STATE.groupFilter !== 'ALL' ? STATE.groupFilter : (cur && cur.group)) || '🃏 Cards';
+    STATE.slides.push({
+      id: Date.now() + Math.random(), kind: 'card', group: grp, rank: customRank || `#${STATE.slides.length + 1}`,
+      sc, edh, flipped: false, _enriched: true, roles: auto.roles,
+      headL: "✨ Why It's Good", headR: '🎯 Why Play It In Your Deck', good: auto.good, why: auto.why
+    });
     STATE.active = STATE.slides.length - 1;
     $('cardSearch').value = '';
     setStatus(`Added ${sc.name}${edh ? ` (${edh.numDecks.toLocaleString()} EDHREC decks)` : ''}!`);
-    saveState();
-    renderAll();
+    saveState(); renderAll();
   } catch (e) { setStatus('Error: ' + e.message); }
+}
+
+function addCustomSlide() {
+  const title = prompt('Title for your custom section / breakdown slide:', 'Key Combo Breakdown');
+  if (!title) return;
+  const grp = prompt('Theme / Group name (e.g. "👑 Overview", "🔥 Combos", "⚡ Ramp"):', STATE.groupFilter !== 'ALL' ? STATE.groupFilter : '✨ Custom') || '✨ Custom';
+  STATE.slides.push({
+    id: Date.now() + Math.random(), kind: 'strategy', group: grp, rank: '✨ SECTION', title,
+    roles: grp, headL: 'Key Points', headR: 'Deck Notes',
+    good: 'Edit these talking points in the left sidebar.', why: 'Add synergy or gameplay notes here.'
+  });
+  STATE.active = STATE.slides.length - 1;
+  saveState(); renderAll();
+}
+
+function duplicateActiveSlide() {
+  const s = STATE.slides[STATE.active]; if (!s) return;
+  const copy = JSON.parse(JSON.stringify(s));
+  copy.id = Date.now() + Math.random();
+  STATE.slides.splice(STATE.active + 1, 0, copy);
+  STATE.active++;
+  saveState(); renderAll();
 }
 
 let acTimer = null;
@@ -702,10 +801,9 @@ async function openBulkModal() {
   for (let i = 0; i < names.length; i++) await addCardByName(names[i], `#${names.length - i}`);
 }
 
-async function loadSampleDeckTech() {
+async function loadSampleDeckTech(mode) {
   await buildCommanderDeckTech({
-    name: "Atraxa Proliferate & Counters",
-    format: "commander",
+    name: "Atraxa Proliferate & Counters", format: "commander",
     commander: { name: "Atraxa, Praetors' Voice", type: "Legendary Creature — Phyrexian Angel Horror", cmc: 4, text: "Flying, vigilance, deathtouch, lifelink\nAt the beginning of your end step, proliferate.", usd: 14.5 },
     cards: [
       { name: "Tekuthal, Inquiry Dominus", type: "Legendary Creature — Phyrexian Horror", cmc: 4, text: "If you would proliferate, proliferate twice instead.", usd: 8.5, qty: 1 },
@@ -722,11 +820,12 @@ async function loadSampleDeckTech() {
       { name: "Supreme Verdict", type: "Sorcery", cmc: 4, text: "Destroy all creatures.", usd: 3.0, qty: 1 },
       { name: "Forest", type: "Basic Land — Forest", cmc: 0, text: "", usd: 0.1, qty: 35 }
     ]
-  });
+  }, mode || 'summary');
 }
 
-function selectSlide(i) { STATE.active = i; saveState(); renderAll(); }
-function stepSlide(d) { if (!STATE.slides.length) return; STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length; saveState(); renderAll(); }
+function setGroupFilter(g) { STATE.groupFilter = g; renderList(); }
+function selectSlide(i) { STATE.active = i; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[i]); }
+function stepSlide(d) { if (!STATE.slides.length) return; STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]); }
 function moveSlide(i, d, ev) { ev.stopPropagation(); const j = i + d; if (j < 0 || j >= STATE.slides.length) return; const tmp = STATE.slides[i]; STATE.slides[i] = STATE.slides[j]; STATE.slides[j] = tmp; STATE.active = j; saveState(); renderAll(); }
 function removeSlide(i, ev) { ev.stopPropagation(); STATE.slides.splice(i, 1); if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1); saveState(); renderAll(); }
 function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; saveState(); renderSlide(); renderList(); }
@@ -741,14 +840,22 @@ function colorGlow(colors) {
 
 function renderList() {
   $('slideCount').textContent = STATE.slides.length;
+  const groups = [...new Set(STATE.slides.map(s => s.group || 'General'))];
+  $('groupFilter').innerHTML = groups.length > 1
+    ? [`<button type="button" class="g-pill ${STATE.groupFilter === 'ALL' ? 'on' : ''}" onclick="setGroupFilter('ALL')">All (${STATE.slides.length})</button>`,
+       ...groups.map(g => `<button type="button" class="g-pill ${STATE.groupFilter === g ? 'on' : ''}" onclick="setGroupFilter(${JSON.stringify(g).replace(/"/g,'&quot;')})">${esc(g)}</button>`)].join('')
+    : '';
+  let lastGrp = '';
   $('slideList').innerHTML = STATE.slides.map((s, i) => {
+    const grp = s.group || 'General';
+    if (STATE.groupFilter !== 'ALL' && grp !== STATE.groupFilter) return '';
+    const hdr = grp !== lastGrp ? `<div class="slide-group-hdr">${esc(grp)}</div>` : '';
+    lastGrp = grp;
     const isCard = !s.kind || s.kind === 'card' || s.kind === 'commander';
-    const thumb = isCard && s.sc && s.sc.img
-      ? `<img src="${esc(s.sc.img)}" alt="">`
-      : `<div class="ico-thumb">${s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : '🌶️'}</div>`;
+    const thumb = isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="">` : `<div class="ico-thumb">${s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
     const title = s.title || (s.sc ? s.sc.name : 'Slide');
-    const sub = s.kind === 'commander' ? `${s.roles || 'Commander'}` : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
-    return `<div class="slide-item ${i === STATE.active ? 'active' : ''}" onclick="selectSlide(${i})">
+    const sub = s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
+    return `${hdr}<div class="slide-item ${i === STATE.active ? 'active' : ''}" onclick="selectSlide(${i})">
       ${thumb}
       <div class="slide-item-info"><strong>${esc(s.rank || '')} ${esc(title)}</strong><span>${esc(sub)}</span></div>
       <div class="slide-item-btns">
@@ -764,25 +871,27 @@ function renderEditor() {
   const s = STATE.slides[STATE.active];
   $('editPanel').style.display = s ? 'grid' : 'none';
   if (!s) return;
+  $('edGroup').value = s.group || '';
   $('edRank').value = s.rank || '';
+  $('edTitle').value = s.title || '';
   $('edRoles').value = s.roles || '';
+  $('edHeadL').value = s.headL || '';
+  $('edHeadR').value = s.headR || '';
   $('edGood').value = s.good || '';
   $('edWhy').value = s.why || '';
   $('flipBtn').style.display = s.sc && s.sc.imgBack ? '' : 'none';
-  $('lblGood').textContent = s.kind === 'commander' ? 'What This Deck Does (Pitch)' : s.kind === 'strategy' ? 'Win Conditions & Combos' : s.kind === 'upgrades' ? 'Budget Secret Tech (Under $2.50)' : "Why It's Good (one per line)";
-  $('lblWhy').textContent = s.kind === 'commander' ? 'Deck Snapshot & Highlights' : s.kind === 'strategy' ? 'Core Synergy Engine Cards' : s.kind === 'upgrades' ? 'EDHREC Suggested Upgrades' : 'Why Play It In Your Deck';
 }
 
 function renderSlide() {
   const stage = $('slideStage');
   const s = STATE.slides[STATE.active];
-  const fullCol = s && (s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades');
+  const fullCol = s && (s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group');
   stage.className = 'slide-stage theme-' + STATE.theme + (fullCol ? ' full-col' : '') + (STATE.showCam ? ' has-cam' : '');
   $('navPos').textContent = STATE.slides.length ? `Slide ${STATE.active + 1} / ${STATE.slides.length}` : 'Slide 0 / 0';
   if (!s) {
-    stage.innerHTML = `<div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;">
-      <h2 style="font-family:'Cinzel',serif;font-size:1.8rem;color:var(--gold);">Commander Deck Tech &amp; Top-5 Slide Studio</h2>
-      <p style="color:var(--muted);max-width:52ch;font-size:0.95rem;">Pick one of your decks above and click <b>🎬 Generate Deck Tech Slides</b> to auto-detect your Commander, themes, wincons, ratios, and top synergy cards — or click <b>👑 Sample Deck Tech</b> to preview!</p>
+    stage.innerHTML = `<div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.4cqi;">
+      <h2 style="font-family:'Cinzel',serif;font-size:2.8cqi;color:var(--gold);">Commander Deck Tech &amp; Card Breakdown Studio</h2>
+      <p style="color:var(--muted);max-width:54ch;font-size:1.45cqi;line-height:1.5;">Pick a deck above and click <b>🎬 Deck Tech (Top 5)</b> or <b>📚 Full Deck (All Cards by Theme)</b> — or click <b>📚 Sample All Cards</b> on the left to preview!</p>
     </div>`;
     return;
   }
@@ -790,8 +899,9 @@ function renderSlide() {
   const goodPts = (s.good || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   const whyPts = (s.why || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   const roles = (s.roles || '').split(',').map(x => x.trim()).filter(Boolean);
+  const headL = s.headL || "✨ Why It's Good";
+  const headR = s.headR || '🎯 Why Play It In Your Deck';
 
-  // ---- Special Slide: Commander Intro ----
   if (s.kind === 'commander') {
     const img = (s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img;
     const ce = s.cmdEdh || {}, an = s.analysis || {};
@@ -803,11 +913,8 @@ function renderSlide() {
       <div class="slide-right">
         <div>
           <div class="slide-kicker"><span>${esc(STATE.title)}</span><span>${esc(s.sc.mana || '')}</span></div>
-          <div class="slide-title"><span class="slide-rank">${esc(s.rank)}</span>${esc(s.sc.name)}</div>
-          <div class="slide-sub">
-            <span>${esc(s.sc.type)}</span>
-            ${roles.map(r => `<span class="role-pill theme">🔥 ${esc(r)}</span>`).join('')}
-          </div>
+          <div class="slide-title"><span class="slide-rank">${esc(s.rank)}</span>${esc(s.title || s.sc.name)}</div>
+          <div class="slide-sub"><span>${esc(s.sc.type)}</span>${roles.map(r => `<span class="role-pill theme">🔥 ${esc(r)}</span>`).join('')}</div>
         </div>
         <div class="stat-grid four">
           <div class="stat-card"><div class="sk">👑 EDHREC Decks</div><div class="sv cyan">${ce.numDecks ? ce.numDecks.toLocaleString() : '—'}</div><div class="ss">${ce.rank ? `Global Rank #${ce.rank}` : 'Commander'}</div></div>
@@ -816,8 +923,8 @@ function renderSlide() {
           <div class="stat-card"><div class="sk">🧂 Salt Score</div><div class="sv">${ce.salt != null ? ce.salt.toFixed(2) : '—'}</div><div class="ss">out of 4.0</div></div>
         </div>
         <div class="points-grid">
-          <div class="point-box"><h3>🎯 What This Deck Does</h3><ul>${goodPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
-          <div class="point-box"><h3>📋 Deck Snapshot</h3><ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
+          <div class="point-box"><div><h3>${esc(headL)}</h3><ul>${goodPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div></div>
+          <div class="point-box"><div><h3>${esc(headR)}</h3><ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div></div>
         </div>
         <div class="syn-footer">
           <div class="syn-chips">${(ce.themes || []).slice(0, 5).map(t => `<span class="syn-chip">🏷️ ${esc(t)}</span>`).join('')}</div>
@@ -828,21 +935,20 @@ function renderSlide() {
     return;
   }
 
-  // ---- Special Slide: Strategy & Win Conditions ----
-  if (s.kind === 'strategy') {
+  if (s.kind === 'group') {
+    const cards = s.groupCards || [];
     stage.innerHTML = `
       <div class="slide-right">
         <div>
-          <div class="slide-kicker"><span>${esc(STATE.title)}</span><span>${esc(s.sc ? s.sc.name : '')}</span></div>
-          <div class="slide-title"><span class="slide-rank">${esc(s.rank)}</span>${esc(s.title)}</div>
-          <div class="slide-sub">${roles.map(r => `<span class="role-pill theme">🔥 ${esc(r)}</span>`).join('')}</div>
+          <div class="slide-kicker"><span>${esc(STATE.title)}</span><span>${esc(s.group || '')}</span></div>
+          <div class="slide-title"><span class="slide-rank">${esc(s.rank)}</span>${esc(s.title || s.group)}</div>
+          <div class="slide-sub"><span>${esc(goodPts[0] || s.subtitle || '')}</span></div>
         </div>
-        <div class="points-grid">
-          <div class="point-box"><h3>🏆 How The Deck Wins</h3><ul>${goodPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
-          <div class="point-box"><h3>⚙️ Core Synergy Engine</h3><ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
+        <div class="theme-gallery">
+          ${cards.map(c => `<div class="tg-card">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}">` : ''}<div class="tg-lbl">${esc(c.name)}</div></div>`).join('')}
         </div>
         <div class="syn-footer">
-          <div class="syn-chips">${((s.analysis && s.analysis.wincons) || []).map(w => `<span class="syn-chip">⚔️ ${esc(w)}</span>`).join('')}</div>
+          <span>${cards.length} featured cards in this theme package · Step forward for individual breakdowns</span>
           <span class="brand-mark">SPELLSLINGERDUELS.APP</span>
         </div>
       </div>
@@ -850,17 +956,32 @@ function renderSlide() {
     return;
   }
 
-  // ---- Special Slide: Package Ratios & Mana Curve ----
+  if (s.kind === 'strategy' || s.kind === 'upgrades') {
+    const strip = (s.stripCards || []).filter(c => c.img);
+    const stripHTML = strip.length ? `<div class="card-strip">${strip.map(c => `<div class="card-strip-item"><img src="${esc(c.img)}" alt="${esc(c.name)}"></div>`).join('')}</div>` : '';
+    stage.innerHTML = `
+      <div class="slide-right">
+        <div>
+          <div class="slide-kicker"><span>${esc(STATE.title)}</span><span>${esc(s.sc ? s.sc.name : '')}</span></div>
+          <div class="slide-title"><span class="slide-rank">${esc(s.rank)}</span>${esc(s.title || '')}</div>
+          <div class="slide-sub">${roles.map(r => `<span class="role-pill theme">🔥 ${esc(r)}</span>`).join('')}</div>
+        </div>
+        <div class="points-grid">
+          <div class="point-box"><div><h3>${esc(headL)}</h3><ul>${goodPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div></div>
+          <div class="point-box"><div><h3>${esc(headR)}</h3><ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>${stripHTML}</div>
+        </div>
+        <div class="syn-footer">
+          <span>${esc(s.subtitle || 'Customize any heading or bullet in the left editor')}</span>
+          <span class="brand-mark">SPELLSLINGERDUELS.APP</span>
+        </div>
+      </div>
+      ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
+    return;
+  }
+
   if (s.kind === 'ratios') {
     const an = s.analysis || { lands: 0, ramp: 0, draw: 0, removal: 0, wipes: 0, prot: 0, curve: [0,0,0,0,0,0,0,0] };
-    const pkgs = [
-      ['🌍 Lands', an.lands, 33, 38, 42],
-      ['⚡ Ramp', an.ramp, 10, 14, 18],
-      ['📚 Card Draw', an.draw, 10, 14, 18],
-      ['🎯 Removal', an.removal, 8, 12, 16],
-      ['🌊 Board Wipes', an.wipes, 2, 4, 8],
-      ['🛡️ Protection', an.prot, 4, 8, 12]
-    ];
+    const pkgs = [['🌍 Lands', an.lands, 33, 38, 42], ['⚡ Ramp', an.ramp, 10, 14, 18], ['📚 Card Draw', an.draw, 10, 14, 18], ['🎯 Removal', an.removal, 8, 12, 16], ['🌊 Board Wipes', an.wipes, 2, 4, 8], ['🛡️ Protection', an.prot, 4, 8, 12]];
     const maxC = Math.max(1, ...(an.curve || [1]));
     stage.innerHTML = `
       <div class="slide-right">
@@ -871,61 +992,35 @@ function renderSlide() {
         </div>
         <div class="points-grid">
           <div class="point-box">
-            <h3>📊 Package Ratios (vs. Commander Targets)</h3>
+            <h3>${esc(headL)}</h3>
             <div class="ratio-list">
               ${pkgs.map(([lbl, n, lo, hi, cap]) => {
                 const pct = Math.min(100, Math.round((n / cap) * 100));
-                const warn = n < lo ? ' warn' : '';
-                return `<div class="ratio-row"><span>${lbl}</span><div class="ratio-bar"><div class="ratio-fill${warn}" style="width:${pct}%"></div></div><strong style="text-align:right;color:${n < lo ? '#fbbf24' : '#86efac'}">${n} <small style="color:var(--muted);font-weight:500">(${lo}–${hi})</small></strong></div>`;
+                return `<div class="ratio-row"><span>${lbl}</span><div class="ratio-bar"><div class="ratio-fill${n < lo ? ' warn' : ''}" style="width:${pct}%"></div></div><strong style="text-align:right;color:${n < lo ? '#fbbf24' : '#86efac'}">${n} <small style="color:var(--muted);font-weight:500">(${lo}–${hi})</small></strong></div>`;
               }).join('')}
             </div>
           </div>
           <div class="point-box">
-            <h3>📈 Mana Curve (Nonland Spells · Avg MV ${an.avgMv})</h3>
+            <h3>${esc(headR)} (Avg MV ${an.avgMv})</h3>
             <div class="curve-bars">
-              ${(an.curve || []).map((n, mv) => `<div class="curve-col"><span class="curve-n">${n || ''}</span><div class="curve-bar" style="height:${Math.max(4, Math.round((n / maxC) * 115))}px;"></div><span class="curve-l">${mv === 7 ? '7+' : mv}</span></div>`).join('')}
+              ${(an.curve || []).map((n, mv) => `<div class="curve-col"><span class="curve-n">${n || ''}</span><div class="curve-bar" style="height:${Math.max(4, Math.round((n / maxC) * 100))}%;"></div><span class="curve-l">${mv === 7 ? '7+' : mv}</span></div>`).join('')}
             </div>
           </div>
         </div>
-        <div class="syn-footer">
-          <span>Green = on benchmark · Amber = below typical Commander target</span>
-          <span class="brand-mark">SPELLSLINGERDUELS.APP</span>
-        </div>
+        <div class="syn-footer"><span>Green = on benchmark · Amber = below typical Commander target</span><span class="brand-mark">SPELLSLINGERDUELS.APP</span></div>
       </div>
       ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
     return;
   }
 
-  // ---- Special Slide: Secret Tech & EDHREC Upgrades ----
-  if (s.kind === 'upgrades') {
-    stage.innerHTML = `
-      <div class="slide-right">
-        <div>
-          <div class="slide-kicker"><span>${esc(STATE.title)}</span><span>${esc(s.sc ? s.sc.name : '')}</span></div>
-          <div class="slide-title"><span class="slide-rank">${esc(s.rank)}</span>${esc(s.title)}</div>
-          <div class="slide-sub"><span>${esc(s.subtitle || '')}</span></div>
-        </div>
-        <div class="points-grid">
-          <div class="point-box"><h3>🌶️ Budget Secret Tech (In Our 99)</h3><ul>${goodPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
-          <div class="point-box"><h3>🚀 Top EDHREC High-Synergy Upgrades</h3><ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
-        </div>
-        <div class="syn-footer">
-          <span>Great chapter for Budget Alternatives &amp; Viewer Upgrade Suggestions!</span>
-          <span class="brand-mark">SPELLSLINGERDUELS.APP</span>
-        </div>
-      </div>
-      ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
-    return;
-  }
-
-  // ---- Standard Card Breakdown Slide ----
+  // Standard Card Breakdown Slide
   const img = (s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img;
   const tcg = (s.edh && s.edh.tcgPrice) || s.sc.usd;
   const ck = s.edh && s.edh.ckPrice;
   const priceMain = tcg ? `$${Number(tcg).toFixed(2)}` : '—';
   const priceSub = [ck ? `CK $${Number(ck).toFixed(2)}` : '', s.sc.usdFoil ? `Foil $${s.sc.usdFoil.toFixed(2)}` : ''].filter(Boolean).join(' · ') || 'Scryfall Market';
-  const edhMain = s.edh ? s.edh.numDecks.toLocaleString() : (s.sc.edhrecRank ? `Rank #${s.sc.edhrecRank}` : '—');
-  const edhSub = s.edh ? `${s.edh.pct.toFixed(1)}% of ${s.edh.potentialDecks.toLocaleString()} eligible` : 'EDHREC data';
+  const edhMain = s.edh ? s.edh.numDecks.toLocaleString() : (s._enriching ? 'Loading...' : (s.sc.edhrecRank ? `Rank #${s.sc.edhrecRank}` : '—'));
+  const edhSub = s.edh ? `${s.edh.pct.toFixed(1)}% of ${s.edh.potentialDecks.toLocaleString()} eligible` : 'EDHREC Decks';
   const saltMain = s.cmdSyn != null ? `+${Math.round(s.cmdSyn * 100)}%` : (s.edh && s.edh.salt != null ? `${s.edh.salt.toFixed(2)} / 4.0` : '—');
   const saltLbl = s.cmdSyn != null ? '⚡ Commander Synergy' : '🧂 Salt / Rank';
   const saltSub = s.cmdSyn != null ? `with ${s.cmdName || 'Commander'}` : (s.sc.edhrecRank ? `EDHREC Rank #${s.sc.edhrecRank.toLocaleString()}` : 'Salt Score');
@@ -934,17 +1029,14 @@ function renderSlide() {
 
   stage.innerHTML = `
     <div class="slide-left">
-      <div class="slide-card-frame"><img src="${esc(img)}" alt="${esc(s.sc.name)}"></div>
-      <div class="slide-artist">${s.sc.artist ? `Art by ${esc(s.sc.artist)}` : ''}${s.sc.set ? ` · ${esc(s.sc.set)} (${esc(s.sc.year)})` : ''}</div>
+      <div class="slide-card-frame">${img ? `<img src="${esc(img)}" alt="${esc(s.sc.name)}">` : ''}</div>
+      <div class="slide-artist">${s.sc.artist ? `Art by ${esc(s.sc.artist)}` : ''}${s.sc.set ? ` · ${esc(s.sc.set)}` : ''}</div>
     </div>
     <div class="slide-right">
       <div>
-        <div class="slide-kicker"><span>${esc(STATE.title || 'Card Breakdown')}</span><span>${esc(s.sc.mana || '')}</span></div>
-        <div class="slide-title">${s.rank ? `<span class="slide-rank">${esc(s.rank)}</span>` : ''}${esc(s.sc.name)}</div>
-        <div class="slide-sub">
-          <span>${esc(s.sc.type)}</span>
-          ${roles.map(r => `<span class="role-pill">${esc(r)}</span>`).join('')}
-        </div>
+        <div class="slide-kicker"><span>${esc(s.group || STATE.title)}</span><span>${esc(s.sc.mana || '')}</span></div>
+        <div class="slide-title">${s.rank ? `<span class="slide-rank">${esc(s.rank)}</span>` : ''}${esc(s.title || s.sc.name)}</div>
+        <div class="slide-sub"><span>${esc(s.sc.type)}</span>${roles.map(r => `<span class="role-pill">${esc(r)}</span>`).join('')}</div>
       </div>
       <div class="stat-grid">
         <div class="stat-card"><div class="sk">📊 EDHREC Decks</div><div class="sv cyan">${esc(edhMain)}</div><div class="ss">${esc(edhSub)}</div></div>
@@ -952,8 +1044,8 @@ function renderSlide() {
         <div class="stat-card"><div class="sk">${saltLbl}</div><div class="sv gold">${esc(saltMain)}</div><div class="ss">${esc(saltSub)}</div></div>
       </div>
       <div class="points-grid">
-        <div class="point-box"><h3>✨ Why It's Good</h3><ul>${goodPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
-        <div class="point-box"><h3>🎯 Why Play It In Your Deck</h3><ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
+        <div class="point-box"><div><h3>${esc(headL)}</h3><ul>${goodPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div></div>
+        <div class="point-box"><div><h3>${esc(headR)}</h3><ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div></div>
       </div>
       ${STATE.showSyn ? `<div class="syn-footer"><div class="syn-chips">${synList}${cardSyn}</div><span class="brand-mark">SPELLSLINGERDUELS.APP</span></div>` : ''}
     </div>
@@ -985,27 +1077,24 @@ async function exportSlidePNG() {
   else if (STATE.theme === 'emerald') { bg.addColorStop(0, '#081611'); bg.addColorStop(1, '#050c09'); }
   else { bg.addColorStop(0, '#0b1020'); bg.addColorStop(1, '#080b14'); }
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1920, 1080);
-
   const hasCard = !s.kind || s.kind === 'card' || s.kind === 'commander';
-  const rx = hasCard ? 656 : 86;
-  const fullW = hasCard ? 1180 : 1748;
+  const rx = hasCard ? 656 : 86, fullW = hasCard ? 1180 : 1748;
   if (hasCard && s.sc && s.sc.img) {
     try {
       const im = new Image(); im.crossOrigin = 'anonymous';
       await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = (s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img; });
       ctx.save(); ctx.beginPath(); ctx.roundRect(78, 120, 520, 726, 26); ctx.clip(); ctx.drawImage(im, 78, 120, 520, 726); ctx.restore();
       ctx.strokeStyle = 'rgba(230,190,108,0.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(78, 120, 520, 726, 26); ctx.stroke();
-      ctx.fillStyle = 'rgba(210,218,240,0.72)'; ctx.font = '500 20px Inter, sans-serif';
-      ctx.fillText(`${s.sc.artist ? 'Art by ' + s.sc.artist : ''} · ${s.sc.set || ''}`, 78, 884);
+      ctx.fillStyle = 'rgba(210,218,240,0.72)'; ctx.font = '500 22px Inter, sans-serif';
+      ctx.fillText(`${s.sc.artist ? 'Art by ' + s.sc.artist : ''} · ${s.sc.set || ''}`, 78, 886);
     } catch (e) {}
   }
   ctx.fillStyle = '#e6be6c'; ctx.font = '700 22px Inter, sans-serif';
-  ctx.fillText((STATE.title || 'COMMANDER DECK TECH').toUpperCase(), rx, 138);
+  ctx.fillText((s.group || STATE.title || 'COMMANDER DECK TECH').toUpperCase(), rx, 138);
   ctx.fillStyle = '#ffffff'; ctx.font = '800 58px Cinzel, Georgia, serif';
   ctx.fillText(`${s.rank ? s.rank + ' · ' : ''}${s.title || (s.sc ? s.sc.name : '')}`, rx, 208, fullW);
   ctx.fillStyle = '#b5c0dc'; ctx.font = '500 25px Inter, sans-serif';
   ctx.fillText(s.roles || (s.sc ? s.sc.type : ''), rx, 254, fullW);
-
   const wrap = (text, x, y, maxW, lh) => {
     const words = text.split(' '); let line = '';
     for (const w of words) {
@@ -1018,16 +1107,16 @@ async function exportSlidePNG() {
   };
   const bw = hasCard ? 576 : 856;
   const boxes = [
-    [$('lblGood').textContent.toUpperCase(), (s.good || '').split(/\r?\n/).filter(Boolean), rx],
-    [$('lblWhy').textContent.toUpperCase(), (s.why || '').split(/\r?\n/).filter(Boolean), rx + bw + 28]
+    [(s.headL || "WHY IT'S GOOD").toUpperCase(), (s.good || '').split(/\r?\n/).filter(Boolean), rx],
+    [(s.headR || 'WHY PLAY IT').toUpperCase(), (s.why || '').split(/\r?\n/).filter(Boolean), rx + bw + 28]
   ];
   boxes.forEach(([head, pts, bx]) => {
     ctx.fillStyle = 'rgba(12,17,30,0.88)'; ctx.beginPath(); ctx.roundRect(bx, 310, bw, 610, 18); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#e6be6c'; ctx.font = '700 22px Inter, sans-serif'; ctx.fillText(head, bx + 26, 356);
-    ctx.fillStyle = '#e8edf9'; ctx.font = '500 25px Inter, sans-serif';
-    let cy = 406;
-    pts.forEach(p => { cy = wrap('▸ ' + p, bx + 26, cy, bw - 52, 36) + 14; });
+    ctx.fillStyle = '#e6be6c'; ctx.font = '700 24px Inter, sans-serif'; ctx.fillText(head, bx + 28, 358);
+    ctx.fillStyle = '#e8edf9'; ctx.font = '500 29px Inter, sans-serif';
+    let cy = 416;
+    pts.forEach(p => { cy = wrap('▸ ' + p, bx + 28, cy, bw - 56, 42) + 18; });
   });
   ctx.fillStyle = 'rgba(230,190,108,0.85)'; ctx.font = '700 22px Cinzel, Georgia, serif';
   ctx.fillText('SPELLSLINGERDUELS.APP', 1530, 1025);
@@ -1041,24 +1130,11 @@ async function exportSlidePNG() {
 function copyYouTubeDesc() {
   if (!STATE.slides.length) return;
   const lines = [STATE.title || 'Commander Deck Tech'];
-  if (STATE.deckMeta) {
-    lines.push(`Commander: ${STATE.deckMeta.commander} · Themes: ${(STATE.deckMeta.themes || []).join(', ')} · Est. ~$${Math.round(STATE.deckMeta.totalUsd || 0)}`);
-  }
+  if (STATE.deckMeta) lines.push(`Commander: ${STATE.deckMeta.commander} · Themes: ${(STATE.deckMeta.themes || []).join(', ')} · Est. ~$${Math.round(STATE.deckMeta.totalUsd || 0)}`);
   lines.push('', '⏱️ Chapters:');
   STATE.slides.forEach((s, i) => lines.push(`${i}:00 ${s.rank || ('#' + (i + 1))} ${s.title || (s.sc ? s.sc.name : '')}`));
-  const cards = STATE.slides.filter(s => s.kind === 'card' && s.sc);
-  if (cards.length) {
-    lines.push('', '📋 Featured Cards (Live EDHREC & Prices):');
-    cards.forEach(s => {
-      const tcg = (s.edh && s.edh.tcgPrice) || s.sc.usd;
-      const decks = s.edh ? `${s.edh.numDecks.toLocaleString()} EDHREC decks` : '';
-      const syn = s.cmdSyn != null ? `+${Math.round(s.cmdSyn * 100)}% synergy` : '';
-      const price = tcg ? `$${Number(tcg).toFixed(2)}` : '';
-      lines.push(`• ${s.sc.name} — ${[syn, decks, price].filter(Boolean).join(' · ')}`);
-    });
-  }
   lines.push('', '🎮 Play & test this deck free in your browser: https://spellslingerduels.app/');
-  navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus('✅ Copied YouTube description + chapters to clipboard!')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
+  navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus('✅ Copied YouTube description + chapters!')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
 }
 
 loadState();
@@ -1068,7 +1144,7 @@ window.addEventListener('message', async ev => {
   const d = ev && ev.data;
   if (!d) return;
   if (d.type === 'spellslinger:loadDeckTech' && d.deck) {
-    await buildCommanderDeckTech(d.deck);
+    await buildCommanderDeckTech(d.deck, d.mode || 'summary');
   } else if (d.type === 'spellslinger:loadCards' && Array.isArray(d.cards)) {
     if (d.title) { STATE.title = d.title; $('deckTitle').value = d.title; }
     STATE.slides = [];
