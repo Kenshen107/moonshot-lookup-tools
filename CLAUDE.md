@@ -750,3 +750,7 @@ Sandbox packs, boxes and booster drafts are free; a draft round pays the normal 
 ## Bebop & Rocksteady deck (2026-12-29, owner pasted a Golgari counters list with no instructions)
 
 Partner-with commanders Bebop and Rocksteady. In `VERIFIED_DECKS` (key `bebop`); list `tests/decks/bebop-rocksteady.txt`. **The owner's list had 101 cards; one Forest was cut (12).** Seven cards built (20,036 to 20,043 Automated): Axebane Ferox, Cleopatra, Dragon-Cursed Halls, Master Chef, Thunderous Velocipede, Roaring Earth and Starscream (both faces, More Than Meets the Eye, living metal). Wordings `spellslinger/rules/bebop.js`, engine `spellslinger/15zz-bebop.js` (`CMD` ids `br_`), tests `tests/suites/bebop.js`. **Known engine-wide gap, not fixed:** ordinary Ward is only checked for spells, not for abilities (Ferox's collect-evidence ward checks spells, abilities and triggers).
+
+## Creator Studio (`Creator_Slides.html`): Card Images slide (2026-12-28, owner's request)
+
+**+ Images** adds a slide (`kind: 'images'`) that shows only card pictures and an optional title. Names are typed one per line (deck-list lines such as "1 Sol Ring (C21) 263" work) and looked up with **Show these cards**; pictures shrink to fit (`cardGridWidth`), leave the webcam box clear and export to PNG. Blank slides no longer print an editor hint along the bottom.

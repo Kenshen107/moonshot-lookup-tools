@@ -474,6 +474,13 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .syn-chip { padding: 0.3cqi 0.8cqi; border-radius: 0.6cqi; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f6; font-size: 1.05cqi; }
 .brand-mark { font-family: 'Cinzel', serif; font-size: 1.1cqi; color: rgba(230,190,108,0.85); letter-spacing: 0.08em; }
 
+/* Card Images slide: pictures only */
+.slide-stage.images .slide-right { justify-content: flex-start; align-items: center; }
+.ci-title { font-family: 'Cinzel', serif; font-size: 2.75cqi; font-weight: 800; color: #fff; line-height: 1.1; height: 4cqi; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-shadow: 0 4px 18px rgba(0,0,0,0.6); }
+.ci-grid { flex: 1; min-height: 0; width: 100%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 1cqi; }
+.ci-grid img { display: block; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 4.5% / 3.3%; box-shadow: 0 1.2cqi 2.8cqi rgba(0,0,0,0.75); }
+.ci-empty { margin: auto; font-size: 1.6cqi; color: var(--muted); text-align: center; }
+
 .cam-safe {
   position: absolute; right: 1.6cqi; bottom: 1.6cqi; width: 18cqi; height: 10.2cqi; border-radius: 1cqi;
   border: 2px dashed rgba(74,222,128,0.6); background: rgba(74,222,128,0.1);
@@ -610,6 +617,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <button class="btn" onclick="closeDeckModal(); openBulkModal();">📋 Paste Moxfield / MTGO List</button>
       <button class="btn" onclick="closeDeckModal(); addCustomSlide();">+ Add Blank Custom Slide</button>
+      <button class="btn" onclick="closeDeckModal(); addImageSlide();">🖼️ Add Card Images Slide</button>
     </div>
     <div style="border-top:1px solid var(--border);padding-top:10px;">
       <div class="sec-title" style="margin-bottom:8px;"><span>⚡ Quick Demo Presets</span></div>
@@ -702,6 +710,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
         <span>Slides (<span id="slideCount">0</span>)</span>
         <div style="display:flex;gap:4px;">
           <button class="btn small" onclick="addCustomSlide()" title="Add blank custom slide">+ Slide</button>
+          <button class="btn small" onclick="addImageSlide()" title="Add a slide that shows only card pictures">+ Images</button>
           <button class="btn small" onclick="openDeckModal()" title="Load deck or paste list">📂</button>
         </div>
       </div>
@@ -748,7 +757,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
           <div class="sec-title">
             <span>Active Slide</span>
             <div style="display:flex;gap:4px;">
-              <button class="btn small cyan" onclick="refreshActiveCardNotes()" title="Re-analyze this card's mechanics & Commander synergy">✨ Refresh Notes</button>
+              <button class="btn small cyan" id="btnRefreshNotes" onclick="refreshActiveCardNotes()" title="Re-analyze this card's mechanics & Commander synergy">✨ Refresh Notes</button>
               <button class="btn small" onclick="duplicateActiveSlide()" title="Duplicate slide">⧉</button>
               <button class="btn small rose" onclick="removeSlide(STATE.active)" title="Delete slide">✕</button>
             </div>
@@ -758,6 +767,13 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <div class="field"><label>Rank / Badge</label><input type="text" id="edRank" placeholder="#1" oninput="updateField('rank', this.value)"></div>
           </div>
           <div class="field"><label>Slide Title Override</label><input type="text" id="edTitle" placeholder="Auto card / section title" oninput="updateField('title', this.value)"></div>
+          <div class="field" id="edImagesField" style="display:none;">
+            <label for="edCards">Cards (one per line)</label>
+            <textarea id="edCards" rows="10" placeholder="Sol Ring&#10;Cultivate&#10;Point the Way" oninput="updateField('cardText', this.value)"></textarea>
+            <button type="button" class="btn small gold" onclick="loadSlideImages()">🖼️ Show these cards</button>
+            <div id="edCardsMsg" role="status" style="color:var(--muted);font-size:0.78rem;line-height:1.4;"></div>
+          </div>
+          <div id="edTextFields" style="display:flex;flex-direction:column;gap:10px;">
           <div class="field"><label>Role / Theme Tags (comma)</label><input type="text" id="edRoles" placeholder="Card Draw, Synergy" oninput="updateField('roles', this.value)"></div>
           <div class="field-row">
             <div class="field"><label>Left Heading</label><input type="text" id="edHeadL" placeholder="Why It's Good" oninput="updateField('headL', this.value)"></div>
@@ -770,6 +786,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
           <div class="field">
             <label id="lblWhy">Right Box Bullets (one per line)</label>
             <textarea id="edWhy" rows="4" oninput="updateField('why', this.value)"></textarea>
+          </div>
           </div>
         </div>
       </div>
@@ -1582,6 +1599,49 @@ function addCustomSlide() {
   saveState(); renderAll();
 }
 
+function addImageSlide() {
+  STATE.slides.push({ id: Date.now() + Math.random(), kind: 'images', group: STATE.groupFilter !== 'ALL' ? STATE.groupFilter : '🖼️ Card Images', rank: '', title: '', cardText: '', cards: [] });
+  STATE.active = STATE.slides.length - 1;
+  saveState(); renderAll();
+  setInspectorTab('content');
+  if (!document.body.classList.contains('presenting')) $('edCards').focus();
+}
+
+// "1 Sol Ring (C21) 263 *F*" -> "Sol Ring"
+function cardLineName(line) {
+  return line.trim().replace(/^\d+\s*[x×]?\s+/i, '').replace(/\s*\*\w+\*\s*$/, '').replace(/\s+\([A-Za-z0-9]{2,6}\)(\s+\S+)?\s*$/, '').trim();
+}
+
+async function loadSlideImages() {
+  const s = STATE.slides[STATE.active];
+  if (!s || s.kind !== 'images') return;
+  const names = String(s.cardText || '').split(/\r?\n/).map(cardLineName).filter(Boolean);
+  const say = msg => { s.cardMsg = msg; if (STATE.slides[STATE.active] === s) $('edCardsMsg').textContent = msg; };
+  if (!names.length) { s.cards = []; say('Type at least one card name.'); saveState(); renderAll(); return; }
+  const cards = [], missed = [];
+  for (let i = 0; i < names.length; i++) {
+    say(`Loading ${i + 1} of ${names.length}...`);
+    try {
+      const c = await fetchScryfallCard(names[i]);
+      cards.push({ name: c.name, img: c.img, artCrop: c.artCrop });
+    } catch (e) { missed.push(names[i]); }
+    if (i < names.length - 1) await new Promise(r => setTimeout(r, 120));
+  }
+  s.cards = cards;
+  say(missed.length ? `Couldn't load: ${missed.join(', ')}. Check the spelling and try again.` : `Showing ${cards.length} card${cards.length === 1 ? '' : 's'}.`);
+  saveState(); renderAll();
+}
+
+// Biggest card width that fits n cards (63x88) into W x H
+function cardGridWidth(n, W, H, gap) {
+  let best = 0;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    best = Math.max(best, Math.min((W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows * 63 / 88));
+  }
+  return best;
+}
+
 function duplicateActiveSlide() {
   const s = STATE.slides[STATE.active]; if (!s) return;
   const copy = JSON.parse(JSON.stringify(s));
@@ -1639,7 +1699,7 @@ function selectSlide(i) { STATE.active = i; saveState(); renderAll(); enrichSlid
 function stepSlide(d) { if (!STATE.slides.length) return; STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]); }
 function moveSlide(i, d, ev) { ev.stopPropagation(); const j = i + d; if (j < 0 || j >= STATE.slides.length) return; const tmp = STATE.slides[i]; STATE.slides[i] = STATE.slides[j]; STATE.slides[j] = tmp; STATE.active = j; saveState(); renderAll(); }
 function removeSlide(i, ev) { if (ev) ev.stopPropagation(); STATE.slides.splice(i, 1); if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1); saveState(); renderAll(); }
-function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; if (k === 'good' || k === 'why') s._userEdited = true; saveState(); renderSlide(); renderList(); }
+function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; if (k === 'good' || k === 'why') s._userEdited = true; saveState(); if (k === 'cardText') return; renderSlide(); renderList(); }
 function flipActiveCard() { const s = STATE.slides[STATE.active]; if (!s || !s.sc || !s.sc.imgBack) return; s.flipped = !s.flipped; saveState(); renderSlide(); }
 
 function colorGlow(colors) {
@@ -1678,9 +1738,10 @@ function renderList() {
     const hdr = grp !== lastGrp ? `<div class="slide-group-hdr"><span>${esc(grp)}</span></div>` : '';
     lastGrp = grp;
     const isCard = !s.kind || s.kind === 'card' || s.kind === 'commander';
-    const thumb = isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="">` : `<div class="ico-thumb">${s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
-    const title = s.title || (s.sc ? s.sc.name : 'Slide');
-    const sub = s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
+    const first = s.kind === 'images' ? (s.cards || [])[0] : null;
+    const thumb = first ? `<img src="${esc(first.img)}" alt="">` : s.kind === 'images' ? '<div class="ico-thumb">🖼️</div>' : isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="">` : `<div class="ico-thumb">${s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
+    const title = s.title || (s.sc ? s.sc.name : s.kind === 'images' ? 'Card images' : 'Slide');
+    const sub = s.kind === 'images' ? `${(s.cards || []).length} cards` : s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
     return `${hdr}<div class="slide-item ${i === STATE.active ? 'active' : ''}" draggable="true" ondragstart="onSlideDragStart(${i},event)" ondragover="onSlideDragOver(this,event)" ondragleave="onSlideDragLeave(this)" ondrop="onSlideDrop(${i},this,event)" onclick="selectSlide(${i})">
       <span class="slide-num">${i + 1}</span>
       ${thumb}
@@ -1710,6 +1771,12 @@ function renderEditor() {
   $('edHeadR').value = s.headR || '';
   $('edGood').value = s.good || '';
   $('edWhy').value = s.why || '';
+  const isImg = s.kind === 'images';
+  $('edImagesField').style.display = isImg ? '' : 'none';
+  $('edTextFields').style.display = isImg ? 'none' : 'flex';
+  $('btnRefreshNotes').style.display = isImg ? 'none' : '';
+  $('edCards').value = s.cardText || '';
+  if (isImg) $('edCardsMsg').textContent = s.cardMsg || '';
   if ($('edScript')) $('edScript').value = s.script || '';
   if ($('flipBtn')) $('flipBtn').style.display = s.sc && s.sc.imgBack ? '' : 'none';
 }
@@ -1717,9 +1784,9 @@ function renderEditor() {
 function renderSlide() {
   const stage = $('slideStage');
   const s = STATE.slides[STATE.active];
-  const fullCol = s && (s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group');
+  const fullCol = s && (s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group');
   const tr = STATE.transition && STATE.transition !== 'none' ? ' anim-' + STATE.transition : '';
-  stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (fullCol ? ' full-col' : '') + (STATE.showCam ? ' has-cam' : '') + (STATE.spotlight && !fullCol ? ' spotlight' : '') + tr;
+  stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (STATE.showCam ? ' has-cam' : '') + (STATE.spotlight && !fullCol ? ' spotlight' : '') + tr;
   if ($('navPos')) $('navPos').textContent = STATE.slides.length ? `${STATE.active + 1} / ${STATE.slides.length}` : '0 / 0';
   if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', !!STATE.spotlight);
   if (!s) {
@@ -1774,6 +1841,24 @@ function renderSlide() {
     return;
   }
 
+  if (s.kind === 'images') {
+    const cards = s.cards || [];
+    // Stage is 100 x 56.25 cqi; leave room for padding, border, title and the webcam box
+    const room = 51.6 - (s.title ? 5 : 0) - (STATE.showCam ? 11 : 0);
+    const w = cards.length ? cardGridWidth(cards.length, 94, room, 1) : 0;
+    stage.innerHTML = `${backdropHTML(cards[0])}
+      <div class="slide-right">
+        ${s.title ? `<div class="ci-title">${esc(s.title)}</div>` : ''}
+        <div class="ci-grid" style="max-height:${room}cqi;">
+          ${cards.length ? cards.map(c => `<img src="${esc(c.img)}" alt="${esc(c.name)}" style="width:${w.toFixed(2)}cqi;">`).join('') : '<div class="ci-empty">Type card names under Cards on the right,<br>then click Show these cards.</div>'}
+        </div>
+      </div>
+      ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
+    broadcastStage();
+    if (document.body.classList.contains('mode-teleprompter')) renderTeleprompter();
+    return;
+  }
+
   if (s.kind === 'group') {
     const cards = s.groupCards || [];
     stage.innerHTML = `
@@ -1810,7 +1895,7 @@ function renderSlide() {
           <div class="point-box"><div><h3>${esc(headR)}</h3><ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>${stripHTML}</div>
         </div>
         <div class="syn-footer">
-          <span>${esc(s.subtitle || 'Customize any heading or bullet in the left editor')}</span>
+          <span>${esc(s.subtitle || '')}</span>
           <span class="brand-mark">SPELLSLINGERDUELS.APP</span>
         </div>
       </div>
@@ -1972,6 +2057,7 @@ function defaultScriptForSlide(s) {
   const title = s.title || (s.sc ? s.sc.name : 'This Slide');
   const good = (s.good || '').split(/\r?\n/).filter(Boolean).slice(0, 3).join('. ');
   const why = (s.why || '').split(/\r?\n/).filter(Boolean).slice(0, 2).join('. ');
+  if (s.kind === 'images') return `${s.title ? s.title + '.\n\n' : ''}${(s.cards || []).map(c => c.name).join(', ')}.`;
   if (s.kind === 'commander') {
     const decks = s.cmdEdh && s.cmdEdh.numDecks ? `It currently leads ${s.cmdEdh.numDecks.toLocaleString()} decks on EDHREC. ` : '';
     return `Welcome back! Today we're breaking down ${title}.\n\n${decks}${good}\n\n${why}`;
@@ -2120,6 +2206,34 @@ async function exportSlidePNG() {
   else if (STATE.theme === 'emerald') { bg.addColorStop(0, '#081611'); bg.addColorStop(1, '#050c09'); }
   else { bg.addColorStop(0, '#0b1020'); bg.addColorStop(1, '#080b14'); }
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1920, 1080);
+  const save = () => {
+    const a = document.createElement('a');
+    a.href = cv.toDataURL('image/png');
+    a.download = `${(s.rank || 'slide').replace(/[^a-z0-9]+/gi,'')}_${(s.title || (s.sc && s.sc.name) || 'slide').replace(/[^a-z0-9]+/gi,'_')}.png`;
+    a.click();
+    setStatus('Exported 1920×1080 PNG!');
+  };
+  if (s.kind === 'images') {
+    const cards = s.cards || [], top = s.title ? 140 : 40, room = 1040 - top, gap = 20;
+    if (s.title) { ctx.fillStyle = '#ffffff'; ctx.font = '800 58px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText(s.title, 960, 100, 1800); }
+    const w = cards.length ? cardGridWidth(cards.length, 1800, room, gap) : 0, h = w * 88 / 63;
+    const cols = w ? Math.max(1, Math.floor((1800 + gap + 0.5) / (w + gap))) : 1, rows = Math.ceil(cards.length / cols);
+    let y = top + (room - rows * h - (rows - 1) * gap) / 2;
+    for (let r = 0; r < rows; r++, y += h + gap) {
+      const row = cards.slice(r * cols, (r + 1) * cols);
+      let x = 960 - (row.length * w + (row.length - 1) * gap) / 2;
+      for (const c of row) {
+        try {
+          const im = new Image(); im.crossOrigin = 'anonymous';
+          await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = c.img; });
+          ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, w * 0.045); ctx.clip(); ctx.drawImage(im, x, y, w, h); ctx.restore();
+        } catch (e) {}
+        x += w + gap;
+      }
+    }
+    save();
+    return;
+  }
   const hasCard = !s.kind || s.kind === 'card' || s.kind === 'commander';
   const rx = hasCard ? 656 : 86, fullW = hasCard ? 1180 : 1748;
   if (hasCard && s.sc && s.sc.img) {
@@ -2163,11 +2277,7 @@ async function exportSlidePNG() {
   });
   ctx.fillStyle = 'rgba(230,190,108,0.85)'; ctx.font = '700 22px Cinzel, Georgia, serif';
   ctx.fillText('SPELLSLINGERDUELS.APP', 1530, 1025);
-  const a = document.createElement('a');
-  a.href = cv.toDataURL('image/png');
-  a.download = `${(s.rank || 'slide').replace(/[^a-z0-9]+/gi,'')}_${(s.title || (s.sc && s.sc.name) || 'slide').replace(/[^a-z0-9]+/gi,'_')}.png`;
-  a.click();
-  setStatus('Exported 1920×1080 PNG!');
+  save();
 }
 
 function copyYouTubeDesc() {
