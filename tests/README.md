@@ -3,7 +3,7 @@
 Run these before every commit that touches `Spellslinger_Duels.html`. **Nothing that passed may start failing**, and the number of cards that read as Automated may never go down.
 
 ```
-python3 tests/run_all.py            # the fast run, about 10 minutes on 4 cores (gameplay, screens, Ascent, the 300-game lab)
+python3 tests/run_all.py            # the fast run, 10 to 15 minutes on 4 cores (gameplay, screens, Ascent, the 300-game lab)
 python3 tests/run_all.py --changed  # only the suites named after the files you changed
 python3 tests/run_all.py --cards    # fast + coverage, rules snapshot, every deck and commander-round suite
 python3 tests/run_all.py --games    # fast + about 40 whole AI games and the card-by-card test of the verified decks
