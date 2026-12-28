@@ -1154,6 +1154,7 @@ Awakening Zone
 Awe Strike
 Axe of the Warmonger
 Axebane Beast
+Axebane Ferox
 Axebane Guardian
 Axebane Stag
 Axegrinder Giant
@@ -3044,6 +3045,7 @@ Cleaver Skaab
 Cleaving Reaper
 Cleaving Sliver
 Cleon, Merry Champion
+Cleopatra, Exiled Pharaoh
 Clergy en-Vec
 Clergy of the Holy Nimbus
 Cleric Class
@@ -4638,6 +4640,7 @@ Dragon's Eye Sentry
 Dragon's Hoard
 Dragon's Presence
 Dragon's Rage Channeler
+Dragon-Cursed Halls
 Dragon-Scarred Bear
 Dragon-Style Twins
 Dragonback Assault
@@ -10472,6 +10475,7 @@ Massacre Wurm
 Massive Might
 Massive Raid
 Master Apothecary
+Master Chef
 Master Decoy
 Master Healer
 Master Piandao
@@ -13858,6 +13862,7 @@ Roar of Endless Song
 Roar of Resistance
 Roar of the Kha
 Roar of the Wurm
+Roaring Earth
 Roaring Primadox
 Roast
 Rob the Archives
@@ -16122,6 +16127,7 @@ Starlit Soothsayer
 Starnheim Aspirant
 Starnheim Memento
 Starscape Cleric
+Starscream, Power Hungry // Starscream, Seeker Leader
 Starship Enterprise
 Starstorm
 Start // Finish
@@ -17621,6 +17627,7 @@ Thundermane Dragon
 Thundermaw Hellkite
 Thunderous Orator
 Thunderous Snapper
+Thunderous Velocipede
 Thunderous Wrath
 Thunderscape Apprentice
 Thunderscape Master

@@ -955,6 +955,7 @@ async function activate(P, o, a, presetTarget, presetX) {
     log(`${P.name} ${you(P) ? 'activate' : 'activates'} ${o.card.name}: ${a.text.replace(/~/g, o.card.name.split(',')[0])}${target ? ` (targeting ${targetName(target)})` : ''}`);
     if (a.cost && a.cost.sacSelf) { o.lkiCtr = { ...o.ctr }; log(`${o.card.name} is sacrificed.`); fire('sacrificed', { o }); dieOrLeave(o, 'gy'); }
     if (a.cost && a.cost.exileSelf && onBf(o.uid)) { log(`${o.card.name} is exiled.`); leaveBattlefield(o, 'exile'); }
+    if (typeof brEvidenceWard === 'function' && !(await brEvidenceWard(P, [target, ...(preMulti && preMulti.tg ? extraTargets(preMulti.tg, target) : [])], abItem.name))) pull(G.stack, abItem);
     renderGame();
     await settle();
     return true;
