@@ -209,6 +209,7 @@ body.hide-right .inspector { overflow: hidden; padding: 0; border: 0; opacity: 0
   padding: 8px 9px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.12); cursor: pointer;
   text-align: left; color: #fff; font-family: inherit; font-size: 0.73rem; font-weight: 700;
   display: flex; flex-direction: column; gap: 4px; transition: transform 0.12s, border-color 0.12s;
+  background: rgba(255,255,255,0.04);
 }
 .swatch:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.35); }
 .swatch.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(230,190,108,0.3); }
@@ -342,6 +343,22 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .slide-stage.theme-crimson .slide-backdrop::after { background: linear-gradient(135deg, rgba(28,8,14,0.75), rgba(12,5,8,0.92)); }
 .slide-stage.theme-emerald .slide-backdrop::after { background: linear-gradient(135deg, rgba(6,24,16,0.75), rgba(5,12,9,0.92)); }
 .slide-stage.theme-clean .slide-backdrop { display: none; }
+/* Painted backgrounds (the game's theme paintings) */
+.slide-stage.painted .slide-backdrop { display: none; }
+.slide-stage.theme-gilded-sanctum { background: linear-gradient(135deg, rgba(6,8,14,0.22), rgba(6,8,14,0.48)), url('spellslinger/art/themes/gilded-sanctum/bg.jpg') center / cover; }
+.sw-gilded-sanctum .swatch-bar { background: url('spellslinger/art/themes/gilded-sanctum/bg.jpg') center / cover; }
+.slide-stage.theme-emberforge { background: linear-gradient(135deg, rgba(6,8,14,0.22), rgba(6,8,14,0.48)), url('spellslinger/art/themes/emberforge/bg.jpg') center / cover; }
+.sw-emberforge .swatch-bar { background: url('spellslinger/art/themes/emberforge/bg.jpg') center / cover; }
+.slide-stage.theme-tidecrown { background: linear-gradient(135deg, rgba(6,8,14,0.22), rgba(6,8,14,0.48)), url('spellslinger/art/themes/tidecrown/bg.jpg') center / cover; }
+.sw-tidecrown .swatch-bar { background: url('spellslinger/art/themes/tidecrown/bg.jpg') center / cover; }
+.slide-stage.theme-grave-lantern { background: linear-gradient(135deg, rgba(6,8,14,0.3), rgba(6,8,14,0.55)), url('spellslinger/art/themes/grave-lantern/bg.jpg') center / cover; }
+.sw-grave-lantern .swatch-bar { background: url('spellslinger/art/themes/grave-lantern/bg.jpg') center / cover; }
+.slide-stage.theme-verdant-hollow { background: linear-gradient(135deg, rgba(6,8,14,0.3), rgba(6,8,14,0.55)), url('spellslinger/art/themes/verdant-hollow/bg.jpg') center / cover; }
+.sw-verdant-hollow .swatch-bar { background: url('spellslinger/art/themes/verdant-hollow/bg.jpg') center / cover; }
+.slide-stage.theme-dawnspire { background: linear-gradient(135deg, rgba(6,8,14,0.42), rgba(6,8,14,0.65)), url('spellslinger/art/themes/dawnspire/bg.jpg') center / cover; }
+.sw-dawnspire .swatch-bar { background: url('spellslinger/art/themes/dawnspire/bg.jpg') center / cover; }
+.slide-stage.theme-frostveil { background: linear-gradient(135deg, rgba(6,8,14,0.42), rgba(6,8,14,0.65)), url('spellslinger/art/themes/frostveil/bg.jpg') center / cover; }
+.sw-frostveil .swatch-bar { background: url('spellslinger/art/themes/frostveil/bg.jpg') center / cover; }
 @keyframes prismaticFlow {
   0%   { background-position: 0% 50%; }
   25%  { background-position: 50% 100%; }
@@ -808,6 +825,13 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <option value="crimson">Crimson Boss</option>
             <option value="emerald">Emerald Wilds</option>
             <option value="clean">Clean Broadcast</option>
+            <option value="gilded-sanctum">Gilded Sanctum</option>
+            <option value="emberforge">Emberforge</option>
+            <option value="tidecrown">Tidecrown</option>
+            <option value="grave-lantern">Grave Lantern</option>
+            <option value="verdant-hollow">Verdant Hollow</option>
+            <option value="dawnspire">Dawnspire</option>
+            <option value="frostveil">Frostveil</option>
           </select>
           <div class="swatch-grid" id="themeSwatches">
             <button type="button" class="swatch sw-prismatic" data-theme="prismatic" onclick="setTheme('prismatic')"><div class="swatch-bar"></div><span>🌈 Prismatic Flow</span></button>
@@ -816,6 +840,13 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <button type="button" class="swatch sw-crimson" data-theme="crimson" onclick="setTheme('crimson')"><div class="swatch-bar"></div><span>Crimson Boss</span></button>
             <button type="button" class="swatch sw-emerald" data-theme="emerald" onclick="setTheme('emerald')"><div class="swatch-bar"></div><span>Emerald Wilds</span></button>
             <button type="button" class="swatch sw-clean" data-theme="clean" onclick="setTheme('clean')"><div class="swatch-bar"></div><span>Clean Broadcast</span></button>
+            <button type="button" class="swatch sw-gilded-sanctum" data-theme="gilded-sanctum" onclick="setTheme('gilded-sanctum')"><div class="swatch-bar"></div><span>Gilded Sanctum</span></button>
+            <button type="button" class="swatch sw-emberforge" data-theme="emberforge" onclick="setTheme('emberforge')"><div class="swatch-bar"></div><span>Emberforge</span></button>
+            <button type="button" class="swatch sw-tidecrown" data-theme="tidecrown" onclick="setTheme('tidecrown')"><div class="swatch-bar"></div><span>Tidecrown</span></button>
+            <button type="button" class="swatch sw-grave-lantern" data-theme="grave-lantern" onclick="setTheme('grave-lantern')"><div class="swatch-bar"></div><span>Grave Lantern</span></button>
+            <button type="button" class="swatch sw-verdant-hollow" data-theme="verdant-hollow" onclick="setTheme('verdant-hollow')"><div class="swatch-bar"></div><span>Verdant Hollow</span></button>
+            <button type="button" class="swatch sw-dawnspire" data-theme="dawnspire" onclick="setTheme('dawnspire')"><div class="swatch-bar"></div><span>Dawnspire</span></button>
+            <button type="button" class="swatch sw-frostveil" data-theme="frostveil" onclick="setTheme('frostveil')"><div class="swatch-bar"></div><span>Frostveil</span></button>
           </div>
         </div>
         <div class="field">
@@ -1716,7 +1747,7 @@ function renderSlide() {
   const s = STATE.slides[STATE.active];
   const fullCol = s && (s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group');
   const tr = STATE.transition && STATE.transition !== 'none' ? ' anim-' + STATE.transition : '';
-  stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '') + tr;
+  stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (PAINTED_BG[STATE.theme] ? ' painted' : '') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '') + tr;
   if ($('navPos')) $('navPos').textContent = STATE.slides.length ? `${STATE.active + 1} / ${STATE.slides.length}` : '0 / 0';
   if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', !!(STATE.spotlight || (s && s.spot)));
   if (!s) {
@@ -1956,6 +1987,8 @@ function toggleExportMenu(ev) { if (ev) ev.stopPropagation(); $('exportMenu').cl
 function closeExportMenu() { if ($('exportMenu')) $('exportMenu').classList.remove('open'); }
 document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) closeExportMenu(); });
 
+const PAINTED_BG = {'gilded-sanctum': [0.22, 0.48], 'emberforge': [0.22, 0.48], 'tidecrown': [0.22, 0.48], 'grave-lantern': [0.3, 0.55], 'verdant-hollow': [0.3, 0.55], 'dawnspire': [0.42, 0.65], 'frostveil': [0.42, 0.65]};
+
 function syncStyleControls() {
   const th = STATE.theme || 'prismatic';
   if ($('themeSel')) $('themeSel').value = th;
@@ -2151,6 +2184,16 @@ async function exportSlidePNG() {
   else if (STATE.theme === 'emerald') { bg.addColorStop(0, '#081611'); bg.addColorStop(1, '#050c09'); }
   else { bg.addColorStop(0, '#0b1020'); bg.addColorStop(1, '#080b14'); }
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1920, 1080);
+  if (PAINTED_BG[STATE.theme]) {
+    try {
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = `spellslinger/art/themes/${STATE.theme}/bg.jpg`; });
+      ctx.drawImage(im, 0, 0, 1920, 1080);
+      const [a, b] = PAINTED_BG[STATE.theme], dim = ctx.createLinearGradient(0, 0, 1920, 1080);
+      dim.addColorStop(0, `rgba(6,8,14,${a})`); dim.addColorStop(1, `rgba(6,8,14,${b})`);
+      ctx.fillStyle = dim; ctx.fillRect(0, 0, 1920, 1080);
+    } catch (e) {}
+  }
   const save = () => {
     const a = document.createElement('a');
     a.href = cv.toDataURL('image/png');
