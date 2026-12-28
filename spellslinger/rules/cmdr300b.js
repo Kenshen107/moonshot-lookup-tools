@@ -101,7 +101,7 @@ clx("When ~ enters, look at the top four cards of target opponent's library, exi
 // Nissa, Resurgent Animist
 clx("Whenever a land you control enters, add one mana of any color. Then if this is the second time this ability has resolved this turn, reveal cards from the top of your library until you reveal an Elf or Elemental card. Put that card into your hand and the rest on the bottom of your library in a random order.", R => { R.trig.push({ ev: 'landfall', fn: 'b_myLandfall', effects: [cmd('b_nissa')] }); });
 // Varragoth, Bloodsky Sire
-clx("{1}{B}: Target player searches their library for a card, then shuffles and puts that card on top.", (R, m, ctx) => { act(R, ctx.line, '{1}{B}', [cmd('b_varragoth')]); });
+clx("{1}{B}: Target player searches their library for a card, then shuffles and puts that card on top.", (R, m, ctx) => { act(R, ctx.line, '{1}{B}', [cmd('b_varragoth')], a => { a.once = true; a.onlyIf = '~ attacked this turn'; }); }); // boast
 // Eladamri, Korvecdal
 clx("{G}, {T}, Tap two untapped creatures you control: Reveal a card from your hand or the top card of your library. If you reveal a creature card this way, put it onto the battlefield. Activate only during your turn.", (R, m, ctx) => { act(R, ctx.line, '{G}, {T}, Tap two untapped creatures you control', [cmd('b_eladamri')], a => { a.yourTurn = true; }); });
 // Mina and Denn, Wildborn

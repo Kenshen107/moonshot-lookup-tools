@@ -24,6 +24,7 @@
         tuneSig: ''             // deck sig for last Mana Auto-Tuner
     };
 
+    const freshSeed = () => Math.floor(Math.random() * 2147483646) + 1; // lab seeds only, never a rule
     const COLS = ['W', 'U', 'B', 'R', 'G'];
     const COL_NAME = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
 
@@ -56,50 +57,218 @@
         try { store.set(labStoreKey(d), data); } catch (e) { /* storage full */ }
     }
 
-    // Extract high-impact Notable Plays from a real engine game log
-    function extractNotablePlays(logLines, cmdName, gameNum, won, oppName) {
-        const out = [];
-        let curTurn = 1;
-        const seen = new Set();
-        const pushPlay = (tag, icon, text, score) => {
-            const clean = String(text || '').trim();
-            if (!clean || seen.has(clean)) return;
-            seen.add(clean);
-            out.push({ game: gameNum, turn: curTurn, tag, icon, text: clean, won, opp: oppName, score });
+    // ---- Totals that build up run after run (simulated games) and game after game (your own) ----
+    const blankTotals = () => ({ played: 0, wins: 0, losses: 0, draws: 0, turns: 0, winTurns: 0, screw: 0, placeSum: 0, placed: 0, cmdSum: 0, cmdGames: 0 });
+    function addGame(t, g) {
+        t.tot.played++; t.tot[g.res === 'W' ? 'wins' : g.res === 'L' ? 'losses' : 'draws']++;
+        t.tot.turns += g.turns; if (g.res === 'W') t.tot.winTurns += g.turns;
+        if (g.screw) t.tot.screw++;
+        if (g.place) { t.tot.placeSum += g.place; t.tot.placed++; }
+        if (g.cmdTurn) { t.tot.cmdSum += g.cmdTurn; t.tot.cmdGames++; }
+        const names = new Set([...g.seen, ...g.cast, ...g.stranded]);
+        names.forEach(name => {
+            const c = t.cards[name] || (t.cards[name] = { seen: 0, cast: 0, stranded: 0, winsWhenCast: 0 });
+            c.seen++;
+            if (g.cast.has(name)) { c.cast++; if (g.res === 'W') c.winsWhenCast++; }
+            if (g.stranded.has(name)) c.stranded++;
+        });
+    }
+    // Drawn and left in hand often: at least 4 in 10 of the games it showed up
+    const isDeadCard = (c, played) => c.stranded >= (played >= 5 ? 2 : 1) && c.stranded / Math.max(1, c.seen) >= 0.4;
+    function cardLists(t) {
+        const n = t.tot.played, rate = n ? t.tot.wins / n : 0;
+        const all = Object.entries(t.cards).map(([name, c]) => ({ name, ...c, cmc: ([...CARDS.values()].find(x => x.name === name) || {}).cmc || 0 }));
+        const mvps = all.filter(c => c.cast >= (n >= 8 ? 3 : 1) && c.winsWhenCast > 0)
+            .sort((a, b) => (b.winsWhenCast + 1) / (b.cast + 3) - (a.winsWhenCast + 1) / (a.cast + 3) || b.cast - a.cast).slice(0, 5);
+        const deadCards = all.filter(c => isDeadCard(c, n)).sort((a, b) => b.stranded / b.seen - a.stranded / a.seen || b.stranded - a.stranded || b.cmc - a.cmc).slice(0, 8);
+        // Cast often but the deck does clearly worse in those games than usual (needs a fair number of casts to mean anything)
+        const weakCards = all.filter(c => c.cast >= 5 && c.winsWhenCast / c.cast <= rate - 0.15).sort((a, b) => a.winsWhenCast / a.cast - b.winsWhenCast / b.cast || b.cast - a.cast).slice(0, 5);
+        return { all, mvps, deadCards, weakCards };
+    }
+    // The numbers the screen shows, worked out from the running totals
+    function viewOf(t) {
+        const x = t.tot, one = v => Math.round(v * 10) / 10, { all, mvps, deadCards, weakCards } = cardLists(t);
+        const cardMap = {}; all.forEach(c => { cardMap[c.name] = { seen: c.seen, cast: c.cast, stranded: c.stranded, winsWhenCast: c.winsWhenCast, cmc: c.cmc }; });
+        return {
+            ...t, played: x.played, wins: x.wins, losses: x.losses, draws: x.draws,
+            winRate: x.played ? Math.round((x.wins / x.played) * 100) : 0,
+            avgTurns: x.played ? one(x.turns / x.played) : 0, avgWinTurn: x.wins ? one(x.winTurns / x.wins) : null,
+            avgPlace: x.placed ? one(x.placeSum / x.placed) : null,
+            cmdTurn: x.cmdGames ? one(x.cmdSum / x.cmdGames) : null, cmdGames: x.cmdGames,
+            screwPct: x.played ? Math.round((x.screw / x.played) * 100) : 0,
+            threats: Object.entries(t.threats || {}).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.games - a.games || b.hits - a.hits).slice(0, 5),
+            mvps, deadCards, weakCards, cardMap
         };
-        for (const raw of (logLines || [])) {
-            const txt = String((raw && raw.text) || raw || '').trim();
-            if (!txt) continue;
-            const tm = txt.match(/Turn\s+(\d+)/i);
-            if (tm) { curTurn = Number(tm[1]) || curTurn; continue; }
-            if (/^Game over:/i.test(txt)) {
-                pushPlay(won ? 'Win' : 'Finish', won ? '🏆' : '🏁', txt.replace(/^Game over:\s*/i, ''), 100);
-                continue;
+    }
+
+    // ---- Your real games: which cards sat dead when you were the one playing ----
+    const realKey = name => `deckLabReal:${(typeof accounts !== 'undefined' && accounts.current) || ''}:${name}`;
+    const loadReal = d => (d && d.name && typeof store !== 'undefined' ? store.get(realKey(d.name), null) : null);
+    // A person at seat 0 on this device: not a simulation, not a game on one device or online (there the hand isn't known here)
+    const personGame = () => typeof G !== 'undefined' && G && G.players && G.players[0] && !G.players[0].isAI && !G.hotseat && !AUTOPLAY && !window.__DECKLAB_SILENT;
+    const handCards = P => P.hand.filter(o => !/\bLand\b/.test((o.card && o.card.type) || '')).map(o => o.card.name);
+    const seenCards = P => [...P.hand, ...P.bf, ...P.gy, ...(P.exile || [])].filter(o => o.card && !o.token).map(o => o.card.name);
+    function recordReal(winner) {
+        const r = G.dl; if (!r || r.done || !personGame()) return;
+        r.done = true;
+        if (r.turns < 4) return; // a quick concede says nothing about the cards
+        if (!(profile.decks || []).some(x => x.name === r.name)) return;
+        const P0 = G.players[0];
+        const t = store.get(realKey(r.name), null) || { tot: blankTotals(), cards: {} };
+        addGame(t, {
+            res: winner === 0 ? 'W' : winner === null || winner === undefined ? 'D' : 'L', turns: r.turns,
+            seen: new Set([...r.seen, ...seenCards(P0)]), cast: r.cast, stranded: new Set(r.stranded || handCards(P0))
+        });
+        try { store.set(realKey(r.name), t); } catch (e) { /* storage full */ }
+    }
+    {
+        const ng = newGame, cs = castSpell, bt = beginTurn, el = eliminate, eg = endGame;
+        newGame = function (myDeck) {
+            const p = ng.apply(this, arguments);
+            if (G && myDeck) G.dl = { name: myDeck.name, cast: new Set(), seen: new Set(), stranded: null, turns: 0, done: false };
+            return p;
+        };
+        beginTurn = function () { if (G && G.dl && G.active === 0 && !G.over && personGame()) G.dl.turns++; return bt.apply(this, arguments); };
+        castSpell = async function (P, o) {
+            const r = await cs.apply(this, arguments);
+            if (G && G.dl && personGame() && P.i === 0 && o && o.card && !/\bLand\b/.test(o.card.type || '') && !P.hand.includes(o)) G.dl.cast.add(o.card.name);
+            return r;
+        };
+        eliminate = function (P) {
+            if (G && G.dl && !P.out && P.i === 0 && personGame()) { G.dl.stranded = handCards(P); seenCards(P).forEach(n => G.dl.seen.add(n)); }
+            return el.apply(this, arguments);
+        };
+        endGame = function (winner) {
+            const first = G && !G.over;
+            const r = eg.apply(this, arguments);
+            if (first && G && G.over) { try { recordReal(winner); } catch (e) { console.warn('Deck Lab real game', e); } }
+            return r;
+        };
+    }
+
+    // ---- Game recorder: notable plays are measured from what a spell, attack or knockout actually changed ----
+    // (the game log keeps only its last 80 lines, so reading it missed almost the whole game)
+    const nameShort = n => String(n || '').split(',')[0];
+    const isLandCard = o => /\bLand\b/.test((o.card && o.card.type) || '');
+    function labSnapshot() {
+        return G.players.map(X => ({
+            life: X.life, hand: X.hand.length,
+            perms: new Map(X.bf.filter(o => !isLandCard(o)).map(o => [o.uid, { name: o.card.name, creature: isCreature(o), pow: isCreature(o) ? Math.max(0, pow(o)) : 0, cmd: !!o.isCommander }]))
+        }));
+    }
+    function labRemoved(before, after) {
+        const still = new Set(); after.forEach(x => x.perms.forEach((v, uid) => still.add(uid)));
+        const out = []; before.forEach((x, seat) => x.perms.forEach((v, uid) => { if (!still.has(uid)) out.push({ ...v, seat }); }));
+        return out;
+    }
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+    function labRecorder(gameNum, onTurn) {
+        const rec = { events: [], cast: new Set(), seen: new Set(), stranded: null, landsT4: null, mine: 0, cmdTurn: null, place: null, outBy: '', threats: new Map(), game: null };
+        const who = i => (i === 0 ? 'You' : nameShort(G.players[i].name));
+        const add = (seat, tag, icon, text, score) => rec.events.push({ game: gameNum, turn: Math.max(1, rec.mine), seat, tag, icon, text, score });
+        const live = () => rec.game && G === rec.game && !G.over;
+        const lands = X => X.bf.filter(isLandCard).length;
+        const threat = (name, n) => rec.threats.set(name, (rec.threats.get(name) || 0) + n);
+        const look = () => {
+            const P0 = G.players[0]; if (!P0 || P0.out) return;
+            [...P0.hand, ...P0.bf, ...P0.gy, ...(P0.exile || [])].forEach(o => { if (o && o.card && !o.token) rec.seen.add(o.card.name); });
+            if (rec.cmdTurn === null) { const c = P0.bf.find(o => o.isCommander); if (c) { rec.cmdTurn = Math.max(1, rec.mine); add(0, 'Commander', '👑', `${c.card.name} hit the battlefield`, 45); } }
+        };
+        rec.note = look;
+
+        // What one resolving spell or ability did
+        const measure = (c, name, before, after) => {
+            const gone = labRemoved(before, after), theirs = gone.filter(x => x.seat !== c), mine = gone.filter(x => x.seat === c);
+            if (theirs.length >= 3) add(c, 'Board wipe', '💥', `${who(c)} used ${name}: removed ${plural(theirs.length, 'opposing permanent')}${mine.length ? ` (and ${mine.length} of their own)` : ''}`, 70 + Math.min(20, theirs.length * 2) + (c === 0 ? 5 : 0));
+            else if (theirs.some(x => x.cmd)) { const x = theirs.find(y => y.cmd); add(c, 'Commander answered', '🎯', `${who(c)} removed ${x.name} (${x.seat === 0 ? 'your' : who(x.seat) + "'s"} commander) with ${name}`, x.seat === 0 || c === 0 ? 82 : 58); }
+            else if (theirs.length && (c === 0 || theirs.some(x => x.seat === 0))) { const x = theirs.slice().sort((a, b) => b.pow - a.pow)[0]; add(c, 'Removal', '🎯', `${who(c)} removed ${x.seat === 0 ? 'your ' : ''}${x.name} with ${name}`, 55 + Math.min(20, x.pow * 2)); }
+            if (c !== 0) theirs.filter(x => x.seat === 0).forEach(() => threat(name, 1));
+            const fresh = [...after[c].perms].filter(([uid]) => !before[c].perms.has(uid)).map(([, v]) => v).filter(v => v.creature);
+            const power = fresh.reduce((a, v) => a + v.pow, 0);
+            if (fresh.length >= 4 || power >= 10) add(c, 'Board surge', '⚡', `${who(c)} got ${plural(fresh.length, 'creature')} (${power} power) from ${name}`, 55 + Math.min(30, power) + (c === 0 ? 5 : 0));
+            const drawn = after[c].hand - before[c].hand;
+            if (drawn >= 3) add(c, 'Card draw', '📚', `${who(c)} netted ${plural(drawn, 'card')} with ${name}`, 48 + Math.min(20, drawn * 3) + (c === 0 ? 8 : 0));
+            after.forEach((x, seat) => {
+                const lost = before[seat].life - x.life;
+                if (seat !== c && lost >= 8) add(c, 'Burn / drain', '🔥', `${name} took ${lost} life from ${seat === 0 ? 'you' : who(seat)}`, 65 + Math.min(30, lost));
+                if (seat === 0 && c !== 0 && lost >= 5) threat(name, 1);
+            });
+        };
+
+        const base = { beginTurn, castSpell, resolveTop, combatDamage, eliminate };
+        let prevActive = null;
+        beginTurn = async function () {
+            if (!live()) return base.beginTurn.apply(this, arguments);
+            if (prevActive === 0 && rec.mine === 4 && rec.landsT4 === null) rec.landsT4 = lands(G.players[0]);
+            if (G.active === 0) rec.mine++;
+            prevActive = G.active;
+            look(); onTurn(rec.mine);
+            await new Promise(r => setTimeout(r, 0)); // let the page draw the progress bar and hear the Stop button
+            if (!live()) return;
+            return base.beginTurn.apply(this, arguments);
+        };
+        castSpell = async function (P, o) {
+            const r = await base.castSpell.apply(this, arguments);
+            if (live() && P.i === 0 && o && o.card && !isLandCard(o) && !P.hand.includes(o)) { rec.cast.add(o.card.name); rec.seen.add(o.card.name); }
+            return r;
+        };
+        resolveTop = async function () {
+            const item = live() ? G.stack[G.stack.length - 1] : null;
+            if (!item || !item.P) return base.resolveTop.apply(this, arguments);
+            const before = labSnapshot(), under = G.stack.slice(0, -1);
+            const r = await base.resolveTop.apply(this, arguments);
+            if (G !== rec.game) return r;
+            const name = item.name || (item.o && item.o.card && item.o.card.name) || 'an ability';
+            under.filter(x => x.kind === 'spell' && !G.stack.includes(x) && x.P !== item.P).forEach(x => {
+                add(item.P.i, 'Counterspell', '🚫', `${who(item.P.i)} stopped ${x.P.i === 0 ? 'your ' : who(x.P.i) + "'s "}${x.name} with ${name}`, x.P.i === 0 || item.P.i === 0 ? 68 : 45);
+                if (x.P.i === 0) threat(name, 1);
+            });
+            measure(item.P.i, name, before, labSnapshot()); look();
+            return r;
+        };
+        combatDamage = function (A) {
+            if (!live() || !A) return base.combatDamage.apply(this, arguments);
+            const before = labSnapshot(), attackers = (G.attackers || []).map(u => onBf(u)).filter(Boolean).map(o => o.card.name);
+            const r = base.combatDamage.apply(this, arguments);
+            if (G !== rec.game) return r;
+            const after = labSnapshot(), hits = [];
+            let total = 0;
+            after.forEach((x, seat) => { const lost = before[seat].life - x.life; if (seat !== A.i && lost > 0) { total += lost; hits.push(`${seat === 0 ? 'you' : who(seat)} ${lost}`); } });
+            const names = [...new Set(attackers)];
+            if (total >= 10) add(A.i, 'Big swing', '⚔️', `${who(A.i)} attacked for ${total} (${hits.join(', ')}) with ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3} more` : ''}`, 62 + Math.min(30, total) + (A.i === 0 ? 5 : 0));
+            if (A.i !== 0 && before[0].life - after[0].life >= 5) names.slice(0, 3).forEach(n => threat(n, 1));
+            const dead = labRemoved(before, after).filter(x => x.creature);
+            if (dead.length >= 4) add(A.i, 'Bloody combat', '🩸', `${plural(dead.length, 'creature')} died when ${who(A.i)} attacked`, 50 + dead.length * 2);
+            return r;
+        };
+        eliminate = function (P, reason) {
+            if (!rec.game || G !== rec.game || P.out) return base.eliminate.apply(this, arguments);
+            const left = G.players.filter(X => !X.out && X !== P).length;
+            const on = G.active === P.i ? 'their own turn' : G.active === 0 ? 'your turn' : `${who(G.active)}'s turn`;
+            add(P.i, 'Knockout', '💀', `${P.i === 0 ? 'You were' : who(P.i) + ' was'} knocked out on ${P.i === 0 && G.active === 0 ? 'your own turn' : on}: ${reason}`, P.i === 0 || G.active === 0 ? 95 : 75);
+            if (P.i === 0) {
+                look();
+                rec.stranded = P.hand.filter(o => !isLandCard(o)).map(o => o.card.name);
+                if (rec.landsT4 === null) rec.landsT4 = lands(P);
+                rec.place = left + 1;
+                rec.outBy = `${G.active === 0 ? '' : who(G.active) + ': '}${reason}`;
             }
-            const dmgM = txt.match(/deals?\s+(\d+)\s+damage/i);
-            if (dmgM && Number(dmgM[1]) >= 5) {
-                pushPlay('Big Hit', '💥', txt, 80 + Number(dmgM[1]));
-                continue;
-            }
-            if (cmdName && txt.includes(cmdName) && /\bcasts?\b/i.test(txt)) {
-                pushPlay('Commander', '👑', txt, 75);
-                continue;
-            }
-            if (/\b(counters?|destroys?|exiles?)\b/i.test(txt) && /^You\b/i.test(txt)) {
-                pushPlay('Removal', '🎯', txt, 70);
-                continue;
-            }
-            const tokM = txt.match(/creates?\s+(\d+)\b/i);
-            if (tokM && Number(tokM[1]) >= 2 && /^You\b/i.test(txt)) {
-                pushPlay('Board Surge', '⚡', txt, 72 + Number(tokM[1]));
-                continue;
-            }
-            const drawM = txt.match(/draws?\s+(\d+)\s+cards?/i);
-            if (drawM && Number(drawM[1]) >= 2 && /^You\b/i.test(txt)) {
-                pushPlay('Card Draw', '📚', txt, 68 + Number(drawM[1]));
-            }
-        }
-        return out.sort((a, b) => b.score - a.score).slice(0, 4);
+            const r = base.eliminate.apply(this, arguments);
+            if (P.i === 0 && left >= 2 && !G.over) endGame(null, `You were knocked out (${reason})`); // the rest of the pod doesn't tell you anything about your deck
+            return r;
+        };
+        rec.restore = () => { beginTurn = base.beginTurn; castSpell = base.castSpell; resolveTop = base.resolveTop; combatDamage = base.combatDamage; eliminate = base.eliminate; };
+        return rec;
+    }
+
+    // The best few plays of one game, at most two of a kind, so one wide board can't fill the list
+    function pickPlays(events, max) {
+        const kinds = {}, seen = new Set();
+        return events.slice().sort((a, b) => b.score - a.score).filter(e => {
+            if (seen.has(e.text) || (kinds[e.tag] || 0) >= 2) return false;
+            seen.add(e.text); kinds[e.tag] = (kinds[e.tag] || 0) + 1; return true;
+        }).slice(0, max);
     }
 
     // Parse exact colored pip requirements for a card (e.g. {2}{U}{U} -> { total: 4, req: { U: 2 } })
@@ -327,18 +496,31 @@
             const sIdx = Number(LAB.gauntletOpp.slice(6));
             if (typeof savedToOppDeck === 'function') return await savedToOppDeck(accounts.current, sIdx);
         }
-        if (d.format === 'commander' && typeof VERIFIED_DECKS !== 'undefined' && VERIFIED_DECKS.length && typeof verifiedToOppDeck === 'function') {
-            const pool = VERIFIED_DECKS.filter(v => v && v.key && v.text);
-            const pick = pool[idx % pool.length];
-            const built = await verifiedToOppDeck(pick.key);
-            if (built) return built;
-        }
         if (typeof MODERN_THEMES !== 'undefined' && MODERN_THEMES.length && typeof buildThemeDeck === 'function') {
-            const th = MODERN_THEMES[idx % MODERN_THEMES.length];
+            const th = MODERN_THEMES[(idx + (LAB.runSeed || 0)) % MODERN_THEMES.length];
             return await buildThemeDeck(th);
         }
         // Fallback: mirror match
         return deckToEntries(d);
+    }
+
+    // Three opponents for a Commander pod: the chosen sparring deck (if any) next to you, the rest verified decks.
+    // The pool is reshuffled on every run, so the results build up over different opponents.
+    async function buildPodForGauntlet(d, idx) {
+        await loadBasics();
+        const opps = [], taken = new Set([d.commander, d.commander2].map(id => id && CARDS.get(id) && CARDS.get(id).name).filter(Boolean));
+        const take = deck => { const n = deck && deck.commander && deck.commander.name; if (!deck || (n && taken.has(n))) return false; if (n) taken.add(n); opps.push(deck); return true; };
+        if (LAB.gauntletOpp.startsWith('saved:') && typeof savedToOppDeck === 'function') {
+            const deck = await savedToOppDeck(accounts.current, Number(LAB.gauntletOpp.slice(6)));
+            if (deck) { opps.push(deck); if (deck.commander) taken.add(deck.commander.name); }
+        }
+        const pool = VERIFIED_DECKS.filter(v => v && v.key && v.text), rng = labRng(LAB.runSeed);
+        for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+        for (let k = 0; k < pool.length && opps.length < 3 && k < 12; k++) {
+            try { take(await verifiedToOppDeck(pool[(idx * 3 + k) % pool.length].key)); } catch (e) { console.warn('Deck Lab opponent', e); }
+        }
+        if (opps.length < 3) throw new Error('Could not load three opponent decks (check the connection).');
+        return opps;
     }
 
     async function runGauntlet() {
@@ -346,9 +528,10 @@
         const d = editing;
         if (deckCount(d) < 20) { toast('Add at least 20 cards to run an AI Gauntlet.'); return; }
 
+        const pod = d.format === 'commander';
         LAB.gauntletRunning = true;
+        LAB.runSeed = freshSeed();
         LAB.gauntletStop = false;
-        LAB.gauntlet = null;
         const total = LAB.gauntletCount || 5;
         LAB.gauntletProg = { i: 0, total, oppName: 'Loading decks…', turn: 0 };
         renderDeckLab();
@@ -359,23 +542,19 @@
         const prevRng = typeof GAME_RNG !== 'undefined' ? GAME_RNG : null;
         const prevG = typeof G !== 'undefined' ? G : null;
 
-        const cardStats = new Map(); // name -> { seen, cast, stranded, winsWhenCast, winsWhenSeen }
-        const noteCard = (name) => {
-            if (!cardStats.has(name)) cardStats.set(name, { name, seen: 0, cast: 0, stranded: 0, winsWhenCast: 0, winsWhenSeen: 0, cmc: 0 });
-            return cardStats.get(name);
-        };
-
-        let wins = 0, losses = 0, draws = 0, totalTurns = 0, winTurns = 0, screwGames = 0;
-        const matchLog = [];
+        const prevRun = loadSavedGauntlet(d);
+        const t = prevRun && prevRun.tot && prevRun.pod === pod ? { tot: { ...prevRun.tot }, cards: prevRun.cards, threats: prevRun.threats, matchLog: prevRun.matchLog, sigs: prevRun.sigs }
+            : { tot: blankTotals(), cards: {}, threats: {}, matchLog: [], sigs: [] };
         const notablePlays = [];
-        const cmdCard = d.commander && CARDS.get(d.commander);
-        const cmdName = cmdCard ? cmdCard.name : '';
+        let added = 0;
+        const styled = deck => { if (!PLAYSTYLES[deck.aiStyle] && typeof inferStyle === 'function') deck.aiStyle = inferStyle(deck.entries); return deck; };
 
         try {
             await loadBasics();
             await cardsByIds([...Object.keys(d.cards || {}), d.commander, d.commander2].filter(Boolean));
             const myDeck = deckToEntries(d);
             myDeck.name = d.name || 'Your Deck';
+            if (pod) styled(myDeck);
 
             AUTOPLAY = true;
             window.__LAB = true;
@@ -383,117 +562,57 @@
 
             for (let i = 0; i < total; i++) {
                 if (LAB.gauntletStop) break;
-                const oppDeck = await buildOppForGauntlet(d, i);
-                LAB.gauntletProg = { i: i + 1, total, oppName: oppDeck.name || 'AI Opponent', turn: 1 };
+                const opps = pod ? (await buildPodForGauntlet(d, i)).map(styled) : [await buildOppForGauntlet(d, i)];
+                const oppName = opps.map(x => nameShort((x.commander && x.commander.name) || x.name || 'AI')).join(', ');
+                LAB.gauntletProg = { i: i + 1, total, oppName, turn: 1 };
                 renderDeckLab();
 
-                if (typeof liveRng === 'function') GAME_RNG = liveRng(91000 + i * 131);
+                if (typeof liveRng === 'function') GAME_RNG = liveRng(freshSeed()); // new shuffles and coin flips every game
                 window.lastResult = null;
-                const seenThisGame = new Set();
-                const castThisGame = new Set();
-
-                // Kick off real rules-enforced AI vs AI game silently
-                const gamePromise = newGame(myDeck, oppDeck, null);
-                const startMs = Date.now();
-                let landsByT4 = null;
-
-                // Poll progress cleanly until G.over or timeout (25s per game max)
-                while (!LAB.gauntletStop) {
-                    await new Promise(r => setTimeout(r, 90));
-                    if (typeof G !== 'undefined' && G && G.players && G.players[0]) {
-                        const P0 = G.players[0];
-                        [...P0.hand, ...P0.bf, ...P0.gy, ...(P0.exile || [])].forEach(o => {
-                            if (o && o.card && !o.token) {
-                                seenThisGame.add(o.card.name);
-                                const st = noteCard(o.card.name);
-                                st.cmc = o.card.cmc || 0;
-                                if (P0.bf.includes(o) || P0.gy.includes(o)) {
-                                    if (!/\bLand\b/.test(o.card.type || '')) castThisGame.add(o.card.name);
-                                }
-                            }
-                        });
-                        if (G.turn >= 4 && landsByT4 === null) {
-                            landsByT4 = P0.bf.filter(o => /\bLand\b/.test((o.card && o.card.type) || '')).length;
-                        }
-                        if (G.turn !== LAB.gauntletProg.turn) {
-                            LAB.gauntletProg.turn = G.turn;
-                            renderDeckLab();
-                        }
-                        if (G.over || G.turn > 35 || Date.now() - startMs > 25000) {
-                            if (!G.over) endGame(null, 'Turn cap reached in Deck Lab.');
-                            break;
-                        }
-                    }
-                }
-                try { await Promise.race([gamePromise, new Promise(r => setTimeout(r, 250))]); } catch (e) { /* ok */ }
-
+                const rec = labRecorder(i + 1, turn => { LAB.gauntletProg.turn = turn; renderDeckLab(); });
+                let finished = false;
+                try {
+                    // Kick off a real rules-enforced AI game silently
+                    const gamePromise = newGame(myDeck, opps[0], null, opps.slice(1));
+                    const game = rec.game = G;
+                    const startMs = Date.now();
+                    while (!LAB.gauntletStop && !game.over && Date.now() - startMs < (pod ? 120000 : 25000) && game.turn <= (pod ? 200 : 60)) await new Promise(r => setTimeout(r, 90));
+                    finished = game.over;
+                    if (!game.over) endGame(null, LAB.gauntletStop ? 'Stopped.' : 'Turn cap reached in Deck Lab.');
+                    try { await Promise.race([gamePromise, new Promise(r => setTimeout(r, 250))]); } catch (e) { /* ok */ }
+                } finally { rec.restore(); }
                 if (LAB.gauntletStop) break;
-                const res = window.lastResult || { winner: null, turns: (G && G.turn) || 0, reason: 'Draw' };
-                const won = res.winner === 0;
-                if (won) { wins++; winTurns += res.turns || 0; }
-                else if (res.winner === null || res.winner === undefined) draws++;
-                else losses++;
-                totalTurns += res.turns || 0;
 
-                const P0 = G && G.players && G.players[0];
-                const finalLands = P0 ? P0.bf.filter(o => /\bLand\b/.test((o.card && o.card.type) || '')).length : 3;
-                if ((landsByT4 !== null ? landsByT4 : finalLands) <= 2) screwGames++;
+                rec.note();
+                const P0 = G.players[0];
+                const won = G.winner === 0;
+                const lost = !won && (P0.out || (G.winner !== null && G.winner !== undefined));
+                const turns = Math.max(1, rec.mine);
+                const place = won ? 1 : rec.place || (lost ? 2 : null);
+                const lands = rec.landsT4 !== null ? rec.landsT4 : P0.bf.filter(isLandCard).length;
+                const stranded = new Set(rec.stranded || P0.hand.filter(o => !isLandCard(o)).map(o => o.card.name));
+                addGame(t, { res: won ? 'W' : lost ? 'L' : 'D', turns, place, cmdTurn: rec.cmdTurn, screw: lands <= 2, seen: rec.seen, cast: rec.cast, stranded });
+                added++;
+                rec.threats.forEach((n, name) => { const x = t.threats[name] || (t.threats[name] = { hits: 0, games: 0 }); x.hits += n; x.games++; });
 
-                // Record per-card MVP & Dead-Card telemetry
-                seenThisGame.forEach(name => {
-                    const st = noteCard(name);
-                    st.seen++;
-                    if (won) st.winsWhenSeen++;
+                const winner = !won && G.winner !== null && G.winner !== undefined ? nameShort(G.players[G.winner].name) : '';
+                t.matchLog.push({
+                    n: t.tot.played, opp: oppName, res: won ? 'W' : lost ? 'L' : 'D', turns, place,
+                    reason: won ? String(G.reason || '') : rec.outBy || (finished ? String(G.reason || '') : 'Turn cap reached'), winner
                 });
-                castThisGame.forEach(name => {
-                    const st = noteCard(name);
-                    st.cast++;
-                    if (won) st.winsWhenCast++;
-                });
-                if (P0 && P0.hand) {
-                    const strandedNames = new Set();
-                    P0.hand.forEach(o => {
-                        if (o && o.card && !/\bLand\b/.test(o.card.type || '')) strandedNames.add(o.card.name);
-                    });
-                    strandedNames.forEach(name => { noteCard(name).stranded++; });
-                }
-
-                matchLog.push({
-                    opp: oppDeck.name || 'AI Opponent',
-                    res: won ? 'W' : res.winner === null ? 'D' : 'L',
-                    turns: res.turns || 0,
-                    reason: res.reason || ''
-                });
-                if (G && Array.isArray(G.log)) {
-                    notablePlays.push(...extractNotablePlays(G.log, cmdName, i + 1, won, oppDeck.name || 'AI'));
-                }
+                if (won || (finished && !rec.outBy)) rec.events.push({ game: t.tot.played, turn: turns, seat: G.winner, tag: won ? 'Win' : 'Finish', icon: won ? '🏆' : '🏁', text: won ? `You won: ${G.reason}` : String(G.reason), score: 100 });
+                notablePlays.push(...pickPlays(rec.events.map(e => ({ ...e, game: t.tot.played })), 5));
             }
 
-            const played = wins + losses + draws;
-            const allCards = [...cardStats.values()];
-            const mvps = allCards
-                .filter(c => c.cast > 0)
-                .sort((a, b) => (b.winsWhenCast / b.cast - a.winsWhenCast / a.cast) || (b.cast - a.cast))
-                .slice(0, 5);
-            const deadCards = allCards
-                .filter(c => c.stranded > 0)
-                .sort((a, b) => (b.stranded - a.stranded) || (b.cmc - a.cmc))
-                .slice(0, 5);
-            const cardMap = {};
-            allCards.forEach(c => { cardMap[c.name] = { seen: c.seen, cast: c.cast, stranded: c.stranded, winsWhenCast: c.winsWhenCast, cmc: c.cmc }; });
-
-            LAB.gauntlet = {
-                deckName: d.name || '',
-                sig: deckSig(d),
-                played, wins, losses, draws,
-                winRate: played ? Math.round((wins / played) * 100) : 0,
-                avgTurns: played ? Math.round((totalTurns / played) * 10) / 10 : 0,
-                avgWinTurn: wins ? Math.round((winTurns / wins) * 10) / 10 : null,
-                screwPct: played ? Math.round((screwGames / played) * 100) : 0,
-                mvps, deadCards, matchLog, cardMap,
-                notablePlays: notablePlays.sort((a, b) => b.score - a.score).slice(0, 10)
-            };
-            saveGauntlet(d, LAB.gauntlet);
+            if (added) {
+                const sig = deckSig(d);
+                LAB.gauntlet = viewOf({
+                    ...t, deckName: d.name || '', sig, pod,
+                    sigs: [...new Set([...(t.sigs || []), sig])].slice(-20), matchLog: t.matchLog.slice(-20),
+                    notablePlays: notablePlays.sort((a, b) => b.score - a.score).slice(0, 15).sort((a, b) => a.game - b.game || a.turn - b.turn)
+                });
+                saveGauntlet(d, LAB.gauntlet);
+            }
         } catch (e) {
             console.error('Deck Lab Gauntlet error:', e);
             toast('Deck Lab Gauntlet stopped: ' + (e.message || e));
@@ -831,12 +950,12 @@
             <label class="dl-ctl"><span>Games</span>
                 <div class="seg" role="group">${[3, 5, 10].map(n => `<button type="button" aria-pressed="${LAB.gauntletCount === n}" onclick="deckLabSet({gauntletCount:${n}})">${n}</button>`).join('')}</div>
             </label>
-            <label class="dl-ctl" style="flex:1 1 200px;"><span>Opponents</span>
+            <label class="dl-ctl" style="flex:1 1 200px;"><span>${d.format === 'commander' ? 'Pod of four: seat next to you' : 'Opponents'}</span>
                 <select id="labOpp" aria-label="Sparring opponent" onchange="deckLabSet({gauntletOpp:this.value})">${oppOpts}</select>
             </label>
             ${LAB.gauntletRunning
                 ? `<button type="button" class="btn" onclick="deckLabStopGauntlet()">⏹ Stop</button>`
-                : `<button type="button" class="btn primary" onclick="deckLabRunGauntlet()">🤖 Run AI Gauntlet</button>`}
+                : `<button type="button" class="btn primary" onclick="deckLabRunGauntlet()">🤖 ${loadSavedGauntlet(d) ? 'Add more games' : 'Run AI Gauntlet'}</button>`}
         </div>`;
 
         if (LAB.gauntletRunning && LAB.gauntletProg) {
@@ -844,36 +963,54 @@
             const pct = Math.round(((p.i - 0.5) / p.total) * 100);
             return `${controls}
                 <div class="dl-prog">
-                    <div class="dl-prog-top"><strong>Simulating Game ${p.i} of ${p.total}</strong><span>vs. ${esc(p.oppName)} · Turn ${p.turn}</span></div>
+                    <div class="dl-prog-top"><strong>Simulating Game ${p.i} of ${p.total}</strong><span>vs. ${esc(p.oppName)} · your turn ${p.turn}</span></div>
                     <div class="dl-prog-bar"><i style="width:${Math.max(8, pct)}%"></i></div>
                 </div>`;
         }
 
         const g = loadSavedGauntlet(d);
         if (!g) {
-            return `${controls}<p class="note" style="margin-top:8px;">Plays real rules-enforced AI vs. AI games in the background using your exact decklist, then lights up your decklist with <strong>🏆 MVP</strong> badges, <strong>💀 Dead-Card</strong> flags, and <strong>🎬 Notable Plays</strong>.</p>`;
+            return `${controls}${realGamesHTML(d)}<p class="note" style="margin-top:8px;">Plays real rules-enforced AI games in the background using your exact decklist (Commander: four-player pods), then lights up your decklist with <strong>🏆 MVP</strong> badges, <strong>💀 Dead-Card</strong> flags, and <strong>🎬 Notable Plays</strong>.</p>`;
         }
 
         const plays = g.notablePlays || [];
         return `${controls}
             <div class="dl-kpis" style="margin-top:10px;">
-                <div class="dl-kpi ${g.winRate >= 55 ? 'ok' : g.winRate >= 40 ? 'gold' : 'warn'}"><span>Win Rate</span><strong>${g.winRate}%</strong><small>${g.wins}W – ${g.losses}L${g.draws ? ` – ${g.draws}D` : ''}</small></div>
+                <div class="dl-kpi ${g.winRate >= (g.pod ? 30 : 55) ? 'ok' : g.winRate >= (g.pod ? 20 : 40) ? 'gold' : 'warn'}"><span>Win Rate</span><strong>${g.winRate}%</strong><small>${g.wins}W – ${g.losses}L${g.draws ? ` – ${g.draws}D` : ''}${g.pod ? ' · fair share 25%' : ''}</small></div>
+                ${g.pod ? `<div class="dl-kpi ${g.avgPlace !== null && g.avgPlace <= 2.2 ? 'ok' : g.avgPlace !== null && g.avgPlace <= 2.8 ? 'gold' : 'warn'}"><span>Avg Finish</span><strong>${g.avgPlace !== null ? g.avgPlace : '—'}</strong><small>1 = won, 4 = out first</small></div>
+                <div class="dl-kpi"><span>Commander Out</span><strong>${g.cmdTurn ? `T${g.cmdTurn}` : '—'}</strong><small>in ${g.cmdGames} of ${g.played} games</small></div>` : ''}
                 <div class="dl-kpi ok"><span>Avg Win Turn</span><strong>${g.avgWinTurn !== null ? `T${g.avgWinTurn}` : '—'}</strong><small>Avg game: T${g.avgTurns}</small></div>
                 <div class="dl-kpi ${g.screwPct <= 15 ? 'ok' : 'warn'}"><span>Real Mana Screw</span><strong>${g.screwPct}%</strong><small>≤2 lands by T4</small></div>
-                <div class="dl-kpi"><span>Games Simulated</span><strong>${g.played}</strong><small>Full rules engine</small></div>
+                <div class="dl-kpi"><span>Games Simulated</span><strong>${g.played}</strong><small>All runs added up</small></div>
             </div>
+            <p class="note" style="margin-top:6px;">${(g.sigs || []).length > 1 ? `Includes games from ${g.sigs.length} versions of this deck; clear to measure only the current one. ` : ''}<button type="button" class="btn small" onclick="deckLabClear('sim')">🗑️ Clear simulated games</button></p>
             <div class="dl-lists">
                 <div class="dl-list-box">
                     <h4>🏆 MVP Cards (Cast in Wins)</h4>
                     ${g.mvps.length ? g.mvps.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong>${Math.round((c.winsWhenCast / c.cast) * 100)}% WR · ${c.cast}×</strong></div>`).join('') : '<p class="note">No nonland casts recorded.</p>'}
                 </div>
                 <div class="dl-list-box">
-                    <h4>💀 Dead-Card Detector (Stranded in Hand)</h4>
-                    ${g.deadCards.length ? g.deadCards.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong class="warn">${c.stranded}/${g.played} games · ${c.cmc} MV</strong></div>`).join('') : '<p class="note">No cards stranded in hand!</p>'}
+                    <h4>💀 Dead Cards (Stuck in Hand)</h4>
+                    ${g.deadCards.length ? g.deadCards.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong class="warn">${c.stranded} of ${c.seen} · ${c.cmc} MV</strong></div>`).join('') : '<p class="note">No cards stuck in hand often.</p>'}
                 </div>
             </div>
-            ${plays.length ? `<div class="dl-plays"><h4>🎬 Notable Plays From Simulated Games</h4>${plays.slice(0, 6).map(p => `<div class="dl-play"><span class="dl-ptag">${p.icon} ${esc(p.tag)} · G${p.game} T${p.turn}</span><span class="dl-ptxt">${esc(p.text)}</span></div>`).join('')}</div>` : ''}
-            <div class="dl-matches">${g.matchLog.map((m, i) => `<span class="dl-mpill r-${m.res}">G${i + 1}: ${m.res} (T${m.turns}) vs ${esc(m.opp.split(',')[0])}</span>`).join('')}</div>`;
+            ${weakHTML(g.weakCards)}
+            ${realGamesHTML(d)}
+            ${(g.threats || []).length ? `<div class="dl-plays"><h4>🧨 What Hurt You Most</h4>${g.threats.map(t => `<div class="dl-row"><span>${esc(t.name)}</span><strong>${t.games} of ${g.played} games</strong></div>`).join('')}</div>` : ''}
+            ${plays.length ? `<div class="dl-plays"><h4>🎬 Notable Plays From Simulated Games</h4>${plays.map(p => `<div class="dl-play"><span class="dl-ptag">${p.icon} ${esc(p.tag)} · G${p.game} T${p.turn}</span><span class="dl-ptxt">${esc(p.text)}</span></div>`).join('')}</div>` : ''}
+            <div class="dl-matches">${g.matchLog.slice(-10).map((m, i) => `<span class="dl-mpill r-${m.res}" title="${esc(m.reason || '')}">G${m.n || i + 1}: ${m.res}${g.pod && m.place ? ` · ${['', '1st', '2nd', '3rd', '4th'][m.place]}` : ''} (T${m.turns}) vs ${esc(g.pod ? m.opp : m.opp.split(',')[0])}${m.winner ? ` · ${esc(m.winner)} won` : ''}</span>`).join('')}</div>`;
+    }
+
+    const weakHTML = list => ((list || []).length ? `<div class="dl-plays"><h4>🪫 Rarely Pays Off (cast, but the deck does worse in those games)</h4>${list.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong class="warn">won ${c.winsWhenCast} of ${c.cast}</strong></div>`).join('')}</div>` : '');
+    function realGamesHTML(d) {
+        const t = loadReal(d);
+        if (!t || !t.tot.played) return `<p class="note" style="margin-top:8px;">🧑 Your own games with this deck are tracked too, once one reaches your 4th turn (saved on this device).</p>`;
+        const g = viewOf({ ...t, threats: {} });
+        return `<div class="dl-plays"><h4>🧑 Your Real Games: ${g.played} played, ${g.wins}W – ${g.losses}L${g.draws ? ` – ${g.draws}D` : ''}</h4>
+            <strong>💀 Dead for you</strong>
+            ${g.deadCards.length ? g.deadCards.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong class="warn">stuck in ${c.stranded} of ${c.seen}</strong></div>`).join('') : '<p class="note">Nothing stuck in hand often yet.</p>'}
+            ${weakHTML(g.weakCards)}
+            <p><button type="button" class="btn small" onclick="deckLabClear('real')">🗑️ Clear my games</button></p></div>`;
     }
 
     function abTabHTML(d) {
@@ -961,7 +1098,7 @@
         if (!g || !g.cardMap || !g.played) return '';
         const st = g.cardMap[c.name];
         if (!st) return '';
-        const isDead = st.stranded >= Math.max(1, Math.ceil(g.played * 0.4));
+        const isDead = isDeadCard(st, g.played);
         const isMvp = st.cast > 0 && (g.mvps || []).slice(0, 3).some(m => m.name === c.name) && (g.wins === 0 ? st.cast >= 2 : st.winsWhenCast > 0);
         const pills = [];
         if (isMvp) {
@@ -969,7 +1106,7 @@
             pills.push(`<span class="dl-ibadge dl-mvp" title="Deck Lab MVP: cast ${st.cast}× across ${g.played} games (${wr}% WR when cast)">🏆 MVP</span>`);
         }
         if (isDead) {
-            pills.push(`<button type="button" class="dl-ibadge dl-dead" onclick="event.stopPropagation(); deckLabTestCut('${esc(c.id)}')" title="Stranded uncast in hand in ${st.stranded}/${g.played} simulated games. Tap to test cutting it in A/B Swap Tester.">💀 Dead ${st.stranded}/${g.played}</button>`);
+            pills.push(`<button type="button" class="dl-ibadge dl-dead" onclick="event.stopPropagation(); deckLabTestCut('${esc(c.id)}')" title="Stuck in hand in ${st.stranded} of the ${st.seen} simulated games it showed up. Tap to test cutting it in A/B Swap Tester.">💀 Dead ${st.stranded}/${st.seen}</button>`);
         }
         return pills.join('');
     }
@@ -984,7 +1121,7 @@
         const s = LAB.stress;
         const g = loadSavedGauntlet(d);
         if (!s) return '';
-        const deadN = g && g.deadCards ? g.deadCards.filter(x => x.stranded >= Math.max(1, Math.ceil(g.played * 0.4))).length : 0;
+        const deadN = g && g.deadCards ? g.deadCards.length : 0;
         const topPlay = g && g.notablePlays && g.notablePlays[0];
         const stale = g && g.sig && g.sig !== sig;
         return `<div class="dl-inline-strip">
@@ -992,12 +1129,12 @@
                 <span class="dl-is-pill">⚡ Keepable <strong>${s.keepFirstPct}%</strong></span>
                 <span class="dl-is-pill">🗺️ T4 Mana <strong>${s.onCurveT4Pct}%</strong></span>
                 <span class="dl-is-pill${s.colorScrewPct > 25 ? ' warn' : ''}">🎨 Color-Screw <strong>${s.colorScrewPct}%</strong></span>
-                ${g ? `<span class="dl-is-pill${g.winRate >= 50 ? ' ok' : ' warn'}">🤖 Gauntlet <strong>${g.wins}W–${g.losses}L</strong>${stale ? ' (edited)' : ''}</span>` : ''}
+                ${g ? `<span class="dl-is-pill${g.winRate >= (g.pod ? 25 : 50) ? ' ok' : ' warn'}">🤖 Gauntlet <strong>${g.wins}W–${g.losses}L</strong>${stale ? ' (edited)' : ''}</span>` : ''}
                 ${deadN ? `<span class="dl-is-pill warn">💀 <strong>${deadN}</strong> Dead Card${deadN === 1 ? '' : 's'}</span>` : ''}
             </div>
             <div class="dl-is-act">
                 ${topPlay ? `<button type="button" class="btn small" onclick="deckLabJump('gauntlet')" title="${esc(topPlay.text)}">🎬 ${g.notablePlays.length} Notable Plays</button>` : ''}
-                <button type="button" class="btn small primary" onclick="deckLabQuickGauntlet()">${g ? '🔄 Re-run Gauntlet' : '🤖 Test vs AI (3 Games)'}</button>
+                <button type="button" class="btn small primary" onclick="deckLabQuickGauntlet()">${g ? '➕ Add 3 Games' : '🤖 Test vs AI (3 Games)'}</button>
             </div>
         </div>`;
     }
@@ -1021,6 +1158,12 @@
         runGauntlet();
     };
     window.deckLabStopGauntlet = function () { LAB.gauntletStop = true; };
+    window.deckLabClear = function (kind) {
+        if (!editing || !editing.name || LAB.gauntletRunning || !confirm(kind === 'real' ? 'Clear the record of your own games with this deck?' : 'Clear the simulated games for this deck?')) return;
+        store.remove(kind === 'real' ? realKey(editing.name) : labStoreKey(editing));
+        if (kind !== 'real') LAB.gauntlet = null;
+        if (typeof renderDeckPanel === 'function') renderDeckPanel(); else renderDeckLab();
+    };
     window.deckLabRunAB = runABSwap;
     window.deckLabApplyAB = applyABSwap;
     window.deckLabRunTune = runManaTuner;

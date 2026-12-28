@@ -140,6 +140,19 @@ function phaseInAll(P) {
 // ---- Goad (701.38): attacks each combat if able, and attacks a player other than the goader if able ----
 function goad(o, by, until) { o.goaded = { by, until: until === undefined ? Infinity : until }; log(`${o.card.name} is goaded.`); }
 let isGoaded = o => !!(G && o && ((o.goaded && G.turn < o.goaded.until && G.players[o.goaded.by] && !G.players[o.goaded.by].out) || (hasType(o, 'Tribble') && allPerms().some(a => Rx(a).tribbleGoad && !lostAbilities(a))) || attachmentsOf(o.uid).some(a => Rx(a).goadsHost && !lostAbilities(a))));
+// Who goaded this creature (seat numbers): it attacks somebody else if it can (rule 701.15b)
+function goadersOf(o) {
+    const out = new Set();
+    if (!G || !o || !isGoaded(o)) return out;
+    if (o.goaded && G.turn < o.goaded.until) out.add(o.goaded.by);
+    allPerms().forEach(a => {
+        if (a === o || lostAbilities(a)) return;
+        const r = Rx(a);
+        if ((r.tribbleGoad && hasType(o, 'Tribble')) || (a.attachedTo === o.uid && (r.goadsHost || r.whoGoadAura || a.card.name === 'Mark of the Rani'))
+            || (a.owner !== o.owner && ((r.cbBaeloth && pow(o) < pow(a)) || (r.cbSameNameGoad && o.card.name === a.card.name)))) out.add(a.owner);
+    });
+    return out;
+}
 const cmdNoMinus = o => !!G && isCreature(o) && G.players[o.owner].bf.some(a => Rx(a).noMinusCounters && !lostAbilities(a));
 // Jace, Multiverse Architect: creatures that didn't pay can't attack his controller's Jaces this turn
 const jaceNoAttack = (w, A) => !!G && !!G.jaceNoAttack && G.jaceNoAttack.turn === G.turn && G.jaceNoAttack.player === A.i && hasType(w, 'Jace') && w.owner === G.jaceNoAttack.by;

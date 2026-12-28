@@ -44,3 +44,7 @@ clx('You may cast creature spells from your graveyard using their sneak abilitie
 // ===== Tinybones Joins Up =====
 clx('When ~ enters, any number of target players each discard a card.', R => { R.etb.push(cmd('bb_tinyDiscard')); });
 clx('Whenever a legendary creature you control enters, any number of target players each mill a card and lose 1 life.', R => { R.trig.push({ ev: 'enters', fn: 'bb_myLegendEnters', effects: [cmd('bb_tinyMill')] }); });
+// Bone Miser (player report, 2026-12-28): the three discard lines
+clx('Whenever you discard a creature card, create a 2/2 black Zombie creature token.', R => { R.trig.push({ ev: 'discarded', fn: 'cb_myCreatureDiscard', effects: parseEffects('Create a 2/2 black Zombie creature token.') }); });
+clx('Whenever you discard a land card, add {B}{B}.', R => { R.trig.push({ ev: 'discarded', fn: 'discardedLand', effects: parseEffects('Add {B}{B}.') }); });
+clx('Whenever you discard a noncreature, nonland card, draw a card.', R => { R.trig.push({ ev: 'discarded', fn: 'miserSpell', effects: parseEffects('Draw a card.') }); });
