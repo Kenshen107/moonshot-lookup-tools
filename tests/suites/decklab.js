@@ -17,6 +17,9 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
         deckLabSet({ tab: 'gauntlet', gauntletCount: 3 });
         window.__TEST = false; // the harness otherwise stops a game from starting its turns
         const t0 = Date.now();
+        const hands = [], bt = beginTurn;
+        beginTurn = function () { if (G && G.turn === 1 && !G.labHandSeen) { G.labHandSeen = true; hands.push(G.players[0].hand.map(o => o.card.name).sort().join(', ')); } return bt.apply(this, arguments); };
+        before.beginTurn = beginTurn;
         await deckLabRunGauntlet();
         const g = store.get('deckLab:Lab test', null);
         ok('the gauntlet finishes and saves a result', g && g.played === 3, g && { played: g.played, secs: (Date.now() - t0) / 1000 });
@@ -30,6 +33,28 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
         deckLabSet({ tab: 'gauntlet' });
         const html = deckLabHTML(deck);
         ok('the results show the pod numbers', /Avg Finish/.test(html) && /fair share 25%/.test(html) && /Notable Plays/.test(html));
+        const first = g.matchLog.map(m => m.opp);
+        await deckLabRunGauntlet();
+        beginTurn = bt;
+        const g2 = store.get('deckLab:Lab test', null);
+        ok('a second run adds to the first', g2.played === 6 && g2.wins + g2.losses + g2.draws === 6 && g2.matchLog.length === 6 && Object.values(g2.cardMap).some(c => c.seen > 1), { played: g2.played, rate: g2.winRate });
+        ok('every game starts with different cards', new Set(hands).size === 6 && hands.length === 6, hands.length);
+        ok('the second run meets reshuffled opponents', g2.matchLog.slice(3).map(m => m.opp).join() !== first.join(), [first, g2.matchLog.slice(3).map(m => m.opp)]);
+        // A game a person played with this deck is tallied separately
+        AUTOPLAY = true;
+        const mine = deckToEntries(deck), theirs = await verifiedToOppDeck('samut');
+        newGame(mine, theirs);
+        await new Promise(r => setTimeout(r, 300));
+        const P0 = G.players[0], stuck = P0.hand.find(o => !/\bLand\b/.test(o.card.type));
+        P0.isAI = false; AUTOPLAY = false; G.dl.turns = 6; G.over = false;
+        endGame(1, 'test');
+        AUTOPLAY = before.auto;
+        const real = store.get(`deckLabReal:${accounts.current}:Lab test`, null);
+        ok('your own game is recorded with what was stuck in hand', real && real.tot.played === 1 && real.tot.losses === 1 && (!stuck || real.cards[stuck.card.name].stranded === 1), real && real.tot);
+        ok('the real games show in the Deck Lab', /Your Real Games: 1 played/.test(deckLabHTML(deck)));
+        window.confirm = () => true;
+        deckLabClear('sim'); deckLabClear('real');
+        ok('both records can be cleared', !store.get('deckLab:Lab test', null) && !store.get(`deckLabReal:${accounts.current}:Lab test`, null));
         return out;
     });
     if (process.env.SHOT) {
