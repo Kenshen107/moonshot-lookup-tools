@@ -225,7 +225,7 @@ Object.assign(CMD, {
         log(`${P.name} put ${hand.length} card${hand.length === 1 ? '' : 's'} into ${you(P) ? 'your' : 'their'} hand and ${gy.length} into the graveyard.`);
     },
     async g_ghen(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bEnchantment\b/.test(c.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bEnchantment\b/.test(c.card.type)); if (!pool.length) return;
         const x = await pickOwn(P, pool, `${src.card.name}: return target enchantment card from your graveyard to the battlefield`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (x) { pull(P.gy, x); putOntoBattlefield(P, x); }
     },
@@ -238,7 +238,7 @@ Object.assign(CMD, {
         if (x) await applyEffect(P, { t: 'pump', p: X, q: X, kw: [] }, { o: x }, src);
     },
     async g_pharika(P, e, t, src) {
-        const pool = []; G.players.forEach(H => H.gy.filter(c => /\bCreature\b/.test(c.card.type)).forEach(c => pool.push([H, c])));
+        const pool = []; G.players.forEach(H => gsT(H.gy).filter(c => /\bCreature\b/.test(c.card.type)).forEach(c => pool.push([H, c])));
         if (!pool.length) return;
         const cards = pool.map(p => p[1]);
         const c = await pickOwn(P, cards, `${src.card.name}: exile target creature card from a graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
@@ -322,13 +322,13 @@ Object.assign(CMD, {
         }
     },
     async g_quistis(P, e, t, src) {
-        const pool = []; G.players.forEach(H => H.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && Rx(c).support !== 'none' && canPay(P, c)).forEach(c => pool.push([H, c])));
+        const pool = []; G.players.forEach(H => gsT(H.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && Rx(c).support !== 'none' && canPay(P, c)).forEach(c => pool.push([H, c])));
         if (!pool.length) return;
         const c = await pickOwn(P, pool.map(p => p[1]), `${src.card.name}: cast an instant or sorcery card from a graveyard (mana of any type can be spent)`, { optional: true });
         if (c) await gCastFromGy(P, pool.find(p => p[1] === c)[0], c, src, true);
     },
     async g_heiko(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bArtifact\b/.test(c.card.type) && Rx(c).support !== 'none' && Rx(c).kind !== 'land' && canPay(P, c)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bArtifact\b/.test(c.card.type) && Rx(c).support !== 'none' && Rx(c).kind !== 'land' && canPay(P, c)); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: cast target artifact card from your graveyard this turn`, { optional: true });
         if (c) await gCastFromGy(P, P, c, src, false);
     },

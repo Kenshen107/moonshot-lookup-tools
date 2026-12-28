@@ -27,14 +27,14 @@ Object.assign(CMD_SCORE, { d_terra: () => 5, d_grimgrin: () => 8, d_aerith: () =
 
 Object.assign(CMD, {
     async d_terra(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (Number(c.card.power) || 0) <= 3); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (Number(c.card.power) || 0) <= 3); if (!pool.length) return;
         if (!(await mayPay(P, '{2}', `${src.card.name}: pay {2} to return a creature card with power 3 or less from your graveyard to the battlefield tapped?`, src, true))) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card with power 3 or less`, {}); if (!c) return;
         reanimateFrom(P, P, c); c.tapped = true;
     },
     async d_wrexial(P, e, t, src) {
         for (const H of hitList()) {
-            const pool = H.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type)); if (!pool.length) continue;
+            const pool = gsT(H.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type)); if (!pool.length) continue;
             const c = await pickOwn(P, pool, `${src.card.name}: cast an instant or sorcery card from ${H.name}'s graveyard without paying its mana cost?`, { optional: true }); if (!c) continue;
             pull(H.gy, c); c.realOwner = H.i; c.owner = P.i; c.freeCast = true; c.playUntil = G.turn; P.exile.push(c);
             log(`${P.name} may cast ${c.card.name} from ${H.name}'s graveyard without paying its mana cost.`);
@@ -138,12 +138,12 @@ Object.assign(CMD, {
         if (X > 0 && tgt) { tgt.tp += X; log(`${tgt.card.name} gets +${X}/+0 until end of turn.`); }
     },
     async d_aerith(P, e, t, src) {
-        const X = dLife(P), pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) return;
+        const X = dLife(P), pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card from your graveyard`, { required: true }); if (!c) return;
         if (X >= 7) reanimateFrom(P, P, c); else { pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`); }
     },
     async d_rodolf(P, e, t, src) {
-        const X = dLife(P); const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= X); if (!pool.length) return;
+        const X = dLife(P); const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= X); if (!pool.length) return;
         if (!(await mayPay(P, '{1}{W}', `${src.card.name}: pay {1}{W/B}?`, src, true)) && !(await mayPay(P, '{1}{B}', 'pay', src, true))) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card with mana value ${X} or less`, {}); if (c) reanimateFrom(P, P, c);
     },
@@ -212,7 +212,7 @@ Object.assign(CMD, {
         if (c && onBf(c.uid)) { const got = putCounters(c, n, P); log(`${c.card.name} gets ${got} +1/+1 counters.`); }
     },
     async d_elena(P, e, t, src) {
-        const pool = P.gy.filter(c => /\b(Artifact|Legendary|Saga)\b/.test(c.card.type) && !/Assassin/.test(c.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\b(Artifact|Legendary|Saga)\b/.test(c.card.type) && !/Assassin/.test(c.card.type)); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a historic card from your graveyard to your hand`, { required: true }); if (c) { pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`); }
     },
     async d_itzquinth(P, e, t, src) {
@@ -252,7 +252,7 @@ Object.assign(CMD, {
         log(`Other Elves you control gain vigilance and get +${n}/+${n} until end of turn.`);
     },
     async d_horde(P, e, t, src) {
-        const pool = P.gy.filter(c => hasType(c, 'Elemental') || /Elemental/.test(c.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => hasType(c, 'Elemental') || /Elemental/.test(c.card.type)); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: play an Elemental card from your graveyard without paying its mana cost`, { optional: true }); if (!c) return;
         pull(P.gy, c); c.freeCast = true; c.playUntil = G.turn; P.exile.push(c); log(`${P.name} may play ${c.card.name} without paying its mana cost.`);
     },

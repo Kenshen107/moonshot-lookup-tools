@@ -96,14 +96,14 @@ Object.assign(CMD, {
     async pip_hooverChoose(P, e, t, src) {
         let c = 'NCR';
         if (otcHuman(P)) c = (await askMode(P, `${src.card.name}: choose NCR or Legion`, ['NCR', 'Legion'])) === 0 ? 'NCR' : 'Legion';
-        else c = P.gy.some(x => pipIsCreatureCard(x) && (x.card.cmc || 0) <= 3) ? 'NCR' : 'Legion';
+        else c = gsT(P.gy).some(x => pipIsCreatureCard(x) && (x.card.cmc || 0) <= 3) ? 'NCR' : 'Legion';
         src.pipChoice = c; log(`${src.card.name}: ${c} chosen.`);
     },
     async pip_hooverReturn(P, e, t, src) {
-        const pool = P.gy.filter(x => pipIsCreatureCard(x) && (x.card.cmc || 0) <= 3); if (!pool.length) return;
-        const sel = slPre('pip_hooverReturn'); let c = sel && sel.v ? P.gy.find(x => x.uid === sel.v) : null;
+        const pool = gsT(P.gy).filter(x => pipIsCreatureCard(x) && (x.card.cmc || 0) <= 3); if (!pool.length) return;
+        const sel = slPre('pip_hooverReturn'); let c = sel && sel.v ? gsT(P.gy).find(x => x.uid === sel.v) : null;
         if (!c) c = await otcPick(P, pool, `${src.card.name}: return a creature card with mana value 3 or less`, { required: true });
-        if (!c || !P.gy.includes(c)) return; pull(P.gy, c); putOntoBattlefield(P, c, false); c.ctr.finality = 1; log(`${c.card.name} returns to the battlefield with a finality counter.`);
+        if (!c || !gsT(P.gy).includes(c)) return; pull(P.gy, c); putOntoBattlefield(P, c, false); c.ctr.finality = 1; log(`${c.card.name} returns to the battlefield with a finality counter.`);
     },
     async pip_hooverCtr(P, e, t, src) {
         const pool = P.bf.filter(isCreature); if (!pool.length) return;
@@ -134,7 +134,7 @@ Object.assign(CMD, {
     },
     async pip_stranger(P, e, t, src) {
         const picks = [];
-        for (const X of G.players) { const pool = X.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type)); if (!pool.length) continue; const c = otcHuman(P) && pool.length > 1 ? await pickCard(P, pool, `${src.card.name}: exile an instant or sorcery card from ${X.name}'s graveyard`, { required: true }) : pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; if (c) picks.push({ X, c }); }
+        for (const X of G.players) { const pool = gsT(X.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type)); if (!pool.length) continue; const c = otcHuman(P) && pool.length > 1 ? await pickCard(P, pool, `${src.card.name}: exile an instant or sorcery card from ${X.name}'s graveyard`, { required: true }) : pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; if (c) picks.push({ X, c }); }
         if (!picks.length) return;
         picks.forEach(({ X, c }) => { pull(X.gy, c); X.exile.push(c); log(`${src.card.name} exiles ${c.card.name}.`); });
         let ch = picks.length >= 2 ? picks[rand(picks.length)] : picks[0];
@@ -155,8 +155,8 @@ Object.assign(CMD, {
     },
     pip_autumn(P, e, t, src) { P.bf.filter(isCreature).forEach(c => putCounters(c, 1, src)); },
     async pip_desdemona(P, e, t, src) {
-        const pool = P.gy.filter(c => pipIsCreatureCard(c) && (/\bArtifact\b/.test(c.card.type) || (c.card.cmc || 0) <= 3)); if (!pool.length) return;
-        const sel = slPre('pip_desdemona'); let c = sel && sel.v ? P.gy.find(x => x.uid === sel.v) : null;
+        const pool = gsT(P.gy).filter(c => pipIsCreatureCard(c) && (/\bArtifact\b/.test(c.card.type) || (c.card.cmc || 0) <= 3)); if (!pool.length) return;
+        const sel = slPre('pip_desdemona'); let c = sel && sel.v ? gsT(P.gy).find(x => x.uid === sel.v) : null;
         if (!c) c = await otcPick(P, pool, `${src.card.name}: choose a creature card to gain escape`, { required: true });
         if (!c) return; const R = Rx(c); c.pipEscTurn = G.turn; R.escape = { n: 2, cost: { ...R.cost }, pipGranted: true }; log(`${c.card.name} gains escape until end of turn.`);
     },
@@ -218,7 +218,7 @@ Object.assign(CMD, {
         if (r.dice.filter(d => d === 6).length === 7) { log(`${P.name} rolled exactly seven 6s and wins the game!`); G.players.filter(X => X !== P).forEach(X => { X.life = 0; }); }
     },
     async pip_enforcer(P, e, t, src) {
-        const pool = G.players.flatMap(X => X.gy.map(c => ({ X, c }))); if (!pool.length) return;
+        const pool = G.players.flatMap(X => gsT(X.gy).map(c => ({ X, c }))); if (!pool.length) return;
         const sel = slPre('pip_enforcer'); let pick = sel && sel.v ? pool.find(x => x.c.uid === sel.v) : null;
         if (!pick) { const c = await otcPick(P, pool.map(p => p.c), `${src.card.name}: exile target card from a graveyard`, { required: true }); pick = pool.find(x => x.c === c); }
         if (!pick) return; pull(pick.X.gy, pick.c); pick.X.exile.push(pick.c); log(`${src.card.name} exiles ${pick.c.card.name}.`);

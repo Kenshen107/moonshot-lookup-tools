@@ -129,7 +129,7 @@ Object.assign(CMD, {
     },
     // Layla Hassan
     async e_layla(P, e, t, src) {
-        const pool = P.gy.filter(c => /\b(?:Artifact|Legendary|Saga)\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /\b(?:Artifact|Legendary|Saga)\b/.test(c.card.type));
         const c = await pickOwn(P, pool, `${src.card.name}: return a historic card from your graveyard to your hand`, { optional: true }); if (!c) return;
         pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`);
     },
@@ -240,7 +240,7 @@ Object.assign(CMD, {
     async e_krile(P, e, t, src) {
         const sp = G.ctxRaw && G.ctxRaw.o; if (!sp || src.e_krile === G.turn) return;
         const mv = sp.card.cmc || 0;
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) === mv);
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) === mv);
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card with mana value ${mv} to your hand?`, { optional: true }); if (!c) return;
         src.e_krile = G.turn; pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`);
     },
@@ -265,7 +265,7 @@ Object.assign(CMD, {
     async e_colfenor(P, e, t, src) {
         const lki = G.ctxRaw && G.ctxRaw.lki, dead = G.ctxRaw && G.ctxRaw.o;
         const tough = lki && lki.tou !== undefined ? lki.tou : (dead ? Number(dead.card.toughness) || 0 : 0);
-        const pool = P.gy.filter(c => c !== dead && /\bCreature\b/.test(c.card.type) && (Number(c.card.toughness) || 0) < tough);
+        const pool = gsT(P.gy).filter(c => c !== dead && /\bCreature\b/.test(c.card.type) && (Number(c.card.toughness) || 0) < tough);
         const c = await pickOwn(P, pool, `${src.card.name}: return up to one creature card with lesser toughness to your hand?`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) }); if (!c) return;
         pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`);
     },

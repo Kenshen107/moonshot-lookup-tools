@@ -117,7 +117,7 @@ Object.assign(CMD, {
         if (n) log(`${src.card.name}: ${n} tapped Treasure token${n === 1 ? '' : 's'}.`);
     },
     otc_regrowth(P, e, t, src) {
-        const sel = slPre('otc_regrowth'); const picks = ((sel && sel.v) || P.gy.filter(otcIsLand).sort((a, b) => landColorsOf(b).length - landColorsOf(a).length).slice(0, 3).map(c => c.uid)).map(u => P.gy.find(c => c.uid === u)).filter(Boolean);
+        const sel = slPre('otc_regrowth'); const picks = ((sel && sel.v) || gsT(P.gy).filter(otcIsLand).sort((a, b) => landColorsOf(b).length - landColorsOf(a).length).slice(0, 3).map(c => c.uid)).map(u => gsT(P.gy).find(c => c.uid === u)).filter(Boolean);
         picks.forEach(c => { log(`${c.card.name} returns to the battlefield tapped.`); putOntoBattlefield(P, c, true); });
         for (let k = 0; k < picks.length; k++) otcMakeTok(P, otcPlantWarCard());
     },
@@ -184,12 +184,12 @@ Object.assign(CMD, {
 });
 Object.assign(PRE_CMD, {
     async otc_regrowth(P, src) {
-        const pool = P.gy.filter(otcIsLand), got = [];
+        const pool = gsT(P.gy).filter(otcIsLand), got = [];
         for (let k = 0; k < 3 && pool.length; k++) { const c = await pickCard(P, pool.filter(x => !got.includes(x)), `${src.card.name}: target land card in your graveyard (${k + 1} of 3)`, { optional: true }); if (!c) break; got.push(c); }
         return got.map(c => c.uid);
     }
 });
-Object.assign(AI_PRE, { otc_regrowth(P) { return P.gy.filter(otcIsLand).sort((a, b) => landColorsOf(b).length - landColorsOf(a).length).slice(0, 3).map(c => c.uid); } });
+Object.assign(AI_PRE, { otc_regrowth(P) { return gsT(P.gy).filter(otcIsLand).sort((a, b) => landColorsOf(b).length - landColorsOf(a).length).slice(0, 3).map(c => c.uid); } });
 Object.assign(CMD_SCORE, { otc_delirium: () => 4, otc_prospect: () => 1, otc_regrowth: () => 6, otc_winding: () => 4, otc_thrilling: () => 2, otc_frontier: () => 7 });
 
 // ===================== Grand Larceny =====================
@@ -342,7 +342,7 @@ Object.assign(CMD, {
     },
     async otc_primordial(P, e, t, src) {
         const sel = slPre('otc_primordial'); const uids = sel && sel.v ? sel.v : [];
-        for (const u of uids) { const c = G.players.flatMap(X => X.gy).find(x => x.uid === u); if (c) await otcCastFree(P, c, { exile: true }); }
+        for (const u of uids) { const c = G.players.flatMap(X => gsT(X.gy)).find(x => x.uid === u); if (c) await otcCastFree(P, c, { exile: true }); }
     },
     async otc_stolenGoods(P, e, t, src) {
         const F = otcFoeOf(P, 'otc_stolenGoods'); if (!F) return;
@@ -354,7 +354,7 @@ Object.assign(CMD, {
         if (!otcHuman(P) || await askYes(P, `${src.card.name}: cast ${hit.card.name} without paying its mana cost now?`, { card: hit.card, yes: 'Cast it', no: 'Later this turn' })) await otcCastFree(P, hit);
     },
     async otc_heist(P, e, t, src) {
-        const sel = slPre('otc_heist'); const c = sel && sel.v ? G.players.flatMap(X => X.gy).find(x => x.uid === sel.v) : null;
+        const sel = slPre('otc_heist'); const c = sel && sel.v ? G.players.flatMap(X => gsT(X.gy)).find(x => x.uid === sel.v) : null;
         if (c) await otcCastFree(P, c, { exile: true });
     },
     otc_spelljack(P, e, t, src) {
@@ -400,7 +400,7 @@ Object.assign(CMD, {
         if (F) drawCards(F, 1);
     },
     async otc_trader(P, e, t, src) {
-        const sel = slPre('otc_trader'); const c = sel && sel.v ? P.gy.find(x => x.uid === sel.v) : null; if (!c) return;
+        const sel = slPre('otc_trader'); const c = sel && sel.v ? gsT(P.gy).find(x => x.uid === sel.v) : null; if (!c) return;
         otcGrant(P, c, { any: false }); log(`${P.name} exile${you(P) ? '' : 's'} ${c.card.name}; ${you(P) ? 'you' : 'they'} may play it for as long as it remains exiled.`);
     },
     async otc_oniCast(P, e, t, src) {
@@ -473,17 +473,17 @@ Object.assign(PRE_CMD, {
     },
     async otc_primordial(P, src) {
         const out = [];
-        for (const F of foes(P)) { const pool = F.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && Rx(c).support !== 'none'); if (!pool.length) continue; const c = await pickCard(P, pool, `${src.card.name}: up to one instant or sorcery card in ${F.name}'s graveyard`, { optional: true }); if (c) out.push(c.uid); }
+        for (const F of foes(P)) { const pool = gsT(F.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && Rx(c).support !== 'none'); if (!pool.length) continue; const c = await pickCard(P, pool, `${src.card.name}: up to one instant or sorcery card in ${F.name}'s graveyard`, { optional: true }); if (c) out.push(c.uid); }
         return out;
     },
     otc_stolenGoods: otcFoePre('otc_stolenGoods'), otc_siphon: otcFoePre('otc_siphon'), otc_extract: otcFoePre('otc_extract'), otc_chaosWand: otcFoePre('otc_chaosWand'),
     async otc_heist(P, src) {
-        const pool = foes(P).flatMap(F => F.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && Rx(c).support !== 'none');
+        const pool = foes(P).flatMap(F => gsT(F.gy)).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && Rx(c).support !== 'none');
         if (!pool.length) return false;
         const c = await pickCard(P, pool, `${src.card.name}: target instant or sorcery card in an opponent's graveyard`, { optional: true }); return c ? c.uid : false;
     },
     async otc_trader(P, src) {
-        const pool = P.gy.filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type)); if (!pool.length) return false;
+        const pool = gsT(P.gy).filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type)); if (!pool.length) return false;
         const c = await pickCard(P, pool, `${src.card.name}: exile target permanent card from your graveyard`, { optional: true }); return c ? c.uid : false;
     },
     async otc_hostage(P, src) {
@@ -502,10 +502,10 @@ Object.assign(PRE_CMD, {
 });
 Object.assign(AI_PRE, {
     otc_skydiver(P, src) { const X = src.kickN || 0; const pool = allPerms().filter(x => /\bArtifact\b/.test(x.card.type) && (x.card.cmc || 0) <= X && x.owner !== P.i && !has(x, 'shroud') && !has(x, 'hexproof')); const c = pool.sort((a, b) => permValue(b) - permValue(a))[0]; return c ? c.uid : false; },
-    otc_primordial(P) { const out = []; foes(P).forEach(F => { const c = F.gy.filter(x => /\b(Instant|Sorcery)\b/.test(x.card.type) && Rx(x).support !== 'none').sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; if (c) out.push(c.uid); }); return out; },
+    otc_primordial(P) { const out = []; foes(P).forEach(F => { const c = gsT(F.gy).filter(x => /\b(Instant|Sorcery)\b/.test(x.card.type) && Rx(x).support !== 'none').sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; if (c) out.push(c.uid); }); return out; },
     otc_stolenGoods: otcFoeAI, otc_siphon: otcFoeAI, otc_extract: P => (foes(P).slice().sort((a, b) => b.hand.length - a.hand.length)[0] || {}).i, otc_chaosWand: otcFoeAI,
-    otc_heist(P) { const c = foes(P).flatMap(F => F.gy).filter(x => /\b(Instant|Sorcery)\b/.test(x.card.type) && Rx(x).support !== 'none').sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; },
-    otc_trader(P) { const c = P.gy.filter(x => !/\b(Instant|Sorcery)\b/.test(x.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; },
+    otc_heist(P) { const c = foes(P).flatMap(F => gsT(F.gy)).filter(x => /\b(Instant|Sorcery)\b/.test(x.card.type) && Rx(x).support !== 'none').sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; },
+    otc_trader(P) { const c = gsT(P.gy).filter(x => !/\b(Instant|Sorcery)\b/.test(x.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; },
     otc_hostage(P, src) { const c = allPerms().filter(x => x !== src && x.owner !== P.i && (isCreature(x) || /\bArtifact\b/.test(x.card.type)) && !has(x, 'shroud') && !has(x, 'hexproof')).sort((a, b) => permValue(b) - permValue(a))[0]; return c ? c.uid : false; },
     otc_bladegriff(P, src) { const H = (G.ctxRaw && G.ctxRaw.hit || [])[0]; const pool = foes(P).flatMap(F => F.bf).filter(x => !otcIsLand(x) && !has(x, 'shroud') && !has(x, 'hexproof')); if (!pool.length || !H) return false; const pick = otcHuman(H) ? null : pool.sort((a, b) => permValue(a) - permValue(b))[0]; return pick ? pick.uid : (async () => { const p = await pickCard(H, pool, `${src.card.name}: choose a nonland permanent (it will be destroyed)`, { required: true }); return p ? p.uid : false; })(); }
 });
@@ -662,8 +662,8 @@ Object.assign(CMD, {
         ids.map(u => onBf(u)).filter(Boolean).forEach(x => { if (!has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i) && !protFrom(x, src)) destroy(x, src.card.name); });
     },
     async otc_teller(P, e, t, src) {
-        const sel = slPre('otc_teller'); const c = sel && sel.v ? G.players.flatMap(X => X.gy).find(x => x.uid === sel.v) : null; if (!c) return;
-        const X = G.players.find(Y => Y.gy.includes(c)); pull(X.gy, c); X.exile.push(c); log(`${c.card.name} is exiled from a graveyard.`);
+        const sel = slPre('otc_teller'); const c = sel && sel.v ? G.players.flatMap(X => gsT(X.gy)).find(x => x.uid === sel.v) : null; if (!c) return;
+        const X = G.players.find(Y => gsT(Y.gy).includes(c)); pull(X.gy, c); X.exile.push(c); log(`${c.card.name} is exiled from a graveyard.`);
         if (/\bCreature\b/.test(c.card.type)) otcMakeTok(P, otcTokCard('Rogue', 'Creature — Rogue', 2, 2, ['B'], ''));
         else if (otcIsLand(c)) makeArtifactToken(P, 'treasure'); else gainLifeFor(P, 3);
     },
@@ -681,7 +681,7 @@ Object.assign(CMD, {
     otc_loseOne(P) { otcNoLife(P, 1); },
     async otc_backInTown(P, e, t, src) {
         const sel = slPre('otc_backInTown'); const ids = sel && sel.v ? sel.v : [];
-        ids.map(u => P.gy.find(c => c.uid === u)).filter(Boolean).forEach(c => { log(`${c.card.name} returns to the battlefield.`); putOntoBattlefield(P, c, false); });
+        ids.map(u => gsT(P.gy).find(c => c.uid === u)).filter(Boolean).forEach(c => { log(`${c.card.name} returns to the battlefield.`); putOntoBattlefield(P, c, false); });
     },
     async otc_rankle(P, e, t, src) {
         const sel = slPre('otc_rankle'); const m = sel && sel.v ? sel.v : [true, true, true];
@@ -692,7 +692,7 @@ Object.assign(CMD, {
     },
     otc_ravager(P) { G.players.filter(X => !X.out).forEach(X => { const n = Math.ceil(Math.max(0, X.life) / 3); otcNoLife(X, n); }); },
     otc_daredevil(P, e, t, src) {
-        const sel = slPre('otc_daredevil'); const c = sel && sel.v ? foes(P).flatMap(F => F.gy).find(x => x.uid === sel.v) : null; if (!c) return;
+        const sel = slPre('otc_daredevil'); const c = sel && sel.v ? foes(P).flatMap(F => gsT(F.gy)).find(x => x.uid === sel.v) : null; if (!c) return;
         otcGrant(P, c, { until: G.turn }); c.exileAfter = true; log(`${P.name} exile${you(P) ? '' : 's'} ${c.card.name} and may cast it this turn.`);
     },
     async otc_spotlight(P, e, t, src) {
@@ -744,11 +744,11 @@ Object.assign(PRE_CMD, {
         const b = await pickCard(P, pool.filter(x => x !== a), `${src.card.name}: second target creature`, { required: true }); return b ? [a.uid, b.uid] : false;
     },
     async otc_teller(P, src) {
-        const pool = G.players.flatMap(X => X.gy); if (!pool.length) return false;
+        const pool = G.players.flatMap(X => gsT(X.gy)); if (!pool.length) return false;
         const c = await pickCard(P, pool, `${src.card.name}: exile target card from a graveyard`, { required: true }); return c ? c.uid : false;
     },
     async otc_backInTown(P, src) {
-        const X = Math.max(0, src.xVal || 0), pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && otcIsOutlawCard(c));
+        const X = Math.max(0, src.xVal || 0), pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && otcIsOutlawCard(c));
         const got = []; for (let k = 0; k < Math.min(X, pool.length); k++) { const c = await pickCard(P, pool.filter(x => !got.includes(x)), `${src.card.name}: target outlaw creature card (${k + 1} of ${X})`, { required: true }); if (!c) break; got.push(c); }
         return got.map(c => c.uid);
     },
@@ -758,7 +758,7 @@ Object.assign(PRE_CMD, {
         return out;
     },
     async otc_daredevil(P, src) {
-        const pool = foes(P).flatMap(F => F.gy).filter(c => otcIsIS(c)); if (!pool.length) return false;
+        const pool = foes(P).flatMap(F => gsT(F.gy)).filter(c => otcIsIS(c)); if (!pool.length) return false;
         const c = await pickCard(P, pool, `${src.card.name}: exile target instant or sorcery card from an opponent's graveyard`, { required: true }); return c ? c.uid : false;
     },
     async otc_mutiny(P, src) {
@@ -769,10 +769,10 @@ Object.assign(PRE_CMD, {
 });
 Object.assign(AI_PRE, {
     otc_curtains(P, src) { const pool = allPerms().filter(x => isCreature(x) && x.owner !== P.i && !has(x, 'shroud') && !has(x, 'hexproof') && !protFrom(x, src)).sort((a, b) => creatureValue(b) - creatureValue(a)); return pool.length >= 2 ? [pool[0].uid, pool[1].uid] : false; },
-    otc_teller(P) { const opp = foes(P).flatMap(F => F.gy); const c = opp.find(x => /\bCreature\b/.test(x.card.type)) || opp.find(otcIsLand) || opp[0] || G.players.flatMap(X => X.gy)[0]; return c ? c.uid : false; },
-    otc_backInTown(P, src) { const X = Math.max(0, src.xVal || 0); return P.gy.filter(c => /\bCreature\b/.test(c.card.type) && otcIsOutlawCard(c)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, X).map(c => c.uid); },
+    otc_teller(P) { const opp = foes(P).flatMap(F => gsT(F.gy)); const c = opp.find(x => /\bCreature\b/.test(x.card.type)) || opp.find(otcIsLand) || opp[0] || G.players.flatMap(X => gsT(X.gy))[0]; return c ? c.uid : false; },
+    otc_backInTown(P, src) { const X = Math.max(0, src.xVal || 0); return gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && otcIsOutlawCard(c)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, X).map(c => c.uid); },
     otc_rankle(P) { const myCre = P.bf.filter(isCreature).length, theirs = foes(P).reduce((n, F) => n + F.bf.filter(isCreature).length, 0); return [P.hand.length <= 2, P.life > 6, theirs > myCre * 2 && myCre <= 1 ? false : theirs >= 2 && P.bf.filter(isCreature).every(x => x.token || creatureValue(x) < 4)]; },
-    otc_daredevil(P) { const c = foes(P).flatMap(F => F.gy).filter(otcIsIS).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; },
+    otc_daredevil(P) { const c = foes(P).flatMap(F => gsT(F.gy)).filter(otcIsIS).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; },
     otc_mutiny(P) { return foes(P).map(F => F.bf.filter(x => isCreature(x) && !has(x, 'shroud') && !has(x, 'hexproof')).sort((a, b) => creatureValue(b) - creatureValue(a))[0]).filter(Boolean).map(c => c.uid); }
 });
 Object.assign(CMD_SCORE, { otc_curtains: () => 6, otc_ravager: () => 4, otc_backInTown: () => 5, otc_spotlight: () => 5, otc_mutiny: () => 6, otc_sunrise: () => 3 });
@@ -793,7 +793,7 @@ Object.assign(CMD, {
     },
     otc_stagecoach(P, e, t, src) { P.otcCascI = G.turn; P.otcCascS = G.turn; log(`${src.card.name}: the next instant spell and the next sorcery spell ${you(P) ? 'you cast' : 'they cast'} this turn each have cascade.`); },
     async otc_adversary(P, e, t, src) {
-        const eligible = otcMVn(P, 3).length;
+        const eligible = gsF(otcMVn(P, 3)).length;
         let maxN = 0; while (maxN < 20 && planPayment(P, parseCost('{2}{R}'.repeat(maxN + 1)))) maxN++;
         maxN = Math.min(maxN, otcHuman(P) ? maxN : eligible);
         if (maxN <= 0) return;
@@ -802,7 +802,7 @@ Object.assign(CMD, {
         const plan = planPayment(P, parseCost('{2}{R}'.repeat(n))); if (!plan) return; plan.forEach(s => tapSource(P, s)); if (typeof floatExcess === 'function') floatExcess(P, plan);
         log(`${P.name} ${you(P) ? 'pay' : 'pays'} {2}{R} ${n} time${n === 1 ? '' : 's'}.`);
         // the reflexive trigger: its targets are chosen as it goes on the stack
-        const picks = []; const pool = () => otcMVn(P, 3).filter(c => !picks.includes(c));
+        const picks = []; const pool = () => gsF(otcMVn(P, 3)).filter(c => !picks.includes(c));
         for (let k = 0; k < n && pool().length; k++) { const c = otcHuman(P) ? await pickCard(P, pool(), `${src.card.name}: target instant or sorcery card with mana value 3 or less (${k + 1} of up to ${n})`, { optional: true }) : pool().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; if (!c) break; picks.push(c); }
         (G.trigQ = G.trigQ || []).push({ P, o: src, effects: [cmd('otc_advReflex')], raw: { n, picks: picks.map(c => c.uid) } });
     },
@@ -815,7 +815,7 @@ Object.assign(CMD, {
     },
     async otc_finale(P, e, t, src) {
         const X = Math.max(0, e.n || src.xVal || 0), sel = slPre('otc_finale'); const ids = sel && sel.v ? sel.v : [];
-        const cards = ids.map(u => P.gy.find(c => c.uid === u)).filter(Boolean).filter(c => (c.card.cmc || 0) <= X);
+        const cards = ids.map(u => gsT(P.gy).find(c => c.uid === u)).filter(Boolean).filter(c => (c.card.cmc || 0) <= X);
         for (const c of cards) {
             const ok = await otcCastFree(P, c, { exile: true });
             if (ok && X >= 10) { const it = [...G.stack].reverse().find(i => i.kind === 'spell' && i.o === c); if (it) { await copySpellItem(P, it, { retarget: true }); await copySpellItem(P, it, { retarget: true }); } }
@@ -843,11 +843,11 @@ Object.assign(CMD, {
 Object.assign(PRE_CMD, {
     async otc_finale(P, src) {
         const X = Math.max(0, src.xVal || 0); const out = [];
-        for (const kind of ['Instant', 'Sorcery']) { const pool = P.gy.filter(c => new RegExp(`\\b${kind}\\b`).test(c.card.type) && (c.card.cmc || 0) <= X && Rx(c).support !== 'none'); if (!pool.length) continue; const c = await pickCard(P, pool, `${src.card.name}: up to one target ${kind.toLowerCase()} card with mana value ${X} or less`, { optional: true }); if (c) out.push(c.uid); }
+        for (const kind of ['Instant', 'Sorcery']) { const pool = gsT(P.gy).filter(c => new RegExp(`\\b${kind}\\b`).test(c.card.type) && (c.card.cmc || 0) <= X && Rx(c).support !== 'none'); if (!pool.length) continue; const c = await pickCard(P, pool, `${src.card.name}: up to one target ${kind.toLowerCase()} card with mana value ${X} or less`, { optional: true }); if (c) out.push(c.uid); }
         return out;
     }
 });
 Object.assign(AI_PRE, {
-    otc_finale(P, src) { const X = Math.max(0, src.xVal || 0); const out = []; ['Instant', 'Sorcery'].forEach(kind => { const c = P.gy.filter(x => new RegExp(`\\b${kind}\\b`).test(x.card.type) && (x.card.cmc || 0) <= X && Rx(x).support !== 'none').sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; if (c) out.push(c.uid); }); return out; }
+    otc_finale(P, src) { const X = Math.max(0, src.xVal || 0); const out = []; ['Instant', 'Sorcery'].forEach(kind => { const c = gsT(P.gy).filter(x => new RegExp(`\\b${kind}\\b`).test(x.card.type) && (x.card.cmc || 0) <= X && Rx(x).support !== 'none').sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; if (c) out.push(c.uid); }); return out; }
 });
 Object.assign(CMD_SCORE, { otc_lockAndLoad: () => 5, otc_pyretic: () => 3, otc_finale: () => 6, otc_experiment: () => 6, otc_adversary: () => 0, otc_kaza: () => 0, otc_dowser: () => 0 });

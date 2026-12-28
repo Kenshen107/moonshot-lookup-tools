@@ -96,7 +96,7 @@ Object.assign(CMD, {
     // Julian Bashir: return a creature card with mana value X or less (X = his power) from your graveyard to the battlefield
     async td_bashir(P, e, t, src) {
         const X = Math.max(0, pow(src));
-        const pool = P.gy.filter(x => tdCreatureCard(x) && (x.card.cmc || 0) <= X);
+        const pool = gsT(P.gy).filter(x => tdCreatureCard(x) && (x.card.cmc || 0) <= X);
         const pick = await tdPool(P, pool, `${src.card.name}: return a creature card with mana value ${X} or less to the battlefield`);
         if (pick) { putOntoBattlefield(P, pick); log(`${pick.card.name} returns to the battlefield.`); }
     },
@@ -258,7 +258,7 @@ Object.assign(CMD, {
         tdAtEnd(() => { chosen.filter(x => !x.token).forEach(x => { const own = G.players[x.owner]; if (own.exile.includes(x)) { pull(own.exile, x); putOntoBattlefield(own, x); log(`${x.card.name} returns to the battlefield.`); } }); }, `${src.card.name}: the exiled permanents return.`);
     }
 });
-Object.assign(CMD_SCORE, { td_tribulation: () => 3, td_janewayHit: () => 5, td_tapUnblockable: () => 1, td_parley: () => 4, td_kimGrow: () => 3, td_removeCountersDraw: () => 2, td_bashir: P => (P.gy.some(tdCreatureCard) ? 6 : 0), td_doubleCounters: () => 5, td_kes: () => 6, td_sevenLoot: () => 3, td_tappedTreasures: () => 4, td_belanna: () => 4, td_troi: () => 3, td_barclay: () => 5, td_unification1: () => 3, td_unification2: P => ([...P.hand, ...P.gy].some(x => /\bSpacecraft\b/.test(x.card.type)) ? 6 : 0), td_unification3: () => 4, td_discardHandDraw: () => 1, td_multivector: () => 4, td_stargazer: () => 5, td_fevered: () => 3, td_fractured: () => 7, td_chrono: () => 6, td_stonespeaker: () => 2 });
+Object.assign(CMD_SCORE, { td_tribulation: () => 3, td_janewayHit: () => 5, td_tapUnblockable: () => 1, td_parley: () => 4, td_kimGrow: () => 3, td_removeCountersDraw: () => 2, td_bashir: P => (gsT(P.gy).some(tdCreatureCard) ? 6 : 0), td_doubleCounters: () => 5, td_kes: () => 6, td_sevenLoot: () => 3, td_tappedTreasures: () => 4, td_belanna: () => 4, td_troi: () => 3, td_barclay: () => 5, td_unification1: () => 3, td_unification2: P => ([...P.hand, ...P.gy].some(x => /\bSpacecraft\b/.test(x.card.type)) ? 6 : 0), td_unification3: () => 4, td_discardHandDraw: () => 1, td_multivector: () => 4, td_stargazer: () => 5, td_fevered: () => 3, td_fractured: () => 7, td_chrono: () => 6, td_stonespeaker: () => 2 });
 
 // ---- "Creatures can't attack you until your next turn" (Chronomantic Escape) ----
 (function () {
@@ -539,7 +539,7 @@ Object.assign(CMD, {
     },
     td_pest() { allPerms().filter(x => !/\bLand\b/.test(x.card.type) && (x.card.cmc || 0) <= 1).forEach(x => { if (!has(x, 'indestructible')) { log(`${x.card.name} is destroyed.`); dieOrLeave(x, 'gy'); } }); },
     async td_swordLS(P, e, t, src) {
-        const pool = P.gy.filter(tdCreatureCard);
+        const pool = gsT(P.gy).filter(tdCreatureCard);
         const pick = await tdPool(P, pool, `${src.card.name}: return a creature card from your graveyard to your hand (or none)`, { optional: true });
         if (pick) { pull(P.gy, pick); P.hand.push(pick); log(`${pick.card.name} returns to ${P.name}'s hand.`); }
     },
@@ -867,7 +867,7 @@ Object.assign(CMD, {
     // Assimilate the Wounded
     async td_wounded(P, e, t, src) {
         for (const F of foes(P)) {
-            const pool = F.gy.filter(c => tdCreatureCard(c) && tdDiedThisTurn(c));
+            const pool = gsT(F.gy).filter(c => tdCreatureCard(c) && tdDiedThisTurn(c));
             const c = await tdPool(P, pool, `${src.card.name}: assimilate a creature card from ${F.name}'s graveyard that was put there from the battlefield this turn (or none)`, { optional: true });
             if (c) { pull(F.gy, c); tkAssimilate(P, c); }
         }
@@ -978,7 +978,7 @@ Object.assign(CMD, {
         if (landMode) await applyChoiceEffect(P, { t: 'fetchLand', n: 1, what: 'basic land', bf: true, tapped: true }, src, null); else drawCards(P, 1);
     }
 });
-Object.assign(CMD_SCORE, { td_incursion: () => 5, td_regen: () => 2, td_stratagem: () => 3, td_grow: () => 3, td_gift: () => 7, td_transwarp: () => 4, td_vox: () => 2, td_wounded: P => (foes(P).some(F => F.gy.some(c => tdCreatureCard(c) && tdDiedThisTurn(c))) ? 8 : 0), td_assessorEtb: () => 4, td_assessorAttack: () => 6, td_wolf359: P => { const X = P.bf.filter(x => isCreature(x) && /\bArtifact\b/.test(x.card.type)).length; return X >= 2 ? 7 : 0; }, td_integrant: () => 2, td_reclaim: () => 1, td_bobw1: () => 8, td_bobw2: () => 3, td_bobw3: () => 1, td_deliver: () => 7, td_replicate: () => 4, td_jurati: () => 4, td_queensDiamond: () => 3, td_recon: () => 3 });
+Object.assign(CMD_SCORE, { td_incursion: () => 5, td_regen: () => 2, td_stratagem: () => 3, td_grow: () => 3, td_gift: () => 7, td_transwarp: () => 4, td_vox: () => 2, td_wounded: P => (foes(P).some(F => gsT(F.gy).some(c => tdCreatureCard(c) && tdDiedThisTurn(c))) ? 8 : 0), td_assessorEtb: () => 4, td_assessorAttack: () => 6, td_wolf359: P => { const X = P.bf.filter(x => isCreature(x) && /\bArtifact\b/.test(x.card.type)).length; return X >= 2 ? 7 : 0; }, td_integrant: () => 2, td_reclaim: () => 1, td_bobw1: () => 8, td_bobw2: () => 3, td_bobw3: () => 1, td_deliver: () => 7, td_replicate: () => 4, td_jurati: () => 4, td_queensDiamond: () => 3, td_recon: () => 3 });
 TRIG_FN.anyBlocks = (o, ctx) => (ctx.list || []).length > 0;
 
 // Optimization Annex: one more charge counter whenever charge counters are put on an artifact you control

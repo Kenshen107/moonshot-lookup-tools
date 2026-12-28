@@ -48,7 +48,7 @@ const blcBestFirst = (P, a, b) => ((a.owner === P.i ? 1 : 0) - (b.owner === P.i 
 
 Object.assign(AI_PRE, {
     blc_wearDown(P, src) { return allPerms().filter(x => blcArtEnch(x) && blcLegalTarget(P, src, x) && x.owner !== P.i).sort((a, b) => permValue(b) - permValue(a)).slice(0, src.giftPromised ? 2 : 1); },
-    blc_recycle(P, src) { return P.gy.filter(blcPermCard).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, src.giftPromised ? 2 : 1); },
+    blc_recycle(P, src) { return gsT(P.gy).filter(blcPermCard).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, src.giftPromised ? 2 : 1); },
     blc_judgment(P, src) { return foes(P).map(F => F.bf.filter(x => !/\bLand\b/.test(x.card.type) && blcLegalTarget(P, src, x)).sort((a, b) => permValue(b) - permValue(a))[0]).filter(Boolean); }
 });
 Object.assign(PRE_CMD, {
@@ -68,7 +68,7 @@ Object.assign(PRE_CMD, {
     async blc_recycle(P, src) {
         const need = src.giftPromised ? 2 : 1, out = [];
         for (let k = 0; k < need; k++) {
-            const pool = P.gy.filter(c => blcPermCard(c) && !out.includes(c));
+            const pool = gsT(P.gy).filter(c => blcPermCard(c) && !out.includes(c));
             if (!pool.length) { toast(`${src.card.name} needs ${need} permanent cards in your graveyard.`); return false; }
             const c = await pickCard(P, pool, `${src.card.name}: choose target permanent card${need > 1 ? ` (${k + 1} of ${need})` : ''}`, { required: true });
             if (!c) return false;
@@ -92,7 +92,7 @@ const blcPre = (id, P, src) => { const pre = slPre(id); return pre && Array.isAr
 
 Object.assign(CMD_SCORE, {
     blc_wearDown: P => (foes(P).some(F => F.bf.some(blcArtEnch)) ? 6 : 0),
-    blc_recycle: P => (P.gy.some(blcPermCard) ? 5 : 0),
+    blc_recycle: P => (gsT(P.gy).some(blcPermCard) ? 5 : 0),
     blc_judgment: P => Math.min(14, foes(P).filter(F => F.bf.some(x => !/\bLand\b/.test(x.card.type))).length * 6),
     blc_perch: P => 9, blc_gift: () => 0, blc_octoCopy: () => 5, blc_kodama: () => 4, blc_giftEtb: () => 0
 });
@@ -107,7 +107,7 @@ Object.assign(CMD, {
         sba();
     },
     async blc_recycle(P, e, t, src) {
-        const list = blcPre('blc_recycle', P, src).filter(c => P.gy.includes(c));
+        const list = blcPre('blc_recycle', P, src).filter(c => gsT(P.gy).includes(c));
         if (!list.length) { log(`${src.card.name}: every target is gone, so it does nothing.`); return; }
         await giftGive(P, src);
         list.forEach(c => { pull(P.gy, c); P.hand.push(c); log(`${P.name} returns ${c.card.name} to hand.`); });

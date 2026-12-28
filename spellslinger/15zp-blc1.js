@@ -68,7 +68,7 @@ Object.assign(CMD, {
         if (A && !A.out && A.hand.length === 0) { log(`${src.card.name}: ${A.name} has no cards in hand.`); drawCards(A, 3); }
     },
     async blc_scoutReturn(P, e, t, src) {
-        const pool = P.gy.filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type));
         if (!pool.length) return;
         const c = await chooseFrom(P, pool, `${src.card.name}: return a permanent card to your hand`, true);
         if (c) { pull(P.gy, c); P.hand.push(c); log(`${P.name} returns ${c.card.name} to hand.`); }

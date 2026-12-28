@@ -83,7 +83,7 @@ Object.assign(AI_PRE, {
         return pool.sort((a, b) => permValue(b) - permValue(a))[0] || null;
     },
     ds_cellarDrain(P) { return typeof weakestFoe === 'function' ? weakestFoe(P) : foes(P)[0]; },
-    ds_fanatic(P) { const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type)); return pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; }
+    ds_fanatic(P) { const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)); return pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; }
 });
 Object.assign(PRE_CMD, {
     async ds_starAthlete(P, src) {
@@ -93,7 +93,7 @@ Object.assign(PRE_CMD, {
     },
     async ds_cellarDrain(P, src) { return await chooseFoeTarget(P, `${src.card.name}: target opponent`); },
     async ds_fanatic(P, src) {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type));
         if (!pool.length) return null;
         return await pickCard(P, pool, `${src.card.name}: return up to one target creature card from your graveyard`);
     }
@@ -138,7 +138,7 @@ Object.assign(CMD, {
     ds_fanatic(P, e, t, src) {
         const pre = slPre('ds_fanatic');
         const x = pre ? pre.v : AI_PRE.ds_fanatic(P);
-        if (!x || !P.gy.includes(x)) return;
+        if (!x || !gsT(P.gy).includes(x)) return;
         reanimateFrom(P, P, x);
         if (onBf(x.uid)) { addNamedCounter(x, 'lifelink', 1); }
     },

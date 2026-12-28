@@ -93,7 +93,7 @@ Object.assign(TRIG_FN, {
 }
 Object.assign(PRE_CMD, {
     async pip_preston(P, src) { const pool = P.bf.filter(x => /\bLand\b/.test(x.card.type) && slLegal(P, x)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: attach a Settlement to up to one target land you control`, { optional: true }) || null) : null; },
-    async pip_formalwear(P, src) { const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= 3); return pool.length ? (await pickCard(P, pool, `${src.card.name}: return target creature card with mana value 3 or less`, { optional: true }) || null) : null; },
+    async pip_formalwear(P, src) { const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= 3); return pool.length ? (await pickCard(P, pool, `${src.card.name}: return target creature card with mana value 3 or less`, { optional: true }) || null) : null; },
     async pip_codsworth(P, src) {
         const att = P.bf.filter(x => (pipIsAura(x) || pipIsEquip(x))); if (!att.length) return null;
         const a = await pickCard(P, att, `${src.card.name}: attach which Aura or Equipment?`, { required: true }); if (!a) return null;
@@ -102,18 +102,18 @@ Object.assign(PRE_CMD, {
     },
     async pip_cass(P, src) { const pool = P.bf.filter(isCreature); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target creature`, { required: true })) : null; },
     async pip_moiraQuest(P, src) { const pool = P.bf.filter(x => !/\bLand\b/.test(x.card.type)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: put a quest counter on target nonland permanent you control`, { required: true })) : null; },
-    async pip_scavengerRet(P, src) { const pool = P.gy.filter(c => pipIsAura(c) || pipIsEquip(c)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: return up to one target Aura or Equipment card`, { optional: true }) || null) : null; },
-    async pip_outcastRet(P, src) { const pool = P.gy.filter(c => (pipIsAura(c) || pipIsEquip(c)) && (c.card.cmc || 0) <= 3); return pool.length ? (await pickCard(P, pool, `${src.card.name}: return target Aura or Equipment card with mana value 3 or less`, { required: true })) : null; },
+    async pip_scavengerRet(P, src) { const pool = gsT(P.gy).filter(c => pipIsAura(c) || pipIsEquip(c)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: return up to one target Aura or Equipment card`, { optional: true }) || null) : null; },
+    async pip_outcastRet(P, src) { const pool = gsT(P.gy).filter(c => (pipIsAura(c) || pipIsEquip(c)) && (c.card.cmc || 0) <= 3); return pool.length ? (await pickCard(P, pool, `${src.card.name}: return target Aura or Equipment card with mana value 3 or less`, { required: true })) : null; },
     async pip_ian(P, src) { const cands = [...G.players.filter(x => !x.out).map(x => ({ p: x })), ...allPerms().filter(x => isCreature(x) || isPlaneswalker(x)).map(x => ({ o: x }))]; const i = await askMode(P, `${src.card.name}: deal damage equal to its power to you and any target`, cands.map(c => c.p ? c.p.name : c.o.card.name)); return cands[i].p ? { p: cands[i].p.i } : { o: cands[i].o.uid }; }
 });
 Object.assign(AI_PRE, {
     pip_preston: (P, src) => P.bf.filter(x => /\bLand\b/.test(x.card.type) && !attachmentsOf(x.uid).some(a => a.pipSettlement))[0] || null,
-    pip_formalwear: (P, src) => P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= 3).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
+    pip_formalwear: (P, src) => gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= 3).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
     pip_codsworth: (P, src) => { for (const a of P.bf.filter(x => pipIsAura(x) || pipIsEquip(x))) { const best = P.bf.filter(x => isCreature(x) && x.uid !== a.attachedTo && pipCanAttach(a, x, P)).sort((p, q) => creatureValue(q) - creatureValue(p))[0]; if (best && a.attachedTo !== best.uid && pipIsEquip(a)) return { a: a.uid, t: best.uid }; } return null; },
     pip_cass: (P, src) => P.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a))[0] || null,
     pip_moiraQuest: (P, src) => P.bf.filter(x => !/\bLand\b/.test(x.card.type)).sort((a, b) => ((b.ctr.quest || 0) - (a.ctr.quest || 0)))[0] || null,
-    pip_scavengerRet: (P, src) => P.gy.filter(c => pipIsAura(c) || pipIsEquip(c)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
-    pip_outcastRet: (P, src) => P.gy.filter(c => (pipIsAura(c) || pipIsEquip(c)) && (c.card.cmc || 0) <= 3).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
+    pip_scavengerRet: (P, src) => gsT(P.gy).filter(c => pipIsAura(c) || pipIsEquip(c)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
+    pip_outcastRet: (P, src) => gsT(P.gy).filter(c => (pipIsAura(c) || pipIsEquip(c)) && (c.card.cmc || 0) <= 3).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
     pip_ian: (P, src) => { const f = foes(P).slice().sort((a, b) => a.life - b.life)[0]; return f ? { p: f.i } : null; }
 });
 // ---- Duchess: remove a quest counter as a cost ----
@@ -146,7 +146,7 @@ Object.assign(CMD, {
     pip_codsworth(P, e, t, src) { const sel = slPre('pip_codsworth'); const v = sel && sel.v; if (!v) return; const a = onBf(v.a), T = onBf(v.t); if (a && T && pipCanAttach(a, T, P)) pipAttach(a, T); },
     pip_idolized(P, e, t, src) { const h = onBf(src.attachedTo); if (!h) return; const n = G.players[h.owner].bf.filter(x => !/\bLand\b/.test(x.card.type)).length; h.tp += n; h.tq += n; log(`${h.card.name} gets +${n}/+${n} until end of turn.`); },
     pip_formalwear(P, e, t, src) {
-        const sel = slPre('pip_formalwear'); const c = sel && sel.v ? sel.v : null; if (!c || !P.gy.includes(c)) return;
+        const sel = slPre('pip_formalwear'); const c = sel && sel.v ? sel.v : null; if (!c || !gsT(P.gy).includes(c)) return;
         pull(P.gy, c); putOntoBattlefield(P, c, false); if (onBf(src.uid) && pipCanAttach(src, c, P)) pipAttach(src, c);
     },
     pip_v101I(P) { otcMakeTok(P, pipHumanSoldierCard()); makeArtifactToken(P, 'food'); },
@@ -222,7 +222,7 @@ Object.assign(CMD, {
         }
         await settle(); G.pipSingleCombat = nextTurnOf(P); log(`Players can't cast creature or planeswalker spells until the end of ${P.name}'s next turn.`);
     },
-    pip_outcastRet(P, e, t, src) { const sel = slPre('pip_outcastRet'); const c = sel && sel.v ? sel.v : null; if (!c || !P.gy.includes(c)) return; pull(P.gy, c); putOntoBattlefield(P, c, false); if (pipIsEquip(c) || pipIsAura(c)) { const cr = P.bf.filter(x => isCreature(x) && pipCanAttach(c, x, P)); if (cr.length) pipAttach(c, cr.sort((a, b) => creatureValue(b) - creatureValue(a))[0]); } },
+    pip_outcastRet(P, e, t, src) { const sel = slPre('pip_outcastRet'); const c = sel && sel.v ? sel.v : null; if (!c || !gsT(P.gy).includes(c)) return; pull(P.gy, c); putOntoBattlefield(P, c, false); if (pipIsEquip(c) || pipIsAura(c)) { const cr = P.bf.filter(x => isCreature(x) && pipCanAttach(c, x, P)); if (cr.length) pipAttach(c, cr.sort((a, b) => creatureValue(b) - creatureValue(a))[0]); } },
     pip_shieldTarget(P, e, t, src) { const T = t && t.o; if (T && onBf(T.uid)) { T.ctr.shield = (T.ctr.shield || 0) + 1; log(`${T.card.name} gets a shield counter.`); } },
     pip_mutation(P, e, t, src) { const h = onBf(src.attachedTo); if (!h) return; const D = atkDef(h); if (D) addRad(D, 2); },
     pip_ian(P, e, t, src) {
@@ -230,7 +230,7 @@ Object.assign(CMD, {
         damage(P, n, src); if (T) damage(T, n, src);
     },
     pip_breakDown(P, e, t, src) { const T = t && t.o; if (T && onBf(T.uid)) destroy(T, src.card.name); makeArtifactToken(P, 'junk'); },
-    async pip_scavengerRet(P, e, t, src) { const sel = slPre('pip_scavengerRet'); const c = sel && sel.v ? sel.v : (otcHuman(P) ? null : P.gy.filter(x => pipIsAura(x) || pipIsEquip(x))[0]); if (!c || !P.gy.includes(c)) return; pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${P.name}'s hand.`); },
+    async pip_scavengerRet(P, e, t, src) { const sel = slPre('pip_scavengerRet'); const c = sel && sel.v ? sel.v : (otcHuman(P) ? null : gsT(P.gy).filter(x => pipIsAura(x) || pipIsEquip(x))[0]); if (!c || !gsT(P.gy).includes(c)) return; pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${P.name}'s hand.`); },
     pip_wellRested(P, e, t, src) { const h = onBf(src.attachedTo); if (!h) return; putCounters(h, 2, src); gainLifeFor(G.players[h.owner], 2); drawCards(G.players[h.owner], 1); },
     pip_agility(P, e, t, src) { const x = P.bf.filter(o => hasType(o, 'Bobblehead')).length; const pool = P.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a)).slice(0, x); pool.forEach(c => { c.tkw = c.tkw || []; c.tkw.push('haste'); c.sick = false; c.pipAgility = G.turn; }); log(`${pool.length} creature${pool.length === 1 ? '' : 's'} gain haste and can't be blocked except by creatures with haste.`); },
     async pip_perception(P, e, t, src) {

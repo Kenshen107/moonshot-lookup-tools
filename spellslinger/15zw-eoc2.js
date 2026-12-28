@@ -55,7 +55,7 @@ async function ecDiscardLandCost(P, src) {
     return c;
 }
 Object.assign(AI_PRE, {
-    ec_faun(P) { const lands = P.hand.filter(c => /\bLand\b/.test(c.card.type)); const keep = P.bf.filter(ecIsLand).length >= 5 ? 0 : Math.max(1, 5 - P.bf.filter(ecIsLand).length); const spare = lands.slice(0, Math.max(0, lands.length - keep)); const cand = P.gy.filter(c => !/\bLand\b/.test(c.card.type) && /\b(Artifact|Creature|Enchantment|Planeswalker|Battle)\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)); return { lands: spare.slice(0, cand.length), targets: cand.slice(0, spare.length) }; },
+    ec_faun(P) { const lands = P.hand.filter(c => /\bLand\b/.test(c.card.type)); const keep = P.bf.filter(ecIsLand).length >= 5 ? 0 : Math.max(1, 5 - P.bf.filter(ecIsLand).length); const spare = lands.slice(0, Math.max(0, lands.length - keep)); const cand = gsT(P.gy).filter(c => !/\bLand\b/.test(c.card.type) && /\b(Artifact|Creature|Enchantment|Planeswalker|Battle)\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)); return { lands: spare.slice(0, cand.length), targets: cand.slice(0, spare.length) }; },
     ec_soulLand(P) { const all = G.players.flatMap(X => X.gy.filter(c => !c.token && /\bLand\b/.test(c.card.type))); return all.sort((a, b) => ((a.card.type.includes('Basic') ? 1 : 0) - (b.card.type.includes('Basic') ? 1 : 0)))[0] || null; },
     ec_rage(P, src, e) { return null; }
 });
@@ -66,7 +66,7 @@ Object.assign(PRE_CMD, {
         return { lands: give, targets: [] };
     }
 });
-Object.assign(CMD_SCORE, { ec_drain2: () => 4, ec_wastewaker: () => 0, ec_brushExile: () => 0, ec_balothBeast: () => 8, ec_swarm: () => 5, ec_faun: P => (P.hand.some(c => /\bLand\b/.test(c.card.type)) && P.gy.some(c => /\b(Artifact|Creature|Enchantment|Planeswalker)\b/.test(c.card.type) && !/\bLand\b/.test(c.card.type)) ? 6 : 0), ec_korvoldSac: () => 0, ec_soulLand: P => (G.players.some(X => X.gy.some(c => /\bLand\b/.test(c.card.type))) ? 5 : 0), ec_rage: () => 10, ec_extraLand: () => 1 });
+Object.assign(CMD_SCORE, { ec_drain2: () => 4, ec_wastewaker: () => 0, ec_brushExile: () => 0, ec_balothBeast: () => 8, ec_swarm: () => 5, ec_faun: P => (P.hand.some(c => /\bLand\b/.test(c.card.type)) && gsT(P.gy).some(c => /\b(Artifact|Creature|Enchantment|Planeswalker)\b/.test(c.card.type) && !/\bLand\b/.test(c.card.type)) ? 6 : 0), ec_korvoldSac: () => 0, ec_soulLand: P => (G.players.some(X => X.gy.some(c => /\bLand\b/.test(c.card.type))) ? 5 : 0), ec_rage: () => 10, ec_extraLand: () => 1 });
 Object.assign(CMD, {
     ec_extraLand(P) { const cur = P.extraLandTurn === G.turn ? (P.extraLandN || 0) : 0; P.extraLandTurn = G.turn; P.extraLandN = cur + 1; log(`${P.name} may play an additional land this turn.`); },
     ec_drain2(P, e, t, src) { foes(P).forEach(F => { F.life -= 2; fire('loseLife', { P: F, n: 2 }); }); log(`Each opponent loses 2 life.`); sba(); },
@@ -108,11 +108,11 @@ Object.assign(CMD, {
         const pre = slPre('ec_faun'); const c = pre ? pre.v : AI_PRE.ec_faun(P);
         const give = (c.lands || []).filter(x => P.hand.includes(x)); if (!give.length) return;
         for (const x of give) { pull(P.hand, x); P.gy.push(x); x.discardTurn = G.turn; fire('discarded', { P, o: x }); log(`${P.name} ${you(P) ? 'discard' : 'discards'} ${x.card.name}.`); }
-        const pool = P.gy.filter(x => !/\bLand\b/.test(x.card.type) && /\b(Artifact|Creature|Enchantment|Planeswalker|Battle)\b/.test(x.card.type) && !give.includes(x));
+        const pool = gsT(P.gy).filter(x => !/\bLand\b/.test(x.card.type) && /\b(Artifact|Creature|Enchantment|Planeswalker|Battle)\b/.test(x.card.type) && !give.includes(x));
         let back;
-        if (P.isAI || AUTOPLAY) back = (c.targets || []).filter(x => P.gy.includes(x)).slice(0, give.length);
+        if (P.isAI || AUTOPLAY) back = (c.targets || []).filter(x => gsT(P.gy).includes(x)).slice(0, give.length);
         else { back = []; for (let n = 0; n < give.length; n++) { const left = pool.filter(x => !back.includes(x)); if (!left.length) break; const pick = await pickCard(P, left, `${src.card.name}: return up to ${give.length} nonland permanent cards to your hand (${n + 1}; skip to stop)`, {}); if (!pick) break; back.push(pick); } }
-        back.forEach(x => { if (P.gy.includes(x)) { pull(P.gy, x); P.hand.push(x); log(`${x.card.name} returns to ${P.name}'s hand.`); } });
+        back.forEach(x => { if (gsT(P.gy).includes(x)) { pull(P.gy, x); P.hand.push(x); log(`${x.card.name} returns to ${P.name}'s hand.`); } });
     },
     async ec_korvoldSac(P, e, t, src) { await ecSacrifice(P, P.bf.filter(x => x !== src), `${src.card.name}: sacrifice another permanent`); sba(); },
     async ec_soulLand(P, e, t, src) {

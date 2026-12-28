@@ -99,7 +99,7 @@ Object.assign(PRE_CMD, {
     async pip_v13I(P, src) { const out = []; for (const X of G.players.filter(x => !x.out)) { const pool = X.bf.filter(c => c !== src && (isCreature(c) || /\bEnchantment\b/.test(c.card.type)) && slLegal(P, c)); if (!pool.length) continue; const c = await pickCard(P, pool, `${src.card.name}: exile up to one other target enchantment or creature ${X.i === P.i ? 'you control' : X.name + ' controls'}`, { optional: true }); if (c) out.push(c.uid); } return out; },
     async pip_behemoth(P, src) { const pool = allPerms().filter(p => !/\bLand\b/.test(p.card.type) && slLegal(P, p)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: target a nonland permanent`, { optional: true }) || null) : null; },
     async pip_shaun(P, src) { const pool = (G.attackers || []).map(u => onBf(u)).filter(x => x && x.owner === P.i && x !== src && /\bLegendary\b/.test(x.card.type) && isCreature(x)); return pool.length ? (await pickCard(P, pool, `${src.card.name}: copy which attacking legendary creature?`, { optional: true }) || null) : null; },
-    async pip_rexBrain(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))); return pool.length ? (await pickCard(P, pool, `${src.card.name}: choose a creature card in a graveyard`, { required: true })) : null; },
+    async pip_rexBrain(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))); return pool.length ? (await pickCard(P, pool, `${src.card.name}: choose a creature card in a graveyard`, { required: true })) : null; },
     async pip_safe(P, src) { const fs = foes(P); if (fs.length <= 1) return fs[0] ? fs[0].i : null; const i = await askMode(P, `${src.card.name}: target opponent`, fs.map(x => x.name)); return fs[i].i; },
     async pip_campCtr(P, src) { const pool = P.bf.filter(isCreature); return pool.length ? (await pickCard(P, pool, `${src.card.name}: put a +1/+1 counter on target creature you control`, { required: true })) : null; },
     async pip_enduranceBobble(P, src) { const x = P.bf.filter(o => hasType(o, 'Bobblehead')).length; const out = []; let pool = P.bf.filter(isCreature); for (let k = 0; k < x && pool.length; k++) { const c = await pickCard(P, pool, `${src.card.name}: up to ${x} target creatures you control (${k + 1} of ${x}; skip to stop)`, { optional: true }); if (!c) break; out.push(c.uid); pool = pool.filter(y => y !== c); } return out; }
@@ -108,7 +108,7 @@ Object.assign(AI_PRE, {
     pip_v13I: (P, src) => { const out = []; for (const X of G.players.filter(x => !x.out)) { const pool = X.bf.filter(c => c !== src && (isCreature(c) || /\bEnchantment\b/.test(c.card.type))); if (!pool.length) continue; if (X.i === P.i) continue; out.push(pool.sort((a, b) => permValue(b) - permValue(a))[0].uid); } return out; },
     pip_behemoth: (P, src) => allPerms().filter(p => !/\bLand\b/.test(p.card.type) && p.owner !== P.i && (p.card.cmc || 0) <= P.energy).sort((a, b) => permValue(b) - permValue(a))[0] || null,
     pip_shaun: (P, src) => (G.attackers || []).map(u => onBf(u)).filter(x => x && x.owner === P.i && x !== src && /\bLegendary\b/.test(x.card.type) && isCreature(x)).sort((a, b) => creatureValue(b) - creatureValue(a))[0] || null,
-    pip_rexBrain: (P, src) => G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
+    pip_rexBrain: (P, src) => G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
     pip_safe: (P, src) => (foes(P)[0] || {}).i,
     pip_campCtr: (P, src) => P.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a))[0] || null,
     pip_enduranceBobble: (P, src) => { const x = P.bf.filter(o => hasType(o, 'Bobblehead')).length; return P.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a)).slice(0, x).map(c => c.uid); }
@@ -182,7 +182,7 @@ Object.assign(CMD, {
     },
     pip_electro(P, e, t, src) { const it = G.lastCountered; const n = it && it.o ? (it.o.card.cmc || 0) : 0; if (n) ceGet(P, n, src); },
     pip_rexHit(P, e, t, src) { const X = (src.hitTurn && src.hitTurn.players && G.players[src.hitTurn.players[src.hitTurn.players.length - 1]]) || pipOpp(P); doMill(X, 2); ceGet(P, 2, src); },
-    pip_rexBrain(P, e, t, src) { const sel = slPre('pip_rexBrain'); const c = sel && sel.v ? sel.v : null; if (!c) return; const X = G.players.find(Y => Y.gy.includes(c)); if (!X) return; pull(X.gy, c); c.ctr = c.ctr || {}; c.ctr.brain = 1; G.players[c.owner].exile.push(c); log(`${c.card.name} is exiled with a brain counter.`); },
+    pip_rexBrain(P, e, t, src) { const sel = slPre('pip_rexBrain'); const c = sel && sel.v ? sel.v : null; if (!c) return; const X = G.players.find(Y => gsT(Y.gy).includes(c)); if (!X) return; pull(X.gy, c); c.ctr = c.ctr || {}; c.ctr.brain = 1; G.players[c.owner].exile.push(c); log(`${c.card.name} is exiled with a brain counter.`); },
     pip_shaun(P, e, t, src) {
         const sel = slPre('pip_shaun'); const T = sel && sel.v && onBf(sel.v.uid) ? sel.v : null; if (!T) return;
         const typ = T.card.type.replace(/\bLegendary\s+/, '').replace(/^(?!.*\bArtifact\b)/, 'Artifact ').replace(/^(Artifact )?(.*)$/, (m, a, b) => `${a || ''}${b}`);

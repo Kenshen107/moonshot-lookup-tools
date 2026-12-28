@@ -38,7 +38,7 @@ Object.assign(CMD, {
     async sl_eden(P, e, t, src) {
         doMill(P, 2);
         if (!onBf(src.uid)) return;
-        const pool = P.gy.filter(c => slIsPerm(c));
+        const pool = gsT(P.gy).filter(c => slIsPerm(c));
         if (!pool.length) return;
         const yes = (P.isAI || AUTOPLAY) ? true : await askYes(P, `${src.card.name}: sacrifice it to return a permanent card from your graveyard to your hand?`, { card: src.card });
         if (!yes) return;
@@ -99,10 +99,10 @@ Object.assign(CMD, {
     // Blood Beckoning
     async sl_beckon(P, e, t, src) {
         const pre = slPre('sl_beckon');
-        if (pre) { for (const c of pre.v) if (c && P.gy.includes(c)) { pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`); } return; }
+        if (pre) { for (const c of pre.v) if (c && gsT(P.gy).includes(c)) { pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`); } return; }
         const n = src.kicked ? 2 : 1;
         for (let k = 0; k < n; k++) {
-            const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) return;
+            const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) return;
             const c = await slPickFrom(P, pool, `${src.card.name}: return a creature card to your hand`, true);
             if (c) { pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`); }
         }
@@ -361,7 +361,7 @@ Object.assign(CMD, {
     },
     // Yuna, Hope of Spira
     async sl_yunaReturn(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bEnchantment\b/.test(c.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bEnchantment\b/.test(c.card.type)); if (!pool.length) return;
         const c = await slPickFrom(P, pool, `${src.card.name}: return an enchantment card from your graveyard (or none)`, false); if (!c) return;
         reanimateFrom(P, P, c); c.ctr.finality = 1; log(`${c.card.name} gets a finality counter.`);
     },

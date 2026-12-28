@@ -260,8 +260,8 @@ Object.assign(CMD, {
     },
     async m13_spelltwine(P, e, t, src) {
         const got = slPre('m13_spelltwine'), [a, b] = got ? got.v : m13TwinAI(P);
-        const cards = [a, b].filter(c => c && G.players.some(X => X.gy.includes(c)));
-        cards.forEach(c => { const X = G.players.find(Y => Y.gy.includes(c)); pull(X.gy, c); X.exile.push(c); });
+        const cards = [a, b].filter(c => c && G.players.some(X => gsT(X.gy).includes(c)));
+        cards.forEach(c => { const X = G.players.find(Y => gsT(Y.gy).includes(c)); pull(X.gy, c); X.exile.push(c); });
         src.exileAfter = true;
         for (const c of cards) await castCopyFree(P, c.card);
     },
@@ -320,3 +320,36 @@ Object.assign(CMD_AITARGET, {
     m13_mindclaw: (P, e, src, valid) => valid.filter(v => v.p && v.p !== P).sort((a, b) => b.p.hand.length - a.p.hand.length)[0] || null,
     m13_witsEnd: (P, e, src, valid) => valid.filter(v => v.p && v.p !== P).sort((a, b) => b.p.hand.length - a.p.hand.length)[0] || null
 });
+
+// ---- Ground Seal: cards in graveyards can't be the targets of spells or abilities ----
+// Every place that picks a target card in a graveyard reads it through gsT, so there is nothing to choose while Ground Seal is out,
+// and a target chosen before it arrived is illegal as the spell or ability resolves (rule 608.2b).
+function gsOn() { return !!G && allPerms().some(o => o.card && Rx(o).gsSeal && !lostAbilities(o)); }
+const gsT = gy => (gsOn() ? [] : gy);
+const gsF = list => (gsOn() ? list.filter(c => !G.players.some(X => X.gy.includes(c))) : list); // for a list of targets that may mix graveyard cards with others
+{
+    const cc = canCastNow;
+    canCastNow = function (P, o) {
+        if (G && o && o.card && gsOn()) {
+            const R = Rx(o);
+            if (R.gsReqSpell) return false;
+            if (R.modes) { const b = gsModeBlocked(o, R.modes.length); if (b.length && R.modes.filter((_, i) => !b[i]).length < (R.modeN ? R.modeN.min : 1)) return false; }
+        }
+        return cc.apply(this, arguments);
+    };
+    const ca = canActivate;
+    canActivate = function (P, o, a) { if (G && a && (a.gsReq || gsReq(a.text)) && gsOn()) return false; return ca.apply(this, arguments); };
+}
+
+// A mode that needs a graveyard card can't be chosen under Ground Seal (rule 700.2a). One flag per bullet of the card's n-mode list.
+function gsModeBlocked(src, n) {
+    if (!gsOn() || !src || !src.card) return [];
+    const groups = []; let cur = null;
+    for (const l of String(src.card.text || '').split('\n')) {
+        const m = l.match(/^\s*(?:•|\+ (?:\{[^}]*\})+\s*—)\s*(.*)$/);
+        if (!m) { cur = null; continue; }
+        if (!cur) groups.push(cur = []);
+        cur.push(gsReq(m[1]));
+    }
+    return groups.find(g => g.length === n && g.some(Boolean)) || [];
+}

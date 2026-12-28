@@ -1,8 +1,8 @@
 // Magic 2013 (2026-12-26): in-play checks for rules/m13.js and 15zz-m13.js.
 'use strict';
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut } = require('../lib/harness');
-const CARDS = ["Battle of Wits", "Boundless Realms", "Courtly Provocateur", "Diabolic Revelation", "Door to Nothingness", "Elderscale Wurm", "Faith's Reward", "Fungal Sprouting", "Gem of Becoming", "Hellion Crucible", "Jace's Phantasm", "Liliana of the Dark Realms", "Mark of Mutiny", "Mindclaw Shaman", "Mwonvuli Beast Tracker", "Nicol Bolas, Planeswalker", "Predatory Rampage", "Primal Clay", "Public Execution", "Quirion Dryad", "Ring of Evos Isle", "Ring of Kalonia", "Serra Avatar", "Shimian Specter", "Slumbering Dragon", "Spelltwine", "Switcheroo", "Timberpack Wolf", "Touch of the Eternal", "Void Stalker", "War Falcon", "Wit's End", "Worldfire"];
-const EXTRA = ["Grizzly Bears", "Serra Angel", "Sol Ring", "Island", "Forest", "Swamp", "Mountain", "Plains", "Lightning Bolt", "Divination", "White Knight", "Savannah Lions", "Llanowar Elves"];
+const CARDS = ["Ground Seal", "Battle of Wits", "Boundless Realms", "Courtly Provocateur", "Diabolic Revelation", "Door to Nothingness", "Elderscale Wurm", "Faith's Reward", "Fungal Sprouting", "Gem of Becoming", "Hellion Crucible", "Jace's Phantasm", "Liliana of the Dark Realms", "Mark of Mutiny", "Mindclaw Shaman", "Mwonvuli Beast Tracker", "Nicol Bolas, Planeswalker", "Predatory Rampage", "Primal Clay", "Public Execution", "Quirion Dryad", "Ring of Evos Isle", "Ring of Kalonia", "Serra Avatar", "Shimian Specter", "Slumbering Dragon", "Spelltwine", "Switcheroo", "Timberpack Wolf", "Touch of the Eternal", "Void Stalker", "War Falcon", "Wit's End", "Worldfire"];
+const EXTRA = ["Grizzly Bears", "Serra Angel", "Sol Ring", "Island", "Forest", "Swamp", "Mountain", "Plains", "Lightning Bolt", "Divination", "White Knight", "Savannah Lions", "Llanowar Elves", "Raise Dead", "Disentomb", "Gravedigger", "Pull from the Grave", "Sibsig Muckdraggers", "Reanimate", "Cemetery Reaper", "Angel of Serenity", "Grim Discovery", "Kolaghan's Command", "Glorious Decay", "Desperate Plea"];
 (async () => {
     const h = await launch({ profileDir: undefined });
     const { page, errors } = await openTestPage(h.ctx, h.server);
@@ -92,6 +92,30 @@ const EXTRA = ["Grizzly Bears", "Serra Angel", "Sol Ring", "Island", "Forest", "
             { hand(B, 'Forest'); hand(B, 'Serra Angel'); await cast("Wit's End", { p: B }); ok("Wit's End empties the hand", !B.hand.length && B.gy.length === 2); }
             reset();
             { put(A, 'Grizzly Bears'); put(B, 'Serra Angel'); hand(A, 'Forest'); gy(B, 'Forest'); await cast('Worldfire'); ok('Worldfire: all exiled, life 1', !allPerms().length && !A.hand.length && !B.gy.length && A.life === 1 && B.life === 1, [allPerms().length, A.hand.length, B.gy.length, A.life, B.life]); }
+            // ---- Ground Seal: cards in graveyards can't be targeted ----
+            reset();
+            { lib(A, 'Island'); const n = A.hand.length; put(A, 'Ground Seal'); await flush(); ok('Ground Seal draws a card as it enters', A.hand.length === n + 1, A.hand.length); }
+            reset();
+            { gy(A, 'Grizzly Bears'); const r = hand(A, 'Raise Dead'); A.pool = ['B', 'B', 'B']; ok('without Ground Seal, Raise Dead can be cast', canCastNow(A, r)); put(B, 'Ground Seal'); ok('with it (even an opponent\'s), Raise Dead has no target and can\'t be cast', !canCastNow(A, r)); }
+            reset();
+            { gy(A, 'Grizzly Bears'); put(A, 'Ground Seal'); await cast('Raise Dead'); ok('and resolving it returns nothing', A.gy.some(o => o.card.name === 'Grizzly Bears')); }
+            reset();
+            { gy(A, 'Grizzly Bears'); const p = hand(A, 'Pull from the Grave'); A.pool = ['B', 'B', 'B']; put(A, 'Ground Seal'); ok('"up to two" needs no target, so it can still be cast', canCastNow(A, p)); }
+            reset();
+            { gy(A, 'Grizzly Bears'); put(A, 'Ground Seal'); put(A, 'Gravedigger'); await flush(); ok('Gravedigger\'s ability has no target', A.gy.length === 1 && !A.hand.some(o => o.card.name === 'Grizzly Bears'), [A.gy.length, A.hand.length]); }
+            reset();
+            { gy(B, 'Serra Angel'); put(A, 'Ground Seal'); const c = put(A, 'Cemetery Reaper'); A.pool = ['B', 'B', 'B', 'B']; ok('Cemetery Reaper\'s ability can\'t be activated', !canActivate(A, c, Rx(c).acts[0])); }
+            reset();
+            { gy(B, 'Serra Angel'); const g = put(B, 'Ground Seal'); const c = put(A, 'Cemetery Reaper'); A.pool = ['B', 'B', 'B', 'B']; destroy(g); await flush(); ok('gone, the ability works again', canActivate(A, c, Rx(c).acts[0])); }
+            reset();
+            { const x = gy(B, 'Serra Angel'); put(B, 'Ground Seal'); G.curMulti = { pre: [], cmd: { rtr_serenity: [x] }, list: [] }; const a = put(A, 'Angel of Serenity'); await CMD.rtr_serenity(A, {}, null, a); G.curMulti = null; ok('a target chosen before Ground Seal arrived is illegal as it resolves', B.gy.includes(x), [B.gy.length, B.exile.length]); }
+            // modes that need a graveyard card (rule 700.2a)
+            reset();
+            { gy(A, 'Grizzly Bears'); gy(A, 'Forest'); const g = hand(A, 'Grim Discovery'); A.pool = ['B', 'B', 'B']; ok('Grim Discovery castable without Ground Seal', canCastNow(A, g)); put(B, 'Ground Seal'); ok('both its modes need the graveyard, so it can\'t be cast', !canCastNow(A, g)); }
+            reset();
+            { gy(A, 'Grizzly Bears'); put(B, 'Ground Seal'); const k = hand(A, "Kolaghan's Command"); const R = Rx(k); const got = aiPickModes(A, R, R.modes, k); ok('Kolaghan\'s Command is still castable with other modes', gsModeBlocked(k, R.modes.length).filter(Boolean).length === 1); ok('and the computer doesn\'t choose the graveyard mode', got.length && got.every(i => !gsModeBlocked(k, R.modes.length)[i]), got); }
+            reset();
+            { gy(A, 'Grizzly Bears'); put(B, 'Ground Seal'); const k = hand(A, "Kolaghan's Command"); A.isAI = false; const R = Rx(k); const pr = pickModes(A, R, R.modes, k); await new Promise(r => setTimeout(r, 50)); const off = [...document.querySelectorAll('button[onclick^="__modeT"]')].map(b => b.disabled); ok('a person sees that mode switched off', off.filter(Boolean).length === 1 && off.length === 4, off); window.__modeOk(false); await pr; A.isAI = true; }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 5)]); }
         return out;
     }, [CARDS, EXTRA]);
