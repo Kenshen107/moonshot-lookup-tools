@@ -33,38 +33,80 @@ function patch(text) {
 }
 
 const SITE = 'http://spellslinger.test';
-async function serveRepo(ctx) {
-    await ctx.route(`${SITE}/**`, route => {
+// The repo's files, and the card file, come from a small web server inside this process (2026-12-27; it was a Playwright route before, which passes every byte of
+// 330 scripts and the 21 MB card file through the debugging channel on every page load). The address stays http://spellslinger.test: the browser is told where it is.
+const CARD_FILE = path.join(ROOT, 'tests', 'data', 'cards_all.json');
+const served = new Map(); // file -> { key, body }: a patched script is kept until the file changes
+function fileBody(file, ext) {
+    const st = fs.statSync(file), key = st.mtimeMs + ':' + st.size, had = served.get(file);
+    if (had && had.key === key) return had.body;
+    let body = fs.readFileSync(file);
+    if (ext === '.html' || ext === '.js') body = Buffer.from(patch(body.toString('utf8')));
+    served.set(file, { key, body });
+    return body;
+}
+const NO_PICTURES = /\.(png|jpe?g|gif|webp|svg|woff2?)$/;
+function startServer() {
+    const server = require('http').createServer((req, res) => {
         try {
-            let p = decodeURIComponent(new URL(route.request().url()).pathname);
+            let p = decodeURIComponent(new URL(req.url, SITE).pathname);
             if (p === '/') p = '/Spellslinger_Duels.html';
-            const file = path.join(ROOT, p);
-            if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'not found' });
-            const ext = path.extname(file);
-            let body = fs.readFileSync(file);
-            if (ext === '.html' || ext === '.js') body = Buffer.from(patch(body.toString('utf8')));
-            return route.fulfill({ status: 200, contentType: TYPES[ext] || 'application/octet-stream', body });
-        } catch (e) { return route.fulfill({ status: 500, body: String(e) }); }
+            const file = p === '/__cards.json' ? CARD_FILE : path.join(ROOT, p);
+            if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('not found'); }
+            if (NO_PICTURES.test(p)) { res.writeHead(404); return res.end(); }
+            const ext = path.extname(file), body = fileBody(file, ext), tag = `"${served.get(file).key}"`;
+            // the browser asks every time but keeps its compiled copy of an unchanged script, also between runs (a profile folder is reused)
+            const head = { 'content-type': TYPES[ext] || 'application/octet-stream', 'cache-control': 'no-cache', etag: tag };
+            if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
+            res.writeHead(200, head);
+            res.end(body);
+        } catch (e) { res.writeHead(500); res.end(String(e)); }
     });
+    return new Promise(done => server.listen(0, '127.0.0.1', () => done(server)));
 }
 
+const PICTURES = /\.(png|jpe?g|gif|webp|svg|woff2?)(\?.*)?$|cards\.scryfall\.io|fonts\.(googleapis|gstatic)\.com|api\.qrserver\.com/;
 async function launch(opts = {}) {
     const pw = loadPlaywright();
     const profileDir = opts.profileDir || path.join(OUT_ROOT, 'tests', '.cache', process.env.TEST_PROFILE || 'profile');
     fs.mkdirSync(profileDir, { recursive: true });
     const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+    const files = await startServer();
     const ctx = await pw.chromium.launchPersistentContext(profileDir, {
         executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium',
-        args: ['--no-sandbox', ...(opts.args || [])],
-        proxy: proxy ? { server: proxy, bypass: '127.0.0.1,localhost' } : undefined,
+        args: ['--no-sandbox', `--host-resolver-rules=MAP spellslinger.test 127.0.0.1:${files.address().port}`, ...(opts.args || [])],
+        proxy: proxy ? { server: proxy, bypass: '127.0.0.1,localhost,spellslinger.test' } : undefined,
         ignoreHTTPSErrors: true,
         viewport: opts.viewport || { width: 1280, height: 800 }
     });
-    await serveRepo(ctx);
+    // Suites used to serve the card file with a route of their own; the server above does it now
+    const route = ctx.route.bind(ctx);
+    let pictures = false; // a suite that serves some of the game's pictures itself needs them let through to its route; the others are refused by a route instead
+    ctx.route = async (url, ...rest) => {
+        if (url === `${SITE}/__cards.json` && fs.existsSync(CARD_FILE)) return;
+        if (!pictures && url instanceof RegExp && /png|jpg|webp/.test(url.source)) { pictures = true; await route(PICTURES, r => r.abort()); }
+        return route(url, ...rest);
+    };
     // Card pictures and web fonts are not needed (and are blocked by the sandbox proxy anyway)
-    await ctx.route(/\.(png|jpe?g|gif|webp|svg|woff2?)(\?.*)?$|cards\.scryfall\.io|fonts\.(googleapis|gstatic)\.com|api\.qrserver\.com/, route => route.abort());
+    // Blocked by the browser itself: any Playwright route makes every request of every page wait for this process, and turns the browser's cache off
+    const BLOCKED = [...(opts.lobbyMotion ? [] : ['*.mp4', '*.mp4?*', '*.webm', '*.webm?*']), '*.png', '*.jpg', '*.jpeg', '*.gif', '*.webp', '*.svg', '*.woff', '*.woff2', '*.png?*', '*.jpg?*', '*.jpeg?*', '*.gif?*', '*.webp?*', '*.svg?*', '*.woff?*', '*.woff2?*', '*cards.scryfall.io*', '*fonts.googleapis.com*', '*fonts.gstatic.com*', '*api.qrserver.com*'];
+    // The lobby's moving decoration (hero video, motes, bobbing mana dots) is still in tests: while anything on a page moves the browser repaints all of it 60 times a second,
+    // more than one processor core for every open test page. A suite about that decoration passes { lobbyMotion: true }.
+    if (!opts.lobbyMotion) await ctx.addInitScript(() => {
+        const add = () => { const st = document.createElement('style'); st.textContent = '#view-home .al-motes { visibility: hidden !important; } #view-home .mana-pips *, #view-home [class*="pip"] { animation: none !important; }'; (document.head || document.documentElement).appendChild(st); };
+        if (document.documentElement) add(); else document.addEventListener('readystatechange', add, { once: true });
+    });
+    const newPage = ctx.newPage.bind(ctx);
+    ctx.newPage = async () => {
+        const page = await newPage();
+        if (pictures) return page;
+        const cdp = await ctx.newCDPSession(page);
+        await cdp.send('Network.enable');
+        await cdp.send('Network.setBlockedURLs', { urls: BLOCKED });
+        return page;
+    };
     const server = { url: SITE };
-    return { ctx, server, close: async () => { await ctx.close(); } };
+    return { ctx, server, close: async () => { await ctx.close(); files.closeAllConnections(); files.close(); } };
 }
 
 // Opens the game with no game running yet; the page's functions are then called through page.evaluate.

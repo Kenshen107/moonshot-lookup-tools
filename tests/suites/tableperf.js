@@ -5,7 +5,7 @@
 const fs = require('fs'); const path = require('path');
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
 (async () => {
-    const h = await launch({ profileDir: undefined });
+    const h = await launch({ lobbyMotion: true, profileDir: undefined });
     await h.ctx.route('http://spellslinger.test/__cards.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(path.join(ROOT, 'tests', 'data', 'cards_all.json')) }));
     // the harness blocks pictures; the sprite sheets the forest and island scenery use must load for real
     await h.ctx.route(/spellslinger\.test\/.*art\/mats\/(forest|island)\/[^/]+\.(png|webp)/, r => {

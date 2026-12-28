@@ -3,7 +3,7 @@
 Run these before every commit that touches `Spellslinger_Duels.html`. **Nothing that passed may start failing**, and the number of cards that read as Automated may never go down.
 
 ```
-python3 tests/run_all.py            # the fast run, about 2.5 minutes (gameplay, screens, Ascent, the 300-game lab; suites run 3 at a time)
+python3 tests/run_all.py            # the fast run, 10 to 15 minutes on 4 cores (gameplay, screens, Ascent, the 300-game lab)
 python3 tests/run_all.py --changed  # only the suites named after the files you changed
 python3 tests/run_all.py --cards    # fast + coverage, rules snapshot, every deck and commander-round suite
 python3 tests/run_all.py --games    # fast + about 40 whole AI games and the card-by-card test of the verified decks
@@ -54,7 +54,7 @@ Results are also written to `tests/.out/*.json` (not committed).
 - **Network.** The tests call Scryfall, MTGJSON and EDHREC for real, through the proxy when `HTTPS_PROXY` is set. A rate-limited or dropped request is retried. Cards are cached in the test browser profile (`tests/.cache/`, not committed), so a second run is faster. Claude's cloud environment cannot reach `data.scryfall.io`, so `fetch_cards.py` pages through the search API instead (about 200 requests).
 - **Test mode.** Tests that build their own board open the game with `window.__TEST` set. The served copy of the game is patched in memory (the repo's files are never changed) so that no turn starts by itself and `?autoplay` does not start its own background game. The patches are plain text matches in `lib/harness.js` (`patch()`) and are applied to every served `.html` and `.js` file, so they keep working now that the game is split into `spellslinger/*.js`; if code moves again, check that they still match.
 - **Another checkout.** `GAME_ROOT=/path/to/older/worktree python3 tests/run_all.py engine` runs the same tests against another copy of the game, for example `git worktree add /tmp/old <commit>`. Use it to see whether a change broke something.
-- Run suites one at a time: they share one browser profile (`TEST_PROFILE=name` gives a suite its own).
+- Run suites one at a time by hand: they share one browser profile (`TEST_PROFILE=name` gives a suite its own). `run_all.py` gives every suite its own, named after it.
 
 ## Known problems the tests report
 
@@ -107,3 +107,15 @@ Results are also written to `tests/.out/*.json` (not committed).
 - `node tests/undefcheck.js` lists names the scripts use that nothing defines (installs ESLint into `tests/.cache/lint` the first time).
 - `suites/semantics.js` (target limits over the whole pool) and `suites/payments.js` (hybrid mana, filter lands, Cabal Coffers, free {C}) are in the fast run.
 - `suites/thinkmemo.js` plays lab games with `window.__MEMO_CHECK` on: every bonus the computer remembered while thinking is worked out again and must be the same.
+
+## Keeping the run fast (2026-12-27)
+
+The fast run took 20 minutes and is now about 10 on 4 cores, with the same checks. What costs time, measured, and what to avoid:
+
+- **Reading the card pool.** `tests/lab.js` keeps what the deck builders need to know about each card in `tests/.cache/lab-facts-<hash>.json` (made again by itself when a game script, the card file or the list of Automated cards changes). Loading went from 36 s to 0.3 s for every lab start.
+- **Moving decoration.** While anything on a page moves, the browser repaints the whole page 60 times a second: 1.26 processor cores for an idle test page. The harness keeps the lobby's video, motes and mana dots still; a suite about them passes `launch({ lobbyMotion: true })`.
+- **Playwright routes.** Files come from a small web server inside the harness (`http://spellslinger.test`, also `/__cards.json`). A route makes every request of every page wait and turns the browser's cache off, so add one only when a suite needs it.
+- **Too many browsers at once.** `run_all.py` counts busy pages (`WEIGHT`: the lab is 3, thinkmemo and podui 2) against the number of cores, starts the longest suites first (times from last run in `tests/.cache/timings.json`), and prints why a flaky suite failed the first time.
+- **The computer's thinking.** `spellslinger/15zz-think-memo.js` remembers bonuses and mana while the computer only looks (`thinking(...)`: synchronous, read-only functions only). `suites/thinkmemo.js` works every remembered answer out again.
+
+Lab decks are picked by a hash of the card's name, so a card that is new or reworded in one card file only changes the decks that hold it, not a quarter of `baseline_lab2p.json`.

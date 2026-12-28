@@ -10,6 +10,12 @@ window.LAB = (() => {
     const pickOf = a => a[Math.floor(rnd() * a.length)];
     const shuf = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
+    // Deck building picks cards by a hash of their name, not by their place in the pool: a card that is new, reworded or missing in somebody's card file then changes only the
+    // decks that would hold it. (With position-based shuffles 13 different cards changed a quarter of the baseline games, 2026-12-27.) Each call draws one number from the seed.
+    const nameKey = (c, salt) => { let h = 2166136261 ^ salt; const n = c.fullName || c.name; for (let i = 0; i < n.length; i++) h = Math.imul(h ^ n.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
+    const shufCards = a => { const salt = Math.floor(rnd() * 4294967296); return a.map(c => [nameKey(c, salt), c]).sort((x, y) => x[0] - y[0] || (x[1].id < y[1].id ? -1 : 1)).map(x => x[1]); };
+    const pickCardOf = a => { const salt = Math.floor(rnd() * 4294967296); let best = null, k = Infinity; for (const c of a) { const v = nameKey(c, salt); if (v < k) { k = v; best = c; } } return best; };
+
     // No drawing: the lab only needs the rules, not the table
     window.renderGame = () => {};
     window.log = msg => { G.log.push(msg); if (G.log.length > 400) G.log.shift(); };
@@ -29,7 +35,19 @@ window.LAB = (() => {
             return f.apply(this, arguments);
         };
     });
-    L.load = (raw, autoNames) => {
+    // What the deck builders need to know about a card (is it fully read, its kind, does it make mana, its playstyle features) takes the card reader about half a minute for
+    // the whole pool, so tests/lab.js keeps it in a file and hands it over (facts); without it every card is read here. The cards a game really uses are always read fresh.
+    L.kindOf = c => (L.facts && L.facts[c.id] ? L.facts[c.id].k : rulesFor(c).kind);
+    L.makesMana = c => (L.facts && L.facts[c.id] ? !!L.facts[c.id].m : !!rulesFor(c).mana);
+    // The facts for one slice of the pool: slice i of n
+    L.factsFor = (raw, autoNames, i, n) => {
+        const ok = new Set(autoNames), all = [], out = {};
+        for (const c of raw) if (ok.has(c.name) || /^Basic Land/.test(c.type_line || '')) { const s = slimCard(c); CARDS.set(s.id, s); all.push(s); }
+        all.forEach((c, j) => { if (j % n !== i) return; const r = rulesFor(c); out[c.id] = { f: r.support === 'full' ? 1 : 0, k: r.kind, m: r.mana ? 1 : 0, x: Object.entries(cardFeatures(c)).filter(e => e[1]).map(e => e[0]) }; });
+        return { out, keys: Object.keys(cardFeatures(all[0])) };
+    };
+    L.load = (raw, autoNames, facts) => {
+        L.facts = facts ? facts.cards : null;
         const t0 = performance.now();
         L.pool = [];
         const ok = new Set(autoNames);
@@ -44,28 +62,29 @@ window.LAB = (() => {
         L.pool = [...CARDS.values()].filter(c => !c.id.endsWith('-b') && c.layout !== 'token');
         L.basics = {};
         for (const [col, name] of Object.entries(BASIC_FOR)) { const c = L.pool.find(x => x.name === name && isBasic(x) && !/Snow/.test(x.type)); if (c) { L.basics[col] = c.id; BASIC_IDS[col] = c.id; } }
-        L.auto = L.pool.filter(c => !isBasic(c) && ok.has(c.fullName) && rulesFor(c).support === 'full');
+        L.auto = L.pool.filter(c => !isBasic(c) && ok.has(c.fullName) && (L.facts && L.facts[c.id] ? L.facts[c.id].f === 1 : rulesFor(c).support === 'full'));
+        if (facts) for (const c of L.pool) { const x = L.facts[c.id]; if (x) { const f = {}; facts.keys.forEach(k => { f[k] = x.x.includes(k) ? 1 : 0; }); FEATURES.set(c.id, f); } }
         L.loadMs = Math.round(performance.now() - t0);
         return { cards: L.pool.length, automated: L.auto.length, ms: L.loadMs, slimMs: Math.round(tSlim) };
     };
 
-    const cmdPool = () => L.cmdPool || (L.cmdPool = L.auto.filter(c => /Legendary/.test(c.type) && /Creature/.test(c.type) && rulesFor(c).kind === 'creature' && c.legal.commander === 'legal' && c.ci.length >= 1 && c.ci.length <= 3 && c.cmc <= 7));
+    const cmdPool = () => L.cmdPool || (L.cmdPool = L.auto.filter(c => /Legendary/.test(c.type) && /Creature/.test(c.type) && L.kindOf(c) === 'creature' && c.legal.commander === 'legal' && c.ci.length >= 1 && c.ci.length <= 3 && c.cmc <= 7));
     const inCI = (c, ci) => c.ci.every(x => ci.includes(x));
     const CAPS = { creature: 27, instant: 11, sorcery: 11, artifact: 12, enchantment: 8 };
 
     L.commanderDeck = style => {
-        const commander = pickOf(cmdPool());
+        const commander = pickCardOf(cmdPool());
         const ci = commander.ci;
-        const cand = L.auto.filter(c => c.legal.commander === 'legal' && c.id !== commander.id && inCI(c, ci) && rulesFor(c).kind !== 'land' && c.cmc < 7);
+        const cand = L.auto.filter(c => c.legal.commander === 'legal' && c.id !== commander.id && inCI(c, ci) && L.kindOf(c) !== 'land' && c.cmc < 7);
         // L.ranked (--decks ranked): only the 260 most played cards (EDHREC rank) in the colors, so decks look like real ones; the style still orders them
         const base = L.ranked ? cand.filter(c => c.rank).sort((x, y) => x.rank - y.rank).slice(0, 260) : cand;
-        const pool = style ? styleSort(style, shuf(base), 3, rnd) : shuf(base);
+        const pool = style ? styleSort(style, shufCards(base), 3, rnd) : shufCards(base);
         const caps = style ? PLAYSTYLES[style].caps : CAPS;
-        const lands = shuf(L.auto.filter(c => c.legal.commander === 'legal' && inCI(c, ci) && /Land/.test(c.type) && rulesFor(c).mana)).slice(0, ci.length > 1 ? 8 : 3);
+        const lands = shufCards(L.auto.filter(c => c.legal.commander === 'legal' && inCI(c, ci) && /Land/.test(c.type) && L.makesMana(c))).slice(0, ci.length > 1 ? 8 : 3);
         const picked = [], counts = {}, seen = new Set();
         for (const c of pool) {
             if (picked.length >= 62) break;
-            const k = rulesFor(c).kind;
+            const k = L.kindOf(c);
             if (seen.has(c.fullName) || (counts[k] || 0) >= (caps[k] ?? 6)) continue;
             seen.add(c.fullName); counts[k] = (counts[k] || 0) + 1; picked.push(c);
         }
@@ -78,11 +97,11 @@ window.LAB = (() => {
     const PAIRS = ['WU', 'WB', 'WR', 'WG', 'UB', 'UR', 'UG', 'BR', 'BG', 'RG'];
     L.modernDeck = () => {
         const colors = pickOf(PAIRS).split('');
-        const pool = shuf(L.auto.filter(c => c.legal.modern === 'legal' && !/Land/.test(c.type) && c.cmc <= 5 && inCI(c, colors) && ['creature', 'instant', 'sorcery', 'artifact', 'enchantment'].includes(rulesFor(c).kind)));
+        const pool = shufCards(L.auto.filter(c => c.legal.modern === 'legal' && !/Land/.test(c.type) && c.cmc <= 5 && inCI(c, colors) && ['creature', 'instant', 'sorcery', 'artifact', 'enchantment'].includes(L.kindOf(c))));
         const entries = []; let total = 0; const kinds = {};
         for (const c of pool) {
             if (total >= 36) break;
-            const k = rulesFor(c).kind;
+            const k = L.kindOf(c);
             if ((kinds[k] || 0) >= (k === 'creature' ? 16 : 5)) continue;
             const n = Math.min(36 - total, c.cmc <= 2 ? 4 : c.cmc <= 4 ? 3 : 2);
             entries.push({ card: c, n }); total += n; kinds[k] = (kinds[k] || 0) + 1;
@@ -121,11 +140,11 @@ window.LAB = (() => {
         // The commander: a legendary creature in 1-3 colors whose text fits, from the best few dozen
         const cands = cmdPool().map(c => ({ c, k: L.themeFit(th, c) + (th.cmd[0].test(c.text || '') ? 3 : 0) + rnd() * 2 })).sort((a, b) => b.k - a.k).slice(0, 40).map(x => x.c);
         const commander = pickOf(cands), ci = commander.ci;
-        const cand = L.auto.filter(c => c.legal.commander === 'legal' && c.id !== commander.id && inCI(c, ci) && rulesFor(c).kind !== 'land' && c.cmc < 7);
+        const cand = L.auto.filter(c => c.legal.commander === 'legal' && c.id !== commander.id && inCI(c, ci) && L.kindOf(c) !== 'land' && c.cmc < 7);
         const pool = cand.map(c => ({ c, k: L.themeFit(th, c) + (styleFit(th.style, c) * 0.4) + rnd() * 3 })).sort((a, b) => b.k - a.k).map(x => x.c);
-        const lands = shuf(L.auto.filter(c => c.legal.commander === 'legal' && inCI(c, ci) && /Land/.test(c.type) && rulesFor(c).mana)).slice(0, ci.length > 1 ? 8 : 3);
+        const lands = shuf(L.auto.filter(c => c.legal.commander === 'legal' && inCI(c, ci) && /Land/.test(c.type) && L.makesMana(c))).slice(0, ci.length > 1 ? 8 : 3);
         const picked = [], counts = {}, seen = new Set();
-        for (const c of pool) { if (picked.length >= 62) break; const k = rulesFor(c).kind; if (seen.has(c.fullName) || (counts[k] || 0) >= (th.caps[k] ?? 6)) continue; seen.add(c.fullName); counts[k] = (counts[k] || 0) + 1; picked.push(c); }
+        for (const c of pool) { if (picked.length >= 62) break; const k = L.kindOf(c); if (seen.has(c.fullName) || (counts[k] || 0) >= (th.caps[k] ?? 6)) continue; seen.add(c.fullName); counts[k] = (counts[k] || 0) + 1; picked.push(c); }
         for (const c of pool) { if (picked.length >= 62) break; if (!seen.has(c.fullName)) { seen.add(c.fullName); picked.push(c); } }
         const entries = [...picked.map(card => ({ card, n: 1 })), ...lands.map(card => ({ card, n: 1 }))];
         const split = landSplit(entries, ci, 99 - entries.length);
@@ -142,17 +161,17 @@ window.LAB = (() => {
         for (let attempt = 0; attempt < 40; attempt++) {
             const tribal = th.tribe ? cmdPool().filter(x => new RegExp('\\b' + th.tribe + '\\b', 'i').test(x.type)) : [];
             const c = pickOf(tribal.length ? tribal : cmdPool());
-            const cand = L.auto.filter(x => x.legal.commander === 'legal' && x.id !== c.id && inCI(x, c.ci) && rulesFor(x).kind !== 'land' && x.cmc < 7 && isTheme(x));
+            const cand = L.auto.filter(x => x.legal.commander === 'legal' && x.id !== c.id && inCI(x, c.ci) && L.kindOf(x) !== 'land' && x.cmc < 7 && isTheme(x));
             if (cand.length >= th.min || attempt === 39) { commander = c; ci = c.ci; themed = cand; break; }
         }
         const style = pickOf(th.styles);
-        const cand = L.auto.filter(c => c.legal.commander === 'legal' && c.id !== commander.id && inCI(c, ci) && rulesFor(c).kind !== 'land' && c.cmc < 7);
+        const cand = L.auto.filter(c => c.legal.commander === 'legal' && c.id !== commander.id && inCI(c, ci) && L.kindOf(c) !== 'land' && c.cmc < 7);
         const base = cand.filter(c => c.rank).sort((x, y) => x.rank - y.rank).slice(0, 260);
         const pool = styleSort(style, shuf(base), 3, rnd);
         const caps = PLAYSTYLES[style].caps, capsT = Object.fromEntries(Object.entries(caps).map(([k, v]) => [k, v + 8]));
-        const lands = shuf(L.auto.filter(c => c.legal.commander === 'legal' && inCI(c, ci) && /Land/.test(c.type) && rulesFor(c).mana)).slice(0, ci.length > 1 ? 8 : 3);
+        const lands = shuf(L.auto.filter(c => c.legal.commander === 'legal' && inCI(c, ci) && /Land/.test(c.type) && L.makesMana(c))).slice(0, ci.length > 1 ? 8 : 3);
         const picked = [], counts = {}, seen = new Set();
-        const take = (c, cp) => { const k = rulesFor(c).kind; if (seen.has(c.fullName) || (counts[k] || 0) >= (cp[k] ?? 6)) return false; seen.add(c.fullName); counts[k] = (counts[k] || 0) + 1; picked.push(c); return true; };
+        const take = (c, cp) => { const k = L.kindOf(c); if (seen.has(c.fullName) || (counts[k] || 0) >= (cp[k] ?? 6)) return false; seen.add(c.fullName); counts[k] = (counts[k] || 0) + 1; picked.push(c); return true; };
         let n = 0;
         for (const c of shuf(themed.sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9)).slice(0, 160))) { if (n >= th.take || picked.length >= 62) break; if (take(c, capsT)) n++; }
         for (const c of pool) { if (picked.length >= 62) break; take(c, caps); }

@@ -41,21 +41,33 @@ const SIZES = [[1440, 900], [768, 1024], [412, 915], [360, 740]];
 (async () => {
     const h = await launch({ profileDir: path.join(__dirname, '..', '.cache', process.env.TEST_PROFILE || 'podui') });
     const results = [], errors = [];
-    const check = (label, ok, detail) => results.push(...formatChecks([[label, ok, detail]]));
-    for (const [preset, extra] of CASES) {
-        for (const [w, hh] of SIZES) {
+    // three pages at a time (each board and size is its own page, so they don't affect each other); results are kept in the listed order
+    const jobs = CASES.flatMap(([preset, extra]) => SIZES.map(([w, hh]) => ({ preset, extra, w, hh, out: [] })));
+    let next = 0;
+    await Promise.all([0, 1, 2].map(async () => {
+        while (next < jobs.length) {
+            const job = jobs[next++], { preset, extra, w, hh } = job;
+            const check = (label, ok, detail) => job.out.push(...formatChecks([[label, ok, detail]]));
             const page = await h.ctx.newPage();
             page.on('pageerror', e => errors.push(`${preset} ${w}: ${e.message}`));
             await page.setViewportSize({ width: w, height: hh });
             await page.goto(`${h.server.url}/Spellslinger_Duels.html?uilab=${preset}&panel=0${extra}`);
+            await page.waitForFunction('typeof needsOnboarding === "function" && (needsOnboarding = () => false, true)', null, { timeout: 30000 }); // (and don't open it later than this)
             await page.waitForFunction('typeof G !== "undefined" && G && G.players && G.players.length >= 2 && document.querySelector("#oppBar .pod-strip")', null, { timeout: 30000 });
             await page.waitForTimeout(1800);
+            // a new player's "Choose your first deck" box can open after the test board on a busy machine; it isn't part of the table
+            if (await page.evaluate(() => { const m = document.querySelector('.modal'); if (!m || !/Choose your first deck/.test(m.textContent)) return false; closeModal(); return true; })) await page.waitForTimeout(400);
+            // the table fits its rows again after it is drawn; on a busy machine that takes longer, so wait until your rows
+            // are inside your side (at most 8 s: rows that never fit still fail below)
+            await page.waitForFunction('!sideSpills(document.getElementById("meSide"))', null, { timeout: 8000 }).catch(() => {});
+            await page.waitForTimeout(200);
             const r = await page.evaluate(AUDIT);
             const lands = await page.evaluate(() => {
                 const s = document.getElementById('meSide'), b = s.querySelector('.row-back');
                 const sr = s.getBoundingClientRect(), br = b.getBoundingClientRect();
                 const bubble = document.querySelector('#talkLayer .talk-bubble');
-                return { inside: br.top >= sr.top - 1 && br.bottom <= sr.bottom + 1, bubblePE: bubble ? getComputedStyle(bubble).pointerEvents : 'none', sx: document.documentElement.scrollWidth > innerWidth };
+                const at = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
+                return { at: { side: at('#meSide'), creatures: at('#meSide .lane.creatures'), back: at('#meSide .row-back'), opp: at('#oppSide'), mid: at('#midBar'), hand: at('#hand'), css: s.style.cssText, refits: s._refits || 0 }, inside: br.top >= sr.top - 1 && br.bottom <= sr.bottom + 1, bubblePE: bubble ? getComputedStyle(bubble).pointerEvents : 'none', sx: document.documentElement.scrollWidth > innerWidth };
             });
             const tag = `${preset}${extra ? ' (3 players)' : ''} at ${w}px`;
             check(`${tag}: nothing covers a permanent, seat or table button`, r.covered.length === 0, r.covered.slice(0, 3));
@@ -63,7 +75,8 @@ const SIZES = [[1440, 900], [768, 1024], [412, 915], [360, 740]];
             check(`${tag}: chat bubbles let taps through and the page doesn't scroll sideways`, lands.bubblePE === 'none' && !lands.sx, lands);
             await page.close();
         }
-    }
+    }));
+    jobs.forEach(j => results.push(...j.out));
     await h.close();
     process.exit(printResults('podui', results, errors) ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
