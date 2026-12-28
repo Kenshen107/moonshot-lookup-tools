@@ -236,8 +236,8 @@ async function lgWouldWreck(P, item) {
         for (const o of P.bf) if (o.ctr.lgFrozen > 0) { held.add(o); o.ctr.lgFrozen--; }
         return held;
     };
-    const hr = handRevealed;
-    handRevealed = function (P) { return !!G && (hr.apply(this, arguments) || allPerms().some(x => Rx(x).lgRevelation && !lostAbilities(x))); };
+    // the table's reveal check is part of the screen code, which the room server leaves out
+    if (typeof handRevealed === 'function') { const hr = handRevealed; handRevealed = function (P) { return !!G && (hr.apply(this, arguments) || allPerms().some(x => Rx(x).lgRevelation && !lostAbilities(x))); }; }
     const pc = preChoose;
     preChoose = function (P, src, effects) {
         const id = (effects || []).map(e => e && e.id).find(i => i === 'lg_partWater' || i === 'lg_delusion' || i === 'lg_abyss');
