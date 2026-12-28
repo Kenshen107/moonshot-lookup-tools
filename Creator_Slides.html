@@ -9,103 +9,320 @@
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #070910; --panel: #0f1320; --panel2: #151b2d; --border: rgba(255,255,255,0.1);
+  --bg: #070910; --chrome: #0b0e17; --panel: #0e121e; --panel2: #141a2b; --border: rgba(255,255,255,0.09);
   --gold: #e6be6c; --cyan: #58a6ff; --green: #4ade80; --rose: #fb7185; --purple: #c084fc;
-  --text: #f3f1ea; --muted: #9aa3be;
+  --text: #f3f1ea; --muted: #8e98b4;
 }
-body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; display: flex; flex-direction: column; }
 
+/* Sleek Dark Custom Scrollbars — Zero White Native Bars */
+* { scrollbar-width: thin; scrollbar-color: rgba(148,163,184,0.24) transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(230,190,108,0.48); }
+
+/* Top Studio Command Bar (Figma Slides / Pitch style) */
 .studio-bar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 18px; background: #0b0e18; border-bottom: 1px solid rgba(230,190,108,0.25);
+  height: 52px; flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px;
+  padding: 0 14px; background: var(--chrome); border-bottom: 1px solid rgba(255,255,255,0.08); z-index: 30;
 }
-.brand h1 { font-family: 'Cinzel', serif; font-size: 1.08rem; letter-spacing: 0.06em; color: #fbf5e6; }
-.brand span { font-size: 0.68rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.12em; display: block; }
-.bar-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand-dot {
+  width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #f1cb77, #b97d22); color: #161005; font-weight: 800; font-size: 0.9rem;
+  box-shadow: 0 4px 12px rgba(230,190,108,0.28);
+}
+.title-input {
+  background: transparent !important; border: 1px solid transparent !important; padding: 5px 8px !important;
+  font-weight: 700; font-size: 0.86rem !important; color: #fbf5e6 !important; max-width: 240px; min-width: 110px;
+  border-radius: 7px; transition: border-color 0.14s, background 0.14s;
+}
+.title-input:hover, .title-input:focus { background: rgba(255,255,255,0.05) !important; border-color: rgba(230,190,108,0.35) !important; outline: none; }
+
+.mode-seg {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
+}
+.mode-btn {
+  padding: 5px 12px; border-radius: 7px; border: 0; background: transparent; color: var(--muted);
+  font-size: 0.77rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.14s; white-space: nowrap;
+}
+.mode-btn:hover { color: #fff; }
+.mode-btn.on { background: rgba(230,190,108,0.18); color: #fde68a; box-shadow: inset 0 0 0 1px rgba(230,190,108,0.42); }
+
+.bar-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 .btn {
-  padding: 7px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.14);
-  background: rgba(255,255,255,0.06); color: var(--text); font-size: 0.79rem; font-weight: 600;
-  cursor: pointer; font-family: inherit; transition: border-color 0.14s, background 0.14s; white-space: nowrap;
+  padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.05); color: var(--text); font-size: 0.77rem; font-weight: 600;
+  cursor: pointer; font-family: inherit; transition: border-color 0.14s, background 0.14s, transform 0.1s; white-space: nowrap;
 }
-.btn:hover { border-color: var(--gold); background: rgba(255,255,255,0.12); }
+.btn:hover { border-color: rgba(230,190,108,0.6); background: rgba(255,255,255,0.1); }
 .btn.gold { background: linear-gradient(180deg, #f1cb77, #c89235); color: #161005; border-color: #f7dc96; font-weight: 700; }
-.btn.cyan { background: rgba(88,166,255,0.16); border-color: rgba(88,166,255,0.42); color: #93c5fd; }
-.btn.green { background: rgba(74,222,128,0.16); border-color: rgba(74,222,128,0.42); color: #86efac; }
-.btn.small { padding: 4px 9px; font-size: 0.74rem; border-radius: 7px; }
+.btn.gold:hover { filter: brightness(1.06); }
+.btn.cyan { background: rgba(88,166,255,0.14); border-color: rgba(88,166,255,0.38); color: #93c5fd; }
+.btn.green { background: rgba(74,222,128,0.14); border-color: rgba(74,222,128,0.38); color: #86efac; }
+.btn.rose { background: rgba(251,113,133,0.16); border-color: rgba(251,113,133,0.45); color: #fda4af; }
+.btn.small { padding: 4px 8px; font-size: 0.73rem; border-radius: 7px; }
+.btn.icon-only { padding: 5px 8px; font-size: 0.85rem; }
+.btn.on { border-color: var(--gold); background: rgba(230,190,108,0.2); color: #fde68a; }
+
+.menu-wrap { position: relative; }
+.menu-pop {
+  display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; z-index: 80;
+  background: #0d1220; border: 1px solid rgba(230,190,108,0.35); border-radius: 11px; padding: 6px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.8); flex-direction: column; gap: 3px;
+}
+.menu-pop.open { display: flex; }
+.menu-pop button {
+  width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px; border: 0; background: transparent;
+  color: var(--text); font-size: 0.79rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  display: flex; align-items: center; gap: 8px;
+}
+.menu-pop button:hover { background: rgba(255,255,255,0.08); }
+.menu-pop hr { border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 4px 0; }
+
 select, input[type="text"], textarea {
-  padding: 8px 11px; border-radius: 9px; background: #090c15; border: 1px solid rgba(255,255,255,0.15);
-  color: var(--text); font-size: 0.83rem; font-family: inherit; width: 100%;
+  padding: 7px 10px; border-radius: 8px; background: #080b13; border: 1px solid rgba(255,255,255,0.12);
+  color: var(--text); font-size: 0.81rem; font-family: inherit; width: 100%; transition: border-color 0.14s;
 }
-.bar-acts select, .bar-acts input[type="text"] { width: auto; }
-textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
+select:focus, input[type="text"]:focus, textarea:focus { border-color: rgba(230,190,108,0.55); outline: none; }
+textarea { resize: vertical; min-height: 76px; line-height: 1.45; }
 
-/* Wider, Comfortable Sidebar (430px) */
-.workspace { flex: 1; display: grid; grid-template-columns: 430px minmax(0, 1fr); min-height: 0; }
-@media (max-width: 1120px) { .workspace { grid-template-columns: 360px minmax(0, 1fr); } }
-@media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
-
-.sidebar {
-  background: var(--panel); border-right: 1px solid var(--border); padding: 14px 16px;
-  display: flex; flex-direction: column; gap: 14px; overflow-y: auto; overflow-x: hidden; max-height: calc(100vh - 58px);
+/* 3-Pane Pro Studio Workspace (Left Filmstrip | Center Stage | Right Inspector) */
+.workspace {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: 274px minmax(0, 1fr) 316px;
+  transition: grid-template-columns 0.16s ease;
 }
-.sec-title { font-size: 0.73rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--gold); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
-.add-box { position: relative; display: flex; gap: 6px; }
-.add-box input { flex: 1; min-width: 0; }
+body.hide-left .workspace { grid-template-columns: 0px minmax(0, 1fr) 316px; }
+body.hide-right .workspace { grid-template-columns: 274px minmax(0, 1fr) 0px; }
+body.hide-left.hide-right .workspace { grid-template-columns: 0px minmax(0, 1fr) 0px; }
+body.hide-left .filmstrip { overflow: hidden; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+body.hide-right .inspector { overflow: hidden; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+@media (max-width: 1180px) { .workspace { grid-template-columns: 236px minmax(0, 1fr) 280px; } }
+@media (max-width: 920px) {
+  html, body { overflow: auto; height: auto; }
+  .workspace { grid-template-columns: 1fr; }
+  .filmstrip, .inspector { max-height: 420px; }
+}
+
+/* Left Pane: Dedicated Slide Filmstrip (Single Scroll Container!) */
+.filmstrip {
+  background: var(--panel); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+}
+.pane-head {
+  padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+  background: rgba(255,255,255,0.015);
+}
+.sec-title {
+  font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold);
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.add-box { position: relative; display: flex; gap: 5px; }
+.add-box input { flex: 1; min-width: 0; font-size: 0.79rem; }
 .ac-list {
-  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 50;
-  background: #0d1220; border: 1px solid rgba(230,190,108,0.4); border-radius: 10px;
-  max-height: 220px; overflow-y: auto; box-shadow: 0 14px 32px rgba(0,0,0,0.75);
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60;
+  background: #0d1220; border: 1px solid rgba(230,190,108,0.45); border-radius: 9px;
+  max-height: 220px; overflow-y: auto; box-shadow: 0 14px 32px rgba(0,0,0,0.85);
 }
-.ac-item { padding: 8px 12px; font-size: 0.82rem; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05); }
-.ac-item:hover { background: rgba(230,190,108,0.15); color: #fff; }
+.ac-item { padding: 7px 10px; font-size: 0.8rem; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.ac-item:hover { background: rgba(230,190,108,0.16); color: #fff; }
 .ac-list:empty { display: none; }
 
-.group-filter { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
-.g-pill {
-  padding: 3px 9px; border-radius: 999px; font-size: 0.71rem; font-weight: 600; cursor: pointer;
-  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: var(--muted);
+.group-filter {
+  display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding: 8px 12px 6px; flex-shrink: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
 }
+.group-filter:empty { display: none; }
+.g-pill {
+  padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; cursor: pointer; flex-shrink: 0;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); transition: all 0.12s;
+}
+.g-pill:hover { color: #fff; border-color: rgba(255,255,255,0.25); }
 .g-pill.on { background: rgba(230,190,108,0.18); border-color: var(--gold); color: #fde68a; }
 
-.slide-list { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; padding-right: 4px; }
+.slide-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px 14px; display: flex; flex-direction: column; gap: 5px; }
 .slide-group-hdr {
-  font-size: 0.69rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em;
-  color: var(--cyan); padding: 6px 4px 2px; border-bottom: 1px solid rgba(88,166,255,0.2);
+  font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.11em;
+  color: var(--cyan); padding: 8px 4px 3px; display: flex; align-items: center; justify-content: space-between;
 }
 .slide-item {
-  display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 10px;
-  background: #0b0f1b; border: 1px solid var(--border); cursor: pointer; min-width: 0;
+  position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px;
+  background: rgba(255,255,255,0.025); border: 1px solid transparent; cursor: pointer; min-width: 0;
+  transition: background 0.12s, border-color 0.12s;
 }
-.slide-item.active { border-color: var(--gold); background: rgba(230,190,108,0.12); }
-.slide-item img { width: 30px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #141928; }
-.slide-item .ico-thumb { width: 30px; height: 42px; border-radius: 5px; background: rgba(230,190,108,0.14); border: 1px solid rgba(230,190,108,0.3); display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+.slide-item:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); }
+.slide-item.active {
+  border-color: rgba(230,190,108,0.65); background: rgba(230,190,108,0.11);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+.slide-item.drag-over { border-top: 2px solid var(--cyan); }
+.slide-num { font-size: 0.67rem; color: var(--muted); font-weight: 700; width: 18px; text-align: right; flex-shrink: 0; }
+.slide-item img { width: 28px; height: 39px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #141928; }
+.slide-item .ico-thumb {
+  width: 28px; height: 39px; border-radius: 4px; background: rgba(230,190,108,0.12); border: 1px solid rgba(230,190,108,0.28);
+  display: flex; align-items: center; justify-content: center; font-size: 0.92rem; flex-shrink: 0;
+}
 .slide-item-info { flex: 1; min-width: 0; }
-.slide-item-info strong { display: block; font-size: 0.81rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.slide-item-info span { font-size: 0.71rem; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.slide-item-btns { display: flex; gap: 3px; flex-shrink: 0; }
-.icon-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--muted); width: 23px; height: 23px; border-radius: 6px; cursor: pointer; font-size: 0.7rem; }
+.slide-item-info strong { display: block; font-size: 0.78rem; color: #eef2ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slide-item-info span { font-size: 0.68rem; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slide-item-btns {
+  display: flex; gap: 2px; flex-shrink: 0; opacity: 0; transition: opacity 0.12s;
+}
+.slide-item:hover .slide-item-btns, .slide-item.active .slide-item-btns { opacity: 1; }
+.icon-btn {
+  background: rgba(9,12,20,0.85); border: 1px solid rgba(255,255,255,0.14); color: var(--muted);
+  width: 22px; height: 22px; border-radius: 5px; cursor: pointer; font-size: 0.68rem; display: flex; align-items: center; justify-content: center;
+}
 .icon-btn:hover { color: #fff; border-color: var(--gold); }
 
-.edit-panel { display: grid; gap: 9px; padding-top: 10px; border-top: 1px solid var(--border); }
-.field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.chk-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); }
-.chk-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-.status-msg { font-size: 0.77rem; color: var(--cyan); min-height: 18px; margin-top: 4px; }
-
-/* Right Live Stage */
-.stage-wrap {
-  padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-  background: radial-gradient(circle at 50% 20%, #141c33 0%, #070910 72%);
-  overflow: auto;
+/* Right Pane: Tabbed Context Inspector */
+.inspector {
+  background: var(--panel); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
 }
-.slide-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; font-size: 0.84rem; color: var(--muted); }
+.ins-tabs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 10px;
+  border-bottom: 1px solid var(--border); flex-shrink: 0; background: rgba(255,255,255,0.015);
+}
+.ins-tab {
+  padding: 6px 4px; border-radius: 7px; border: 1px solid transparent; background: transparent;
+  color: var(--muted); font-size: 0.73rem; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.12s;
+}
+.ins-tab:hover { color: #fff; background: rgba(255,255,255,0.04); }
+.ins-tab.on { background: rgba(230,190,108,0.15); border-color: rgba(230,190,108,0.4); color: #fde68a; }
+.ins-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 11px; }
+.ins-pane { display: none; flex-direction: column; gap: 10px; }
+.ins-pane.on { display: flex; }
+
+.field label { display: block; font-size: 0.69rem; color: var(--muted); margin-bottom: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chk-row { display: flex; flex-direction: column; gap: 8px; font-size: 0.78rem; color: #cbd5e1; }
+.chk-row label { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); cursor: pointer; }
+
+/* Visual Theme Swatch Grid */
+.swatch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.swatch {
+  padding: 8px 9px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.12); cursor: pointer;
+  text-align: left; color: #fff; font-family: inherit; font-size: 0.73rem; font-weight: 700;
+  display: flex; flex-direction: column; gap: 4px; transition: transform 0.12s, border-color 0.12s;
+}
+.swatch:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.35); }
+.swatch.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(230,190,108,0.3); }
+.swatch-bar { height: 14px; border-radius: 5px; width: 100%; border: 1px solid rgba(255,255,255,0.14); }
+.sw-prismatic .swatch-bar { background: linear-gradient(90deg, #1d4ed8, #7e22ce, #be185d, #ca8a04, #059669); }
+.sw-obsidian .swatch-bar { background: linear-gradient(90deg, #0b1224, #1e293b, #38bdf8); }
+.sw-gold .swatch-bar { background: linear-gradient(90deg, #271b08, #926218, #f1cb77); }
+.sw-crimson .swatch-bar { background: linear-gradient(90deg, #2b0a12, #881337, #fb7185); }
+.sw-emerald .swatch-bar { background: linear-gradient(90deg, #072217, #065f46, #34d399); }
+.sw-clean .swatch-bar { background: linear-gradient(90deg, #0f172a, #1e293b); }
+
+.pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.tr-pill {
+  padding: 5px 10px; border-radius: 7px; font-size: 0.73rem; font-weight: 600; cursor: pointer;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: var(--muted); font-family: inherit;
+}
+.tr-pill.on { background: rgba(88,166,255,0.18); border-color: var(--cyan); color: #bae6fd; }
+
+/* Center Live Stage + Floating Transport Dock */
+.stage-wrap {
+  position: relative; padding: 16px 20px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  background: radial-gradient(circle at 50% 18%, #131b30 0%, #070910 74%);
+  overflow: hidden; min-height: 0;
+}
+.status-toast {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 25;
+  padding: 5px 13px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  background: rgba(10,14,26,0.92); border: 1px solid rgba(88,166,255,0.4); color: #bae6fd;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.65); pointer-events: none; transition: opacity 0.2s;
+}
+.status-toast:empty { opacity: 0; display: none; }
+
+.transport-dock {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px;
+  padding: 6px 12px; border-radius: 999px; background: rgba(11,15,26,0.88);
+  border: 1px solid rgba(255,255,255,0.11); box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  font-size: 0.78rem; color: var(--muted); flex-shrink: 0;
+}
+.dock-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.12); margin: 0 2px; }
+.rec-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; margin-right: 4px; }
+.btn.recording { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.65); color: #fca5a5; }
+.btn.recording .rec-dot { animation: pulseRec 1.1s infinite; }
+@keyframes pulseRec { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+/* Broadcast Slide Transitions & Card Spotlight */
+@keyframes trFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes trPush { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes trZoom { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+.slide-stage.anim-fade > * { animation: trFade 0.26s ease-out both; }
+.slide-stage.anim-push > * { animation: trPush 0.28s cubic-bezier(0.22,1,0.36,1) both; }
+.slide-stage.anim-zoom > * { animation: trZoom 0.28s cubic-bezier(0.22,1,0.36,1) both; }
+.slide-stage.spotlight .slide-card-frame {
+  transform: scale(1.13) translateX(2.4cqi); z-index: 12;
+  box-shadow: 0 2.5cqi 6cqi rgba(0,0,0,0.95), 0 0 5cqi rgba(230,190,108,0.65), 0 0 0 3px var(--gold);
+}
+.slide-stage .slide-card-frame { transition: transform 0.28s cubic-bezier(0.22,1,0.36,1), box-shadow 0.28s ease; }
+.slide-stage.spotlight .slide-right { opacity: 0.28; filter: blur(1.5px); transition: opacity 0.25s, filter 0.25s; }
+
+/* Built-In Eye-Line Teleprompter Presenter Mode */
+.tele-wrap {
+  display: none; flex: 1; min-height: 0; flex-direction: column; gap: 12px; padding: 12px 18px 16px;
+  background: #06080f; overflow: hidden;
+}
+body.mode-teleprompter .workspace, body.mode-teleprompter .overview-wrap { display: none !important; }
+body.mode-teleprompter .tele-wrap { display: flex; }
+.tele-prompter {
+  flex: 0 0 38%; min-height: 180px; border-radius: 14px; background: #0b0f1b;
+  border: 1px solid rgba(230,190,108,0.38); display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 12px 34px rgba(0,0,0,0.6);
+}
+.tele-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 14px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border); font-size: 0.76rem;
+}
+.tele-scroll {
+  flex: 1; overflow-y: auto; padding: 18px 28px; text-align: center;
+  font-size: 1.55rem; line-height: 1.55; color: #f8fafc; white-space: pre-wrap;
+}
+.tele-bottom { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; }
+.tele-card {
+  border-radius: 12px; background: var(--panel); border: 1px solid var(--border); padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden;
+}
+.tele-mini-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tele-next-box {
+  flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 10px;
+  border-radius: 10px; background: #090c15; border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* Clean Broadcast Pop-Out Window (?stage=1) */
+body.stage-only .studio-bar, body.stage-only .filmstrip, body.stage-only .inspector,
+body.stage-only .transport-dock, body.stage-only .status-toast, body.stage-only .present-hud { display: none !important; }
+body.stage-only .workspace { display: block; }
+body.stage-only .stage-wrap { padding: 0; height: 100vh; background: #000; }
+body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(100vw, calc(100vh * 16 / 9)); border-radius: 0; border: 0; }
+
+/* Deck Loader Modal */
+.modal-bg {
+  display: none; position: fixed; inset: 0; z-index: 120; background: rgba(4,6,12,0.82); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.modal-bg.open { display: flex; }
+.modal-card {
+  width: 100%; max-width: 600px; background: #0e1322; border: 1px solid rgba(230,190,108,0.4);
+  border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 26px 70px rgba(0,0,0,0.88); max-height: 88vh; overflow-y: auto;
+}
+.modal-card h2 { font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--gold); display: flex; justify-content: space-between; align-items: center; }
 
 /* 16:9 Broadcast Slide — Full-Bleed Art Backdrop, Big Card, Large Typography, Zero Dead Space */
 .slide-stage {
   container-type: inline-size;
-  width: 100%; max-width: 1240px; aspect-ratio: 16 / 9; position: relative; overflow: hidden;
-  border-radius: 16px; border: 1px solid rgba(230,190,108,0.34);
+  width: min(100%, calc((100vh - 134px) * 16 / 9)); max-width: 1280px; aspect-ratio: 16 / 9; position: relative; overflow: hidden;
+  border-radius: 14px; border: 1px solid rgba(230,190,108,0.34);
   box-shadow: 0 28px 70px rgba(0,0,0,0.82);
   display: grid; grid-template-columns: 33.5% 1fr; gap: 2.2cqi; padding: 1.9cqi 2.8cqi;
   background: linear-gradient(135deg, #090d1a 0%, #0d1324 55%, #070a12 100%);
@@ -264,9 +481,9 @@ textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
 }
 .slide-stage.has-cam .syn-footer { padding-right: 19cqi; }
 
-body.presenting .studio-bar, body.presenting .sidebar, body.presenting .slide-nav { display: none !important; }
+body.presenting .studio-bar, body.presenting .filmstrip, body.presenting .inspector, body.presenting .transport-dock, body.presenting .status-toast { display: none !important; }
 body.presenting .workspace { display: block; }
-body.presenting .stage-wrap { padding: 0; min-height: 100vh; background: #000; }
+body.presenting .stage-wrap { padding: 0; height: 100vh; background: #000; }
 body.presenting .slide-stage { max-width: 100vw; max-height: 100vh; width: min(100vw, calc(100vh * 16 / 9)); border-radius: 0; border: 0; }
 .present-hud { display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 99; gap: 8px; opacity: 0; transition: opacity 0.2s; padding: 6px 10px; border-radius: 999px; background: rgba(7,9,16,0.85); border: 1px solid rgba(230,190,108,0.35); }
 .present-hud:hover { opacity: 1; }
@@ -349,34 +566,104 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
 </head>
 <body>
 <header class="studio-bar">
-  <div class="brand">
-    <span>Spellslinger Creator Studio</span>
-    <h1>🎬 COMMANDER DECK TECH &amp; CARD BREAKDOWN</h1>
+  <div class="bar-left">
+    <div class="brand-dot" title="Spellslinger Creator Studio">🎬</div>
+    <button class="btn icon-only" id="btnToggleLeft" onclick="togglePane('left')" title="Toggle Slide Filmstrip ([)">◧</button>
+    <input type="text" id="deckTitle" class="title-input" value="Commander Deck Tech" oninput="saveState(); renderSlide();" title="Click to rename presentation">
+    <button class="btn cyan small" onclick="openDeckModal()" title="Load a saved deck, paste a list, or try a sample">📂 Load Deck</button>
   </div>
-  <div class="bar-acts">
-    <input type="text" id="deckTitle" value="Commander Deck Tech" style="width:240px;" oninput="saveState(); renderSlide();" title="Video / Presentation Title">
-    <select id="themeSel" onchange="saveState(); renderSlide();">
-      <option value="prismatic">🌈 Theme: Prismatic Flow (Slow Fade)</option>
-      <option value="obsidian">Theme: Aether Obsidian</option>
-      <option value="gold">Theme: Arcane Gold</option>
-      <option value="crimson">Theme: Crimson Boss</option>
-      <option value="emerald">Theme: Emerald Wilds</option>
-      <option value="clean">Theme: Clean Broadcast</option>
-    </select>
-    <button class="btn cyan" id="viewModeBtn" onclick="toggleOverviewMode()">🃏 100-Card Board</button>
-    <button class="btn cyan" onclick="exportSlidePNG()">🖼️ 1080p PNG</button>
-    <button class="btn green" onclick="copyYouTubeDesc()">📋 YT Description</button>
-    <button class="btn" onclick="resetStudio()" title="Clear all slides and start fresh">🗑️ Reset</button>
-    <button class="btn gold" onclick="togglePresent()">▶ Present (16:9)</button>
+
+  <div class="mode-seg" role="tablist" aria-label="Studio Workspace Mode">
+    <button type="button" class="mode-btn on" id="modeSlidesBtn" onclick="setWorkspaceMode('slides')">🎬 Slides</button>
+    <button type="button" class="mode-btn" id="modeBoardBtn" onclick="setWorkspaceMode('overview')">🃏 100-Card Board</button>
+    <button type="button" class="mode-btn" id="modeTeleBtn" onclick="setWorkspaceMode('teleprompter')">🎤 Teleprompter</button>
+  </div>
+
+  <div class="bar-right">
+    <button class="btn cyan small" onclick="openCleanStageWindow()" title="Open a chrome-free 16:9 broadcast window for OBS / StreamYard (synced live!)">📡 Pop-Out Stage</button>
+    <button class="btn gold small" onclick="togglePresent()" title="Fullscreen 16:9 presentation (P)">▶ Present</button>
+    <div class="menu-wrap">
+      <button class="btn small" id="exportMenuBtn" onclick="toggleExportMenu(event)">Export ▾</button>
+      <div class="menu-pop" id="exportMenu">
+        <button onclick="closeExportMenu(); exportSlidePNG();">🖼️ Download 1080p PNG</button>
+        <button onclick="closeExportMenu(); copyYouTubeDesc();">📋 Copy YouTube Chapters &amp; Desc</button>
+        <hr>
+        <button onclick="closeExportMenu(); resetStudio();" style="color:#fda4af;">🗑️ Reset Studio (Clear All)</button>
+      </div>
+    </div>
+    <button class="btn icon-only" id="btnToggleRight" onclick="togglePane('right')" title="Toggle Slide Inspector (])">◨</button>
   </div>
 </header>
 
+<!-- Unified Deck Loader Modal (Saved Decks + Paste List + Samples) -->
+<div class="modal-bg" id="deckModal" onclick="if(event.target===this)closeDeckModal()">
+  <div class="modal-card">
+    <h2><span>📂 Load Commander Deck or Card List</span><button class="btn small" onclick="closeDeckModal()">✕</button></h2>
+    <div id="savedDecksBox" style="display:none;padding:12px;border-radius:10px;background:#090d18;border:1px solid rgba(230,190,108,0.3);flex-direction:column;gap:8px;">
+      <div class="sec-title"><span>✨ Your Spellslinger Saved Decks</span><button class="btn small" onclick="refreshSavedDecks()">↻ Refresh</button></div>
+      <select id="localDeckPick"></select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn gold" onclick="closeDeckModal(); loadLocalSavedDeck('summary')">🎬 Generate Top-5 Deck Tech</button>
+        <button class="btn cyan" onclick="closeDeckModal(); loadLocalSavedDeck('all')">📚 Generate All Cards by Theme</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="btn" onclick="closeDeckModal(); openBulkModal();">📋 Paste Moxfield / MTGO List</button>
+      <button class="btn" onclick="closeDeckModal(); addCustomSlide();">+ Add Blank Custom Slide</button>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:10px;">
+      <div class="sec-title" style="margin-bottom:8px;"><span>⚡ Quick Demo Presets</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn small" onclick="closeDeckModal(); loadSampleDeckTech('summary')">👑 Sample Top-5 Deck Tech</button>
+        <button class="btn small" onclick="closeDeckModal(); loadSampleDeckTech('all')">📚 Sample Full Deck (All Cards)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="present-hud">
-  <button class="btn small" onclick="toggleOverviewMode()">🃏 Board / Slides</button>
   <button class="btn small" onclick="stepSlide(-1)">◀ Prev</button>
+  <button class="btn small" onclick="toggleSpotlight()">🔍 Spotlight</button>
   <button class="btn small" onclick="stepSlide(1)">Next ▶</button>
   <button class="btn small gold" onclick="togglePresent()">✕ Exit (Esc)</button>
 </div>
+
+<!-- Eye-Line Teleprompter Presenter Mode (Private Script + Current & Next Slide + Rec Timer) -->
+<section class="tele-wrap" id="teleprompterWrap" aria-label="Presenter Teleprompter">
+  <div class="tele-prompter">
+    <div class="tele-bar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="color:var(--gold);font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">🎤 Eye-Line Teleprompter</span>
+        <span style="color:var(--muted);">Position near webcam · Private (never shown on Pop-Out Stage)</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="btn small" id="telePlayBtn" onclick="toggleTeleScroll()">▶ Auto-Scroll</button>
+        <label style="font-size:0.72rem;color:var(--muted);display:flex;align-items:center;gap:4px;">Speed <input type="range" id="teleSpeed" min="10" max="90" value="32" style="width:70px;"></label>
+        <label style="font-size:0.72rem;color:var(--muted);display:flex;align-items:center;gap:4px;">Size <input type="range" id="teleSize" min="18" max="42" value="25" oninput="applyTeleFont()" style="width:70px;"></label>
+        <button class="btn small" onclick="autoWriteScript()">✨ Auto-Write</button>
+        <button class="btn small cyan" onclick="openCleanStageWindow()">📡 Pop-Out Stage</button>
+      </div>
+    </div>
+    <div class="tele-scroll" id="teleScrollBox"></div>
+  </div>
+  <div class="tele-bottom">
+    <div class="tele-card">
+      <div class="sec-title"><span>🔴 LIVE ON STAGE (<span id="teleSlidePos">0 / 0</span>)</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn small" onclick="stepSlide(-1)">◀ Prev</button>
+          <button class="btn small" onclick="toggleSpotlight()">🔍 Spotlight</button>
+          <button class="btn small" onclick="stepSlide(1)">Next ▶</button>
+          <button class="btn small" id="teleRecBtn" onclick="toggleRecTimer()"><span class="rec-dot"></span><span id="teleRecTxt">00:00</span></button>
+        </div>
+      </div>
+      <div class="tele-mini-stage" id="teleLivePreview"></div>
+    </div>
+    <div class="tele-card">
+      <div class="sec-title"><span>⏭️ UP NEXT</span><button class="btn small" onclick="copyYouTubeDesc()">📋 Copy Timed Chapters</button></div>
+      <div class="tele-next-box" id="teleNextPreview"></div>
+    </div>
+  </div>
+</section>
 
 <section class="overview-wrap" id="overviewWrap" aria-label="Full 100-Card Deck Overview">
   <div class="ov-controls">
@@ -392,7 +679,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <button type="button" class="btn small" onclick="addOvCustomGroup()">+ New Column</button>
       <button type="button" class="btn small" id="ovLayoutBtn" onclick="toggleOvLayout()">▦ Stacked / Grid</button>
       <button type="button" class="btn small" onclick="resetOvCustom()">↺ Reset Auto-Sort</button>
-      <button type="button" class="btn small gold" onclick="toggleOverviewMode()">🎬 Back to Slides</button>
+      <button type="button" class="btn small gold" onclick="setWorkspaceMode('slides')">🎬 Back to Slides</button>
     </div>
   </div>
   <div class="ov-header">
@@ -406,90 +693,143 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
   <div class="ov-peek-box" id="ovPeekBox"></div>
 </div>
 
+<!-- 3-Pane Pro Studio Workspace -->
 <div class="workspace">
-  <aside class="sidebar">
-    <div id="savedDecksBox" style="display:none;padding:10px;border-radius:10px;background:#0b0f1b;border:1px solid rgba(230,190,108,0.28);">
-      <div class="sec-title" style="margin-bottom:6px;"><span>📂 Your Saved Decks</span><button class="btn small" onclick="refreshSavedDecks()">↻</button></div>
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        <select id="localDeckPick"></select>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <button class="btn gold small" onclick="loadLocalSavedDeck('summary')">🎬 Top-5 Tech</button>
-          <button class="btn cyan small" onclick="loadLocalSavedDeck('all')">📚 All Cards</button>
-        </div>
-      </div>
-    </div>
-    <div>
+  <!-- LEFT PANE: Dedicated Drag-and-Drop Filmstrip -->
+  <aside class="filmstrip">
+    <div class="pane-head">
       <div class="sec-title">
-        <span>1. Add Card / Custom Slide</span>
+        <span>Slides (<span id="slideCount">0</span>)</span>
         <div style="display:flex;gap:4px;">
-          <button class="btn small" onclick="addCustomSlide()">+ Custom Slide</button>
-          <button class="btn small" onclick="openBulkModal()">📋 Paste List</button>
+          <button class="btn small" onclick="addCustomSlide()" title="Add blank custom slide">+ Slide</button>
+          <button class="btn small" onclick="openDeckModal()" title="Load deck or paste list">📂</button>
         </div>
       </div>
       <div class="add-box">
-        <input type="text" id="cardSearch" placeholder="Search any MTG card or Commander..." autocomplete="off" oninput="onSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCardByName(this.value);}">
-        <button class="btn gold small" onclick="addCardByName(document.getElementById('cardSearch').value)">+ Add</button>
+        <input type="text" id="cardSearch" placeholder="Quick add card (/)..." autocomplete="off" oninput="onSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCardByName(this.value);}">
+        <button class="btn gold small" onclick="addCardByName(document.getElementById('cardSearch').value)">+</button>
         <div class="ac-list" id="acList"></div>
       </div>
-      <div class="status-msg" id="statusMsg"></div>
     </div>
+    <div class="group-filter" id="groupFilter"></div>
+    <div class="slide-list" id="slideList"></div>
+  </aside>
 
-    <div>
-      <div class="sec-title">
-        <span>2. Slides (<span id="slideCount">0</span>)</span>
-        <div style="display:flex;gap:4px;">
-          <button class="btn small" onclick="loadSampleDeckTech('summary')">👑 Sample Top 5</button>
-          <button class="btn small" onclick="loadSampleDeckTech('all')">📚 Sample All Cards</button>
+  <!-- CENTER PANE: 16:9 Live Broadcast Stage + Floating Transport Dock -->
+  <main class="stage-wrap">
+    <div class="status-toast" id="statusMsg"></div>
+    <div class="slide-stage" id="slideStage"></div>
+    <div class="transport-dock">
+      <button class="btn small" onclick="stepSlide(-1)" title="Previous slide (←)">◀</button>
+      <span id="navPos" style="min-width:74px;text-align:center;font-weight:700;color:#e2e8f0;">0 / 0</span>
+      <button class="btn small" onclick="stepSlide(1)" title="Next slide (→)">▶</button>
+      <span class="dock-sep"></span>
+      <button class="btn small" id="btnSpotlight" onclick="toggleSpotlight()" title="Zoom & highlight the card art for viewers (S)">🔍 Spotlight</button>
+      <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()" title="Flip double-faced card (F)">🔄 Flip</button>
+      <span class="dock-sep"></span>
+      <button class="btn small" id="recTimerBtn" onclick="toggleRecTimer()" title="Start/Stop Recording Timer — auto-stamps YouTube chapters as you advance slides!"><span class="rec-dot"></span><span id="recTimerTxt">00:00</span></button>
+    </div>
+  </main>
+
+  <!-- RIGHT PANE: Context-Sensitive Tabbed Inspector -->
+  <aside class="inspector">
+    <div class="ins-tabs">
+      <button type="button" class="ins-tab on" id="tabContent" onclick="setInspectorTab('content')">✏️ Content</button>
+      <button type="button" class="ins-tab" id="tabStyle" onclick="setInspectorTab('style')">🎨 Style &amp; FX</button>
+      <button type="button" class="ins-tab" id="tabScript" onclick="setInspectorTab('script')">🎤 Script</button>
+    </div>
+    <div class="ins-body">
+      <!-- TAB 1: CONTENT -->
+      <div class="ins-pane on" id="paneContent">
+        <div id="editEmptyHint" style="color:var(--muted);font-size:0.8rem;line-height:1.5;padding:12px 4px;">
+          Select or add a slide on the left (or click <b>📂 Load Deck</b> above) to edit its title, theme group, and talking points here.
+        </div>
+        <div id="editPanel" style="display:none;flex-direction:column;gap:10px;">
+          <div class="sec-title">
+            <span>Active Slide</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn small" onclick="duplicateActiveSlide()">⧉ Duplicate</button>
+              <button class="btn small rose" onclick="removeSlide(STATE.active)">✕</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Group / Theme</label><input type="text" id="edGroup" placeholder="e.g. Ramp, Lifegain" oninput="updateField('group', this.value)"></div>
+            <div class="field"><label>Rank / Badge</label><input type="text" id="edRank" placeholder="#1" oninput="updateField('rank', this.value)"></div>
+          </div>
+          <div class="field"><label>Slide Title Override</label><input type="text" id="edTitle" placeholder="Auto card / section title" oninput="updateField('title', this.value)"></div>
+          <div class="field"><label>Role / Theme Tags (comma)</label><input type="text" id="edRoles" placeholder="Card Draw, Synergy" oninput="updateField('roles', this.value)"></div>
+          <div class="field-row">
+            <div class="field"><label>Left Heading</label><input type="text" id="edHeadL" placeholder="Why It's Good" oninput="updateField('headL', this.value)"></div>
+            <div class="field"><label>Right Heading</label><input type="text" id="edHeadR" placeholder="Why Play It" oninput="updateField('headR', this.value)"></div>
+          </div>
+          <div class="field">
+            <label id="lblGood">Left Box Bullets (one per line)</label>
+            <textarea id="edGood" rows="4" oninput="updateField('good', this.value)"></textarea>
+          </div>
+          <div class="field">
+            <label id="lblWhy">Right Box Bullets (one per line)</label>
+            <textarea id="edWhy" rows="4" oninput="updateField('why', this.value)"></textarea>
+          </div>
         </div>
       </div>
-      <div class="group-filter" id="groupFilter"></div>
-      <div class="slide-list" id="slideList"></div>
-    </div>
 
-    <div class="edit-panel" id="editPanel" style="display:none;">
-      <div class="sec-title">
-        <span>3. Customize Active Slide</span>
-        <div style="display:flex;gap:4px;">
-          <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()">🔄 Flip</button>
-          <button class="btn small" onclick="duplicateActiveSlide()">⧉ Duplicate</button>
+      <!-- TAB 2: STYLE & FX -->
+      <div class="ins-pane" id="paneStyle">
+        <div class="field">
+          <label>Broadcast Theme</label>
+          <select id="themeSel" onchange="setTheme(this.value)" style="display:none;">
+            <option value="prismatic">Prismatic Flow</option>
+            <option value="obsidian">Aether Obsidian</option>
+            <option value="gold">Arcane Gold</option>
+            <option value="crimson">Crimson Boss</option>
+            <option value="emerald">Emerald Wilds</option>
+            <option value="clean">Clean Broadcast</option>
+          </select>
+          <div class="swatch-grid" id="themeSwatches">
+            <button type="button" class="swatch sw-prismatic" data-theme="prismatic" onclick="setTheme('prismatic')"><div class="swatch-bar"></div><span>🌈 Prismatic Flow</span></button>
+            <button type="button" class="swatch sw-obsidian" data-theme="obsidian" onclick="setTheme('obsidian')"><div class="swatch-bar"></div><span>Aether Obsidian</span></button>
+            <button type="button" class="swatch sw-gold" data-theme="gold" onclick="setTheme('gold')"><div class="swatch-bar"></div><span>Arcane Gold</span></button>
+            <button type="button" class="swatch sw-crimson" data-theme="crimson" onclick="setTheme('crimson')"><div class="swatch-bar"></div><span>Crimson Boss</span></button>
+            <button type="button" class="swatch sw-emerald" data-theme="emerald" onclick="setTheme('emerald')"><div class="swatch-bar"></div><span>Emerald Wilds</span></button>
+            <button type="button" class="swatch sw-clean" data-theme="clean" onclick="setTheme('clean')"><div class="swatch-bar"></div><span>Clean Broadcast</span></button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Slide Transition</label>
+          <div class="pill-row" id="trPills">
+            <button type="button" class="tr-pill on" data-tr="fade" onclick="setTransition('fade')">✨ Crossfade</button>
+            <button type="button" class="tr-pill" data-tr="push" onclick="setTransition('push')">➡ Slide Push</button>
+            <button type="button" class="tr-pill" data-tr="zoom" onclick="setTransition('zoom')">🔍 Zoom Pop</button>
+            <button type="button" class="tr-pill" data-tr="none" onclick="setTransition('none')">Instant</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Broadcast Overlays</label>
+          <div class="chk-row">
+            <label><span>📷 Webcam Safe Zone</span><input type="checkbox" id="chkCam" onchange="saveState(); renderSlide();"></label>
+            <label><span>🔗 EDHREC Synergy Footer</span><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"></label>
+          </div>
+        </div>
+        <div style="padding:10px;border-radius:9px;background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.22);font-size:0.74rem;line-height:1.45;color:#cbd5e1;">
+          <b style="color:#93c5fd;">⌨️ Pro Keyboard Shortcuts</b><br>
+          <b>← / →</b> Prev / Next slide · <b>S</b> Spotlight card<br>
+          <b>F</b> Flip DFC · <b>P</b> Present 16:9 · <b>/</b> Quick search<br>
+          <b>[ / ]</b> Hide left or right panel
         </div>
       </div>
-      <div class="field-row">
-        <div class="field"><label>Slide Group / Theme</label><input type="text" id="edGroup" placeholder="e.g. Lifegain, Ramp" oninput="updateField('group', this.value)"></div>
-        <div class="field"><label>Rank / Badge</label><input type="text" id="edRank" placeholder="#1" oninput="updateField('rank', this.value)"></div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>Slide Title (optional override)</label><input type="text" id="edTitle" placeholder="Auto card / section title" oninput="updateField('title', this.value)"></div>
-        <div class="field"><label>Role / Theme Tags (comma)</label><input type="text" id="edRoles" placeholder="Card Draw, Synergy" oninput="updateField('roles', this.value)"></div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>Left Box Heading</label><input type="text" id="edHeadL" placeholder="Why It's Good" oninput="updateField('headL', this.value)"></div>
-        <div class="field"><label>Right Box Heading</label><input type="text" id="edHeadR" placeholder="Why Play It" oninput="updateField('headR', this.value)"></div>
-      </div>
-      <div class="field">
-        <label id="lblGood">Left Box Bullets (one per line)</label>
-        <textarea id="edGood" oninput="updateField('good', this.value)"></textarea>
-      </div>
-      <div class="field">
-        <label id="lblWhy">Right Box Bullets (one per line)</label>
-        <textarea id="edWhy" oninput="updateField('why', this.value)"></textarea>
-      </div>
-      <div class="chk-row">
-        <label><input type="checkbox" id="chkCam" onchange="saveState(); renderSlide();"> 📷 Webcam Safe Box</label>
-        <label><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"> 🔗 EDHREC Footer</label>
+
+      <!-- TAB 3: SPEAKER SCRIPT -->
+      <div class="ins-pane" id="paneScript">
+        <div class="sec-title">
+          <span>Slide Speaker Script</span>
+          <button class="btn small" onclick="autoWriteScript()">✨ Auto-Write</button>
+        </div>
+        <p style="font-size:0.74rem;color:var(--muted);line-height:1.4;">Private talking notes shown only in <b>🎤 Teleprompter</b> mode — never visible on your <b>📡 Pop-Out Stage</b>.</p>
+        <textarea id="edScript" rows="11" placeholder="Click ✨ Auto-Write to generate a talking script from this card's EDHREC stats & synergy, or type your own..." oninput="updateField('script', this.value)"></textarea>
+        <button class="btn cyan" onclick="setWorkspaceMode('teleprompter')">🎤 Open Eye-Line Teleprompter</button>
       </div>
     </div>
   </aside>
-
-  <main class="stage-wrap">
-    <div class="slide-stage" id="slideStage"></div>
-    <div class="slide-nav">
-      <button class="btn small" onclick="stepSlide(-1)">◀ Previous</button>
-      <span id="navPos">Slide 0 / 0</span>
-      <button class="btn small" onclick="stepSlide(1)">Next ▶</button>
-      <span style="font-size:0.75rem;">Tip: Click <b>▶ Present (16:9)</b> for full-size OBS recording · Arrows <b>← / →</b> advance slides</span>
-    </div>
-  </main>
 </div>
 
 <script>
@@ -499,7 +839,9 @@ const $ = id => document.getElementById(id);
 
 let STATE = {
   title: 'Commander Deck Tech',
-  theme: 'obsidian',
+  theme: 'prismatic',
+  transition: 'fade',
+  spotlight: false,
   showCam: false,
   showSyn: true,
   active: 0,
@@ -513,24 +855,48 @@ let STATE = {
   slides: []
 };
 
+const IS_STAGE_ONLY = new URLSearchParams(location.search).get('stage') === '1';
+const STAGE_CH = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('spellslinger-creator-stage') : null;
+let _lastStatusTimer = null;
+
+function broadcastStage() {
+  if (!STAGE_CH || IS_STAGE_ONLY) return;
+  try {
+    STAGE_CH.postMessage({
+      type: 'sync',
+      state: {
+        title: STATE.title, theme: STATE.theme, transition: STATE.transition,
+        spotlight: STATE.spotlight, showCam: STATE.showCam, showSyn: STATE.showSyn,
+        active: STATE.active, slide: STATE.slides[STATE.active] || null
+      }
+    });
+  } catch (e) {}
+}
+
 function loadState() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (raw && Array.isArray(raw.slides)) Object.assign(STATE, raw);
   } catch (e) {}
-  $('deckTitle').value = STATE.title;
-  $('themeSel').value = STATE.theme;
-  $('chkCam').checked = !!STATE.showCam;
-  $('chkSyn').checked = STATE.showSyn !== false;
+  if ($('deckTitle')) $('deckTitle').value = STATE.title;
+  if ($('themeSel')) $('themeSel').value = STATE.theme || 'prismatic';
+  if ($('chkCam')) $('chkCam').checked = !!STATE.showCam;
+  if ($('chkSyn')) $('chkSyn').checked = STATE.showSyn !== false;
+  syncStyleControls();
 }
 function saveState() {
-  STATE.title = $('deckTitle').value;
-  STATE.theme = $('themeSel').value;
-  STATE.showCam = $('chkCam').checked;
-  STATE.showSyn = $('chkSyn').checked;
+  if ($('deckTitle')) STATE.title = $('deckTitle').value;
+  if ($('themeSel')) STATE.theme = $('themeSel').value;
+  if ($('chkCam')) STATE.showCam = $('chkCam').checked;
+  if ($('chkSyn')) STATE.showSyn = $('chkSyn').checked;
   try { localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); } catch (e) {}
 }
-function setStatus(msg) { $('statusMsg').textContent = msg || ''; }
+function setStatus(msg) {
+  const el = $('statusMsg'); if (!el) return;
+  el.textContent = msg || '';
+  clearTimeout(_lastStatusTimer);
+  if (msg) _lastStatusTimer = setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3600);
+}
 function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function manaPipsHTML(mana) {
   if (!mana) return '';
@@ -1068,6 +1434,21 @@ function colorGlow(colors) {
   return map[colors[0]] || 'rgba(88,166,255,0.22)';
 }
 
+let _dragSlideIdx = -1;
+function onSlideDragStart(i, ev) { _dragSlideIdx = i; if (ev.dataTransfer) { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', String(i)); } }
+function onSlideDragOver(el, ev) { ev.preventDefault(); el.classList.add('drag-over'); }
+function onSlideDragLeave(el) { el.classList.remove('drag-over'); }
+function onSlideDrop(targetIdx, el, ev) {
+  ev.preventDefault(); el.classList.remove('drag-over');
+  const from = _dragSlideIdx >= 0 ? _dragSlideIdx : Number(ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
+  _dragSlideIdx = -1;
+  if (isNaN(from) || from < 0 || from === targetIdx || from >= STATE.slides.length) return;
+  const [moved] = STATE.slides.splice(from, 1);
+  STATE.slides.splice(targetIdx, 0, moved);
+  STATE.active = targetIdx;
+  saveState(); renderAll();
+}
+
 function renderList() {
   $('slideCount').textContent = STATE.slides.length;
   const groups = [...new Set(STATE.slides.map(s => s.group || 'General'))];
@@ -1079,19 +1460,19 @@ function renderList() {
   $('slideList').innerHTML = STATE.slides.map((s, i) => {
     const grp = s.group || 'General';
     if (STATE.groupFilter !== 'ALL' && grp !== STATE.groupFilter) return '';
-    const hdr = grp !== lastGrp ? `<div class="slide-group-hdr">${esc(grp)}</div>` : '';
+    const hdr = grp !== lastGrp ? `<div class="slide-group-hdr"><span>${esc(grp)}</span></div>` : '';
     lastGrp = grp;
     const isCard = !s.kind || s.kind === 'card' || s.kind === 'commander';
     const thumb = isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="">` : `<div class="ico-thumb">${s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
     const title = s.title || (s.sc ? s.sc.name : 'Slide');
     const sub = s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
-    return `${hdr}<div class="slide-item ${i === STATE.active ? 'active' : ''}" onclick="selectSlide(${i})">
+    return `${hdr}<div class="slide-item ${i === STATE.active ? 'active' : ''}" draggable="true" ondragstart="onSlideDragStart(${i},event)" ondragover="onSlideDragOver(this,event)" ondragleave="onSlideDragLeave(this)" ondrop="onSlideDrop(${i},this,event)" onclick="selectSlide(${i})">
+      <span class="slide-num">${i + 1}</span>
       ${thumb}
       <div class="slide-item-info"><strong>${esc(s.rank || '')} ${esc(title)}</strong><span>${esc(sub)}</span></div>
       <div class="slide-item-btns">
-        <button class="icon-btn" onclick="moveSlide(${i},-1,event)" title="Move up">↑</button>
-        <button class="icon-btn" onclick="moveSlide(${i},1,event)" title="Move down">↓</button>
-        <button class="icon-btn" onclick="removeSlide(${i},event)" title="Remove">✕</button>
+        <button class="icon-btn" onclick="event.stopPropagation(); STATE.active=${i}; duplicateActiveSlide();" title="Duplicate">⧉</button>
+        <button class="icon-btn" onclick="removeSlide(${i},event)" title="Delete">✕</button>
       </div>
     </div>`;
   }).join('');
@@ -1099,8 +1480,13 @@ function renderList() {
 
 function renderEditor() {
   const s = STATE.slides[STATE.active];
-  $('editPanel').style.display = s ? 'grid' : 'none';
-  if (!s) return;
+  if ($('editPanel')) $('editPanel').style.display = s ? 'flex' : 'none';
+  if ($('editEmptyHint')) $('editEmptyHint').style.display = s ? 'none' : 'block';
+  if (!s) {
+    if ($('flipBtn')) $('flipBtn').style.display = 'none';
+    if ($('edScript')) $('edScript').value = '';
+    return;
+  }
   $('edGroup').value = s.group || '';
   $('edRank').value = s.rank || '';
   $('edTitle').value = s.title || '';
@@ -1109,20 +1495,25 @@ function renderEditor() {
   $('edHeadR').value = s.headR || '';
   $('edGood').value = s.good || '';
   $('edWhy').value = s.why || '';
-  $('flipBtn').style.display = s.sc && s.sc.imgBack ? '' : 'none';
+  if ($('edScript')) $('edScript').value = s.script || '';
+  if ($('flipBtn')) $('flipBtn').style.display = s.sc && s.sc.imgBack ? '' : 'none';
 }
 
 function renderSlide() {
   const stage = $('slideStage');
   const s = STATE.slides[STATE.active];
   const fullCol = s && (s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group');
-  stage.className = 'slide-stage theme-' + STATE.theme + (fullCol ? ' full-col' : '') + (STATE.showCam ? ' has-cam' : '');
-  $('navPos').textContent = STATE.slides.length ? `Slide ${STATE.active + 1} / ${STATE.slides.length}` : 'Slide 0 / 0';
+  const tr = STATE.transition && STATE.transition !== 'none' ? ' anim-' + STATE.transition : '';
+  stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (fullCol ? ' full-col' : '') + (STATE.showCam ? ' has-cam' : '') + (STATE.spotlight && !fullCol ? ' spotlight' : '') + tr;
+  if ($('navPos')) $('navPos').textContent = STATE.slides.length ? `${STATE.active + 1} / ${STATE.slides.length}` : '0 / 0';
+  if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', !!STATE.spotlight);
   if (!s) {
     stage.innerHTML = `<div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.4cqi;">
-      <h2 style="font-family:'Cinzel',serif;font-size:2.8cqi;color:var(--gold);">Commander Deck Tech &amp; Card Breakdown Studio</h2>
-      <p style="color:var(--muted);max-width:54ch;font-size:1.45cqi;line-height:1.5;">Pick a deck above and click <b>🎬 Deck Tech (Top 5)</b> or <b>📚 Full Deck (All Cards by Theme)</b> — or click <b>📚 Sample All Cards</b> on the left to preview!</p>
+      <h2 style="font-family:'Cinzel',serif;font-size:2.7cqi;color:var(--gold);">Spellslinger Creator Studio</h2>
+      <p style="color:var(--muted);max-width:52ch;font-size:1.38cqi;line-height:1.5;">Click <b>📂 Load Deck</b> in the top bar to generate a 1-click Commander Deck Tech, or search any card on the left to build a custom Top-5 breakdown.</p>
     </div>`;
+    broadcastStage();
+    if (document.body.classList.contains('mode-teleprompter')) renderTeleprompter();
     return;
   }
   stage.style.setProperty('--glow', colorGlow(s.sc && s.sc.colors));
@@ -1287,6 +1678,203 @@ function renderSlide() {
 
 function renderAll() { renderList(); renderEditor(); renderSlide(); }
 
+// Wrap renderSlide so BroadcastChannel, Teleprompter, and Recording Timer always stay in sync
+const _renderSlideCore = renderSlide;
+renderSlide = function() {
+  _renderSlideCore();
+  broadcastStage();
+  recordSlideTimestamp();
+  if (document.body.classList.contains('mode-teleprompter')) renderTeleprompter();
+};
+
+// ---- Pro Studio Controls (Workspace Modes, Panes, Inspector Tabs, Swatches, Modals) ----
+function setWorkspaceMode(mode) {
+  document.body.classList.toggle('mode-overview', mode === 'overview');
+  document.body.classList.toggle('mode-teleprompter', mode === 'teleprompter');
+  if ($('modeSlidesBtn')) $('modeSlidesBtn').classList.toggle('on', mode === 'slides');
+  if ($('modeBoardBtn')) $('modeBoardBtn').classList.toggle('on', mode === 'overview');
+  if ($('modeTeleBtn')) $('modeTeleBtn').classList.toggle('on', mode === 'teleprompter');
+  if (mode === 'overview') renderOverview();
+  else if (mode === 'teleprompter') renderTeleprompter();
+}
+function togglePane(side) {
+  const cls = side === 'left' ? 'hide-left' : 'hide-right';
+  document.body.classList.toggle(cls);
+  const btn = $(side === 'left' ? 'btnToggleLeft' : 'btnToggleRight');
+  if (btn) btn.classList.toggle('on', document.body.classList.contains(cls));
+}
+function setInspectorTab(tab) {
+  ['content', 'style', 'script'].forEach(t => {
+    const cap = t[0].toUpperCase() + t.slice(1);
+    if ($('tab' + cap)) $('tab' + cap).classList.toggle('on', t === tab);
+    if ($('pane' + cap)) $('pane' + cap).classList.toggle('on', t === tab);
+  });
+}
+function openDeckModal() { refreshSavedDecks(); $('deckModal').classList.add('open'); }
+function closeDeckModal() { $('deckModal').classList.remove('open'); }
+function toggleExportMenu(ev) { if (ev) ev.stopPropagation(); $('exportMenu').classList.toggle('open'); }
+function closeExportMenu() { if ($('exportMenu')) $('exportMenu').classList.remove('open'); }
+document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) closeExportMenu(); });
+
+function syncStyleControls() {
+  const th = STATE.theme || 'prismatic';
+  if ($('themeSel')) $('themeSel').value = th;
+  document.querySelectorAll('#themeSwatches .swatch').forEach(b => b.classList.toggle('on', b.dataset.theme === th));
+  const tr = STATE.transition || 'fade';
+  document.querySelectorAll('#trPills .tr-pill').forEach(b => b.classList.toggle('on', b.dataset.tr === tr));
+}
+function setTheme(t) {
+  STATE.theme = t;
+  if ($('themeSel')) $('themeSel').value = t;
+  syncStyleControls();
+  saveState();
+  renderSlide();
+}
+function setTransition(tr) {
+  STATE.transition = tr;
+  syncStyleControls();
+  saveState();
+  renderSlide();
+}
+function toggleSpotlight() {
+  STATE.spotlight = !STATE.spotlight;
+  renderSlide();
+}
+
+// ---- Dual-Screen Clean Broadcast Pop-Out Window (OBS / StreamYard) ----
+function openCleanStageWindow() {
+  const url = location.href.split('?')[0] + '?stage=1';
+  const win = window.open(url, 'spellslingerCleanStage', 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no');
+  if (!win) { setStatus('Pop-up blocked — allow pop-ups to open the Clean Stage window!'); return; }
+  setStatus('📡 Opened Clean Stage window — capture it in OBS / StreamYard!');
+  setTimeout(broadcastStage, 600);
+  setTimeout(broadcastStage, 1400);
+}
+
+// ---- Private Speaker Script & Eye-Line Teleprompter ----
+function defaultScriptForSlide(s) {
+  if (!s) return 'Load a deck or add a card to start your script.';
+  const title = s.title || (s.sc ? s.sc.name : 'This Slide');
+  const good = (s.good || '').split(/\r?\n/).filter(Boolean).slice(0, 3).join('. ');
+  const why = (s.why || '').split(/\r?\n/).filter(Boolean).slice(0, 2).join('. ');
+  if (s.kind === 'commander') {
+    const decks = s.cmdEdh && s.cmdEdh.numDecks ? `It currently leads ${s.cmdEdh.numDecks.toLocaleString()} decks on EDHREC. ` : '';
+    return `Welcome back! Today we're breaking down ${title}.\n\n${decks}${good}\n\n${why}`;
+  }
+  if (s.kind === 'card') {
+    const syn = s.cmdSyn != null ? `With +${Math.round(s.cmdSyn * 100)}% synergy in this shell, ` : '';
+    const price = s.sc && s.sc.usd ? `and sitting around $${s.sc.usd.toFixed(2)}, ` : '';
+    return `Next up is ${title}. ${syn}${price}this card does serious work.\n\n${good}\n\n${why}`;
+  }
+  return `${title}.\n\n${good}\n\n${why}`;
+}
+function autoWriteScript() {
+  const s = STATE.slides[STATE.active]; if (!s) return;
+  s.script = defaultScriptForSlide(s);
+  if ($('edScript')) $('edScript').value = s.script;
+  saveState();
+  if (document.body.classList.contains('mode-teleprompter')) renderTeleprompter();
+  setStatus('✨ Generated speaker script for active slide!');
+}
+function renderTeleprompter() {
+  const s = STATE.slides[STATE.active];
+  const next = STATE.slides[STATE.active + 1];
+  const box = $('teleScrollBox');
+  if (box) {
+    box.textContent = (s && s.script && s.script.trim()) ? s.script : defaultScriptForSlide(s);
+    box.scrollTop = 0;
+  }
+  if ($('teleSlidePos')) $('teleSlidePos').textContent = STATE.slides.length ? `${STATE.active + 1} / ${STATE.slides.length}` : '0 / 0';
+  const live = $('teleLivePreview');
+  if (live) {
+    if (!s) live.innerHTML = '<span style="color:var(--muted);">No active slide</span>';
+    else {
+      const img = s.sc && ((s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img);
+      live.innerHTML = `<div style="display:flex;align-items:center;gap:14px;width:100%;height:100%;padding:6px;">
+        ${img ? `<img src="${esc(img)}" style="height:100%;max-height:190px;border-radius:8px;border:1px solid rgba(230,190,108,0.45);">` : ''}
+        <div style="min-width:0;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:0.72rem;color:var(--gold);font-weight:800;text-transform:uppercase;">${esc(s.group || STATE.title)}</div>
+          <div style="font-family:'Cinzel',serif;font-size:1.18rem;color:#fff;font-weight:800;">${esc(s.rank || '')} ${esc(s.title || (s.sc ? s.sc.name : ''))}</div>
+          <div style="font-size:0.78rem;color:#cbd5e1;line-height:1.4;overflow:hidden;">${esc((s.good || '').split(/\r?\n/).slice(0, 3).join(' · '))}</div>
+        </div>
+      </div>`;
+    }
+  }
+  const nxt = $('teleNextPreview');
+  if (nxt) {
+    if (!next) nxt.innerHTML = '<span style="color:var(--muted);text-align:center;">🎉 Final Slide — Outro!</span>';
+    else {
+      const img = next.sc && next.sc.img;
+      nxt.innerHTML = `<div style="display:flex;align-items:center;gap:12px;">
+        ${img ? `<img src="${esc(img)}" style="height:110px;border-radius:7px;opacity:0.9;">` : ''}
+        <div style="min-width:0;">
+          <div style="font-size:0.68rem;color:var(--cyan);font-weight:800;text-transform:uppercase;">${esc(next.group || 'Next Slide')}</div>
+          <div style="font-weight:800;color:#fff;font-size:0.95rem;margin:3px 0;">${esc(next.rank || '')} ${esc(next.title || (next.sc ? next.sc.name : ''))}</div>
+          <div style="font-size:0.74rem;color:var(--muted);">${esc(next.roles || (next.sc ? next.sc.type : ''))}</div>
+        </div>
+      </div>`;
+    }
+  }
+}
+let _teleRaf = null, _teleLast = 0;
+function toggleTeleScroll() {
+  const btn = $('telePlayBtn');
+  if (_teleRaf) {
+    cancelAnimationFrame(_teleRaf); _teleRaf = null;
+    if (btn) { btn.textContent = '▶ Auto-Scroll'; btn.classList.remove('gold'); }
+    return;
+  }
+  if (btn) { btn.textContent = '⏸ Pause'; btn.classList.add('gold'); }
+  _teleLast = performance.now();
+  const step = now => {
+    const dt = (now - _teleLast) / 1000; _teleLast = now;
+    const box = $('teleScrollBox');
+    const spd = Number(($('teleSpeed') || {}).value || 32);
+    if (box) box.scrollTop += spd * dt;
+    _teleRaf = requestAnimationFrame(step);
+  };
+  _teleRaf = requestAnimationFrame(step);
+}
+function applyTeleFont() {
+  const box = $('teleScrollBox');
+  if (box && $('teleSize')) box.style.fontSize = $('teleSize').value + 'px';
+}
+
+// ---- Live Recording Timer & Automatic YouTube Chapter Stamper ----
+let _recStart = 0, _recTick = null, _recChapters = [];
+function fmtMMSS(sec) {
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+function recordSlideTimestamp() {
+  if (!_recStart || !STATE.slides.length) return;
+  const s = STATE.slides[STATE.active]; if (!s) return;
+  const label = `${s.rank ? s.rank + ' ' : ''}${s.title || (s.sc ? s.sc.name : 'Slide')}`.trim();
+  const sec = Math.max(0, Math.floor((Date.now() - _recStart) / 1000));
+  if (_recChapters.length && _recChapters[_recChapters.length - 1].label === label) return;
+  _recChapters.push({ sec, label });
+}
+function toggleRecTimer() {
+  const btns = [$('recTimerBtn'), $('teleRecBtn')].filter(Boolean);
+  const txts = [$('recTimerTxt'), $('teleRecTxt')].filter(Boolean);
+  if (_recStart) {
+    clearInterval(_recTick); _recTick = null; _recStart = 0;
+    btns.forEach(b => b.classList.remove('recording'));
+    setStatus(`⏱️ Stopped timer (${_recChapters.length} chapters stamped — click Export → Copy YouTube Chapters!)`);
+    return;
+  }
+  _recStart = Date.now();
+  _recChapters = [];
+  recordSlideTimestamp();
+  btns.forEach(b => b.classList.add('recording'));
+  txts.forEach(t => t.textContent = '00:00');
+  _recTick = setInterval(() => {
+    const str = fmtMMSS((Date.now() - _recStart) / 1000);
+    txts.forEach(t => t.textContent = str);
+  }, 500);
+  setStatus('🔴 Recording Timer started — slide changes auto-stamp YouTube chapters!');
+}
+
 function togglePresent() {
   document.body.classList.toggle('presenting');
   if (document.body.classList.contains('presenting') && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
@@ -1294,9 +1882,16 @@ function togglePresent() {
 }
 document.addEventListener('keydown', e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement || {}).tagName)) return;
-  if (e.key === 'ArrowRight' || e.key === ' ') { if (document.body.classList.contains('presenting')) { e.preventDefault(); stepSlide(1); } }
-  else if (e.key === 'ArrowLeft') { if (document.body.classList.contains('presenting')) { e.preventDefault(); stepSlide(-1); } }
+  if (e.key === 'ArrowRight' || (e.key === ' ' && document.body.classList.contains('presenting'))) { e.preventDefault(); stepSlide(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stepSlide(-1); }
   else if (e.key === 'Escape' && document.body.classList.contains('presenting')) togglePresent();
+  else if (e.key === 'Escape' && $('deckModal').classList.contains('open')) closeDeckModal();
+  else if (e.key === 's' || e.key === 'S') { e.preventDefault(); toggleSpotlight(); }
+  else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); flipActiveCard(); }
+  else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePresent(); }
+  else if (e.key === '[') { e.preventDefault(); togglePane('left'); }
+  else if (e.key === ']') { e.preventDefault(); togglePane('right'); }
+  else if (e.key === '/') { e.preventDefault(); if ($('cardSearch')) $('cardSearch').focus(); }
 });
 
 async function exportSlidePNG() {
@@ -1365,9 +1960,13 @@ function copyYouTubeDesc() {
   const lines = [STATE.title || 'Commander Deck Tech'];
   if (STATE.deckMeta) lines.push(`Commander: ${STATE.deckMeta.commander} · Themes: ${(STATE.deckMeta.themes || []).join(', ')} · Est. ~$${Math.round(STATE.deckMeta.totalUsd || 0)}`);
   lines.push('', '⏱️ Chapters:');
-  STATE.slides.forEach((s, i) => lines.push(`${i}:00 ${s.rank || ('#' + (i + 1))} ${s.title || (s.sc ? s.sc.name : '')}`));
+  if (_recChapters.length >= 2) {
+    _recChapters.forEach(c => lines.push(`${fmtMMSS(c.sec)} ${c.label}`));
+  } else {
+    STATE.slides.forEach((s, i) => lines.push(`${i}:00 ${s.rank || ('#' + (i + 1))} ${s.title || (s.sc ? s.sc.name : '')}`));
+  }
   lines.push('', '🎮 Play & test this deck free in your browser: https://spellslingerduels.app/');
-  navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus('✅ Copied YouTube description + chapters!')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
+  navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus(_recChapters.length >= 2 ? '✅ Copied YouTube description + REAL timed chapters!' : '✅ Copied YouTube description + chapters!')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
 }
 
 function resetStudio() {
@@ -1393,7 +1992,7 @@ function refreshSavedDecks() {
   const box = $('savedDecksBox'), sel = $('localDeckPick');
   if (!box || !sel) return;
   if (!SAVED_DECKS.length) { box.style.display = 'none'; return; }
-  box.style.display = '';
+  box.style.display = 'flex';
   sel.innerHTML = SAVED_DECKS.map((d, i) => `<option value="${i}">${esc(d.name || ('Deck ' + (i + 1)))} (${(d.cards || []).reduce((a, c) => a + (c.qty || 1), 0) + (d.commander ? 1 : 0)} cards)</option>`).join('');
 }
 function loadLocalSavedDeck(mode) {
@@ -1404,15 +2003,29 @@ function loadLocalSavedDeck(mode) {
 
 loadState();
 refreshSavedDecks();
-renderAll();
+if (IS_STAGE_ONLY) {
+  document.body.classList.add('stage-only');
+  if (STAGE_CH) {
+    STAGE_CH.onmessage = ev => {
+      const d = ev && ev.data;
+      if (!d || d.type !== 'sync' || !d.state) return;
+      STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition;
+      STATE.spotlight = d.state.spotlight; STATE.showCam = d.state.showCam; STATE.showSyn = d.state.showSyn;
+      STATE.slides = d.state.slide ? [d.state.slide] : [];
+      STATE.active = 0;
+      _renderSlideCore();
+    };
+    STAGE_CH.postMessage({ type: 'hello' });
+  }
+  _renderSlideCore();
+} else {
+  if (STAGE_CH) STAGE_CH.onmessage = ev => { if (ev && ev.data && ev.data.type === 'hello') broadcastStage(); };
+  renderAll();
+}
 
 // ---- Full 100-Card Auto-Sort & Drag-and-Drop Overview Board ----
 function toggleOverviewMode() {
-  document.body.classList.toggle('mode-overview');
-  const on = document.body.classList.contains('mode-overview');
-  const btn = $('viewModeBtn');
-  if (btn) btn.textContent = on ? '🎬 Back to Slides' : '🃏 100-Card Board';
-  if (on) renderOverview();
+  setWorkspaceMode(document.body.classList.contains('mode-overview') ? 'slides' : 'overview');
 }
 function setOvSort(mode) {
   STATE.ovSort = mode;
