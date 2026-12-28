@@ -104,7 +104,7 @@ const vcAsk = async (P, msg, card) => (otcHuman(P) ? await askYes(P, msg, { card
 Object.assign(PRE_CMD, {
     // Sinister Waltz: three creature cards in your graveyard are chosen as it is cast
     async vc_waltz(P, src) {
-        const pool = P.gy.filter(vcIsCreatureCard); if (pool.length < 3) return false;
+        const pool = gsT(P.gy).filter(vcIsCreatureCard); if (pool.length < 3) return false;
         const out = [];
         for (let k = 0; k < 3; k++) { const c = await pickCard(P, pool.filter(x => !out.includes(x)), `${src.card.name}: choose creature card ${k + 1} of 3 in your graveyard`, { required: true }); if (!c) return false; out.push(c); }
         return out;
@@ -113,7 +113,7 @@ Object.assign(PRE_CMD, {
     async vc_salvation(P, src) {
         const out = [];
         for (let k = 0; k < 3; k++) {
-            const pool = G.players.flatMap(X => X.gy).filter(c => c.vcBfTurn === G.turn && !/\b(Instant|Sorcery)\b/.test(c.card.type) && !out.includes(c));
+            const pool = G.players.flatMap(X => gsT(X.gy)).filter(c => c.vcBfTurn === G.turn && !/\b(Instant|Sorcery)\b/.test(c.card.type) && !out.includes(c));
             if (!pool.length) break;
             const c = await pickCard(P, pool, `${src.card.name}: choose permanent card ${k + 1} of up to 3 (none to stop)`, {}); if (!c) break; out.push(c);
         }
@@ -146,8 +146,8 @@ Object.assign(PRE_CMD, {
     }
 });
 Object.assign(AI_PRE, {
-    vc_waltz: (P, src) => { const pool = P.gy.filter(vcIsCreatureCard).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)); return pool.length >= 3 ? pool.slice(0, 3) : false; },
-    vc_salvation: (P, src) => G.players.flatMap(X => X.gy).filter(c => c.vcBfTurn === G.turn && !/\b(Instant|Sorcery)\b/.test(c.card.type)).sort((a, b) => ((b.owner === P.i ? 1 : -1) * (b.card.cmc || 0)) - ((a.owner === P.i ? 1 : -1) * (a.card.cmc || 0))).filter(c => c.owner === P.i || true).slice(0, 3).filter(c => c.owner === P.i),
+    vc_waltz: (P, src) => { const pool = gsT(P.gy).filter(vcIsCreatureCard).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)); return pool.length >= 3 ? pool.slice(0, 3) : false; },
+    vc_salvation: (P, src) => G.players.flatMap(X => gsT(X.gy)).filter(c => c.vcBfTurn === G.turn && !/\b(Instant|Sorcery)\b/.test(c.card.type)).sort((a, b) => ((b.owner === P.i ? 1 : -1) * (b.card.cmc || 0)) - ((a.owner === P.i ? 1 : -1) * (a.card.cmc || 0))).filter(c => c.owner === P.i || true).slice(0, 3).filter(c => c.owner === P.i),
     vc_arsonist: (P, src) => { const X = P.bf.filter(x => isCreature(x) && hasType(x, 'Vampire')).length; return allPerms().filter(c => /\bArtifact\b/.test(c.card.type) && !vcHasMana(c) && c.owner !== P.i && slLegal(P, c)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, X); },
     vc_judgment: (P, src) => {
         const total = src.castAs === 'madness' ? Math.max(0, src.xVal | 0) : 2; if (total <= 0) return { total: 0, targets: [], amts: [] };
@@ -245,7 +245,7 @@ Object.assign(CMD, {
         }
     },
     vc_salvation(P, e, t, src) {
-        const pre = ltPre('vc_salvation'); const chosen = (Array.isArray(pre) ? pre : []).filter(c => G.players.some(X => X.gy.includes(c)));
+        const pre = ltPre('vc_salvation'); const chosen = (Array.isArray(pre) ? pre : []).filter(c => G.players.some(X => gsT(X.gy).includes(c)));
         const owners = new Set();
         chosen.forEach(c => { const X = G.players[c.owner]; pull(X.gy, c); putOntoBattlefield(X, c, true); if (X !== P) owners.add(X.i); });
         if (owners.size) drawCards(P, owners.size);
@@ -301,7 +301,7 @@ Object.assign(CMD, {
         }
     },
     vc_waltz(P, e, t, src) {
-        const pre = ltPre('vc_waltz'); const ch = (Array.isArray(pre) ? pre : []).filter(c => P.gy.includes(c)); if (!ch.length) return;
+        const pre = ltPre('vc_waltz'); const ch = (Array.isArray(pre) ? pre : []).filter(c => gsT(P.gy).includes(c)); if (!ch.length) return;
         const order = shuffle(ch.slice());
         const back = order.pop();
         order.forEach(c => { pull(P.gy, c); putOntoBattlefield(P, c, false); });
@@ -338,4 +338,4 @@ function vcMob(P, pred, label) {
     mine.forEach(o => { o.tapped = false; if (!o.tkw.includes('haste')) o.tkw.push('haste'); });
     log(`${P.name} gains control of all creatures with ${label} until end of turn; they untap and gain haste.`);
 }
-Object.assign(CMD_SCORE, { vc_spirit: () => 3, vc_imitation: () => 5, vc_kirtar: P => (P.gy.length >= 7 ? 8 : 4), vc_flood: () => 0, vc_urge: () => 5, vc_judgment: () => 5, vc_waltz: P => (P.gy.filter(vcIsCreatureCard).length >= 3 ? 7 : 0), vc_salvation: () => 3, vc_mobBig: () => 6, vc_mobSmall: () => 4, vc_grandeur: P => (P.hand.length <= 2 ? 4 : 0) });
+Object.assign(CMD_SCORE, { vc_spirit: () => 3, vc_imitation: () => 5, vc_kirtar: P => (P.gy.length >= 7 ? 8 : 4), vc_flood: () => 0, vc_urge: () => 5, vc_judgment: () => 5, vc_waltz: P => (gsT(P.gy).filter(vcIsCreatureCard).length >= 3 ? 7 : 0), vc_salvation: () => 3, vc_mobBig: () => 6, vc_mobSmall: () => 4, vc_grandeur: P => (P.hand.length <= 2 ? 4 : 0) });

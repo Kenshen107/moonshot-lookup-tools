@@ -43,7 +43,7 @@ Object.assign(CMD_SCORE, { ot_othelm: () => 3, ot_wernog: () => 4, ot_demon: () 
 Object.assign(CMD, {
     // Othelm: a creature card that went to your graveyard from the battlefield this turn comes back tapped
     async ot_othelm(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && c.toGyTurn === G.turn);
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && c.toGyTurn === G.turn);
         const c = await pickOwn(P, pool, `${src.card.name}: return which creature card to the battlefield tapped?`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (c) { pull(P.gy, c); putOntoBattlefield(P, c, true); }
     },
@@ -149,7 +149,7 @@ Object.assign(CMD, {
     },
     // Nyla: exile a creature card from your graveyard, lose X life and make X Clues; at your end step with no Clues it comes home
     async ot_nylaEnter(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) return;
         const c = otAI(P) ? pool.filter(x => (x.card.cmc || 0) <= 5).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickOwn(P, pool, `${src.card.name}: exile a creature card from your graveyard (or none)`, { optional: true });
         if (!c) return;
         const x = c.card.cmc || 0; pull(P.gy, c); P.exile.push(c); c.nylaBy = src.uid; log(`${src.card.name} exiles ${c.card.name}.`);
@@ -206,7 +206,7 @@ Object.assign(CMD, {
     },
     // Raven Eagle: exile up to one card from a graveyard; a creature card makes a Clue
     async ot_eagle(P, e, t, src) {
-        const pool = G.players.flatMap(X => X.gy.map(c => ({ c, X })));
+        const pool = G.players.flatMap(X => gsT(X.gy).map(c => ({ c, X })));
         if (!pool.length) return;
         let pick;
         if (otAI(P)) pick = pool.slice().sort((a, b) => (b.X !== P ? 1 : 0) - (a.X !== P ? 1 : 0) || (/\bCreature\b/.test(b.c.card.type) ? 1 : 0) - (/\bCreature\b/.test(a.c.card.type) ? 1 : 0))[0];
@@ -218,22 +218,22 @@ Object.assign(CMD, {
     // Reveillark: up to two creature cards with power 2 or less come back
     async ot_reveillark(P, e, t, src) {
         for (let k = 0; k < 2; k++) {
-            const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (Number(c.card.power) || 0) <= 2);
+            const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (Number(c.card.power) || 0) <= 2);
             const c = await pickOwn(P, pool, `${src.card.name}: return a creature card with power 2 or less to the battlefield (${2 - k} left)`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
             if (!c) break; pull(P.gy, c); putOntoBattlefield(P, c);
         }
     },
     // Shred Memory: exile up to four cards from one graveyard
     async ot_shred(P, e, t, src) {
-        const owners = G.players.filter(X => X.gy.length);
+        const owners = G.players.filter(X => gsT(X.gy).length);
         if (!owners.length) return;
         let X;
-        if (otAI(P)) X = owners.filter(o => o !== P).sort((a, b) => b.gy.length - a.gy.length)[0] || owners[0];
+        if (otAI(P)) X = owners.filter(o => o !== P).sort((a, b) => gsT(b.gy).length - a.gy.length)[0] || owners[0];
         else if (owners.length === 1) X = owners[0];
         else { const w = await pickWord(P, `${src.card.name}: exile cards from whose graveyard?`, owners.map(o => o.name)); X = owners.find(o => o.name === w) || owners[0]; }
         const gone = [];
         for (let i = 0; i < 4; i++) {
-            const pool = X.gy.filter(c => !gone.includes(c)); if (!pool.length) break;
+            const pool = gsT(X.gy).filter(c => !gone.includes(c)); if (!pool.length) break;
             const c = otAI(P) ? (X === P ? null : pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]) : await pickCard(P, pool, `${src.card.name}: exile a card from ${X.name}'s graveyard (${4 - i} left) - or none`, { optional: true });
             if (!c) break; gone.push(c);
         }
@@ -250,13 +250,13 @@ Object.assign(CMD, {
         src.ot_harnessed = true; log(`${src.card.name} is harnessed.`);
     },
     async ot_soulStone(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type));
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card from your graveyard to the battlefield`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (c) { pull(P.gy, c); putOntoBattlefield(P, c); }
     },
     // What Must Be Done, second mode: a historic permanent card comes back (a creature gets two more counters)
     async ot_historic(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bArtifact\b|\bLegendary\b|\bSaga\b/.test(c.card.type) && !/\b(Instant|Sorcery)\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /\bArtifact\b|\bLegendary\b|\bSaga\b/.test(c.card.type) && !/\b(Instant|Sorcery)\b/.test(c.card.type));
         const c = await pickOwn(P, pool, `${src.card.name}: return a historic permanent card from your graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (!c) return;
         pull(P.gy, c); putOntoBattlefield(P, c);

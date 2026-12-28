@@ -78,14 +78,14 @@ const edMuldOn = P => G.active === P.i && P.bf.some(a => Rx(a).edMuldrotha && !l
 })();
 const edIsLandCard = c => /\bLand\b/.test(c.card.type);
 Object.assign(AI_PRE, {
-    ed_impulsivity(P) { return G.players.flatMap(X => X.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && Rx(c).support === 'full')).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
+    ed_impulsivity(P) { return G.players.flatMap(X => gsT(X.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type) && Rx(c).support === 'full')).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
     ed_endurance(P) { const big = foes(P).slice().sort((a, b) => b.gy.length - a.gy.length)[0]; if (big && big.gy.length >= 4) return big; return null; },
     ed_titan(P) { const art = foes(P).flatMap(F => F.bf.filter(x => /\b(Artifact|Enchantment)\b/.test(x.card.type) && !has(x, 'hexproof') && !x.token)).sort((a, b) => permValue(b) - permValue(a))[0]; const modes = []; if (art) modes.push(0); modes.push(2); if (modes.length < 2 && P.bf.some(isCreature)) modes.push(3); if (modes.length < 2) modes.push(1); return { modes: modes.slice(0, 2), art: art || null, player: P }; },
-    ed_cavalierDies(P, src) { return P.gy.filter(c => c !== src).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
+    ed_cavalierDies(P, src) { return gsT(P.gy).filter(c => c !== src).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
     ed_kindredType(P) { const counts = {}; P.bf.filter(isCreature).forEach(x => edSubtypes(x).forEach(t => { counts[t] = (counts[t] || 0) + 1; })); const inLib = t => P.library.filter(c => /\bCreature\b/.test(c.card.type) && edSubtypes(c).includes(t)).length; return Object.keys(counts).sort((a, b) => Math.min(counts[b], inLib(b)) - Math.min(counts[a], inLib(a)))[0] || null; }
 });
 Object.assign(PRE_CMD, {
-    async ed_impulsivity(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type))); return pool.length ? await pickCard(P, pool, `${src.card.name}: you may cast target instant or sorcery card from a graveyard without paying its mana cost`, { optional: true }) : null; },
+    async ed_impulsivity(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type))); return pool.length ? await pickCard(P, pool, `${src.card.name}: you may cast target instant or sorcery card from a graveyard without paying its mana cost`, { optional: true }) : null; },
     async ed_endurance(P, src) { const names = G.players.filter(X => !X.out).map(X => X.name); const w = await pickWord(P, `${src.card.name}: up to one target player puts their graveyard on the bottom of their library`, [...names, 'No one']); return G.players.find(X => X.name === w) || null; },
     async ed_titan(P, src) {
         const labels = ['Destroy target artifact or enchantment', 'Target player gains 5 life', 'Create a 4/4 green Rhino Warrior creature token', 'Put a shield counter on a creature you control'];
@@ -96,9 +96,9 @@ Object.assign(PRE_CMD, {
         if (modes.includes(1)) { const names = G.players.filter(X => !X.out); const w = await pickWord(P, `${src.card.name}: target player gains 5 life`, names.map(X => X.name)); out.player = names.find(X => X.name === w) || P; }
         return out;
     },
-    async ed_cavalierDies(P, src) { const pool = P.gy.filter(c => c !== src); return pool.length ? await pickCard(P, pool, `${src.card.name}: put another target card from your graveyard on top of your library`, { required: true }) : null; }
+    async ed_cavalierDies(P, src) { const pool = gsT(P.gy).filter(c => c !== src); return pool.length ? await pickCard(P, pool, `${src.card.name}: put another target card from your graveyard on top of your library`, { required: true }) : null; }
 });
-Object.assign(CMD_SCORE, { ed_ashling: () => 4, ed_spectacle: P => 6 + 3 * edColorsAmong(P), ed_impulsivity: P => (G.players.some(X => X.gy.some(c => /\b(Instant|Sorcery)\b/.test(c.card.type))) ? 8 : 0), ed_endurance: () => 1, ed_voyage: P => P.gy.filter(c => /\bCreature\b/.test(c.card.type)).length >= 2 ? 12 : 4, ed_cavalier: () => 6, ed_titan: () => 9, ed_shatter: P => { const mine = P.bf.filter(isCreature).length, theirs = foes(P).reduce((n, F) => n + F.bf.filter(isCreature).length, 0); return theirs >= mine + 2 ? 14 : 0; }, ed_slithermuse: () => 3, ed_descendants: () => 4, ed_cream: () => 2, ed_kindred: P => (AI_PRE.ed_kindredType(P) ? 11 : 0), ed_vernal: () => 8, ed_shimmercreep: P => 4 + 2 * edColorsAmong(P), ed_soulstoke: () => 0, ed_flamekin: () => 3, ed_subterfuge: () => 5, ed_cavalierDies: () => 3 });
+Object.assign(CMD_SCORE, { ed_ashling: () => 4, ed_spectacle: P => 6 + 3 * edColorsAmong(P), ed_impulsivity: P => (G.players.some(X => gsT(X.gy).some(c => /\b(Instant|Sorcery)\b/.test(c.card.type))) ? 8 : 0), ed_endurance: () => 1, ed_voyage: P => P.gy.filter(c => /\bCreature\b/.test(c.card.type)).length >= 2 ? 12 : 4, ed_cavalier: () => 6, ed_titan: () => 9, ed_shatter: P => { const mine = P.bf.filter(isCreature).length, theirs = foes(P).reduce((n, F) => n + F.bf.filter(isCreature).length, 0); return theirs >= mine + 2 ? 14 : 0; }, ed_slithermuse: () => 3, ed_descendants: () => 4, ed_cream: () => 2, ed_kindred: P => (AI_PRE.ed_kindredType(P) ? 11 : 0), ed_vernal: () => 8, ed_shimmercreep: P => 4 + 2 * edColorsAmong(P), ed_soulstoke: () => 0, ed_flamekin: () => 3, ed_subterfuge: () => 5, ed_cavalierDies: () => 3 });
 Object.assign(CMD, {
     async ed_ashling(P, e, t, src) {
         const c = G.ctxRaw && G.ctxRaw.o; if (!c) return;
@@ -116,7 +116,7 @@ Object.assign(CMD, {
         const life = P.bf.filter(isCreature).length; if (life > 0) gainLifeFor(P, life);
     },
     async ed_impulsivity(P, e, t, src) {
-        const pre = slPre('ed_impulsivity'); const c = pre ? pre.v : AI_PRE.ed_impulsivity(P); if (!c) return; const X = G.players.find(z => z.gy.includes(c)); if (!X) return;
+        const pre = slPre('ed_impulsivity'); const c = pre ? pre.v : AI_PRE.ed_impulsivity(P); if (!c) return; const X = G.players.find(z => gsT(z.gy).includes(c)); if (!X) return;
         if (!(P.isAI || AUTOPLAY) && !(await askYes(P, `${src.card.name}: cast ${c.card.name} without paying its mana cost?`, { card: c.card }))) return;
         c.tdExileAfter = true; const ok = await castFreeAuto(P, c); if (!ok) c.tdExileAfter = false;
     },
@@ -149,7 +149,7 @@ Object.assign(CMD, {
         if (!P.gy.includes(src)) return; const pre = slPre('ed_cavalierDies'); const c = pre ? pre.v : AI_PRE.ed_cavalierDies(P, src); if (!c) return;
         if (!(P.isAI || AUTOPLAY) && !(await askYes(P, `${src.card.name}: exile it to put ${c.card.name} on top of your library?`, { card: src.card }))) return;
         pull(P.gy, src); P.exile.push(src); log(`${src.card.name} is exiled.`);
-        if (P.gy.includes(c)) { pull(P.gy, c); P.library.push(c); log(`${c.card.name} is put on top of ${P.name}'s library.`); }
+        if (gsT(P.gy).includes(c)) { pull(P.gy, c); P.library.push(c); log(`${c.card.name} is put on top of ${P.name}'s library.`); }
     },
     async ed_titan(P, e, t, src) {
         const pre = slPre('ed_titan'); const c = pre ? pre.v : AI_PRE.ed_titan(P); if (!c) return;

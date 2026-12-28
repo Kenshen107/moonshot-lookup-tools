@@ -41,7 +41,7 @@ function ensureProfile() {
 
 // How much of Magic the game can run: every paper card (one per name, from Scryfall) through rulesFor.
 // Measured after each rules round with the coverage test; update these numbers when it's rerun.
-const CARD_COVERAGE = { measured: '2026-12-27', total: 34580, full: 19957, partial: 11388, none: 3235, top1000: { full: 977, partial: 17, none: 6 } };
+const CARD_COVERAGE = { measured: '2026-12-28', total: 34577, full: 20035, partial: 11327, none: 3215, top1000: { full: 977, partial: 17, none: 6 } };
 function coverageHTML() {
     const c = CARD_COVERAGE, pct = n => Math.round(100 * n / c.total), play = c.full + c.partial;
     const seg = (n, cls, label) => `<span class="cov-seg ${cls}" style="width:${(100 * n / c.total).toFixed(2)}%" title="${label}: ${n.toLocaleString()} cards (${pct(n)}%)"></span>`;
@@ -2056,8 +2056,7 @@ function impJumpPlay(idx) {
     const d = profile.decks[idx];
     closeModal();
     showView('play');
-    if (d && typeof PLAYSEL === 'object') { PLAYSEL.type = d.format; PLAYSEL.lane = 'all'; PLAYSEL.q = ''; }
-    if (typeof playPickDeck === 'function') playPickDeck(idx);
+        if (typeof playPickDeck === 'function') playPickDeck(idx);
 }
 function impJumpLab(idx) {
     closeModal();
@@ -2092,7 +2091,7 @@ function finishImport(buy) {
         profile.usd = Math.round(((profile.usd || 0) - cost) * 100) / 100;
         (profile.shopLedger = profile.shopLedger || []).push({ day: profile.shopDay || 1, note: `Bought ${plan.reduce((a, p) => a + p.buy, 0)} cards for an imported deck`, usd: -cost });
     }
-    const deck = { id: `d${Date.now()}`, name: IMP.name || (commander ? CARDS.get(commander).name + (commander2 ? ' & ' + CARDS.get(commander2).name.split(',')[0] : '') : 'Imported deck'), format: fmt, cards, commander, commander2, starter: false, imported: true };
+    const deck = { id: `d${Date.now()}`, origin: 'imported', name: IMP.name || (commander ? CARDS.get(commander).name + (commander2 ? ' & ' + CARDS.get(commander2).name.split(',')[0] : '') : 'Imported deck'), format: fmt, cards, commander, commander2, starter: false, imported: true };
     profile.decks.push(deck);
     const newIdx = profile.decks.length - 1;
     saveProfile();
@@ -2186,26 +2185,6 @@ async function listToOppDeck(text, wantFormat) {
     }
     return { name: commander ? commander.name : 'Pasted deck', format, commander, commander2, entries, swapped, source: `pasted decklist${swapped ? `, ${swapped} cards swapped for lands` : ''}` };
 }
-function pasteOpponentDialog() {
-    menuSheet('📋 Face a pasted decklist', `
-        <p class="note">Paste any list (Moxfield <strong>Export → Copy</strong>, MTGA or plain text). It's the opponent's deck, so it's free. Cards the game can't run yet become basic lands of its colors.</p>
-        <textarea id="oppText" rows="12" spellcheck="false" aria-label="Opponent's decklist">${esc(chosenOpponent && chosenOpponent.type === 'list' ? chosenOpponent.text : '')}</textarea>
-        <div class="row" style="margin-top:8px;"><button class="btn primary" onclick="useOppList()">Use this deck</button><span class="note" id="oppTextNote"></span></div>`);
-    $('sheetHost').querySelector('.sheet').classList.add('wide');
-}
-async function useOppList() {
-    const text = $('oppText').value;
-    $('oppTextNote').textContent = 'Reading the list...';
-    try {
-        const deck = profile.decks[$('playDeck').value];
-        const gen = await listToOppDeck(text, deck && deck.format === 'commander' ? 'commander' : null);
-        chosenOpponent = { type: 'list', key: 'list', text, gen, name: gen.name };
-        closeSheet();
-        renderOpponents();
-        toast(`Opponent: ${gen.name}${gen.swapped ? ` (${gen.swapped} cards swapped for lands)` : ''}.`);
-    } catch (e) { $('oppTextNote').textContent = e.message; }
-}
-
 // ---- Face any commander: EDHREC's average deck for it ----
 // EDHREC's page name: "Atraxa, Praetors' Voice" -> atraxa-praetors-voice
 function edhrecSlug(name) {
@@ -2224,20 +2203,6 @@ function suggestCommanders(q) {
         } catch (e) { /* suggestions are optional */ }
     }, 250);
 }
-async function faceCommander(random) {
-    const name = $('cmdFind').value.trim();
-    if (!name) return;
-    $('cmdFindNote').textContent = 'Looking for its EDHREC deck...';
-    const slug = edhrecSlug(name);
-    try {
-        const res = await fetch(`${EDH}/average-decks/${slug}.json`);
-        if (!res.ok) throw new Error();
-        chosenOpponent = { type: 'commander', key: slug, name, random: !!random };
-        $('cmdFindNote').textContent = '';
-        renderOpponents();
-    } catch (e) { $('cmdFindNote').textContent = `EDHREC has no deck for "${name}". Check the spelling (pick from the suggestions).`; }
-}
-
 // ---------------------------------------------------------------------
 // Theme decks (Modern) and Commander decks, for opponents and starters
 // ---------------------------------------------------------------------
@@ -2389,6 +2354,10 @@ const VERIFIED_DECKS = [
     { key: "ecc_dance", name: "Lorwyn Eclipsed Commander: Dance of the Elements (Commander precon)", colors: ["W", "U", "B", "R", "G"], desc: "Five-color Ashling, the Limitless: Elementals, evoke and vivid (Wizards' official Lorwyn Eclipsed Commander deck, ECC)", checked: '2026-12-12', text: "1 Mass of Mysteries\n1 Elemental Spectacle\n1 Springleaf Parade\n1 Jubilation\n1 Impulsivity\n1 Lamentation\n1 Belonging\n1 Subterfuge\n1 Rain-Slicked Copse\n1 Sodden Verdure\n1 Abundant Countryside\n1 Endurance\n1 Fury\n1 Haunting Voyage\n1 Avenger of Zendikar\n1 Cavalier of Thorns\n1 Greenwarden of Murasa\n1 Selvala, Heart of the Wilds\n1 Titan of Industry\n1 Muldrotha, the Gravetide\n1 Omnath, Locus of Rage\n1 Yarok, the Desecrated\n1 Omnath, Locus of the Roil\n1 Timeless Lotus\n1 Shatter the Sky\n1 Hoofprints of the Stag\n1 Slithermuse\n1 Descendants' Fury\n1 Blasphemous Act\n1 Cream of the Crop\n1 Kindred Summons\n1 Bane of Progress\n1 Realmwalker\n1 Return of the Wildspeaker\n1 Faeburrow Elder\n1 Vernal Sovereign\n1 Horde of Notions\n1 Maelstrom Wanderer\n1 Jegantha, the Wellspring\n1 Chromatic Lantern\n1 Primal Beyond\n1 Raging Ravine\n1 Exotic Orchard\n1 Flamekin Village\n1 Path to Exile\n1 Mulldrifter\n1 Reality Shift\n1 Shriekmaw\n1 Shimmercreep\n1 Flamebraider\n1 Crib Swap\n1 Secluded Courtyard\n1 Sol Ring\n1 Command Tower\n1 Arcane Signet\n1 Distant Melody\n1 Incandescent Soulstoke\n1 Eclipsed Flamekin\n1 Foundation Breaker\n1 Garruk's Uprising\n1 Risen Reef\n1 Fellwar Stone\n1 Unclaimed Territory\n1 Ancient Ziggurat\n1 Frontier Bivouac\n1 Sandsteppe Citadel\n1 Savage Lands\n1 Opulent Palace\n1 Seaside Citadel\n1 Jungle Shrine\n1 Smokebraider\n1 Ingot Chewer\n1 Fertile Ground\n1 Abundant Growth\n1 Kodama's Reach\n1 Cultivate\n1 Path of Ancestry\n1 Thriving Grove\n1 Thriving Heath\n1 Thriving Isle\n1 Opal Palace\n1 Thriving Bluff\n1 Thriving Moor\n2 Plains\n2 Island\n2 Swamp\n2 Mountain\n8 Forest\n\n1 Ashling, the Limitless" },
     { key: "onc_corrupting", name: "Phyrexia: All Will Be One Commander: Corrupting Influence (Commander precon)", colors: ["W", "B", "G"], desc: "Abzan Ixhel, Scion of Atraxa: toxic and poison counters, proliferate and stealing from poisoned opponents. (Wizards' official Phyrexia: All Will Be One Commander deck, ONC)", checked: '2026-12-24', text: "1 Bilious Skulldweller\n1 Blight Mamba\n1 Blightbelly Rat\n1 Cankerbloom\n1 Contaminant Grafter\n1 Evolution Sage\n1 Glissa's Retriever\n1 Grateful Apparition\n1 Ichor Rats\n1 Ichorclaw Myr\n1 Mycosynth Fiend\n1 Myr Convert\n1 Norn's Choirmaster\n1 Pestilent Syphoner\n1 Phyrexian Swarmlord\n1 Plague Myr\n1 Plague Stinger\n1 Scavenging Ooze\n1 Venomous Brutalizer\n1 Viridian Corrupter\n1 Vishgraz, the Doomhive\n1 Windborn Muse\n1 Caress of Phyrexia\n1 Culling Ritual\n1 Cultivate\n1 Expand the Sphere\n1 Feed the Infection\n1 Fumigate\n1 Geth's Summons\n1 Infectious Inquiry\n1 Merciless Eviction\n1 Night's Whisper\n1 Noxious Assault\n1 Painful Truths\n1 Phyresis Outbreak\n1 Phyrexian Rebirth\n1 Unnatural Restoration\n1 Vat Emergence\n1 Wurmquake\n1 Beast Within\n1 Carrion Call\n1 Mortify\n1 Noxious Revival\n1 Putrefy\n1 Swords to Plowshares\n1 Vraska's Fall\n1 Ghostly Prison\n1 Moldervine Reclamation\n1 Norn's Decree\n1 Arcane Signet\n1 Chromatic Lantern\n1 Commander's Sphere\n1 Contagion Clasp\n1 Fellwar Stone\n1 Glistening Sphere\n1 Golgari Signet\n1 Grafted Exoskeleton\n1 Norn's Annex\n1 Phyrexian Atlas\n1 Sol Ring\n1 Trailblazer's Boots\n1 Bojuka Bog\n1 Canopy Vista\n1 Command Tower\n1 Exotic Orchard\n1 Fortified Village\n1 Karn's Bastion\n1 Krosan Verge\n1 Myriad Landscape\n1 Necroblossom Snarl\n1 Path of Ancestry\n1 Sandsteppe Citadel\n1 Shineshadow Snarl\n1 Sungrass Prairie\n1 Tainted Field\n1 Tainted Wood\n1 Temple of Malady\n1 Temple of Plenty\n1 Temple of Silence\n6 Plains\n6 Swamp\n8 Forest\n\n1 Ixhel, Scion of Atraxa" },
     { key: "onc_rebellion", name: "Phyrexia: All Will Be One Commander: Rebellion Rising (Commander precon)", colors: ["R", "W"], desc: "Boros Neyali, Suns' Vanguard: tokens, Equipment and extra combats. (Wizards' official Phyrexia: All Will Be One Commander deck, ONC)", checked: '2026-12-24', text: "1 Elspeth Tirel\n1 Adriana, Captain of the Guard\n1 Dragonmaster Outcast\n1 Emeria Angel\n1 Goldnight Commander\n1 Harmonious Archon\n1 Jor Kadeen, the Prevailer\n1 Legion Warboss\n1 Loyal Apprentice\n1 Mentor of the Meek\n1 Myr Battlesphere\n1 Otharri, Suns' Glory\n1 Phantom General\n1 Prava of the Steel Legion\n1 Siege-Gang Commander\n1 Silverwing Squadron\n1 Solemn Simulacrum\n1 Boros Charm\n1 Call the Coppercoats\n1 Clever Concealment\n1 Flawless Maneuver\n1 Generous Gift\n1 Midnight Haunting\n1 Path to Exile\n1 White Sun's Zenith\n1 Battle Screech\n1 Chain Reaction\n1 Collective Effort\n1 Cut a Deal\n1 Finale of Glory\n1 Goldwardens' Gambit\n1 Hate Mirage\n1 Heroic Reinforcements\n1 Hordeling Outburst\n1 Hour of Reckoning\n1 Increasing Devotion\n1 Martial Coup\n1 Rip Apart\n1 Assemble the Legion\n1 Court of Grace\n1 Felidar Retreat\n1 Intangible Virtue\n1 Roar of Resistance\n1 Arcane Signet\n1 Boros Signet\n1 Commander's Sphere\n1 Fellwar Stone\n1 Glimmer Lens\n1 Hexplate Wallbreaker\n1 Idol of Oblivion\n1 Kemba's Banner\n1 Loxodon Warhammer\n1 Mace of the Valiant\n1 Mask of Memory\n1 Maul of the Skyclaves\n1 Mind Stone\n1 Sol Ring\n1 Soul-Guide Lantern\n1 Staff of the Storyteller\n1 Talisman of Conviction\n1 Vulshok Factory\n1 Boros Garrison\n1 Buried Ruin\n1 Castle Ardenvale\n1 Castle Embereth\n1 Command Tower\n1 Exotic Orchard\n1 Forgotten Cave\n1 Furycalm Snarl\n1 Kher Keep\n1 Myriad Landscape\n1 Path of Ancestry\n1 Secluded Steppe\n1 Slayers' Stronghold\n1 Temple of Triumph\n1 Temple of the False God\n1 Windbrisk Heights\n11 Plains\n11 Mountain\n\n1 Neyali, Suns' Vanguard" },
+    { key: "afc_aura", name: "Forgotten Realms Commander: Aura of Courage (Commander precon)", colors: ["W", "G"], desc: "Selesnya Galea, Kindler of Hope: Auras, Equipment and casting them from the top of your library. (Wizards' official Adventures in the Forgotten Realms Commander deck)", checked: '2026-12-27', text: "1 Angel of Finality\n1 Puresteel Paladin\n1 Realm-Cloaked Giant // Cast Off\n1 Sram, Senior Edificer\n1 Prognostic Sphinx\n1 Cold-Eyed Selkie\n1 Fleecemane Lion\n1 Knight of Autumn\n1 Riverwise Augur\n1 Acidic Slime\n1 Paradise Druid\n1 Winds of Rath\n1 Serum Visions\n1 Nature's Lore\n1 Heroic Intervention\n1 Valorous Stance\n1 Brainstorm\n1 Bant Charm\n1 Argentum Armor\n1 Basilisk Collar\n1 Masterwork of Ingenuity\n1 Moonsilver Spear\n1 Sword of the Animist\n1 Behemoth Sledge\n1 Arcane Signet\n1 Colossus Hammer\n1 Explorer's Scope\n1 Sol Ring\n1 Swiftfoot Boots\n1 Viridian Longbow\n1 Imprisoned in the Moon\n1 Greater Good\n1 Verdant Embrace\n1 Angelic Gift\n1 Gryff's Boon\n1 Curse of Verbosity\n1 Eel Umbra\n1 Psychic Impetus\n1 Abundant Growth\n1 Fertile Ground\n1 Kenrith's Transformation\n1 Rancor\n1 Utopia Sprawl\n1 Wild Growth\n1 Shielding Plax\n1 Canopy Vista\n1 Exotic Orchard\n1 Fortified Village\n1 Lumbering Falls\n1 Port Town\n1 Prairie Stream\n1 Skycloud Expanse\n1 Sungrass Prairie\n1 Evolving Wilds\n1 Azorius Chancery\n1 Bant Panorama\n1 Command Tower\n1 Flood Plain\n1 Grasslands\n1 Halimar Depths\n1 Mishra's Factory\n1 Path of Ancestry\n1 Seaside Citadel\n1 Simic Growth Chamber\n1 Terramorphic Expanse\n1 Thriving Grove\n1 Thriving Heath\n1 Thriving Isle\n1 Vitu-Ghazi, the City-Tree\n4 Island\n8 Forest\n2 Plains\n1 Storvald, Frost Giant Jarl\n1 Fey Steed\n1 Holy Avenger\n1 Mantle of the Ancients\n1 Robe of Stars\n1 Valiant Endeavor\n1 Diviner's Portent\n1 Netherese Puzzle-Ward\n1 Winged Boots\n1 Belt of Giant Strength\n1 Song of Inspiration\n1 Catti-brie of Mithral Hall\n1 Ride the Avalanche\n1 Clay Golem\n1 Ebony Fly\n1 Sword of Hours\n\n1 Galea, Kindler of Hope" },
+    { key: "afc_draconic", name: "Forgotten Realms Commander: Draconic Rage (Commander precon)", colors: ["R", "G"], desc: "Gruul Vrondiss, Rage of Ancients: dice rolls, Dragons and Barbarians. (Wizards' official Adventures in the Forgotten Realms Commander deck)", checked: '2026-12-27', text: "1 Bogardan Hellkite\n1 Demanding Dragon\n1 Dragonmaster Outcast\n1 Hoard-Smelter Dragon\n1 Opportunistic Dragon\n1 Scourge of Valkas\n1 Shivan Hellkite\n1 Skyline Despot\n1 Skyship Stalker\n1 Taurean Mauler\n1 Terror of Mount Velus\n1 Thunderbreak Regent\n1 Chameleon Colossus\n1 Atarka, World Render\n1 Anger\n1 Dragonlord's Servant\n1 Savage Ventmaw\n1 Dragonspeaker Shaman\n1 Chain Reaction\n1 Rishkar's Expertise\n1 Shamanic Revelation\n1 Rile\n1 Cultivate\n1 Explore\n1 Rampant Growth\n1 Magmaquake\n1 Spit Flame\n1 Decree of Savagery\n1 Kindred Summons\n1 Return of the Wildspeaker\n1 Beast Within\n1 Return to Nature\n1 Dragon's Hoard\n1 Arcane Signet\n1 Commander's Sphere\n1 Gruul Signet\n1 Heirloom Blade\n1 Sol Ring\n1 Gratuitous Violence\n1 Outpost Siege\n1 Warstorm Surge\n1 Colossal Majesty\n1 Garruk's Uprising\n1 Cinder Glade\n1 Crucible of the Spirit Dragon\n1 Exotic Orchard\n1 Game Trail\n1 Haven of the Spirit Dragon\n1 Mossfire Valley\n1 Mosswort Bridge\n1 Command Tower\n1 Desert\n1 Gruul Turf\n1 Path of Ancestry\n12 Mountain\n15 Forest\n1 Klauth, Unrivaled Ancient\n1 Berserker's Frenzy\n1 Chaos Dragon\n1 Maddening Hex\n1 Vengeful Ancestor\n1 Bag of Tricks\n1 Druid of Purification\n1 Indomitable Might\n1 Neverwinter Hydra\n1 Wild Endeavor\n1 Dragonborn Champion\n1 Klauth's Will\n1 Wulfgar of Icewind Dale\n1 Barbarian Class\n1 Earth-Cult Elemental\n1 Component Pouch\n1 Sword of Hours\n1 Underdark Rift\n\n1 Vrondiss, Rage of Ancients" },
+    { key: "afc_dungeons", name: "Forgotten Realms Commander: Dungeons of Death (Commander precon)", colors: ["W", "U", "B"], desc: "Esper Sefris of the Hidden Ways: venturing into dungeons and reanimating from the graveyard. (Wizards' official Adventures in the Forgotten Realms Commander deck)", checked: '2026-12-27', text: "1 Cataclysmic Gearhulk\n1 Eternal Dragon\n1 Karmic Guide\n1 Sun Titan\n1 Sunblast Angel\n1 Champion of Wits\n1 Curator of Mysteries\n1 Phantasmal Image\n1 Doomed Necromancer\n1 Ashen Rider\n1 Baleful Strix\n1 Hostage Taker\n1 Solemn Simulacrum\n1 Ronom Unicorn\n1 Wall of Omens\n1 Merfolk Looter\n1 Mulldrifter\n1 Murder of Crows\n1 Plaguecrafter\n1 Reassembling Skeleton\n1 Shriekmaw\n1 Cloudblazer\n1 Necrotic Sliver\n1 Obsessive Stitcher\n1 Burnished Hart\n1 Meteor Golem\n1 Necromantic Selection\n1 Unburial Rites\n1 Victimize\n1 Utter End\n1 Swords to Plowshares\n1 Forbidden Alchemy\n1 Despark\n1 Vanish into Memory\n1 Arcane Signet\n1 Commander's Sphere\n1 Fellwar Stone\n1 Sol Ring\n1 Wayfarer's Bauble\n1 Lightning Greaves\n1 Propaganda\n1 Choked Estuary\n1 Darkwater Catacombs\n1 Exotic Orchard\n1 Geier Reach Sanitarium\n1 High Market\n1 Nimbus Maze\n1 Port Town\n1 Prairie Stream\n1 Sunken Hollow\n1 Evolving Wilds\n1 Arcane Sanctum\n1 Azorius Chancery\n1 Command Tower\n1 Dimir Aqueduct\n1 Esper Panorama\n1 Orzhov Basilica\n1 Terramorphic Expanse\n1 Thriving Heath\n1 Thriving Isle\n1 Thriving Moor\n7 Plains\n5 Island\n7 Swamp\n1 Nihiloor\n1 Immovable Rod\n1 Radiant Solar\n1 Revivify\n1 Thorough Investigation\n1 Arcane Endeavor\n1 Minn, Wily Illusionist\n1 Phantom Steed\n1 Rod of Absorption\n1 Grave Endeavor\n1 Wand of Orcus\n1 Extract Brain\n1 Midnight Pathlighter\n1 Minimus Containment\n1 Hama Pashar, Ruin Seeker\n1 Dungeon Map\n1 Bucknard's Everfull Purse\n1 Clay Golem\n1 Component Pouch\n\n1 Sefris of the Hidden Ways" },
+    { key: "afc_portal", name: "Forgotten Realms Commander: Planar Portal (Commander precon)", colors: ["U", "B", "R"], desc: "Grixis Prosper, Tome-Bound: exile and cast cards, dice and the d20. (Wizards' official Adventures in the Forgotten Realms Commander deck)", checked: '2026-12-27', text: "1 Chittering Witch\n1 Fiend of the Shadows\n1 Gonti, Lord of Luxury\n1 Marionette Master\n1 Ogre Slumlord\n1 Piper of the Swarm\n1 Pontiff of Blight\n1 Dark-Dweller Oracle\n1 Dire Fleet Daredevil\n1 Dream Pillager\n1 Etali, Primal Storm\n1 Izzet Chemister\n1 Tectonic Giant\n1 Loyal Apprentice\n1 Consuming Vapors\n1 Hex\n1 Apex of Power\n1 Disrupt Decorum\n1 Ignite the Future\n1 Phthisis\n1 Light Up the Stage\n1 Throes of Chaos\n1 Vandalblast\n1 Chaos Warp\n1 Commune with Lava\n1 Bedevil\n1 Bituminous Blast\n1 Rakdos Charm\n1 Terminate\n1 Chaos Wand\n1 Arcane Signet\n1 Commander's Sphere\n1 Fellwar Stone\n1 Mind Stone\n1 Orazca Relic\n1 Rakdos Signet\n1 Sol Ring\n1 Talisman of Indulgence\n1 Unstable Obelisk\n1 Dead Man's Chest\n1 Theater of Horrors\n1 Shiny Impetus\n1 Exotic Orchard\n1 Foreboding Ruins\n1 Shadowblood Ridge\n1 Smoldering Marsh\n1 Spinerock Knoll\n1 Bojuka Bog\n1 Command Tower\n1 Mortuary Mire\n1 Rakdos Carnarium\n1 Tainted Peak\n1 Zhalfirin Void\n14 Swamp\n13 Mountain\n1 Karazikar, the Eye Tyrant\n1 Bag of Devouring\n1 Danse Macabre\n1 Death Tyrant\n1 Grim Hireling\n1 Hellish Rebuke\n1 Lorcan, Warlock Collector\n1 Fiendlash\n1 Reckless Endeavor\n1 Share the Spoils\n1 Wild-Magic Sorcerer\n1 Fevered Suspicion\n1 Hurl Through Hell\n1 Warlock Class\n1 Chaos Channeler\n1 You Find Some Prisoners\n1 Bucknard's Everfull Purse\n1 Ebony Fly\n1 Underdark Rift\n\n1 Prosper, Tome-Bound" },
     { key: "mic_coven", name: "Midnight Hunt Commander: Coven Counters (Commander precon)", colors: ["W","G"], desc: "Leinore, Autumn Sovereign: Humans, +1/+1 counters and coven (three different powers). (Wizards' official Innistrad: Midnight Hunt Commander deck)", checked: '2026-12-27', text: "1 Angel of Glory's Rise\n1 Bastion Protector\n1 Custodi Soulbinders\n1 Dearly Departed\n1 Herald of War\n1 Knight of the White Orchid\n1 Mikaeus, the Lunarch\n1 Odric, Master Tactician\n1 Riders of Gavony\n1 Victory's Envoy\n1 Champion of Lambholt\n1 Gyre Sage\n1 Kessig Cagebreakers\n1 Somberwald Sage\n1 Verdurous Gearhulk\n1 Wild Beastmaster\n1 Heron's Grace Champion\n1 Sigarda, Heron's Grace\n1 Abzan Falconer\n1 Ainok Bond-Kin\n1 Elite Scaleguard\n1 Orzhov Advokist\n1 Avacyn's Pilgrim\n1 Eternal Witness\n1 Yavimaya Elder\n1 Enduring Scalelord\n1 Juniper Order Ranger\n1 Trostani's Summoner\n1 Cleansing Nova\n1 Hour of Reckoning\n1 Shamanic Revelation\n1 Bestial Menace\n1 Biogenic Upgrade\n1 Growth Spasm\n1 Unbreakable Formation\n1 Return to Dust\n1 Swords to Plowshares\n1 Beast Within\n1 Inspiring Call\n1 Lifecrafter's Bestiary\n1 Arcane Signet\n1 Sol Ring\n1 Swiftfoot Boots\n1 Talisman of Unity\n1 Citadel Siege\n1 Death's Presence\n1 Canopy Vista\n1 Exotic Orchard\n1 Fortified Village\n1 Sungrass Prairie\n1 Temple of Plenty\n1 Blighted Woodland\n1 Command Tower\n1 Krosan Verge\n1 Myriad Landscape\n1 Path of Ancestry\n1 Rogue's Passage\n1 Selesnya Sanctuary\n1 Temple of the False God\n12 Forest\n12 Plains\n1 Kyler, Sigardian Emissary\n1 Celestial Judgment\n1 Curse of Conformity\n1 Moorland Rescuer\n1 Sigarda's Vanguard\n1 Stalwart Pathlighter\n1 Wall of Mourning\n1 Celebrate the Harvest\n1 Curse of Clinging Webs\n1 Heronblade Elite\n1 Kurbis, Harvest Celebrant\n1 Ruinous Intrusion\n1 Sigardian Zealot\n1 Somberwald Beastmaster\n1 Dawnhart Wardens\n1 Moonsilver Key\n\n1 Leinore, Autumn Sovereign" },
     { key: "mic_undead", name: "Midnight Hunt Commander: Undead Unleashed (Commander precon)", colors: ["U","B"], desc: "Wilhelt, the Rotcleaver: Zombies, decayed tokens and mill. (Wizards' official Innistrad: Midnight Hunt Commander deck)", checked: '2026-12-27', text: "1 Liliana, Death's Majesty\n1 Forgotten Creation\n1 Havengul Runebinder\n1 Stitcher Geralf\n1 Undead Alchemist\n1 Butcher of Malakir\n1 Cemetery Reaper\n1 Death Baron\n1 Diregraf Colossus\n1 Eater of Hope\n1 Gravespawn Sovereign\n1 Midnight Reaper\n1 Overseer of the Damned\n1 Gisa and Geralf\n1 Eternal Skylord\n1 Corpse Augur\n1 Fleshbag Marauder\n1 Liliana's Devotee\n1 Lord of the Accursed\n1 Spark Reaper\n1 Undead Augur\n1 Diregraf Captain\n1 Gleaming Overseer\n1 Ruthless Deathfang\n1 Hour of Eternity\n1 Army of the Damned\n1 Dark Salvation\n1 Dread Summons\n1 Zombie Apocalypse\n1 Distant Melody\n1 Feed the Swarm\n1 Syphon Flesh\n1 Aetherspouts\n1 Go for the Throat\n1 Arcane Signet\n1 Charcoal Diamond\n1 Commander's Sphere\n1 Sky Diamond\n1 Sol Ring\n1 Talisman of Dominance\n1 Rooftop Storm\n1 Dreadhorde Invasion\n1 Endless Ranks of the Dead\n1 Liliana's Mastery\n1 Open the Graves\n1 Choked Estuary\n1 Darkwater Catacombs\n1 Exotic Orchard\n1 Sunken Hollow\n1 Temple of Deceit\n1 Bojuka Bog\n1 Command Tower\n1 Dimir Aqueduct\n1 Mortuary Mire\n1 Myriad Landscape\n1 Path of Ancestry\n1 Tainted Isle\n1 Unclaimed Territory\n12 Island\n15 Swamp\n1 Eloise, Nephalia Sleuth\n1 Cleaver Skaab\n1 Curse of Unbinding\n1 Drown in Dreams\n1 Empty the Laboratory\n1 Hordewing Skaab\n1 Shadow Kin\n1 Crowded Crypt\n1 Curse of the Restless Dead\n1 Ghouls' Night Out\n1 Gorex, the Tombshell\n1 Prowling Geistcatcher\n1 Ravenous Rotbelly\n1 Tomb Tyrant\n\n1 Wilhelt, the Rotcleaver" },
     { key: "voc_spirit", name: "Crimson Vow Commander: Spirit Squadron (Commander precon)", colors: ["W","U"], desc: "Millicent, Restless Revenant: flying Spirits, tapping down attackers and making more Spirit tokens. (Wizards' official Innistrad: Crimson Vow Commander deck)", checked: '2026-12-26', text: "1 Dovin, Grand Arbiter\n1 Donal, Herald of Wings\n1 Rhoda, Geist Avenger\n1 Timin, Youthful Geist\n1 Drogskol Reinforcements\n1 Priest of the Blessed Graf\n1 Ethereal Investigator\n1 Spectral Arcanist\n1 Angel of Flight Alabaster\n1 Boreas Charger\n1 Bygone Bishop\n1 Custodi Soulbinders\n1 Hallowed Spiritkeeper\n1 Hanged Executioner\n1 Karmic Guide\n1 Knight of the White Orchid\n1 Mentor of the Meek\n1 Mirror Entity\n1 Oyobi, Who Split the Heavens\n1 Remorseful Cleric\n1 Twilight Drover\n1 Windborn Muse\n1 Ghostly Pilferer\n1 Kami of the Crescent Moon\n1 Rattlechains\n1 Shacklegeist\n1 Supreme Phantom\n1 Geist of Saint Traft\n1 Custodi Squire\n1 Spectral Shepherd\n1 Nebelgast Herald\n1 Sire of the Storm\n1 Spectral Sailor\n1 Drogskol Captain\n1 Storm of Souls\n1 Haunting Imitation\n1 Fell the Mighty\n1 Kirtar's Wrath\n1 Flood of Tears\n1 Distant Melody\n1 Sudden Salvation\n1 Occult Epiphany\n1 Disorder in the Court\n1 Benevolent Offering\n1 Crush Contraband\n1 Swords to Plowshares\n1 Arcane Denial\n1 Midnight Clock\n1 Arcane Signet\n1 Azorius Locket\n1 Azorius Signet\n1 Commander's Sphere\n1 Marble Diamond\n1 Sky Diamond\n1 Sol Ring\n1 Haunted Library\n1 Breath of the Sleepless\n1 Promise of Bunrei\n1 Imprisoned in the Moon\n1 Verity Circle\n1 Darksteel Mutation\n1 Field of Souls\n1 Ghostly Prison\n1 Reconnaissance Mission\n1 Exotic Orchard\n1 Moorland Haunt\n1 Port Town\n1 Prairie Stream\n1 Skycloud Expanse\n1 Temple of Enlightenment\n1 Azorius Chancery\n1 Command Tower\n1 Myriad Landscape\n1 Path of Ancestry\n1 Temple of the False God\n1 Unclaimed Territory\n12 Plains\n11 Island\n\n1 Millicent, Restless Revenant" },
@@ -2611,126 +2580,179 @@ let podSize = Number(store.get('podSize', 2)) || 2;
 function setPodSize(n) { podSize = n; store.set('podSize', n); if (n > 2 && !chosenOpponent) chosenOpponent = { type: 'random', fmt: 'commander', name: 'Random playable deck' }; renderOpponents(); }
 function podChipsHTML(deck) {
     if (deck.format !== 'commander') return '';
-    return `<div class="chips" style="margin:0 0 10px;" role="group" aria-label="Players at the table"><span class="note" style="align-self:center;">Table:</span>${[[2, '⚔️ 1 vs 1'], [3, '👥 3 players'], [4, '👥 4 players']].map(([n, t]) => `<button type="button" class="chip${podSize === n ? ' on' : ''}" onclick="setPodSize(${n})">${t}</button>`).join('')}</div>${podSize > 2 ? `<p class="note" style="margin-bottom:10px;">Free-for-all: pick a deck for every seat below; each one is a random playable Commander deck unless you choose. Last player standing wins; 21 damage from one commander knocks a player out.</p>${podSeatPickersHTML(deck)}` : ''}`;
+    return `<div class="chips" style="margin:0 0 10px;" role="group" aria-label="Players at the table"><span class="note" style="align-self:center;">Table:</span>${[[2, '⚔️ 1 vs 1'], [3, '👥 3 players'], [4, '👥 4 players']].map(([n, t]) => `<button type="button" class="chip${podSize === n ? ' on' : ''}" onclick="setPodSize(${n})">${t}</button>`).join('')}</div>${podSize > 2 ? `<p class="note" style="margin-bottom:10px;">Free-for-all: pick a deck for every seat below; each one is a random playable Commander deck unless you choose. Last player standing wins; 21 damage from one commander knocks a player out.</p>` : ''}`;
 }
-// Choose the deck for each extra seat of a pod (2026-11-11, owner: "choose every one of my opponents decks, or randomize them so I always have a choice"). Default is a new random deck every game.
+// Choose the deck for each extra seat of a pod (2026-11-11, owner: "choose every one of my opponents decks, or randomize them so I always have a choice").
+// Every seat opens the deck chooser (16r-deck-chooser.js, 2026-12-28). Default is a new random deck every game. A seat's pick is a string:
+// 'random', 'v|<key>', 's|<who>|<idx>', 'c|<edhrec slug>|<name>' (average deck), 'cr|<slug>|<name>' (random build) or 'l|<name>' (a pasted list, kept in podSeatList).
 let podSeatPick = store.get('podSeatPick', []) || [];
-function setPodSeat(k, v) { podSeatPick[k] = v; store.set('podSeatPick', podSeatPick); renderVs(); }
-function podSeatOptions(deck) {
-    const groups = savedOpponentGroups(deck);
-    return `<option value="random">🎲 Random deck (new every game)</option>
-        <optgroup label="✅ Fully working decks">${VERIFIED_DECKS.map(v => `<option value="v|${esc(v.key)}">${esc(v.name || v.key)}</option>`).join('')}</optgroup>
-        ${groups.map(g => `<optgroup label="${esc(g.label)}">${g.decks.map(({ d, i }) => `<option value="s|${esc(g.who)}|${i}">${esc(d.name)}</option>`).join('')}</optgroup>`).join('')}`;
-}
-// Seat 2 (the opponent next to you) works like the other seats (2026-11-11, owner: "make seat 2 work just like seat 3 and 4"): the same drop-down. It sets the same
-// chosenOpponent the tabs below set, so "Pick a commander" and "Paste a list" still work and show up here as "Chosen below".
-function seat2Value() {
+let podSeatList = store.get('podSeatList', []) || [];
+function setPodSeat(k, v) { podSeatPick[k] = v; store.set('podSeatPick', podSeatPick); renderOpponents(); }
+// The opponent next to you (seat 2, or the only one in a duel) as the same kind of string
+function oppValue() {
     const o = chosenOpponent;
-    if (!o) return 'random';
+    if (!o) return '';
     if (o.type === 'random') return 'random';
     if (o.type === 'verified') return 'v|' + o.key;
     if (o.type === 'saved') return 's|' + o.who + '|' + o.idx;
-    return 'custom';
+    if (o.type === 'theme') return 'theme|' + o.key;
+    if (o.type === 'precon') return 'p|' + o.key;
+    if (o.type === 'commander') return (o.random ? 'cr|' : 'c|') + o.key + '|' + (o.name || o.key);
+    return 'list';
 }
-function setSeat2(v) {
-    const [kind, a, b] = v.split('|');
-    if (kind === 'v') chooseVerifiedOpp(a);
-    else if (kind === 's') chooseSavedOpponent(a, Number(b));
-    else if (kind === 'random') chooseOpponent({ type: 'random', fmt: 'commander', name: 'Random playable deck' });
+// Set the opponent from what the chooser gave back
+function setOpponentValue(x, fmt) {
+    const [kind, a, ...rest] = String(x.value).split('|');
+    if (kind === 'random') chooseOpponent({ type: 'random', fmt: fmt === 'commander' ? 'commander' : 'modern', name: 'Random playable deck' });
+    else if (kind === 'v') chooseVerifiedOpp(a);
+    else if (kind === 's') chooseSavedOpponent(a, Number(rest[0]));
+    else if (kind === 'theme') chooseOpponent({ type: 'theme', key: a, name: x.name });
+    else if (kind === 'p') chooseOpponent({ type: 'precon', key: a, name: x.name });
+    else if (kind === 'c' || kind === 'cr') chooseOpponent({ type: 'commander', key: a, name: rest.join('|'), random: kind === 'cr' });
+    else if (kind === 'list') chooseOpponent({ type: 'list', key: 'list', text: x.text, gen: x.gen, name: x.name });
+}
+// Which opponents there can be against your deck, and the chooser for one seat (seat 2 is the opponent next to you)
+function chooseSeatDeck(seat) {
+    const deck = profile.decks[$('playDeck').value]; if (!deck) return;
+    const fmt = deck.format === 'limited' ? 'casual' : deck.format;
+    const items = savedOpponentGroups(deck).flatMap(g => g.decks.map(({ d, i }) => dchSavedItem(g.who, d, i, `s|${g.who}|${i}`)));
+    if (fmt === 'commander') items.push(...VERIFIED_DECKS.map(v => dchVerifiedItem(v)));
+    if (fmt === 'modern' && seat === 2) items.push(...MODERN_THEMES.map(dchThemeItem));
+    openDeckChooser({
+        title: seat === 2 ? (podSize > 2 && fmt === 'commander' ? 'Deck for seat 2 (next to you)' : 'Your opponent’s deck') : `Deck for seat ${seat}`,
+        items, format: fmt, value: seat === 2 ? oppValue() : podSeatPick[seat - 3] || 'random',
+        later: fmt === 'casual' ? () => dchLibrary() : null,
+        special: fmt === 'commander' ? ['surprise', 'commander', 'paste'] : fmt === 'modern' ? ['surprise', 'paste'] : ['paste'],
+        pasteText: seat === 2 && chosenOpponent && chosenOpponent.type === 'list' ? chosenOpponent.text : podSeatList[seat - 3] || '',
+        onPick: x => {
+            if (seat === 2) { setOpponentValue(x, fmt); return; }
+            const k = seat - 3;
+            if (x.value === 'list') { podSeatList[k] = x.text; store.set('podSeatList', podSeatList); setPodSeat(k, 'l|' + x.name); }
+            else setPodSeat(k, x.value);
+        }
+    });
+}
+// The deck for an extra pod seat, from its pick (06-engine.js startMatch); null means roll a random one
+async function podPickDeck(pick, k) {
+    const [kind, a, ...rest] = String(pick || 'random').split('|');
+    if (kind === 'v') {
+        const v = VERIFIED_DECKS.find(x => x.key === a); if (!v) return null;
+        const d = await listToOppDeck(v.text, 'commander'); d.source = `fully working deck (checked ${v.checked})`; if (v.style && PLAYSTYLES[v.style]) d.aiStyle = v.style;
+        return d;
+    }
+    if (kind === 's') return savedToOppDeck(a, Number(rest[0]));
+    if (kind === 'c') return buildCommanderDeck(a);
+    if (kind === 'cr') return buildEdhrecRandomDeck(a);
+    if (kind === 'l' && podSeatList[k]) return listToOppDeck(podSeatList[k], 'commander');
+    return null;
+}
+// What a seat's deck is called
+function seatDeckName() { return chosenOpponent ? oppName() : 'Choose a deck'; }
+function seatButton(seat, label, name, art) {
+    return `<button type="button" class="pod-seat seat-btn" onclick="chooseSeatDeck(${seat})"${art ? ` style="--art:url('${esc(art)}')"` : ''}><span class="note"><b class="seat-no">${seat}</b>${label}</span><strong>${esc(name)}</strong><span class="seat-change">Change ▾</span></button>`;
 }
 function podSeatPickersHTML(deck) {
-    const opts = podSeatOptions(deck), rows = [];
-    const cur2 = seat2Value(), custom = cur2 === 'custom' ? `<option value="custom" selected>✔ Chosen below: ${esc(oppName())}</option>` : '';
-    rows.push(`<label class="pod-seat"><span class="note"><b class="seat-no">2</b>Seat 2 (next to you)</span><select aria-label="Deck for seat 2" onchange="setSeat2(this.value)">${custom}${cur2 === 'custom' ? opts : opts.replace(`value="${cur2.replace(/"/g, '&quot;')}"`, `value="${cur2.replace(/"/g, '&quot;')}" selected`)}</select></label>`);
-    for (let k = 0; k < podSize - 2; k++) {
-        const cur = podSeatPick[k] || 'random';
-        rows.push(`<label class="pod-seat"><span class="note"><b class="seat-no">${k + 3}</b>Seat ${k + 3}</span><select aria-label="Deck for seat ${k + 3}" onchange="setPodSeat(${k}, this.value)">${opts.replace(`value="${cur.replace(/"/g, '&quot;')}"`, `value="${cur.replace(/"/g, '&quot;')}" selected`)}</select></label>`);
-    }
-    return `<div class="pod-seats">${rows.join('')}</div><div class="row" style="margin:0 0 10px;"><button type="button" class="btn small" onclick="podSeatPick = []; store.set('podSeatPick', []); chosenOpponent = { type: 'random', fmt: 'commander', name: 'Random playable deck' }; renderOpponents()">🎲 All random</button></div><p class="note" style="margin:-2px 0 8px;">More ways to choose seat 2 (type a commander, paste a list, saved decks):</p>`;
+    const pod = deck.format === 'commander' && podSize > 2;
+    const rows = [seatButton(2, pod ? 'Seat 2 (next to you)' : 'Opponent', seatDeckName())];
+    if (pod) for (let k = 0; k < podSize - 2; k++) rows.push(seatButton(k + 3, `Seat ${k + 3}`, seatPickLabel(podSeatPick[k])));
+    const random = pod ? `<div class="row" style="margin:0 0 10px;"><button type="button" class="btn small" onclick="podSeatPick = []; store.set('podSeatPick', []); chooseOpponent({ type: 'random', fmt: 'commander', name: 'Random playable deck' })">🎲 All random</button></div>` : '';
+    return `<div class="pod-seats${pod ? '' : ' duel'}">${rows.join('')}</div>${random}`;
 }
-const OPPSEL = { kind: 'all', q: '', tab: '' };
-function oppSel(k, v) { OPPSEL[k] = v; renderOpponents(); }
-// Step 1 of the Play tab: pick a TYPE of deck (Commander, Modern, Casual, Limited), then one of your decks of that type.
+const PLAYSEL = { type: null, getOpen: false };
+// Step 1 of the Play tab: your deck as one card, a quick row of favorite and recent decks, and the chooser for everything.
 // The hidden #playDeck select still holds the choice (value = index in profile.decks), so the rest of the game reads it as before.
-const PLAYSEL = { type: null, q: '', getOpen: false };
-const DECK_TYPE_ICONS = { commander: '👑', modern: '⚔️', casual: '🎴', limited: '🃏' };
-function playPickType(t) { PLAYSEL.type = t; PLAYSEL.q = ''; const first = profile.decks.findIndex(d => d.format === t); if (first >= 0 && profile.decks[$('playDeck').value] && profile.decks[$('playDeck').value].format !== t) $('playDeck').value = String(first); renderPlayView(); }
-function playPickDeck(i) { $('playDeck').value = String(i); renderPlayView(); }
-function playDeckSearch(v) { PLAYSEL.q = v; renderPlayView(); const el = $('playDeckQ'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } }
+function playPickDeck(i) {
+    $('playDeck').value = String(i);
+    const d = profile.decks[i];
+    if (d) { store.set('lastDeck:' + accounts.current, d.id || d.name); PLAYSEL.type = d.format; }
+    renderPlayView();
+}
+// Any ready-made deck can be yours: a copy is added to your decks the first time
+async function useAsMyDeck(x) {
+    const [kind, a] = String(x.value).split('|');
+    if (kind === 'mine') { playPickDeck(Number(a)); return; }
+    let i = profile.decks.findIndex(d => d.srcKey === a || d.name === `${x.name} (starter)`);
+    if (i < 0) {
+        toast(`Adding "${x.name}" to your decks...`);
+        if (kind === 'v') { await makeVerifiedStarter(a); i = profile.decks.findIndex(d => d.srcKey === a); }
+        else if (kind === 'p') {
+            const p = (await loadPreconList()).find(y => y.file === a);
+            const gen = await loadPreconDeck(p);
+            const deck = generatedToDeck({ ...gen, format: 'casual' }, `${p.name} (starter)`); deck.srcKey = a;
+            profile.decks.push(deck); saveProfile(); renderDeckPicker(); i = profile.decks.length - 1;
+        }
+    }
+    if (i >= 0) playPickDeck(i);
+}
+function chooseMyDeck() {
+    const i = Number($('playDeck').value);
+    openDeckChooser({
+        title: 'Your deck',
+        items: dchSavedAll(null, { mineValue: (d, k) => `mine|${k}` }).concat(VERIFIED_DECKS.filter(v => !profile.decks.some(d => d.srcKey === v.key)).map(v => dchVerifiedItem(v))),
+        value: `mine|${i}`,
+        later: () => dchLibrary(p => preconIsReady(p) && !profile.decks.some(d => d.srcKey === p.file)),
+        onPick: useAsMyDeck
+    });
+}
+// Favorites first, then recent, then the newest of your decks
+function playQuickDecks(chosen) {
+    const favs = dchFavs(), recents = dchRecents();
+    const rank = ([d]) => { const ref = dchRefSaved(accounts.current, d), f = favs.indexOf(ref), r = recents.indexOf(ref); return f >= 0 ? f : r >= 0 ? 100 + r : 200; };
+    return profile.decks.map((d, i) => [d, i]).filter(([, i]) => i !== chosen).sort((a, b) => rank(a) - rank(b) || b[1] - a[1]).slice(0, 6);
+}
 const _playArtAsked = new Set();
+let _playRestored = false;
+// The table you had last time: your deck and your opponent
+function restoreLastTable() {
+    if (_playRestored || window.__TEST) return;
+    _playRestored = true;
+    const last = store.get('lastDeck:' + accounts.current, null), i = profile.decks.findIndex(d => (d.id || d.name) === last);
+    if (i >= 0 && $('playDeck').options[i]) $('playDeck').value = String(i);
+    if (!chosenOpponent) { const o = store.get('lastOpponent', null); if (o && o.type) chosenOpponent = o; }
+}
 function renderPlayView() {
     const sel = $('playDeck');
     const prev = sel.value;
     sel.innerHTML = profile.decks.map((d, i) => `<option value="${i}">${esc(d.name)} · ${FORMATS[d.format].name}</option>`).join('');
     if (prev !== '' && profile.decks[prev]) sel.value = prev; else if (profile.decks.length) sel.value = '0';
+    restoreLastTable();
     const cur = profile.decks[sel.value];
-    const counts = {}; profile.decks.forEach(d => { counts[d.format] = (counts[d.format] || 0) + 1; });
-    const types = ['commander', 'modern', 'casual', 'limited'].filter(k => counts[k]);
-    if (!PLAYSEL.type || !counts[PLAYSEL.type]) PLAYSEL.type = cur ? cur.format : types[0] || null;
-    if (cur && cur.format !== PLAYSEL.type) { const i = profile.decks.findIndex(d => d.format === PLAYSEL.type); if (i >= 0) sel.value = String(i); }
+    PLAYSEL.type = cur ? cur.format : null;
     const box = $('deckPick');
     const randomBuild = `<details class="get-deck" style="margin-top:12px;"${PLAYSEL.getOpen ? ' open' : ''} ontoggle="PLAYSEL.getOpen = this.open"><summary>➕ Get a new deck</summary><div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap; align-items:center;"><button type="button" class="btn" id="randomDeckBtn" onclick="buildRandomPlayerDeck()" title="Builds a new themed Commander deck from a random fully automated commander and adds it to your decks">🎲 Build me a random Commander deck</button><span class="note" id="randomDeckNote" style="margin:0;">A random commander and deck, saved to your decks. Uses the theme picked under Surprise me.</span></div>
         <div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap; align-items:center;"><input type="search" id="topCmdFind" list="topCmdSuggest" placeholder="Type a fully automated commander" aria-label="Commander for a top-played deck" oninput="suggestTopCommanders(this.value)" onkeydown="if (event.key === 'Enter') buildTopPlayerDeck()" style="flex:1 1 220px;"><datalist id="topCmdSuggest"></datalist><button type="button" class="btn" id="topDeckBtn" onclick="buildTopPlayerDeck()" title="Builds EDHREC's most-played version of this commander's deck, using only fully automated cards, and adds it to your decks">🏆 Build its top-played deck</button></div><div class="note" id="topDeckNote" style="margin-top:4px;">Type a commander (only fully automated ones are suggested): you get the deck EDHREC players play most, saved to your decks.</div></details>`;
     if (!profile.decks.length) box.innerHTML = `<p class="note">No decks yet.</p>${randomBuild}`;
     else {
-        const q = PLAYSEL.q.trim().toLowerCase();
-        const lane = PLAYSEL.lane || 'all';
-        const byFmt = profile.decks.map((d, i) => [d, i]).filter(([d]) => d.format === PLAYSEL.type && (!q || d.name.toLowerCase().includes(q)));
-        const isPreconDeck = d => typeof dgDeckKind === 'function' ? dgDeckKind(d) !== 'yours' : !!d.starter;
-        const nPrecon = byFmt.filter(([d]) => isPreconDeck(d)).length;
-        const nCustom = byFmt.length - nPrecon;
-        const mine = lane === 'precon' ? byFmt.filter(([d]) => isPreconDeck(d))
-            : lane === 'custom' ? byFmt.filter(([d]) => !isPreconDeck(d))
-            : byFmt;
         const chosen = Number(sel.value);
-        // Lazily hydrate cover-card art for decks whose commander/lead card isn't cached yet
-        const needArt = [];
-        mine.forEach(([d]) => {
-            const lead = d.commander || Object.keys(d.cards || {})[0];
-            if (lead && !CARDS.get(lead) && !_playArtAsked.has(lead)) { _playArtAsked.add(lead); needArt.push(lead); }
-        });
-        if (needArt.length && typeof cardsByIds === 'function') {
-            cardsByIds(needArt.slice(0, 24)).then(() => { if ($('view-play') && !$('view-play').classList.contains('hidden')) renderPlayView(); }).catch(() => {});
-        }
-        const tileOf = ([d, i]) => {
+        const quick = playQuickDecks(chosen);
+        // Lazily hydrate the pictures and colors of the decks shown
+        const needArt = [cur, ...quick.map(q => q[0])].map(d => d && (d.commander || Object.keys(d.cards || {})[0])).filter(id => id && !CARDS.get(id) && !_playArtAsked.has(id));
+        if (needArt.length) { needArt.forEach(id => _playArtAsked.add(id)); cardsByIds(needArt).then(() => { if ($('view-play') && !$('view-play').classList.contains('hidden')) renderPlayView(); }).catch(() => {}); }
+        const tileOf = ([d, i], big) => {
             const pr = deckProblems(d);
             const ci = deckTileColors(d);
             const art = playDeckArt(d);
             const cmdr = d.commander && CARDS.get(d.commander);
-            const isSel = i === chosen;
             const bar = ci.length ? (ci.length === 1 ? `var(--mana-${ci[0]})` : `linear-gradient(90deg, ${ci.map(c => `var(--mana-${c})`).join(', ')})`) : 'var(--mana-C)';
             const artLayer = art ? `<span class="dk-art" style="background-image:url('${esc(art)}')" aria-hidden="true"></span>` : `<span class="dk-art dk-art-fallback" aria-hidden="true"></span>`;
             const sup = typeof deckSupportSummary === 'function' ? deckSupportSummary(d) : null;
             const supTag = sup && sup.total ? (sup.pct < 100 ? ` · ${sup.pct}% Auto` : ' · 100% Auto') : '';
-            return `<button type="button" class="opp dk dk-card${pr.length ? ' fix' : ''}${isSel ? ' is-sel' : ''}" style="--dk:${bar}" aria-pressed="${isSel}" onclick="playPickDeck(${i})">${artLayer}<span class="dk-top"><span class="dk-badges">${dgBadge(dgDeckKind(d))}</span>${isSel ? '<span class="dk-sel-pill">✓ Selected</span>' : ''}</span><span class="dk-body"><strong>${esc(d.name)}</strong>${cmdr && cmdr.name !== d.name ? `<span class="dk-cmdr">${esc(cmdr.name)}</span>` : ''}<span class="dk-meta"><span class="dk-pips" aria-label="Colors: ${ci.join('') || 'colorless'}">${(ci.length ? ci : ['C']).map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span><small>${deckCount(d)} cards${pr.length ? ` · ⚠ ${pr.length} to fix` : supTag || ' · ✓ Ready'}</small></span></span></button>`;
+            return `<button type="button" class="opp dk dk-card${pr.length ? ' fix' : ''}${big ? ' is-sel' : ''}" style="--dk:${bar}" aria-pressed="${big}" onclick="${big ? 'chooseMyDeck()' : `playPickDeck(${i})`}">${artLayer}<span class="dk-top"><span class="dk-badges">${dgBadge(dgDeckKind(d))}</span>${big ? '<span class="dk-sel-pill">✓ Selected</span>' : ''}</span><span class="dk-body"><strong>${esc(d.name)}</strong>${cmdr && cmdr.name !== d.name ? `<span class="dk-cmdr">${esc(cmdr.name)}</span>` : ''}<span class="dk-meta"><span class="dk-pips" aria-label="Colors: ${ci.join('') || 'colorless'}">${(ci.length ? ci : ['C']).map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span><small>${FORMATS[d.format].name} · ${deckCount(d)} cards${pr.length ? ` · ⚠ ${pr.length} to fix` : supTag || ' · ✓ Ready'}</small></span></span></button>`;
         };
-        const laneBar = (nPrecon > 0 && nCustom > 0) ? `<div class="chips" style="margin:0 0 10px;" role="group" aria-label="Precons vs Custom Decks">
-            <button type="button" class="chip${lane === 'all' ? ' on' : ''}" onclick="PLAYSEL.lane='all'; renderPlayView()">All (${byFmt.length})</button>
-            <button type="button" class="chip${lane === 'precon' ? ' on' : ''}" onclick="PLAYSEL.lane='precon'; renderPlayView()">📚 Precons &amp; Starters (${nPrecon})</button>
-            <button type="button" class="chip${lane === 'custom' ? ' on' : ''}" onclick="PLAYSEL.lane='custom'; renderPlayView()">🛠️ Your Custom Decks (${nCustom})</button>
-        </div>` : '';
         const curSup = cur && typeof deckSupportSummary === 'function' ? deckSupportSummary(cur) : null;
         const curMiss = curSup ? (curSup.none.length + curSup.partial.length) : 0;
         const reqRow = cur && curMiss > 0
             ? `<div class="row" style="margin-top:8px; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-inset);"><span class="note" style="margin:0;"><strong>${esc(cur.name)}</strong> is ${curSup.pct}% automated (${curMiss} card${curMiss === 1 ? '' : 's'} partly/not yet supported).</span><button type="button" class="btn small gold" onclick="reportDeckSupportPanel(profile.decks[Number($('playDeck').value)])">🛠️ Request Card Support</button></div>`
             : '';
-        box.innerHTML = `<div class="chips" style="margin:0 0 8px;" role="group" aria-label="Deck type">${types.map(k => `<button type="button" class="chip${PLAYSEL.type === k ? ' on' : ''}" aria-pressed="${PLAYSEL.type === k}" onclick="playPickType('${k}')">${DECK_TYPE_ICONS[k] || ''} ${esc(FORMATS[k].name)} (${counts[k]})</button>`).join('')}</div>
-            ${laneBar}
-            ${counts[PLAYSEL.type] > 6 ? `<input type="search" id="playDeckQ" value="${esc(PLAYSEL.q)}" placeholder="Find one of your ${esc(FORMATS[PLAYSEL.type].name)} decks" aria-label="Find a deck" oninput="playDeckSearch(this.value)" style="width:100%; margin-bottom:10px;">` : ''}
-            ${PLAYSEL.type === 'commander' && mine.length > 12 ? dgView('play', () => mine.map(([d, i]) => ({ colors: deckTileColors(d), kind: dgDeckKind(d), html: tileOf([d, i]) })), { grid: true, gridClass: 'deck-pick' }) : `<div class="opp-grid deck-pick">${mine.map(tileOf).join('') || '<p class="note">No deck matches.</p>'}</div>`}${reqRow}${randomBuild}`;
+        box.innerHTML = `<div class="play-mine"><div class="opp-grid deck-pick">${tileOf([cur, chosen], true)}</div>
+            <button type="button" class="btn primary" id="myDeckBtn" onclick="chooseMyDeck()">🗂️ Change deck</button></div>
+            ${quick.length ? `<p class="note" style="margin:10px 0 4px;">Quick switch (favorites and recent first)</p><div class="opp-grid deck-pick deck-quick">${quick.map(q => tileOf(q, false)).join('')}</div>` : ''}${reqRow}${randomBuild}`;
     }
-    $('oppHead').innerHTML = `<span class="step-n">2</span> Your opponent${cur ? ` <small>${esc(FORMATS[PLAYSEL.type].name)} decks, so it's a fair match</small>` : ''}`;
+    $('oppHead').innerHTML = `<span class="step-n">2</span> Your opponent${cur ? ` <small>${esc(FORMATS[cur.format].name)} decks, so it\'s a fair match</small>` : ''}`;
     renderOpponents();
 }
 
-// ---- The opponent picker (cleaned up 2026-10-26, owner's request): one tab at a time instead of one long stack ----
-const OPP_TABS = {
-    commander: [['surprise', '🎲 Surprise me'], ['cmd', '👑 Pick a commander'], ['ready', '✅ Ready decks'], ['saved', '📚 Saved decks'], ['paste', '📋 Paste a list']],
-    modern: [['surprise', '🎲 Surprise me'], ['themes', '🎨 Themed decks'], ['saved', '📚 Saved decks'], ['paste', '📋 Paste a list']],
-    casual: [['precon', '📦 Precons'], ['saved', '📚 Saved decks'], ['paste', '📋 Paste a list']]
-};
-function oppTabKey(deck) { const tabs = OPP_TABS[deck.format === 'limited' ? 'casual' : deck.format]; return tabs.some(t => t[0] === OPPSEL.tab) ? OPPSEL.tab : tabs[0][0]; }
-function setOppTab(k) { OPPSEL.tab = k; renderOpponents(); }
+// ---- The opponent: one button per seat, each opens the deck chooser (2026-12-28) ----
 // Every saved deck of the same format that could be the opponent: yours first, then the other players' on this device
 function savedOpponentGroups(deck) {
     const groups = [{ who: accounts.current, label: 'Your decks', decks: profile.decks.map((d, i) => ({ d, i })).filter(x => x.d.format === deck.format) }];
@@ -2739,15 +2761,6 @@ function savedOpponentGroups(deck) {
         groups.push({ who: n, label: `${n}'s decks`, decks: ((prof && prof.decks) || []).map((d, i) => ({ d, i })).filter(x => x.d.format === deck.format) });
     });
     return groups.filter(g => g.decks.length);
-}
-function savedOppHTML(deck) {
-    const groups = savedOpponentGroups(deck);
-    if (!groups.length) return `<p class="note">You have no other saved ${esc(FORMATS[deck.format].name)} decks yet. Build one in Collection &amp; Decks, or add it with "Get a new deck" above.</p>`;
-    return `<p class="note" style="margin-bottom:8px;">Any saved ${esc(FORMATS[deck.format].name)} deck, yours or another player's on this device. The computer plays it; cards the game can't run yet become basic lands of its colors.</p>` + groups.map(g => `<h3 class="opp-h">${esc(g.label)}</h3><div class="opp-grid">${g.decks.map(({ d, i }) => {
-        const on = chosenOpponent && chosenOpponent.type === 'saved' && chosenOpponent.who === g.who && chosenOpponent.idx === i;
-        const cmdr = d.commander && CARDS.get(d.commander);
-        return `<button type="button" class="opp" aria-pressed="${!!on}" onclick="chooseSavedOpponent(${JSON.stringify(g.who).replace(/"/g, '&quot;')}, ${i})"><strong>${esc(d.name)}</strong><small>${cmdr ? `${esc(cmdr.name)} · ` : ''}${deckCount(d)} cards</small></button>`;
-    }).join('')}</div>`).join('');
 }
 function chooseSavedOpponent(who, idx) {
     const prof = who === accounts.current ? profile : store.get(`profile:${who}`, null), d = prof && prof.decks[idx];
@@ -2781,10 +2794,6 @@ function oppName() {
     if (!o) return '';
     return o.name || (o.type === 'random' ? 'Random playable deck' : o.type === 'theme' ? (MODERN_THEMES.find(t => t.key === o.key) || {}).name : o.type === 'verified' ? (VERIFIED_DECKS.find(v => v.key === o.key) || {}).name : o.key) || o.type;
 }
-function oppChosenLine() {
-    if (!chosenOpponent) return '<div class="note" style="margin-bottom:8px;">No opponent picked yet.</div>';
-    return `<div class="note" style="margin-bottom:8px;">Opponent: <strong>${esc(oppName())}</strong></div>`;
-}
 // The "you vs them" strip above the Start button (2026-11-10, game-style Play tab)
 // A deck's colors for its tile on the Play tab: the commanders' identity, else the colors of the cards the game already knows
 function deckTileColors(d) {
@@ -2795,11 +2804,13 @@ function deckTileColors(d) {
         return ['W', 'U', 'B', 'R', 'G'].filter(c => set.has(c));
     } catch (e) { return []; }
 }
-// What a seat's pick is called on the "who is playing" strip
+// What a seat's pick is called
 function seatPickLabel(v) {
-    const [kind, a, b] = String(v || 'random').split('|');
+    const [kind, a, ...rest] = String(v || 'random').split('|');
     if (kind === 'v') { const x = VERIFIED_DECKS.find(y => y.key === a); return x ? x.name : 'Deck'; }
-    if (kind === 's') { const prof = a === accounts.current ? profile : store.get(`profile:${a}`, null), d = prof && prof.decks[Number(b)]; return d ? d.name : 'Saved deck'; }
+    if (kind === 's') { const prof = a === accounts.current ? profile : store.get(`profile:${a}`, null), d = prof && prof.decks[Number(rest[0])]; return d ? d.name : 'Saved deck'; }
+    if (kind === 'c' || kind === 'cr') return `👑 ${rest.join('|')}${kind === 'cr' ? ' (random build)' : ''}`;
+    if (kind === 'l') return `📋 ${[a, ...rest].join('|')}`;
     return '🎲 Random deck';
 }
 function playDeckArt(d) {
@@ -2853,70 +2864,32 @@ function renderVs() {
         }
     }
 }
-async function renderOpponents() {
+function renderOpponents() {
     const deck = profile.decks[$('playDeck').value];
     const list = $('oppList');
     $('startBtn').disabled = !deck;
     if (!deck) {
         renderVs();
         $('playDeckNote').innerHTML = '';
-        list.innerHTML = '<p class="note">Make a deck first: build one in Collection &amp; Decks, or <button class="btn small gold" onclick="starterPicker()">🎁 get a starter deck</button>.</p>';
+        list.innerHTML = '<p class="note">Make a deck first: build one in Collection &amp; Decks, pick a ready-made one with Change deck, or <button class="btn small gold" onclick="starterPicker()">🎁 get a starter deck</button>.</p><button type="button" class="btn primary" id="myDeckBtn" onclick="chooseMyDeck()">🗂️ Choose a deck</button>';
         return;
     }
     const probs = deckProblems(deck);
     $('playDeckNote').innerHTML = probs.length ? `<span class="warn">⚠ ${esc(probs[0])}${probs.length > 1 ? ` (+${probs.length - 1} more)` : ''}</span>` : '<span class="ok">✓ Ready</span>';
-    const pasted = chosenOpponent && chosenOpponent.type === 'list' ? `<div class="opp-custom"><button type="button" class="opp" aria-pressed="true" onclick="pasteOpponentDialog()"><strong>📋 ${esc(chosenOpponent.name)}</strong><small>Your pasted list${chosenOpponent.gen.swapped ? ` · ${chosenOpponent.gen.swapped} cards swapped for lands` : ''} · tap to change</small></button></div>` : '';
-    const pasteBtn = `<button type="button" class="btn small" onclick="pasteOpponentDialog()">📋 Face a pasted decklist (Moxfield)</button>`;
-    const fmtKey = deck.format === 'limited' ? 'casual' : deck.format;
-    const tab = oppTabKey(deck);
-    const head = `${deck.format === 'commander' ? podChipsHTML(deck) : ''}<div class="chips" style="margin:0 0 8px;" role="tablist" aria-label="Where the opponent's deck comes from">${OPP_TABS[fmtKey].map(t => `<button type="button" class="chip${tab === t[0] ? ' on' : ''}" role="tab" aria-selected="${tab === t[0]}" onclick="setOppTab('${t[0]}')">${t[1]}</button>`).join('')}</div>${oppChosenLine()}`;
-    const set = html => { list.innerHTML = head + html; };
-    const stillHere = () => $('playDeck').value === String(profile.decks.indexOf(deck)) && oppTabKey(deck) === tab;
-    if (tab === 'saved') set(savedOppHTML(deck));
-    else if (tab === 'paste') set(`<p class="note" style="margin-bottom:8px;">Paste any list (Moxfield, MTGA or plain text) and the computer plays it.</p>${pasted}<div class="row">${pasteBtn}</div>`);
-    else if (tab === 'surprise') set(`${randomOppHTML(deck.format === 'commander' ? 'commander' : 'modern')}`);
-    else if (tab === 'themes') {
-        set(`<p class="note" style="margin-bottom:8px;">Themed decks built live from Scryfall: the most-played Modern-legal cards for each theme that the game can run (not tournament lists).</p>
-            <div class="opp-grid">${MODERN_THEMES.map(t => `<button type="button" class="opp" aria-pressed="${chosenOpponent && chosenOpponent.key === t.key}" onclick="chooseOpponent({ type: 'theme', key: '${t.key}' })">
-                <strong>${t.colors.map(c => `<span class="pip ${c}"></span>`).join('')} ${esc(t.name)}</strong><small>${esc(t.desc)}</small></button>`).join('')}</div>`);
-    } else if (tab === 'ready') set(verifiedOppHTML());
-    else if (tab === 'precon') {
-        set('<div class="loading">Loading precons...</div>');
-        try {
-            const pl = await loadPreconList(); await loadPreconReady(); const nm = await setNames();
-            if (!stillHere()) return;
-            const q = OPPSEL.q.trim().toLowerCase();
-            const kinds = PRECON_GROUPS.filter(g => pl.some(p => p.type === g[0] && preconIsReady(p)));
-            const shown = pl.filter(p => preconIsReady(p) && (OPPSEL.kind === 'all' || p.type === OPPSEL.kind) && (!q || `${p.name} ${nm[(p.code || '').toUpperCase()] || ''}`.toLowerCase().includes(q)));
-            set(`<p class="note" style="margin-bottom:8px;">Precons the game plays in full, the same kind of ${esc(FORMATS[deck.format].name)} game as yours. Pick a type, then a deck.</p>
-                <div class="chips" style="margin:0 0 8px;"><button type="button" class="chip${OPPSEL.kind === 'all' ? ' on' : ''}" onclick="oppSel('kind','all')">All</button>${kinds.map(g => `<button type="button" class="chip${OPPSEL.kind === g[0] ? ' on' : ''}" onclick="oppSel('kind','${g[0]}')">${esc(g[1])}</button>`).join('')}</div>
-                <input type="search" id="oppQ" value="${esc(OPPSEL.q)}" placeholder="Find a precon" aria-label="Find a precon" oninput="oppSel('q', this.value)" style="width:100%; margin-bottom:8px;">
-                <div class="opp-grid" style="max-height:420px; overflow-y:auto;">${shown.map(p => `<button type="button" class="opp" aria-pressed="${chosenOpponent && chosenOpponent.type === 'precon' && chosenOpponent.key === p.file}" onclick="chooseOpponent({ type: 'precon', key: '${esc(p.file)}', name: '${esc(p.name).replace(/'/g, "\\'")}' })"><strong>${esc(p.name)}</strong><small>${esc(nm[(p.code || '').toUpperCase()] || p.code || '')} · ${esc((p.date || '').slice(0, 4))} · ${esc(p.type)}</small></button>`).join('') || '<p class="note">No precon matches.</p>'}</div>`);
-            if (OPPSEL.q) { const el = $('oppQ'); if (el) { el.focus(); el.setSelectionRange(OPPSEL.q.length, OPPSEL.q.length); } }
-        } catch (e) { set(`<p class="warn">${esc(e.message)}</p>`); }
-    } else if (tab === 'cmd') {
-        set('<div class="loading">Loading this week\'s trending commanders from EDHREC...</div>');
-        const finder = `<div class="row" style="margin-bottom:6px;"><input type="search" id="cmdFind" list="cmdSuggest" placeholder="Type a commander's name" aria-label="Commander to face" oninput="suggestCommanders(this.value)" onkeydown="if (event.key === 'Enter') faceCommander()" style="flex:1 1 220px;"><datalist id="cmdSuggest"></datalist>
-                <button class="btn" onclick="faceCommander()">👑 Face this commander</button><button class="btn" onclick="faceCommander(true)" title="A different deck every time, drawn from the cards EDHREC players use with this commander">🎲 Random build</button></div>
-                <div class="note" id="cmdFindNote" style="margin-bottom:8px;">Any commander EDHREC has decks for: "Face" plays its average deck, "Random build" draws a new deck from the cards EDHREC players use with it.</div>`;
-        try {
-            const cmds = await loadTrendingCommanders();
-            if (!stillHere()) return;
-            const custom = chosenOpponent && chosenOpponent.type === 'commander' && !cmds.some(c => c.slug === chosenOpponent.key) ? `<div class="opp-custom"><button type="button" class="opp" aria-pressed="true"><strong>👑 ${esc(chosenOpponent.name || chosenOpponent.key)}</strong><small>EDHREC average deck</small></button></div>` : '';
-            set(`${finder}${custom}
-                <h3 class="opp-h">Trending this week</h3>
-                <p class="note" style="margin-bottom:8px;">This week's trending commanders on EDHREC, each playing its EDHREC average deck (cards the game can't run yet are swapped for basic lands).</p>
-                <div class="opp-grid">${cmds.map(c => `<button type="button" class="opp" aria-pressed="${chosenOpponent && chosenOpponent.key === c.slug}" onclick="chooseOpponent({ type: 'commander', key: '${esc(c.slug)}' })">
-                    <strong>👑 ${esc(c.name)}</strong><small>${c.decks ? `${c.decks.toLocaleString()} decks on EDHREC` : ''}</small></button>`).join('')}</div>`);
-        } catch (e) {
-            if (stillHere()) set(`${finder}<p class="warn">EDHREC is unavailable right now, so its trending commanders aren't listed. Try again later.</p>`);
-        }
+    // an opponent of the wrong kind for this deck is cleared
+    const o = chosenOpponent;
+    if (o) {
+        const isCmd = o.type === 'commander' || o.type === 'verified' || (o.type === 'random' && o.fmt === 'commander') || (o.type === 'list' && o.gen.format === 'commander') || (o.type === 'saved' && o.fmt === 'commander');
+        const casual = deck.format === 'casual' || deck.format === 'limited';
+        if ((deck.format === 'commander') !== !!isCmd) chosenOpponent = null;
+        else if (o.type === 'precon' && !casual) chosenOpponent = null;
+        else if (o.type === 'saved' && o.fmt !== deck.format) chosenOpponent = null;
+        else if (o.type === 'theme' && deck.format !== 'modern') chosenOpponent = null;
+        else if (o.type === 'random' && casual) chosenOpponent = null;
     }
-    const oppIsCmd = chosenOpponent && (chosenOpponent.type === 'commander' || chosenOpponent.type === 'verified' || (chosenOpponent.type === 'random' && chosenOpponent.fmt === 'commander') || (chosenOpponent.type === 'list' && chosenOpponent.gen.format === 'commander') || (chosenOpponent.type === 'saved' && chosenOpponent.fmt === 'commander'));
-    if (chosenOpponent && (deck.format === 'commander') !== !!oppIsCmd) chosenOpponent = null;
-    if (chosenOpponent && ((chosenOpponent.type === 'precon') !== (deck.format === 'casual' || deck.format === 'limited') && chosenOpponent.type !== 'list' && chosenOpponent.type !== 'saved')) chosenOpponent = null;
-    if (chosenOpponent && chosenOpponent.type === 'saved' && chosenOpponent.fmt !== deck.format) chosenOpponent = null;
-    if (chosenOpponent && chosenOpponent.type === 'theme' && deck.format !== 'modern') chosenOpponent = null;
+    const theme = deck.format === 'commander' && chosenOpponent && chosenOpponent.type === 'random' ? randomThemeSelectHTML() : '';
+    list.innerHTML = `${deck.format === 'commander' ? podChipsHTML(deck) : ''}${podSeatPickersHTML(deck)}${theme}`;
+    if (chosenOpponent && chosenOpponent.type !== 'list' && !window.__TEST) store.set('lastOpponent', chosenOpponent);
     $('startNote').textContent = chosenOpponent ? '' : 'Pick an opponent.';
     renderVs();
 }
@@ -2924,13 +2897,6 @@ async function renderOpponents() {
 function playRandomCommander() {
     chooseOpponent({ type: 'random', fmt: 'commander', name: 'Random playable deck' });
     startMatch();
-}
-function randomOppHTML(fmt) {
-    const on = chosenOpponent && chosenOpponent.type === 'random' && chosenOpponent.fmt === fmt;
-    return `<h3 class="opp-h">🎲 Surprise me</h3><div class="opp-grid" style="margin-bottom:12px;"><button type="button" class="opp" aria-pressed="${!!on}" onclick="chooseOpponent({ type: 'random', fmt: '${fmt}', name: 'Random playable deck' })"><strong>🎲 A random playable ${fmt === 'commander' ? 'Commander' : 'Modern'} deck</strong><small>${fmt === 'commander' ? 'A random commander and a shuffle of the popular cards in its colors' : 'Two random colors and popular cards in them'}. Every card is fully automated; a new deck each game.</small></button></div>${fmt === 'commander' ? randomThemeSelectHTML() : ''}`;
-}
-function verifiedOppHTML() {
-    return `<h3 class="opp-h">✅ Fully working decks</h3><p class="note" style="margin-bottom:8px;">Every card in these decks is automated and was checked one by one.</p>${verifiedDecksHTML('chooseVerifiedOpp', chosenOpponent && chosenOpponent.type === 'verified' ? chosenOpponent.key : null)}`;
 }
 function chooseVerifiedOpp(key) { chooseOpponent({ type: 'verified', key, name: VERIFIED_DECKS.find(v => v.key === key).name }); }
 function chooseOpponent(o) {
@@ -2965,7 +2931,7 @@ async function buildTopPlayerDeck() {
         const deck = generatedToDeck(gen, `${gen.name} (top-played)`);
         profile.decks.push(deck);
         saveProfile();
-        PLAYSEL.type = 'commander'; PLAYSEL.q = '';
+        PLAYSEL.type = 'commander';
         toast(`Added "${deck.name}" to your decks.`);
         renderDeckPicker();
         renderPlayView();
@@ -2985,7 +2951,7 @@ async function buildRandomPlayerDeck() {
         const deck = generatedToDeck(gen, `${gen.name} (random)`);
         profile.decks.push(deck);
         saveProfile();
-        PLAYSEL.type = 'commander'; PLAYSEL.q = '';
+        PLAYSEL.type = 'commander';
         toast(`Added "${deck.name}" to your decks.`);
         renderDeckPicker();
         renderPlayView();

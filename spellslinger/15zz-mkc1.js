@@ -14,12 +14,12 @@ Object.assign(CMD, {
     mk_selfCtr(P, e, t, src) { if (onBf(src.uid)) putCounters(src, 1, src); },
     async mk_mirko(P, e, t, src) {
         if (!onBf(src.uid)) return;
-        const pool = P.gy.filter(c => mkIsCreatureCard(c) && Number(c.card.power) < pow(src));
+        const pool = gsT(P.gy).filter(c => mkIsCreatureCard(c) && Number(c.card.power) < pow(src));
         if (!pool.length) return;
-        const sel = slPre('mk_mirko'); let c = sel && sel.v ? P.gy.find(x => x.uid === sel.v) : null;
+        const sel = slPre('mk_mirko'); let c = sel && sel.v ? gsT(P.gy).find(x => x.uid === sel.v) : null;
         if (!c && otcHuman(P) && !sel) c = await pickCard(P, pool, `${src.card.name}: return a creature card with power less than ${pow(src)}`, { optional: true });
         if (!c && !otcHuman(P)) c = pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0];
-        if (!c || !P.gy.includes(c)) return;
+        if (!c || !gsT(P.gy).includes(c)) return;
         pull(P.gy, c); putOntoBattlefield(P, c, false); c.ctr.finality = 1; log(`${c.card.name} returns to the battlefield with a finality counter.`);
     },
     mk_snitch(P, e, t, src) { foes(P).forEach(F => damage(F, 1, src)); gainLifeFor(P, 1); },
@@ -45,8 +45,8 @@ Object.assign(CMD, {
         src.suspendAfter = 3;
     }
 });
-Object.assign(PRE_CMD, { async mk_mirko(P, src) { const pool = P.gy.filter(c => mkIsCreatureCard(c) && Number(c.card.power) < pow(src)); if (!pool.length) return false; const c = await pickCard(P, pool, `${src.card.name}: return a creature card with power less than ${pow(src)}`, { optional: true }); return c ? c.uid : false; } });
-Object.assign(AI_PRE, { mk_mirko(P, src) { const c = P.gy.filter(c => mkIsCreatureCard(c) && Number(c.card.power) < pow(src)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; } });
+Object.assign(PRE_CMD, { async mk_mirko(P, src) { const pool = gsT(P.gy).filter(c => mkIsCreatureCard(c) && Number(c.card.power) < pow(src)); if (!pool.length) return false; const c = await pickCard(P, pool, `${src.card.name}: return a creature card with power less than ${pow(src)}`, { optional: true }); return c ? c.uid : false; } });
+Object.assign(AI_PRE, { mk_mirko(P, src) { const c = gsT(P.gy).filter(c => mkIsCreatureCard(c) && Number(c.card.power) < pow(src)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; } });
 // Mission Briefing: the chosen spell may be cast from the graveyard this turn and is exiled instead of going to the graveyard
 {
     const g = gyCastOk; gyCastOk = function (P, o) { return g.apply(this, arguments) || (!!o && o.mkBrief === G.turn && P.gy.includes(o)); };
@@ -96,7 +96,7 @@ Object.assign(TRIG_FN, {
 Object.assign(CMD, {
     async mk_lazav(P, e, t, src) {
         if (!onBf(src.uid)) return;
-        const X = e.n || 0, sel = slPre('mk_lazav'); const c = sel && sel.v ? P.gy.find(x => x.uid === sel.v) : null;
+        const X = e.n || 0, sel = slPre('mk_lazav'); const c = sel && sel.v ? gsT(P.gy).find(x => x.uid === sel.v) : null;
         if (!c || (c.card.cmc || 0) !== X) return;
         const base = c.card, extra = '{X}: this creature becomes a copy of target creature card in your graveyard with mana value X, except its name is Lazav, the Multifarious, it\'s legendary in addition to its other types, and it has this ability.';
         src.copyOf = src.copyOf || src.card; src.mkLazavBase = src.mkLazavBase || src.card;
@@ -153,24 +153,24 @@ Object.assign(CMD, {
     async mk_necromancy(P, e, t, src) {
         if (!onBf(src.uid)) return;
         const sel = slPre('mk_necromancy'); let c = null;
-        if (sel && sel.v) c = G.players.flatMap(X => X.gy).find(x => x.uid === sel.v) || null;
+        if (sel && sel.v) c = G.players.flatMap(X => gsT(X.gy)).find(x => x.uid === sel.v) || null;
         else if (!sel) c = (await AI_PRE.mk_necromancy(P, src));
-        if (c && c.uid !== undefined && typeof c === 'number') c = G.players.flatMap(X => X.gy).find(x => x.uid === c);
+        if (c && c.uid !== undefined && typeof c === 'number') c = G.players.flatMap(X => gsT(X.gy)).find(x => x.uid === c);
         if (G.mkFlashNecro === src.uid) { src.sacAtEnd = G.turn; G.mkFlashNecro = 0; }
         if (!c) { return; }
-        const X = G.players.find(Q => Q.gy.includes(c)); if (!X) return;
+        const X = G.players.find(Q => gsT(Q.gy).includes(c)); if (!X) return;
         pull(X.gy, c); resetObj(c); c.realOwner = X.i === P.i ? undefined : c.owner; c.owner = P.i; c.enteredTurn = G.turn; P.bf.push(c); fire('enters', { o: c });
         if (Rx(c).etb.length) (G.trigQ = G.trigQ || []).push({ P, o: c, effects: Rx(c).etb });
         src.attachedTo = c.uid; src.mkNecroTarget = c.uid; log(`Necromancy becomes an Aura attached to ${c.card.name}.`);
     }
 });
 Object.assign(PRE_CMD, {
-    async mk_lazav(P, src, e) { const X = e.n || 0; const pool = P.gy.filter(c => mkIsCreatureCard(c) && (c.card.cmc || 0) === X); if (!pool.length) return false; return (await pickCard(P, pool, `${src.card.name}: choose a creature card with mana value ${X} in your graveyard`, { required: true })).uid; },
-    async mk_necromancy(P, src) { const pool = G.players.flatMap(X => X.gy).filter(mkIsCreatureCard); if (!pool.length) return false; const c = await pickCard(P, pool, `${src.card.name}: choose a creature card from a graveyard`, { required: true }); return c ? c.uid : false; }
+    async mk_lazav(P, src, e) { const X = e.n || 0; const pool = gsT(P.gy).filter(c => mkIsCreatureCard(c) && (c.card.cmc || 0) === X); if (!pool.length) return false; return (await pickCard(P, pool, `${src.card.name}: choose a creature card with mana value ${X} in your graveyard`, { required: true })).uid; },
+    async mk_necromancy(P, src) { const pool = G.players.flatMap(X => gsT(X.gy)).filter(mkIsCreatureCard); if (!pool.length) return false; const c = await pickCard(P, pool, `${src.card.name}: choose a creature card from a graveyard`, { required: true }); return c ? c.uid : false; }
 });
 Object.assign(AI_PRE, {
-    mk_lazav(P, src, e) { const X = e.n || 0; const c = P.gy.filter(c => mkIsCreatureCard(c) && (c.card.cmc || 0) === X).sort((a, b) => creatureValue(b) - creatureValue(a))[0]; return c ? c.uid : false; },
-    mk_necromancy(P, src) { const c = G.players.flatMap(X => X.gy).filter(mkIsCreatureCard).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; }
+    mk_lazav(P, src, e) { const X = e.n || 0; const c = gsT(P.gy).filter(c => mkIsCreatureCard(c) && (c.card.cmc || 0) === X).sort((a, b) => creatureValue(b) - creatureValue(a))[0]; return c ? c.uid : false; },
+    mk_necromancy(P, src) { const c = G.players.flatMap(X => gsT(X.gy)).filter(mkIsCreatureCard).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; }
 });
 // Necromancy: flash outside sorcery timing makes it be sacrificed at cleanup; leaving takes the creature with it; Steamboat's exiled creatures come back when it leaves
 {
@@ -410,8 +410,8 @@ Object.assign(CMD, {
     mk_showdown(P, e, t, src) { const x = t && t.o; if (!x || !onBf(x.uid)) return; x.ctr = x.ctr || {}; x.ctr['double strike'] = 1; log(`${x.card.name} gets a double strike counter.`); goad(x, P.i, mkUntilNext(P)); },
     mk_showdownAll(P, e, t, src) { allPerms().filter(isCreature).forEach(x => { x.ctr = x.ctr || {}; x.ctr['double strike'] = 1; log(`${x.card.name} gets a double strike counter.`); goad(x, P.i, mkUntilNext(P)); }); },
     mk_obligation(P, e, t, src) {
-        const sel = slPre('mk_obligation'); const c = sel && sel.v ? G.players.flatMap(X => X.gy).find(x => x.uid === sel.v) : null; if (!c) return;
-        const X = G.players.find(Q => Q.gy.includes(c)); if (!X || X === P) return;
+        const sel = slPre('mk_obligation'); const c = sel && sel.v ? G.players.flatMap(X => gsT(X.gy)).find(x => x.uid === sel.v) : null; if (!c) return;
+        const X = G.players.find(Q => gsT(Q.gy).includes(c)); if (!X || X === P) return;
         pull(X.gy, c); putOntoBattlefield(X, c, false); c.ctr.duty = 1; c.mkDutyBy = P.i; goad(c, P.i, Infinity); log(`${c.card.name} returns to the battlefield with a duty counter.`);
     },
     mk_bait(P, e, t, src) {
@@ -467,13 +467,13 @@ Object.assign(CMD, {
 Object.assign(PRE_CMD, {
     async mk_hotPursuit(P, src) { return mkPickFoeCreature(P, src, `${src.card.name}: suspect target creature an opponent controls`); },
     async mk_nelly(P, src) { const pool = allPerms().filter(x => isCreature(x) && !(x.owner !== P.i && has(x, 'hexproof'))); const c = await pickCard(P, pool, `${src.card.name}: suspect target creature`, { required: true }); return c ? c.uid : false; },
-    async mk_obligation(P, src) { const pool = foes(P).flatMap(X => X.gy).filter(mkIsCreatureCard); if (!pool.length) return false; const c = await pickCard(P, pool, `${src.card.name}: return target creature card from an opponent's graveyard`, { required: true }); return c ? c.uid : false; },
+    async mk_obligation(P, src) { const pool = foes(P).flatMap(X => gsT(X.gy)).filter(mkIsCreatureCard); if (!pool.length) return false; const c = await pickCard(P, pool, `${src.card.name}: return target creature card from an opponent's graveyard`, { required: true }); return c ? c.uid : false; },
     async mk_extortion(P, src) { const pool = allPerms().filter(x => !otcIsLand(x) && x !== src && !(x.owner !== P.i && has(x, 'hexproof')) && !protFrom(x, src)); if (!pool.length) return false; const c = await pickCard(P, pool, `${src.card.name}: exile up to one target nonland permanent`, { optional: true }); return c ? c.uid : false; },
     async mk_disorder(P, src) { const X = src.xVal || 0; const out = []; for (let k = 0; k < X; k++) { const pool = allPerms().filter(x => isCreature(x) && !out.includes(x.uid) && !(x.owner !== P.i && has(x, 'hexproof'))); if (!pool.length) break; const c = await pickCard(P, pool, `${src.card.name}: target creature (${k + 1} of ${X})`, { optional: true }); if (!c) break; out.push(c.uid); } return out; }
 });
 Object.assign(AI_PRE, {
     mk_hotPursuit: P => mkAIFoeCreature(P), mk_nelly: P => mkAIFoeCreature(P),
-    mk_obligation(P) { const c = foes(P).flatMap(X => X.gy).filter(mkIsCreatureCard).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; },
+    mk_obligation(P) { const c = foes(P).flatMap(X => gsT(X.gy)).filter(mkIsCreatureCard).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; return c ? c.uid : false; },
     mk_extortion(P, src) { const c = allPerms().filter(x => !otcIsLand(x) && x.owner !== P.i && !has(x, 'hexproof')).sort((a, b) => permValue(b) - permValue(a))[0]; return c && permValue(c) >= 4 ? c.uid : false; },
     mk_disorder(P, src) { const X = src.xVal || 0; return allPerms().filter(x => isCreature(x) && x.owner !== P.i && !has(x, 'hexproof')).sort((a, b) => creatureValue(b) - creatureValue(a)).slice(0, X).map(x => x.uid); }
 });

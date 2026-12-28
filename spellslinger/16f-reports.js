@@ -229,8 +229,36 @@ async function reportMine() {
     let st = {};
     if (mine.length) { try { const r = await fetch(reportBase() + '/r/status?ids=' + mine.map(m => m.id).join(',')); const j = await r.json(); (j.reports || []).forEach(x => { st[x.id] = x; }); } catch (e) { st = null; } }
     const box = $('rptMine'); if (!box) return;
+    if (st) {
+        const seen = store.get('myReportsSeen', {}) || {};
+        Object.values(st).forEach(x => { if (x && x.id) seen[x.id] = x.updated || Date.now(); });
+        store.set('myReportsSeen', seen);
+    }
     box.innerHTML = (q.length ? `<p class="note">${q.length} report${q.length > 1 ? 's' : ''} waiting to be sent from this device.</p>` : '')
-        + (mine.length ? `<ul class="rpt-list">${mine.map(m => { const s = st && st[m.id]; const word = !st ? 'Couldn\'t check right now' : !s ? 'No longer kept (old or tidied up)' : REPORT_STATUS_WORDS[s.status] || s.status; return `<li><strong>${esc(m.card)}</strong> <span class="note">${new Date(m.at).toLocaleDateString()}</span><br>${esc(word)}${s && s.fixedIn ? ` <span class="note">in the ${esc(s.fixedIn)}</span>` : ''}${s && s.note ? `<br><span class="note">${esc(s.note)}</span>` : ''}</li>`; }).join('')}</ul>` : '<p class="note">You haven\'t sent any reports from this device yet.</p>');
+        + (mine.length ? `<ul class="rpt-list">${mine.map(m => { const s = st && st[m.id]; const word = !st ? 'Couldn\'t check right now' : !s ? 'No longer kept (old or tidied up)' : REPORT_STATUS_WORDS[s.status] || s.status; return `<li><strong>${esc(m.card)}</strong> <span class="note">${new Date(m.at).toLocaleDateString()}</span><br>${esc(word)}${s && s.fixedIn ? ` <span class="note">in the ${esc(s.fixedIn)}</span>` : ''}${s && s.note ? `<div class="rpt-reply" style="margin-top:6px;padding:7px 10px;border-radius:8px;background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.32);font-size:0.84rem;"><strong>💬 Dev reply:</strong> ${esc(s.note)}</div>` : ''}</li>`; }).join('')}</ul>` : '<p class="note">You haven\'t sent any reports from this device yet.</p>');
+}
+async function reportCheckUpdates() {
+    const mine = store.get('myReports', []) || [];
+    if (!mine.length) return;
+    try {
+        const r = await fetch(reportBase() + '/r/status?ids=' + mine.map(m => m.id).join(','));
+        if (!r.ok) return;
+        const j = await r.json();
+        const seen = store.get('myReportsSeen', {}) || {};
+        const updates = (j.reports || []).filter(s => s && (s.status !== 'new' || s.note) && (s.updated || 1) > (seen[s.id] || 0));
+        if (!updates.length) return;
+        const first = updates[0];
+        const meta = mine.find(m => m.id === first.id);
+        const cardName = (meta && meta.card) || 'your report';
+        const label = first.status === 'fixed' ? '✅ Fixed' : first.status === 'confirmed' ? '🔧 Confirmed' : '💬 Update';
+        const extra = updates.length > 1 ? ` (+${updates.length - 1} more)` : '';
+        if (typeof toast === 'function') {
+            toast(`${label}: ${cardName}${extra}${first.note ? ` — "${first.note.slice(0, 90)}"` : ''} (Open Menu → Your reports)`);
+        }
+        // Mark notified after showing so it doesn't spam on every refresh; opening Your reports also marks seen
+        updates.forEach(s => { seen[s.id] = s.updated || Date.now(); });
+        store.set('myReportsSeen', seen);
+    } catch (e) { /* offline: try next time */ }
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('#modalHost .report-panel')) closeModal(); });
 
@@ -283,4 +311,4 @@ if (typeof window.recordsPanel === 'function') {
         return r;
     };
 }
-setTimeout(() => { if (typeof AUTOPLAY === 'undefined' || !AUTOPLAY) reportFlush().catch(() => {}); }, 4000);
+setTimeout(() => { if (typeof AUTOPLAY === 'undefined' || !AUTOPLAY) { reportFlush().catch(() => {}); reportCheckUpdates().catch(() => {}); } }, 4000);

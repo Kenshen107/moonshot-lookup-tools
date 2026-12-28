@@ -1098,23 +1098,26 @@ function pickCard(P, list, title, opts = {}) {
 // Mode choice for "Choose one —"
 function pickMode(P, modes, src) {
     if (!P.isAI && G && G.hotseat && G.view !== P.i) return handTo(P).then(() => pickMode(P, modes, src));
+    const gsB = gsModeBlocked(src, modes.length);
+    if (modes.length && modes.every((_, i) => gsB[i])) return Promise.resolve(-1);
     if (P.isAI) {
-        let bi = 0, bs = -1;
-        modes.forEach((fx, i) => { const te = fx.find(needsTarget); const t = te ? aiPickTarget(P, te, src) : null; if (te && !t) return; const sc = scoreEffects(P, fx, t, src); if (sc > bs) { bs = sc; bi = i; } });
+        let bi = gsB.length ? modes.findIndex((_, i) => !gsB[i]) : 0, bs = -1;
+        modes.forEach((fx, i) => { if (gsB[i]) return; const te = fx.find(needsTarget); const t = te ? aiPickTarget(P, te, src) : null; if (te && !t) return; const sc = scoreEffects(P, fx, t, src); if (sc > bs) { bs = sc; bi = i; } });
         if (bs < 0 && Rx(src).modeN && Rx(src).modeN.min === 0) return Promise.resolve(-1); // "choose up to one": the computer picks none when every mode is bad for it
         return Promise.resolve(bi);
     }
     const lines = (src.card.text || '').split('\n').filter(l => l.trim().startsWith('•')).map(l => l.replace(/^•\s*/, ''));
     return new Promise(resolve => {
         window.__mode = i => { closeModal(); resolve(i); };
-        showModal(`<h2>${esc(src.card.name)}: choose one</h2><div class="row" style="flex-direction:column; align-items:stretch; gap:8px;">${modes.map((_, i) => `<button class="btn" onclick="__mode(${i})">${esc(lines[i] || `Mode ${i + 1}`)}</button>`).join('')}</div>
+        showModal(`<h2>${esc(src.card.name)}: choose one</h2><div class="row" style="flex-direction:column; align-items:stretch; gap:8px;">${modes.map((_, i) => `<button class="btn" onclick="__mode(${i})"${gsB[i] ? ' disabled title="Ground Seal: cards in graveyards can\'t be targeted"' : ''}>${esc(lines[i] || `Mode ${i + 1}`)}</button>`).join('')}</div>
             <div class="row" style="justify-content:center; margin-top:10px;"><button class="btn" onclick="__mode(-1)">Cancel</button></div>`);
     });
 }
 function spellEffects(o) { const r = Rx(o); if (o.overloaded && r.overload) return r.overload.spell; if (o.kicked && r.entwine && r.modes) return r.modes.flat(); if (o.kicked && (r.spell || []).some(e => e.kickedFilter)) return r.spell.map(e => (e.kickedFilter ? { ...e, target: 'perm', filter: e.kickedFilter } : e)); const fx = r.spell || (r.modes ? (Array.isArray(o.mode) ? o.mode.flatMap(i => r.modes[i]) : r.modes[o.mode || 0]) : []) || []; return r.cost.x && o.xVal !== undefined ? withX(fx, o.xVal) : fx; }
 function aiPickModes(P, R, modes, src) {
     const { min, max } = modeRange(P, R, src);
-    const sc = modes.map((fx, i) => { const te = fx.find(needsTarget); const t = te ? aiPickTarget(P, te, src) : null; return { i, s: te && !t ? -99 : scoreEffects(P, fx, t, src) }; }).sort((a, b) => b.s - a.s);
+    const gsB = gsModeBlocked(src, modes.length);
+    const sc = modes.map((fx, i) => { if (gsB[i]) return null; const te = fx.find(needsTarget); const t = te ? aiPickTarget(P, te, src) : null; return { i, s: te && !t ? -99 : scoreEffects(P, fx, t, src) }; }).filter(Boolean).sort((a, b) => b.s - a.s);
     return sc.filter((x, k) => k < min || (x.s > 0 && k < max)).map(x => x.i).sort((a, b) => a - b);
 }
 // How many modes this cast may choose ("Choose two —", "one or both", Akroma's Will with a commander)
@@ -1139,6 +1142,8 @@ function teamworkCrew(P, o) {
 function pickModes(P, R, modes, src) {
     const { min, max } = modeRange(P, R, src);
     if (max <= 1) return pickMode(P, modes, src).then(i => (i < 0 ? null : i));
+    const gsB = gsModeBlocked(src, modes.length);
+    if (gsB.length && modes.filter((_, i) => !gsB[i]).length < min) return Promise.resolve(null);
     if (P.isAI) return Promise.resolve(aiPickModes(P, R, modes, src));
     if (G && G.hotseat && G.view !== P.i) return handTo(P).then(() => pickModes(P, R, modes, src));
     const lines = (src.card.text || '').split('\n').filter(l => l.trim().startsWith('•')).map(l => l.replace(/^•\s*/, ''));
@@ -1146,7 +1151,7 @@ function pickModes(P, R, modes, src) {
     return new Promise(resolve => {
         window.__modeT = i => { if (on.has(i)) on.delete(i); else if (on.size < max) on.add(i); draw(); };
         window.__modeOk = ok => { closeModal(); resolve(ok ? [...on].sort((a, b) => a - b) : null); };
-        const draw = () => showModal(`<h2>${esc(src.card.name)}: choose ${min === max ? min : `${min} to ${max}`}</h2><div class="row" style="flex-direction:column; align-items:stretch; gap:8px;">${modes.map((_, i) => `<button class="btn${on.has(i) ? ' primary' : ''}" aria-pressed="${on.has(i)}" onclick="__modeT(${i})">${on.has(i) ? '✔ ' : ''}${esc(lines[i] || `Mode ${i + 1}`)}</button>`).join('')}</div>
+        const draw = () => showModal(`<h2>${esc(src.card.name)}: choose ${min === max ? min : `${min} to ${max}`}</h2><div class="row" style="flex-direction:column; align-items:stretch; gap:8px;">${modes.map((_, i) => `<button class="btn${on.has(i) ? ' primary' : ''}" aria-pressed="${on.has(i)}" onclick="__modeT(${i})"${gsB[i] ? ' disabled title="Ground Seal: cards in graveyards can\'t be targeted"' : ''}>${on.has(i) ? '✔ ' : ''}${esc(lines[i] || `Mode ${i + 1}`)}</button>`).join('')}</div>
             <div class="row" style="justify-content:center; margin-top:10px; gap:8px;"><button class="btn" onclick="__modeOk(false)">Cancel</button><button class="btn primary" onclick="__modeOk(true)" ${on.size >= min && on.size <= max ? '' : 'disabled'}>Done (${on.size})</button></div>`);
         draw();
     });

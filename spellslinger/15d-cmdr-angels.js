@@ -20,7 +20,7 @@ Object.assign(CMD, {
     // Emeria Shepherd: a land entered; return a nonland permanent card from your graveyard (to the battlefield instead if the land is a Plains)
     async emeria(P, e, t, src, O, name) {
         const land = G.ctxObj;
-        const pool = P.gy.filter(x => !/\bLand\b/.test(x.card.type) && /\b(?:Artifact|Creature|Enchantment|Planeswalker|Battle)\b/.test(x.card.type));
+        const pool = gsT(P.gy).filter(x => !/\bLand\b/.test(x.card.type) && /\b(?:Artifact|Creature|Enchantment|Planeswalker|Battle)\b/.test(x.card.type));
         if (!pool.length) return;
         const pick = P.isAI ? pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${name}: return a nonland permanent card from your graveyard`, { optional: true });
         if (!pick) return;

@@ -159,7 +159,7 @@ Object.assign(CMD, {
     // The Ooze: a Mutagen for each +1/+1 counter on the creature that left
     // The Ooze: exile a card from a graveyard (a person chooses; the computer takes the best card from an opponent's), then a Mutagen
     async bt_oozeExile(P, e, t, src) {
-        const pool = G.players.flatMap(X => X.gy.map(c => ({ c, X })));
+        const pool = G.players.flatMap(X => gsT(X.gy).map(c => ({ c, X })));
         if (pool.length) {
             let pick;
             if (btAI(P)) pick = pool.slice().sort((a, b) => (b.X !== P ? 1 : 0) - (a.X !== P ? 1 : 0) || (b.c.card.cmc || 0) - (a.c.card.cmc || 0))[0];

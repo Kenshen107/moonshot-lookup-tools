@@ -1,5 +1,5 @@
 // Spellslinger Duels - rules pack m13 (2026-12-26): Magic 2013 cards. Engine: 15zz-m13.js (CMD ids start with m13_).
-// Ground Seal is not here: it needs one check for every graveyard target, which the engine doesn't have yet.
+// Ground Seal: every graveyard target goes through gsT (15zz-m13.js).
 {
 const trg = (ev, effects, extra) => R => { R.trig.push({ ev, effects, ...(extra || {}) }); };
 const abil = (cost, effects, patch) => (R, m, ctx) => { act(R, ctx.line, cost, effects, patch); };
@@ -44,5 +44,6 @@ clx('~ can\'t attack unless you control a Knight or a Soldier.', R => { R.m13Fal
 clx('At the beginning of your upkeep, count the number of permanents you control. Your life total becomes that number.', trg('upkeep', [cmd('m13_touch')]));
 clx('Target player discards their hand.', spell('m13_witsEnd', { target: 'player', theirs: true, good: false }));
 clx('Exile all permanents. Exile all cards from all hands and graveyards. Each player\'s life total becomes 1.', spell('m13_worldfire'));
+clx("Cards in graveyards can't be the targets of spells or abilities.", R => { R.gsSeal = true; });
 registerRules({ name: 'm13', effects: [], triggers: [], examples: [] });
 }

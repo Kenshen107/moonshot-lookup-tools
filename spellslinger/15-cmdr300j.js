@@ -130,7 +130,7 @@ Object.assign(CMD, {
     },
     // Toshiro Umezawa: cast target instant card from your graveyard (exiled instead of going to the graveyard)
     async j_toshiro(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bInstant\b/.test(c.card.type) && Rx(c).support !== 'none' && canPay(P, c));
+        const pool = gsT(P.gy).filter(c => /\bInstant\b/.test(c.card.type) && Rx(c).support !== 'none' && canPay(P, c));
         const c = await pickOwn(P, pool, `${src.card.name}: cast an instant card from your graveyard?`, { optional: true }); if (!c) return;
         await gCastFromGy(P, P, c, src, true);
     },
@@ -256,7 +256,7 @@ Object.assign(CMD, {
     // Orah, Skyclave Hierophant
     async j_orah(P, e, t, src) {
         const d = G.ctxRaw && G.ctxRaw.o; if (!d) return; const lim = d.card.cmc || 0;
-        const pool = P.gy.filter(c => jIsCreatureCard(c) && /\bCleric\b/.test(c.card.type) && (c.card.cmc || 0) < lim && Rx(c).support !== 'none');
+        const pool = gsT(P.gy).filter(c => jIsCreatureCard(c) && /\bCleric\b/.test(c.card.type) && (c.card.cmc || 0) < lim && Rx(c).support !== 'none');
         const c = await pickOwn(P, pool, `${src.card.name}: return a Cleric card with lesser mana value to the battlefield`, { optional: false });
         if (!c) return; pull(P.gy, c); putOntoBattlefield(P, c); log(`${c.card.name} returns to the battlefield.`);
     },

@@ -189,7 +189,7 @@ CMD.who_strax = async function (P, e, t, src) {
 // ---- The Fugitive Doctor ----
 CMD.who_fugitive = async function (P, e, t, src) {
     const clues = P.bf.filter(x => /\bClue\b/.test(x.card.type)); if (!clues.length) return;
-    const pool = P.gy.filter(c => ['instant', 'sorcery'].includes(Rx(c).kind));
+    const pool = gsT(P.gy).filter(c => ['instant', 'sorcery'].includes(Rx(c).kind));
     if (whoHuman(P)) { if (!(await askYes(P, `${src.card.name}: sacrifice a Clue?`, { card: src.card }))) return; }
     else if (!pool.length) return;
     const cl = clues[0]; fire('sacrificed', { o: cl }); dieOrLeave(cl, 'gy');
@@ -269,9 +269,9 @@ CMD.who_diaryUpkeep = async function (P, e, t, src) {
     await castFreeNow(P, c, X.exile);
 };
 // ---- Confession Dial ----
-PRE_CMD.who_confessionDial = async (P, src) => { const pool = P.gy.filter(c => /\bLegendary\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type)); return pool.length ? await pickCard(P, pool, `${src.card.name}: target legendary creature card in your graveyard`, { required: true }) : null; };
-AI_PRE.who_confessionDial = (P, src) => P.gy.filter(c => /\bLegendary\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null;
-CMD.who_confessionDial = function (P, e, t, src) { const c = ltPre('who_confessionDial'); if (c && P.gy.includes(c)) { c.whoEscapeUntil = G.turn; G.whoEscOn = true; log(`${c.card.name} gains escape until end of turn (its mana cost plus exile three other cards).`); } };
+PRE_CMD.who_confessionDial = async (P, src) => { const pool = gsT(P.gy).filter(c => /\bLegendary\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type)); return pool.length ? await pickCard(P, pool, `${src.card.name}: target legendary creature card in your graveyard`, { required: true }) : null; };
+AI_PRE.who_confessionDial = (P, src) => gsT(P.gy).filter(c => /\bLegendary\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null;
+CMD.who_confessionDial = function (P, e, t, src) { const c = ltPre('who_confessionDial'); if (c && gsT(P.gy).includes(c)) { c.whoEscapeUntil = G.turn; G.whoEscOn = true; log(`${c.card.name} gains escape until end of turn (its mana cost plus exile three other cards).`); } };
 {
     const sa = sba;
     sba = function () {

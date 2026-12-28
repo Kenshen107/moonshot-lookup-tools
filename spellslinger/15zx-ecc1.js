@@ -82,7 +82,7 @@ Object.assign(AI_PRE, {
     ek_aberrant(P) { const all = ekCreatureCardsInGys().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)); return all.slice(0, 3); },
     ek_puca(P, src) { const N = src.ekN || 0; return P.gy.filter(c => c !== src.ekDying && !/\b(Instant|Sorcery)\b/.test(c.card.type) && (c.card.cmc || 0) <= N).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
     ek_ferrafor(P) { return G.players.filter(X => !X.out).sort((a, b) => X_ctr(b) - X_ctr(a))[0]; },
-    ek_clique(P) { return foes(P).flatMap(F => F.gy.filter(ekIsCreatureCard)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
+    ek_clique(P) { return foes(P).flatMap(F => gsT(F.gy).filter(ekIsCreatureCard)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
     ek_incremental(P) { const mine = P.bf.filter(isCreature), theirs = foes(P).flatMap(F => F.bf.filter(x => isCreature(x) && !has(x, 'shroud') && !has(x, 'hexproof'))).sort((a, b) => creatureValue(b) - creatureValue(a)); const worst = mine.slice().sort((a, b) => creatureValue(a) - creatureValue(b)); const pick = []; theirs.slice(0, 3).forEach(x => pick.push(x)); while (pick.length < 3) { const x = worst.find(y => !pick.includes(y)) || foes(P).flatMap(F => F.bf.filter(isCreature)).find(y => !pick.includes(y)); if (!x) break; pick.push(x); } return pick; }
 });
 const X_ctr = X => X.bf.filter(isCreature).reduce((n, x) => n + ecTotalCtr(x), 0);
@@ -97,7 +97,7 @@ Object.assign(PRE_CMD, {
         return pool.length ? await pickCard(P, pool, `${src.card.name}: you may return another target permanent card with mana value ${N} or less to your hand`, { optional: true }) : null;
     },
     async ek_ferrafor(P, src) { const names = G.players.filter(X => !X.out); const w = await pickWord(P, `${src.card.name}: choose a target player`, names.map(X => X.name)); return names.find(X => X.name === w) || names[0]; },
-    async ek_clique(P, src) { const pool = foes(P).flatMap(F => F.gy.filter(ekIsCreatureCard)); return pool.length ? await pickCard(P, pool, `${src.card.name}: put a creature card from an opponent's graveyard onto the battlefield under your control`, { required: true }) : null; },
+    async ek_clique(P, src) { const pool = foes(P).flatMap(F => gsT(F.gy).filter(ekIsCreatureCard)); return pool.length ? await pickCard(P, pool, `${src.card.name}: put a creature card from an opponent's graveyard onto the battlefield under your control`, { required: true }) : null; },
     async ek_incremental(P, src) {
         const pool = allPerms().filter(x => isCreature(x) && !has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i)); const out = [];
         for (const k of [1, 2, 3]) { const left = pool.filter(x => !out.includes(x)); if (!left.length) return out; out.push(await pickCard(P, left, `${src.card.name}: choose the creature that gets ${k} -1/-1 counter${k === 1 ? '' : 's'}`, { required: true }) || left[0]); }
@@ -129,7 +129,7 @@ Object.assign(CMD, {
     },
     async ek_aberrant(P, e, t, src) {
         const pre = slPre('ek_aberrant'); const list = (pre ? pre.v : AI_PRE.ek_aberrant(P)) || [];
-        for (const c of list) { const X = G.players.find(z => z.gy.includes(c)); if (!X) continue; reanimateFrom(P, X, c); const o = onBf(c.uid); if (o && isCreature(o)) { o.counters -= 1; log(`${o.card.name} enters with an additional -1/-1 counter.`); } }
+        for (const c of list) { const X = G.players.find(z => gsT(z.gy).includes(c)); if (!X) continue; reanimateFrom(P, X, c); const o = onBf(c.uid); if (o && isCreature(o)) { o.counters -= 1; log(`${o.card.name} enters with an additional -1/-1 counter.`); } }
         sba();
     },
     async ek_dreadLand(P, e, t, src) {
@@ -168,7 +168,7 @@ Object.assign(CMD, {
     ek_lilianaUlt(P, e, t, src) { P.gy.filter(ekIsCreatureCard).forEach(c => { if (P.gy.includes(c)) reanimateFrom(P, P, c); }); sba(); },
     ek_carnifex(P, e, t, src) { allPerms().filter(x => x !== src && isCreature(x)).forEach(x => putMinus(x, 1, P)); log('Each other creature gets a -1/-1 counter.'); sba(); },
     ek_clique(P, e, t, src) {
-        const pre = slPre('ek_clique'); const c = pre ? pre.v : AI_PRE.ek_clique(P); if (!c) return; const X = G.players.find(z => z.gy.includes(c)); if (!X) return;
+        const pre = slPre('ek_clique'); const c = pre ? pre.v : AI_PRE.ek_clique(P); if (!c) return; const X = G.players.find(z => gsT(z.gy).includes(c)); if (!X) return;
         reanimateFrom(P, X, c); const o = onBf(c.uid); if (o) { o.tkw.push('haste'); o.exileAtEnd = G.active === P.i ? G.turn : nextTurnOf(P); } sba();
     },
     ek_selfMinus(P, e, t, src) { if (onBf(src.uid)) { putMinus(src, 1, P); sba(); } },

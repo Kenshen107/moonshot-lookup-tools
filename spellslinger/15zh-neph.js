@@ -136,7 +136,7 @@ Object.assign(CMD, {
     },
     nf_witch(P, e, t, src) { if (onBf(src.uid) && pow(src) >= 10) { src.tkw.push('trample'); log(`${src.card.name} gains trample until end of turn.`); } },
     async nf_yore(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card from your graveyard to the battlefield tapped and attacking`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (!c) return;
         pull(P.gy, c); putOntoBattlefield(P, c, true); G.attackers.push(c.uid); if (src.atkTo !== undefined) c.atkTo = src.atkTo;

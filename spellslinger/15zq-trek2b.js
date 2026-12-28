@@ -143,7 +143,7 @@ Object.assign(CMD, {
     async t2b_infDiv(P, e, t, src) {
         const isIS = x => ['instant', 'sorcery'].includes(Rx(x).kind);
         src.exileAfter = true;
-        const pool = P.gy.filter(isIS); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(isIS); if (!pool.length) return;
         const pick = await pickOwn(P, pool, `${src.card.name}: exile an instant or sorcery card from your graveyard`, { optional: true, rank: (a, b) => ((b.card.cmc || 0) + (Rx(b).support === 'full' ? 5 : 0)) - ((a.card.cmc || 0) + (Rx(a).support === 'full' ? 5 : 0)) });
         if (!pick) return;
         pull(P.gy, pick); P.exile.push(pick);

@@ -370,7 +370,7 @@ async function cmAbundance(P) {
 CMD.cm_sagaMark = function (P, e, t, src) { fire('sagaFinal', { o: src }); };
 CMD.cm_narciDrain = function (P, e, t, src) { const sg = G.ctxRaw && G.ctxRaw.o; const x = sg ? (sg.card.cmc || 0) : 0; if (x <= 0) return; foes(P).forEach(F => { F.life -= x; log(`${F.name} loses ${x} life.`); }); gainLifeFor(P, x); };
 ncPre('cm_anikthea', P => P.gy.filter(c => cmEnch(c) && !/\bAura\b/.test(c.card.type)), s => `${s.card.name}: exile up to one non-Aura enchantment card from your graveyard`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.cm_anikthea = function (P, e, t, src) { const c = ltPre('cm_anikthea'); if (!c || !P.gy.includes(c)) return; pull(P.gy, c); P.exile.push(c); const k = ttMakeCard(c.card, { type: ttTypeLine(c.card.type, ['Creature'], ['Zombie']), power: '3', toughness: '3', colors: ['B'] }); tokenCopyOf(P, k); log(`${P.name} creates a 3/3 black Zombie token copy of ${c.card.name}.`); };
+CMD.cm_anikthea = function (P, e, t, src) { const c = ltPre('cm_anikthea'); if (!c || !gsT(P.gy).includes(c)) return; pull(P.gy, c); P.exile.push(c); const k = ttMakeCard(c.card, { type: ttTypeLine(c.card.type, ['Creature'], ['Zombie']), power: '3', toughness: '3', colors: ['B'] }); tokenCopyOf(P, k); log(`${P.name} creates a 3/3 black Zombie token copy of ${c.card.name}.`); };
 {
     const pool = (P, F) => F.bf.filter(x => !/\bSaga\b/.test(x.card.type) && !/\bLand\b/.test(x.card.type) && !has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i));
     PRE_CMD.cm_helvault = async (P, src) => { const out = []; for (const F of G.players.filter(y => !y.out)) { const l = pool(P, F); if (!l.length) continue; const x = await pickCard(P, l, `${src.card.name}: exile up to one non-Saga, nonland permanent ${F.name} controls`, { optional: true }); if (x) out.push(x); } return out; };
@@ -381,7 +381,7 @@ CMD.cm_avacyn = function (P, e, t, src) { otcMakeTok(P, otcTokCard('Avacyn', 'Le
 CMD.cm_cacophonyAnimate = function (P, e, t, src) { if (!onBf(src.uid)) return; ttAnimate(src, 6, 6, ['Nightmare', 'God'], ['menace', 'deathtouch']); src.card = ttMakeCard(src.card, { type: 'Legendary ' + src.card.type }); src.animated = { turn: G.turn, p: 6, q: 6, kw: ['menace', 'deathtouch'] }; permVer++; log(`${src.card.name} becomes a legendary 6/6 Nightmare God creature until end of turn.`); };
 CMD.cm_composer = async function (P, e, t, src) { const six = P.bf.filter(cmEnch).length >= 6; const l = P.hand.filter(c => /\bLand\b/.test(c.card.type) || (six && /\bCreature\b/.test(c.card.type))); if (!l.length) return; const c = otcHuman(P) ? await pickCard(P, l, `${src.card.name}: put a ${six ? 'creature or land' : 'land'} card from your hand onto the battlefield tapped`, { optional: true }) : l.sort((a, b) => (/\bLand\b/.test(b.card.type) ? 1 : 0) - (/\bLand\b/.test(a.card.type) ? 1 : 0) || (b.card.cmc || 0) - (a.card.cmc || 0))[0]; if (!c) return; pull(P.hand, c); resetObj(c); putOntoBattlefield(P, c, true); c.tapped = true; };
 ncPre('cm_starfield', P => P.gy.filter(cmEnch), s => `${s.card.name}: you may return target enchantment card from your graveyard to the battlefield`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.cm_starfield = function (P, e, t, src) { const c = ltPre('cm_starfield'); if (c && P.gy.includes(c)) reanimateFrom(P, P, c); };
+CMD.cm_starfield = function (P, e, t, src) { const c = ltPre('cm_starfield'); if (c && gsT(P.gy).includes(c)) reanimateFrom(P, P, c); };
 CMD.cm_bretagard = async function (P, e, t, src) {
     const toks = P.bf.filter(x => x.token && (isCreature(x) || /\bArtifact\b/.test(x.card.type))); const byName = {}; toks.forEach(x => { if (!byName[x.card.name]) byName[x.card.name] = x; });
     let list = Object.values(byName);
@@ -824,7 +824,7 @@ CMD.cm_pendantBack = function (P, e, t, src) {
     back.forEach(c => { if (P.gy.includes(c)) { reanimateFrom(P, P, c); c.tapped = true; } }); log(`${P.name} returns ${back.length} card${back.length === 1 ? '' : 's'} to the battlefield tapped.`);
 };
 ncPre('cm_moira', P => P.gy.filter(c => c.cmFromBfTurn === G.turn && /\bCreature\b/.test(c.card.type)), s => `${s.card.name}: return target creature card put into your graveyard from the battlefield this turn`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.cm_moira = function (P, e, t, src) { const c = ltPre('cm_moira'); if (c && P.gy.includes(c)) { reanimateFrom(P, P, c); log(`${c.card.name} returns to the battlefield.`); } };
+CMD.cm_moira = function (P, e, t, src) { const c = ltPre('cm_moira'); if (c && gsT(P.gy).includes(c)) { reanimateFrom(P, P, c); log(`${c.card.name} returns to the battlefield.`); } };
 // ---- Verrak: pay the life again to copy the ability ----
 {
     const ac = activate;
@@ -904,7 +904,7 @@ CMD.cm_jaredPlus = function (P, e, t, src) { const k = otcMakeTok(P, otcTokCard(
 cbPreMany('cm_jaredMinus', P => allPerms().filter(x => isCreature(x) && !has(x, 'shroud') && !(has(x, 'hexproof') && x.owner !== P.i)), 2, s => `${s.card.name}: choose up to two target creatures`, (a, b) => (a.owner === b.owner ? 0 : a.owner === G.active ? -1 : 1) || cmNColors(b) - cmNColors(a));
 CMD.cm_jaredMinus = function (P, e, t, src) { (ltPre('cm_jaredMinus') || []).map(ltLive).filter(Boolean).forEach(x => { const n = cmNColors(x); if (n) { putCounters(x, n, P); log(`${x.card.name} gets ${n} +1/+1 counter${n === 1 ? '' : 's'}.`); } }); };
 ncPre('cm_jaredUlt', P => P.gy.filter(cmMulti), s => `${s.card.name}: return target multicolored card from your graveyard to your hand`, { rank: (a, b) => cmNColors(b) - cmNColors(a) || (b.card.cmc || 0) - (a.card.cmc || 0) });
-CMD.cm_jaredUlt = function (P, e, t, src) { const c = ltPre('cm_jaredUlt'); if (!c || !P.gy.includes(c)) return; pull(P.gy, c); resetObj(c); P.hand.push(c); log(`${c.card.name} returns to ${P.name}'s hand.`); if (cmNColors(c) >= 5) { drawCards(P, 1); makeArtifactToken(P, 'treasure'); makeArtifactToken(P, 'treasure'); } };
+CMD.cm_jaredUlt = function (P, e, t, src) { const c = ltPre('cm_jaredUlt'); if (!c || !gsT(P.gy).includes(c)) return; pull(P.gy, c); resetObj(c); P.hand.push(c); log(`${c.card.name} returns to ${P.name}'s hand.`); if (cmNColors(c) >= 5) { drawCards(P, 1); makeArtifactToken(P, 'treasure'); makeArtifactToken(P, 'treasure'); } };
 // ---- O-Kagachi ----
 {
     const pool = (P, hit) => (hit || []).filter(H => cmAttackedMe(H, P.i)).flatMap(H => H.bf.filter(x => !/\bLand\b/.test(x.card.type) && !has(x, 'shroud') && !(has(x, 'hexproof') && H.i !== P.i)));
@@ -923,14 +923,14 @@ CMD.cm_illuna = async function (P, e, t, src) {
 };
 {
     const pick = async (P, src) => {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type)), out = []; let total = 0;
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)), out = []; let total = 0;
         if (!otcHuman(P)) { pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).forEach(c => { const pw = Number(c.card.power) || 0; if (total + pw <= 10) { out.push(c); total += pw; } }); return out; }
         for (let k = 0; k < 20; k++) { const l = pool.filter(c => !out.includes(c) && total + (Number(c.card.power) || 0) <= 10); if (!l.length) break; const c = await pickCard(P, l, `${src.card.name}: return creature cards with total power 10 or less (${total} so far; None to stop)`, { optional: true }); if (!c) break; out.push(c); total += Number(c.card.power) || 0; }
         return out;
     };
-    PRE_CMD.cm_nethroi = pick; AI_PRE.cm_nethroi = (P, src) => { const out = []; let total = 0; P.gy.filter(c => /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).forEach(c => { const pw = Number(c.card.power) || 0; if (total + pw <= 10) { out.push(c); total += pw; } }); return out; };
+    PRE_CMD.cm_nethroi = pick; AI_PRE.cm_nethroi = (P, src) => { const out = []; let total = 0; gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).forEach(c => { const pw = Number(c.card.power) || 0; if (total + pw <= 10) { out.push(c); total += pw; } }); return out; };
 }
-CMD.cm_nethroi = function (P, e, t, src) { (ltPre('cm_nethroi') || []).forEach(c => { if (P.gy.includes(c)) { reanimateFrom(P, P, c); log(`${c.card.name} returns to the battlefield.`); } }); };
+CMD.cm_nethroi = function (P, e, t, src) { (ltPre('cm_nethroi') || []).forEach(c => { if (gsT(P.gy).includes(c)) { reanimateFrom(P, P, c); log(`${c.card.name} returns to the battlefield.`); } }); };
 // ---- Maelstrom Archangel ----
 CMD.cm_maelstromAngel = async function (P, e, t, src) {
     const l = P.hand.filter(c => !/\bLand\b/.test(c.card.type) && Rx(c).support !== 'none'); if (!l.length) return;

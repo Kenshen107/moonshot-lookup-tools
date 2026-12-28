@@ -19,8 +19,8 @@ async function ncPickKind(P, kinds, title, rank) {
 }
 // the computer's pick of a target with a rank; PRE_CMD asks a person
 function ncPre(id, pool, prompt, opts = {}) {
-    PRE_CMD[id] = async (P, src) => { const l = pool(P, src); return l.length ? (await pickCard(P, l, prompt(src), opts.optional ? { optional: true } : { required: true })) || null : null; };
-    AI_PRE[id] = (P, src) => { const l = pool(P, src); return l.slice().sort(opts.rank || ((a, b) => creatureValue(b) - creatureValue(a)))[0] || null; };
+    PRE_CMD[id] = async (P, src) => { const l = gsF(pool(P, src)); return l.length ? (await pickCard(P, l, prompt(src), opts.optional ? { optional: true } : { required: true })) || null : null; };
+    AI_PRE[id] = (P, src) => { const l = gsF(pool(P, src)); return l.slice().sort(opts.rank || ((a, b) => creatureValue(b) - creatureValue(a)))[0] || null; };
 }
 const ncMyBest = (a, b) => creatureValue(b) - creatureValue(a);
 const ncFoeBest = ncMyBest;
@@ -428,19 +428,19 @@ AI_PRE.nc_swap = P => allPerms().filter(x => !/\bEnchantment\b/.test(x.card.type
 PRE_CMD.nc_cloneLegion = async (P, src) => await mkPlayerPick(P, G.players.filter(X => !X.out), `${src.card.name}: for each creature target player controls, create a token copy`);
 AI_PRE.nc_cloneLegion = P => G.players.filter(X => !X.out).sort((a, b) => ncTotalValue(b.bf.filter(isCreature)) - ncTotalValue(a.bf.filter(isCreature)))[0] || null;
 ncPre('nc_forgery', P => foes(P).flatMap(F => F.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type))).map(c => ({ card: c.card, ncCard: c })), s => `${s.card.name}: exile target instant or sorcery card from an opponent's graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-PRE_CMD.nc_forgery = async (P, src) => { const l = foes(P).flatMap(F => F.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type))); return l.length ? (await pickCard(P, l, `${src.card.name}: exile target instant or sorcery card from an opponent's graveyard`, { required: true })) || null : null; };
-AI_PRE.nc_forgery = P => foes(P).flatMap(F => F.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null;
+PRE_CMD.nc_forgery = async (P, src) => { const l = foes(P).flatMap(F => gsT(F.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type))); return l.length ? (await pickCard(P, l, `${src.card.name}: exile target instant or sorcery card from an opponent's graveyard`, { required: true })) || null : null; };
+AI_PRE.nc_forgery = P => foes(P).flatMap(F => gsT(F.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null;
 PRE_CMD.nc_waste = async (P, src) => {
     if (src.kicked) return await mkPlayerPick(P, G.players.filter(X => !X.out), `${src.card.name}: exile target player's graveyard`);
-    const owners = G.players.filter(X => X.gy.length); if (!owners.length) return { cards: [] };
+    const owners = G.players.filter(X => gsT(X.gy).length); if (!owners.length) return { cards: [] };
     const X = owners.length > 1 ? await mkPlayerPick(P, owners, `${src.card.name}: choose a graveyard`) : owners[0]; if (!X) return { cards: [] };
-    const cards = []; let rest = X.gy.slice();
+    const cards = []; let rest = gsT(X.gy).slice();
     for (let k = 0; k < 2 && rest.length; k++) { const c = await pickCard(P, rest, `${src.card.name}: exile up to two target cards (${k + 1} of 2)`, { optional: true }); if (!c) break; cards.push(c); rest = rest.filter(y => y !== c); }
     return { cards };
 };
 AI_PRE.nc_waste = (P, src) => {
     if (src.kicked) return foes(P).sort((a, b) => b.gy.filter(c => /\bCreature\b/.test(c.card.type)).length - a.gy.filter(c => /\bCreature\b/.test(c.card.type)).length)[0] || null;
-    const best = G.players.filter(X => X.gy.length).map(X => ({ X, l: X.gy.slice().sort((a, b) => (/\bCreature\b/.test(b.card.type) ? 1 : 0) - (/\bCreature\b/.test(a.card.type) ? 1 : 0)).slice(0, 2) })).sort((a, b) => b.l.filter(c => /\bCreature\b/.test(c.card.type)).length - a.l.filter(c => /\bCreature\b/.test(c.card.type)).length)[0];
+    const best = G.players.filter(X => gsT(X.gy).length).map(X => ({ X, l: gsT(X.gy).slice().sort((a, b) => (/\bCreature\b/.test(b.card.type) ? 1 : 0) - (/\bCreature\b/.test(a.card.type) ? 1 : 0)).slice(0, 2) })).sort((a, b) => b.l.filter(c => /\bCreature\b/.test(c.card.type)).length - a.l.filter(c => /\bCreature\b/.test(c.card.type)).length)[0];
     return { cards: best ? best.l : [] };
 };
 PRE_CMD.nc_syrix = async (P, src) => {
@@ -458,13 +458,13 @@ PRE_CMD.nc_lich = async (P, src) => await mkPlayerPick(P, G.players.filter(X => 
 AI_PRE.nc_lich = P => foes(P).filter(F => F.bf.some(isCreature)).sort((a, b) => b.bf.filter(isCreature).length - a.bf.filter(isCreature).length)[0] || foes(P)[0] || null;
 ncPre('nc_stolenIdentity', P => allPerms().filter(x => (isCreature(x) || /\bArtifact\b/.test(x.card.type)) && ncTargetable(P, x)), s => `${s.card.name}: create a token copy of target artifact or creature`);
 ncPre('nc_jailbreak', P => foes(P).flatMap(F => F.gy.filter(c => Rx(c).kind !== 'instant' && Rx(c).kind !== 'sorcery')), s => `${s.card.name}: return target permanent card in an opponent's graveyard to the battlefield under their control`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
-PRE_CMD.nc_jailbreak = async (P, src) => { const l = foes(P).flatMap(F => F.gy.filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type) && !/\bPlane\b/.test(c.card.type))); return l.length ? (await pickCard(P, l, `${src.card.name}: return target permanent card in an opponent's graveyard to the battlefield under their control`, { required: true })) || null : null; };
-AI_PRE.nc_jailbreak = P => foes(P).flatMap(F => F.gy.filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type))).sort((a, b) => (a.card.cmc || 0) - (b.card.cmc || 0))[0] || null;
+PRE_CMD.nc_jailbreak = async (P, src) => { const l = foes(P).flatMap(F => gsT(F.gy).filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type) && !/\bPlane\b/.test(c.card.type))); return l.length ? (await pickCard(P, l, `${src.card.name}: return target permanent card in an opponent's graveyard to the battlefield under their control`, { required: true })) || null : null; };
+AI_PRE.nc_jailbreak = P => foes(P).flatMap(F => gsT(F.gy).filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type))).sort((a, b) => (a.card.cmc || 0) - (b.card.cmc || 0))[0] || null;
 PRE_CMD.nc_changePlans = async (P, src) => { const pool = ncCreatures(P).filter(x => ncTargetable(P, x)); return pool.length ? await ltPickN(P, pool, Math.min(pool.length, Math.max(1, ltX(src))), `${src.card.name}: target creatures that connive`) : []; };
 AI_PRE.nc_changePlans = (P, src) => ncCreatures(P).sort(ncMyBest).slice(0, Math.max(1, ltX(src)));
 ncPre('nc_bullies', P => G.players[G.active] && G.active !== P.i ? P.gy.filter(c => /\bCreature\b/.test(c.card.type) && !/\bLegendary\b/.test(c.card.type)) : [], s => `${s.card.name}: target nonlegendary creature card in your graveyard`, { rank: (a, b) => (a.card.cmc || 0) - (b.card.cmc || 0) });
-PRE_CMD.nc_bullies = async (P, src) => { const l = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && !/\bLegendary\b/.test(c.card.type)); return l.length ? (await pickCard(P, l, `${src.card.name}: target nonlegendary creature card in your graveyard`, { required: true })) || null : null; };
-AI_PRE.nc_bullies = P => P.gy.filter(c => /\bCreature\b/.test(c.card.type) && !/\bLegendary\b/.test(c.card.type)).sort((a, b) => (a.card.cmc || 0) - (b.card.cmc || 0))[0] || null;
+PRE_CMD.nc_bullies = async (P, src) => { const l = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && !/\bLegendary\b/.test(c.card.type)); return l.length ? (await pickCard(P, l, `${src.card.name}: target nonlegendary creature card in your graveyard`, { required: true })) || null : null; };
+AI_PRE.nc_bullies = P => gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && !/\bLegendary\b/.test(c.card.type)).sort((a, b) => (a.card.cmc || 0) - (b.card.cmc || 0))[0] || null;
 PRE_CMD.nc_vengeance = async (P, src) => await mkPlayerPick(P, foes(P), `${src.card.name}: target player takes damage equal to that creature's power`);
 AI_PRE.nc_vengeance = P => foes(P).sort((a, b) => a.life - b.life)[0] || null;
 PRE_CMD.nc_turfWar = async (P, src) => { const out = {}; for (const X of G.players.filter(Y => !Y.out)) { const lands = X.bf.filter(l => /\bLand\b/.test(l.card.type) && ncTargetable(P, l)); if (!lands.length) continue; out[X.i] = lands.length > 1 ? (await pickCard(P, lands, `${src.card.name}: put a contested counter on target land ${X.name} controls`, { required: true })) || lands[0] : lands[0]; } return out; };
@@ -545,7 +545,7 @@ Object.assign(CMD, {
     },
     nc_cloneLegion(P, e, t, src) { const X = ltPre('nc_cloneLegion'); if (!X) return; const list = X.bf.filter(isCreature); list.forEach(x => tokenCopyOf(P, x.card)); log(`${src.card.name}: ${list.length} token cop${list.length === 1 ? 'y' : 'ies'}.`); },
     async nc_forgery(P, e, t, src) {
-        const c = ltPre('nc_forgery'); if (!c) return; const X = G.players.find(Y => Y.gy.includes(c)); if (!X) return;
+        const c = ltPre('nc_forgery'); if (!c) return; const X = G.players.find(Y => gsT(Y.gy).includes(c)); if (!X) return;
         pull(X.gy, c); X.exile.push(c); log(`${c.card.name} is exiled from ${X.name}'s graveyard.`);
         await castCopyFree(P, c.card);
     },
@@ -579,7 +579,7 @@ Object.assign(CMD, {
     nc_waste(P, e, t, src) {
         const sel = ltPre('nc_waste'); let n = 0;
         if (src.kicked) { const X = sel; if (!X) return; const cards = X.gy.splice(0); cards.forEach(c => { X.exile.push(c); if (/\bCreature\b/.test(c.card.type)) n++; }); log(`${X.name}'s graveyard is exiled.`); }
-        else { const cards = (sel && sel.cards) || []; cards.forEach(c => { const X = G.players.find(Y => Y.gy.includes(c)); if (!X) return; pull(X.gy, c); X.exile.push(c); if (/\bCreature\b/.test(c.card.type)) n++; log(`${c.card.name} is exiled.`); }); }
+        else { const cards = (sel && sel.cards) || []; cards.forEach(c => { const X = G.players.find(Y => gsT(Y.gy).includes(c)); if (!X) return; pull(X.gy, c); X.exile.push(c); if (/\bCreature\b/.test(c.card.type)) n++; log(`${c.card.name} is exiled.`); }); }
         for (let k = 0; k < n; k++) otcMakeTok(P, otcTokCard('Rogue', 'Token Creature — Rogue', 2, 2, ['B'], ''));
     },
     async nc_swap(P, e, t, src) {
@@ -634,9 +634,9 @@ Object.assign(CMD, {
     nc_marauder(P, e, t, src) { const H = (G.ncHit && G.ncHit.turn === G.turn) ? null : null; const n = P.gy.filter(c => /\bCreature\b/.test(c.card.type)).length; if (!n) return; const X = G.players.find(Y => Y !== P && !Y.out && (src.ncHitTo === Y.i)) || foes(P)[0]; X.life -= n; X.lostTurn = G.turn; fire('loseLife', { P: X, n }); log(`${X.name} loses ${n} life.`); },
     nc_inkfathom(P) { allPerms().filter(isCreature).forEach(x => { if (ncUnblocked(x)) x.ncBase = { turn: G.turn, p: 4, q: 1 }; }); permVer++; log('Each unblocked creature has base power and toughness 4/1 until end of turn.'); },
     async nc_jailbreak(P, e, t, src) {
-        const c = ltPre('nc_jailbreak'); if (!c) return; const X = G.players.find(Y => Y.gy.includes(c)); if (!X) return;
+        const c = ltPre('nc_jailbreak'); if (!c) return; const X = G.players.find(Y => gsT(Y.gy).includes(c)); if (!X) return;
         pull(X.gy, c); putOntoBattlefield(X, c, false); log(`${c.card.name} returns to the battlefield under ${X.name}'s control.`);
-        const pool = P.gy.filter(y => !/\b(Instant|Sorcery)\b/.test(y.card.type) && (y.card.cmc || 0) <= (c.card.cmc || 0)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(y => !/\b(Instant|Sorcery)\b/.test(y.card.type) && (y.card.cmc || 0) <= (c.card.cmc || 0)); if (!pool.length) return;
         const y = otcHuman(P) ? await pickCard(P, pool, `${src.card.name}: return up to one permanent card with equal or lesser mana value from your graveyard`, { optional: true }) : pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]; if (y) { pull(P.gy, y); putOntoBattlefield(P, y, false); }
     },
     nc_stolenIdentity(P, e, t, src) { const x = ltLive(ltPre('nc_stolenIdentity')); if (x) tokenCopyOf(P, x.card); },
@@ -649,7 +649,7 @@ Object.assign(CMD, {
     async nc_maskConnive(P, e, t, src) { const x = onBf(src.attachedTo); const n = src.ncHitN || 0; if (!x || !n) return; for (let k = 0; k < n; k++) await applyChoiceEffect(P, { t: 'connive', target: 'creature' }, src, { o: x }); },
     // ===== Riveteers Rampage =====
     async nc_bullies(P, e, t, src) {
-        const A = G.players[G.active]; if (!A || A === P || A.out) return; const c = ltPre('nc_bullies'); if (!c || !P.gy.includes(c)) return;
+        const A = G.players[G.active]; if (!A || A === P || A.out) return; const c = ltPre('nc_bullies'); if (!c || !gsT(P.gy).includes(c)) return;
         pull(P.gy, c); putOntoBattlefield(A, c, false); c.tkw.push('haste'); goad(c, P.i, mkUntilNext(P)); atEndStep(async () => { if (onBf(c.uid)) leaveBattlefield(c, 'exile'); }, `${c.card.name} is exiled.`); log(`${A.name} puts ${c.card.name} onto the battlefield under their control; it gains haste and is goaded.`);
     },
     nc_jolene(P, e, t, src) { const A = G.players[G.active]; if (A && !A.out) makeArtifactToken(A, 'treasure'); },
@@ -714,7 +714,7 @@ Object.assign(CMD, {
     }
 });
 const ncUnblocked = x => (G.attackers || []).some(u => (u && u.uid !== undefined ? u.uid : u) === x.uid) && !((G.blocks && (G.blocks[x.uid] || []).length) || false);
-Object.assign(CMD_SCORE, { nc_clone: () => 5, nc_cloneLegion: P => (ncCreatures(P).length >= 2 ? 6 : 2), nc_forgery: P => (foes(P).some(F => F.gy.some(c => /\b(Instant|Sorcery)\b/.test(c.card.type))) ? 5 : 0), nc_example: P => (foes(P).some(F => F.bf.filter(isCreature).length >= 2) ? 7 : 0), nc_sever: P => 6, nc_xander: () => 5, nc_zndrsplt: () => 4, nc_waste: () => 3, nc_swap: P => (foes(P).some(F => F.bf.length) ? 5 : 0), nc_bodyCount: P => (P.mcDied && P.mcDied.turn === G.turn ? P.mcDied.n * 1.5 : 0), nc_jailbreak: () => 4, nc_stolenIdentity: () => 6, nc_changePlans: () => 3, nc_aetherSnap: () => 2, nc_stampede1: () => 4, nc_stampede2: () => 0, nc_crash: P => ncCreatures(P).filter(x => x.tapped).length * 2, nc_indulge: () => 4 });
+Object.assign(CMD_SCORE, { nc_clone: () => 5, nc_cloneLegion: P => (ncCreatures(P).length >= 2 ? 6 : 2), nc_forgery: P => (foes(P).some(F => gsT(F.gy).some(c => /\b(Instant|Sorcery)\b/.test(c.card.type))) ? 5 : 0), nc_example: P => (foes(P).some(F => F.bf.filter(isCreature).length >= 2) ? 7 : 0), nc_sever: P => 6, nc_xander: () => 5, nc_zndrsplt: () => 4, nc_waste: () => 3, nc_swap: P => (foes(P).some(F => F.bf.length) ? 5 : 0), nc_bodyCount: P => (P.mcDied && P.mcDied.turn === G.turn ? P.mcDied.n * 1.5 : 0), nc_jailbreak: () => 4, nc_stolenIdentity: () => 6, nc_changePlans: () => 3, nc_aetherSnap: () => 2, nc_stampede1: () => 4, nc_stampede2: () => 0, nc_crash: P => ncCreatures(P).filter(x => x.tapped).length * 2, nc_indulge: () => 4 });
 // ---- In Too Deep: the enchanted permanent is a colorless Clue artifact with "{2}, Sacrifice ~: Draw a card" and loses all other abilities ----
 {
     const pm = permMatches;

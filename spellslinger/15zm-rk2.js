@@ -157,8 +157,8 @@ Object.assign(CMD, {
         const isIS = x => ['instant', 'sorcery'].includes(Rx(x).kind);
         src.exileAfter = true;
         let list;
-        if (e.all) list = P.gy.filter(isIS);
-        else { const one = await rk2Pick(P, P.gy.filter(isIS), `${src.card.name}: exile an instant or sorcery card from your graveyard`, x => (x.card.cmc || 0) + (Rx(x).support === 'full' ? 5 : 0)); list = one ? [one] : []; }
+        if (e.all) list = gsT(P.gy).filter(isIS);
+        else { const one = await rk2Pick(P, gsT(P.gy).filter(isIS), `${src.card.name}: exile an instant or sorcery card from your graveyard`, x => (x.card.cmc || 0) + (Rx(x).support === 'full' ? 5 : 0)); list = one ? [one] : []; }
         list.forEach(x => { pull(P.gy, x); P.exile.push(x); });
         if (list.length) log(`${P.name} ${you(P) ? 'exile' : 'exiles'} ${list.map(x => x.card.name).join(', ')} and copies ${list.length === 1 ? 'it' : 'them'}.`);
         let left = list.slice();
@@ -226,7 +226,7 @@ Object.assign(CMD, {
     },
     // Cleric Class, level 3
     async rk2_clericL3(P, e, t, src) {
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type));
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type));
         const c = await rk2Pick(P, pool, `${src.card.name}: return a creature card from your graveyard to the battlefield`, x => (x.card.cmc || 0), true); if (!c) return;
         pull(P.gy, c); putOntoBattlefield(P, c); await settle();
         const n = Math.max(0, tou(c)); if (n > 0) gainLifeFor(P, n);
@@ -244,7 +244,7 @@ Object.assign(CMD, {
     }
 });
 Object.assign(CMD_SCORE, {
-    rk2_flare: () => 0, rk2_mizzix: P => P.gy.some(x => ['instant', 'sorcery'].includes(Rx(x).kind) && Rx(x).support === 'full') ? 7 : 0, rk2_consult: () => 0, rk2_birdFor: () => 0,
+    rk2_flare: () => 0, rk2_mizzix: P => gsT(P.gy).some(x => ['instant', 'sorcery'].includes(Rx(x).kind) && Rx(x).support === 'full') ? 7 : 0, rk2_consult: () => 0, rk2_birdFor: () => 0,
     rk2_verdict: P => { const mine = P.bf.filter(c => isCreature(c) && !(c.counters || Object.values(c.ctr || {}).some(v => v > 0))).reduce((a, c) => a + creatureValue(c), 0); const th = foes(P).flatMap(F => F.bf).filter(c => isCreature(c) && !(c.counters || Object.values(c.ctr || {}).some(v => v > 0))).reduce((a, c) => a + creatureValue(c), 0); return th - mine > 6 ? th - mine : 0; },
     rk2_wipeDragons: (P, e) => 0, rk2_adNauseam: () => 0, rk2_removeCounters: () => 3, rk2_clericL3: () => 0, rk2_silverDragon: () => 0, rk2_ouroboroid: () => 0, rk2_growth: () => 0
 });

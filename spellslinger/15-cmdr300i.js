@@ -128,7 +128,7 @@ Object.assign(CMD, {
     },
     // Norika Yamazaki, the Poet: cast an enchantment card from your graveyard this turn
     async i_norika(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bEnchantment\b/.test(c.card.type) && Rx(c).support !== 'none'); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bEnchantment\b/.test(c.card.type) && Rx(c).support !== 'none'); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: cast an enchantment card from your graveyard this turn?`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) }); if (!c) return;
         await i_castFromGy(P, P, c);
     },
@@ -172,7 +172,7 @@ Object.assign(CMD, {
     },
     // Greasefang, Okiba Boss
     async i_greasefang(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bVehicle\b/.test(c.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bVehicle\b/.test(c.card.type)); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return target Vehicle card from your graveyard to the battlefield`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) }); if (!c) return;
         pull(P.gy, c); putOntoBattlefield(P, c); c.tkw.push('haste'); c.sick = false;
         atEndStep(() => { if (onBf(c.uid)) leaveBattlefield(c, 'hand'); }, `${c.card.name} returns to its owner's hand.`);
@@ -341,7 +341,7 @@ Object.assign(CMD, {
     },
     // Silas Renn, Seeker Adept: cast an artifact card from your graveyard this turn
     async i_silas(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bArtifact\b/.test(c.card.type) && Rx(c).support !== 'none' && Rx(c).kind !== 'land'); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bArtifact\b/.test(c.card.type) && Rx(c).support !== 'none' && Rx(c).kind !== 'land'); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: cast an artifact card from your graveyard this turn`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) }); if (!c) return;
         await i_castFromGy(P, P, c);
     },
@@ -378,7 +378,7 @@ Object.assign(CMD, {
     },
     // Kirri, Talented Sprout
     async i_kirri(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bLand\b/.test(c.card.type) || /\b(Plant|Treefolk)\b/.test(c.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bLand\b/.test(c.card.type) || /\b(Plant|Treefolk)\b/.test(c.card.type)); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return target Plant, Treefolk, or land card from your graveyard to your hand`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) }); if (!c) return;
         pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`);
     },

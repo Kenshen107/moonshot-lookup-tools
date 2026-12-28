@@ -113,14 +113,14 @@ Object.assign(CMD, {
     async tkExilePlay(P, e, t, src) { await applyEffect(P, { t: 'exileTop', n: 1, play: 0 }, null, src); },
     // Return a creature card with mana value 4 or less from your graveyard to the battlefield with a finality counter (U.S.S. Reliant)
     async tkFinality(P, e, t, src) {
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type) && (x.card.cmc || 0) <= 4);
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type) && (x.card.cmc || 0) <= 4);
         const pick = await pickOwn(P, pool, `${src.card.name}: return a creature card with mana value 4 or less to the battlefield`, { optional: false });
         if (!pick) return;
         putOntoBattlefield(P, pick); pick.ctr.finality = 1;
         log(`${pick.card.name} returns with a finality counter.`);
     }
 });
-Object.assign(CMD_SCORE, { tkCharge: () => 3, tkChargeTarget: P => (allPerms().some(x => tkIsShip(x) && x.owner === P.i) ? 5 : 0), tkExilePlay: () => 4, tkFinality: P => (P.gy.some(x => /\bCreature\b/.test(x.card.type) && (x.card.cmc || 0) <= 4) ? 6 : 0) });
+Object.assign(CMD_SCORE, { tkCharge: () => 3, tkChargeTarget: P => (allPerms().some(x => tkIsShip(x) && x.owner === P.i) ? 5 : 0), tkExilePlay: () => 4, tkFinality: P => (gsT(P.gy).some(x => /\bCreature\b/.test(x.card.type) && (x.card.cmc || 0) <= 4) ? 6 : 0) });
 
 
 // ---- Assimilate: put a creature card onto the battlefield under your control with a +1/+1 counter; it's a Borg artifact creature and loses all other creature types ----
@@ -150,7 +150,7 @@ const tkBest = (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) || (Number(b.card
 const tkOfficers = async (P, n, src) => { if (n > 0) await applyEffect(P, { t: 'token', n, p: 1, q: 1, name: 'red Officer', kw: [] }, null, src); };
 const tkBorgs = async (P, n, src) => { if (n > 0) await applyEffect(P, { t: 'token', n, p: 1, q: 1, name: 'colorless Borg', kw: [], artifact: true }, null, src); };
 
-Object.assign(CMD_SCORE, { tkVengeance: () => 2, tkOfficersDilemma: () => 3, tkDiscardUnless: () => -1, tkRenoTap: () => 2, tkBorgQuest: () => 3, tkSupport: () => 3, tkExploratory: () => 3, tkAssimilateGy: P => (G.players.some(X => X.gy.some(tkCreatureCard)) ? 7 : 0), tkBorgQueen: () => 6, tkCubeAssimilate: () => 6, tkBorgHit: () => 3, tkHiveDraw: () => 2, tkArtifactMenace: () => 2, tkCrystalline: P => (foes(P).reduce((a, F) => a + F.bf.filter(x => isCreature(x) && !/\bArtifact\b/.test(x.card.type)).length, 0) > P.bf.filter(x => isCreature(x) && !/\bArtifact\b/.test(x.card.type)).length + 1 ? 8 : 1), tkGainLands: () => 2, tkOfficersLands: () => 4, tkSevenDiscard: () => 0, tkHoshi: () => 4, tkSaavik: () => 6, tkArcherPump: () => 3, tkAcademyMana: () => 2, tkNewPlanet: () => 2 });
+Object.assign(CMD_SCORE, { tkVengeance: () => 2, tkOfficersDilemma: () => 3, tkDiscardUnless: () => -1, tkRenoTap: () => 2, tkBorgQuest: () => 3, tkSupport: () => 3, tkExploratory: () => 3, tkAssimilateGy: P => (G.players.some(X => gsT(X.gy).some(tkCreatureCard)) ? 7 : 0), tkBorgQueen: () => 6, tkCubeAssimilate: () => 6, tkBorgHit: () => 3, tkHiveDraw: () => 2, tkArtifactMenace: () => 2, tkCrystalline: P => (foes(P).reduce((a, F) => a + F.bf.filter(x => isCreature(x) && !/\bArtifact\b/.test(x.card.type)).length, 0) > P.bf.filter(x => isCreature(x) && !/\bArtifact\b/.test(x.card.type)).length + 1 ? 8 : 1), tkGainLands: () => 2, tkOfficersLands: () => 4, tkSevenDiscard: () => 0, tkHoshi: () => 4, tkSaavik: () => 6, tkArcherPump: () => 3, tkAcademyMana: () => 2, tkNewPlanet: () => 2 });
 Object.assign(CMD, {
     async tkOfficersDilemma(P, e, t, src) { const n = P.dilemmaTurn === G.turn ? (P.dilemmaN || 0) : 0; if (n) await tkOfficers(P, n, src); },
     // Vengeance Mission: a target opponent loses 1 life, or 2 with seven or more quest counters (the target is the opponent with the lowest life)
@@ -168,7 +168,7 @@ Object.assign(CMD, {
     },
     // Assimilate a creature card from a graveyard (Borg Queen, Death Is Irrelevant)
     async tkAssimilateGy(P, e, t, src) {
-        const pool = G.players.filter(X => !e.theirs || X !== P).flatMap(X => X.gy.filter(tkCreatureCard));
+        const pool = G.players.filter(X => !e.theirs || X !== P).flatMap(X => gsT(X.gy).filter(tkCreatureCard));
         if (!pool.length) { log(`${src.card.name}: no creature card to assimilate.`); return; }
         const pick = (P.isAI || AUTOPLAY) ? pool.slice().sort(tkBest)[0] : await pickCard(P, pool, `${src.card.name}: assimilate a creature card`, { required: true }) || pool[0];
         tkAssimilate(P, pick);
@@ -304,7 +304,7 @@ Object.assign(CMD, {
     },
     // ---- Blastoneuron ----
     async tkBlastoneuron(P, e, t, src) {
-        const pool = P.gy.filter(x => tkCreatureCard(x) && (x.card.cmc || 0) <= 3);
+        const pool = gsT(P.gy).filter(x => tkCreatureCard(x) && (x.card.cmc || 0) <= 3);
         const pick = await pickOwn(P, pool, `${src.card.name}: exile a creature card with mana value 3 or less from your graveyard`, { optional: true });
         if (!pick) return;
         pull(P.gy, pick); P.exile.push(pick);
@@ -570,7 +570,7 @@ Object.assign(CMD, {
         if (src.ctr.promotion >= 3) { src.ctr.promotion = 0; await applyEffect(P, { t: 'dmg', n: 2, target: 'opponents' }, null, src); }
     },
     async tkGyBottom(P, e, t, src) {
-        const pick = await pickOwn(P, P.gy.filter(x => x !== src), `${src.card.name}: put a card from your graveyard on the bottom of your library`, { optional: false, rank: (a, b) => aiKeepValue(P, a) - aiKeepValue(P, b) });
+        const pick = await pickOwn(P, gsT(P.gy).filter(x => x !== src), `${src.card.name}: put a card from your graveyard on the bottom of your library`, { optional: false, rank: (a, b) => aiKeepValue(P, a) - aiKeepValue(P, b) });
         if (pick) { pull(P.gy, pick); P.library.unshift(pick); log(`${pick.card.name} goes on the bottom of ${you(P) ? 'your' : 'their'} library.`); }
     },
     async tkDahar(P, e, t, src) {
@@ -715,7 +715,7 @@ Object.assign(CMD, {
     },
     // The Inner Light
     async tkInnerI(P, e, t, src) {
-        const pool = P.gy.filter(x => tkCreatureCard(x) && (x.card.colors || []).some(c => c === 'G' || c === 'W'));
+        const pool = gsT(P.gy).filter(x => tkCreatureCard(x) && (x.card.colors || []).some(c => c === 'G' || c === 'W'));
         const pick = await pickOwn(P, pool, `${src.card.name}: return a green or white creature card to the battlefield`, { optional: false });
         if (pick) putOntoBattlefield(P, pick);
     },
@@ -874,7 +874,7 @@ Object.assign(CMD, {
     },
     tkKenrithHaste(P) { allPerms().filter(isCreature).forEach(x => x.tkw.push('trample', 'haste')); log('All creatures gain trample and haste until end of turn.'); },
     async tkKenrithReanimate(P, e, t, src) {
-        const pool = G.players.flatMap(X => X.gy.filter(tkCreatureCard));
+        const pool = G.players.flatMap(X => gsT(X.gy).filter(tkCreatureCard));
         const pick = pool.length ? ((P.isAI || AUTOPLAY) ? pool.slice().sort(tkBest)[0] : await pickCard(P, pool, `${src.card.name}: put a creature card from a graveyard onto the battlefield under its owner's control`, { required: true }) || pool[0]) : null;
         if (!pick) return;
         const owner = G.players[pick.owner]; putOntoBattlefield(owner, pick);

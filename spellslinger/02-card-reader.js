@@ -550,6 +550,16 @@ function rulesFor(card) {
     Object.defineProperty(card, '_r', { value: R, enumerable: false, configurable: true });
     return R;
 }
+// Ground Seal (rule 601.2c / 603.3d): does this text need a target card in a graveyard? "Up to", "any number of",
+// "X target", conditional and reflexive ("If ...", "When you do, ...") targets aren't required by the spell or ability itself.
+function gsReq(text) {
+    return String(text || '').replace(/\([^)]*\)/g, ' ').split(/(?<=\.)\s+|\n/).some(s => {
+        if (/^\s*(?:•\s*)?If\b|\bWhen you do\b/.test(s) || /^\s*•/.test(s)) return false;
+        // "target <adjectives> card ... graveyard": the words between can't start a new noun or verb ("target player mills ... card" is not a card target)
+        const m = s.match(/((?:\S+\s+){0,3})[Tt]arget\s+((?:(?!(?:players?|opponent's|opponents?|and|then|return|spell)\b)[\w'\/-]+,?\s+){0,9}?)cards?\b[^.]{0,60}?\b(?:from|in)\b[^.]{0,40}?graveyards?/);
+        return !!m && !/up to|any number|\bX\b|\bor more/i.test(m[1] + m[2]);
+    });
+}
 function rulesRead(card, norm) {
     const R = { kind: 'other', kw: new Set(), etb: [], spell: null, mana: null, entersTapped: false, buff: null, equip: null, aura: false, unhandled: [], support: 'full', why: '',
         acts: [], trig: [], statics: [], modes: null, etbModes: null, etbCounters: 0, crew: null, cycling: null, ward: 0, uncounterable: false };
@@ -635,8 +645,19 @@ function rulesRead(card, norm) {
         }
         msPend = null;
     };
+    let gsMark = null; // what the line just read added, if it needs a target card in a graveyard
+    const gsTag = () => {
+        if (gsMark && gsReq(gsMark.line)) {
+            R.etb.slice(gsMark.e).forEach(x => { if (x) x.gsReq = true; });
+            [...R.trig.slice(gsMark.t), ...(R.gyTrig || []).slice(gsMark.g)].forEach(tr => (tr.effects || []).forEach(x => { if (x) x.gsReq = true; }));
+            [...R.acts.slice(gsMark.a), ...(R.gyActs || []).slice(gsMark.ga), ...(R.handActs || []).slice(gsMark.h)].forEach(x => { x.gsReq = true; });
+        }
+        gsMark = null;
+    };
     for (let li = 0; li < lines.length; li++) {
         msFlush();
+        gsTag();
+        gsMark = { line: lines[li], e: R.etb.length, t: R.trig.length, g: (R.gyTrig || []).length, a: R.acts.length, ga: (R.gyActs || []).length, h: (R.handActs || []).length };
         if (/^Max speed — /.test(lines[li])) { lines[li] = lines[li].replace(/^Max speed — /, ''); msPend = { a: R.acts.length, t: R.trig.length, s: R.statics.length, c: (R.selfCond || []).length, rd: R.reducer, mana: R.mana, line: lines[li], keys: { ...R } }; }
         // Ability words ("Landfall —", "Metalcraft —") are just labels (207.2c)
         const line = lines[li].replace(/^(?!Choose\b)(?!(?:I|II|III|IV|V|VI)(?:,| —))[A-Z][A-Za-z'!-]*(?: [A-Za-z'!-]+){0,4} — (?=When|Whenever|At |\{|[A-Z~])/, '');
@@ -882,6 +903,8 @@ function rulesRead(card, norm) {
     else if (R.isEquipment && R.equip === null && !R.p0NoEquip) { R.support = 'none'; R.why = 'Only Equipment with a plain Equip cost works so far.'; }
     else if (R.unhandled.length) { R.support = 'partial'; R.why = `Not automated: "${R.unhandled.join(' / ')}"`; }
     if (R.approx) { if (R.support === 'full') R.support = 'partial'; R.why = [R.approx, R.why].filter(Boolean).join(' '); }
+    gsTag();
+    if ((R.kind === 'instant' || R.kind === 'sorcery') && !R.modes && gsReq(text)) R.gsReqSpell = true;
     if (R.kw.has('flash') && R.kind !== 'instant') R.flash = true;
     if (R.isAura && !R.buff) R.buff = { p: 0, q: 0, kw: [] };
     keepColorless(R, card);

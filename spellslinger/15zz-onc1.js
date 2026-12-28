@@ -62,14 +62,14 @@ Object.assign(PRE_CMD, {
     async on_geth(P, src) {
         const out = [];
         for (const F of onPoisoned(P)) {
-            const pool = F.gy.filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) continue;
+            const pool = gsT(F.gy).filter(c => /\bCreature\b/.test(c.card.type)); if (!pool.length) continue;
             const c = await pickCard(P, pool, `${src.card.name}: choose a creature card in ${F.name}'s graveyard (skip for none)`, {});
             if (c) out.push({ i: F.i, c });
         }
         return out;
     }
 });
-Object.assign(AI_PRE, { on_geth: (P, src) => onPoisoned(P).map(F => ({ i: F.i, c: F.gy.filter(c => /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] })).filter(x => x.c) });
+Object.assign(AI_PRE, { on_geth: (P, src) => onPoisoned(P).map(F => ({ i: F.i, c: gsT(F.gy).filter(c => /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] })).filter(x => x.c) });
 Object.assign(CMD, {
     on_ixhel(P, e, t, src) {
         for (const F of onPoisoned(P)) { const c = F.library.pop(); if (!c) continue; log(`${F.name} exiles the top card of their library face down.`); otcGrant(P, c, { until: 1e9 }); c.faceDown = true; }
@@ -79,10 +79,10 @@ Object.assign(CMD, {
         const H = G.players[src.owner]; if (!H.gy.includes(src)) return;
         pull(H.gy, src); H.exile.push(src); log(`${src.card.name} is exiled.`);
         let X = onPoisoned(P).length;
-        while (X-- > 0 && P.gy.length) {
+        while (X-- > 0 && gsT(P.gy).length) {
             let c;
-            if (otcHuman(P)) c = await pickCard(P, P.gy, `${src.card.name}: return a card from your graveyard to your hand (skip to stop)`, {});
-            else c = P.gy.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0];
+            if (otcHuman(P)) c = await pickCard(P, gsT(P.gy), `${src.card.name}: return a card from your graveyard to your hand (skip to stop)`, {});
+            else c = gsT(P.gy).slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0];
             if (!c) break; pull(P.gy, c); P.hand.push(c); log(`${P.name} returns ${c.card.name} to hand.`);
         }
     },
@@ -103,7 +103,7 @@ Object.assign(CMD, {
     on_feed1(P, e, t, src) { onPoisoned(P).forEach(F => { F.life -= 1; log(`${F.name} ${you(F) ? 'lose' : 'loses'} 1 life.`); }); },
     async on_geth(P, e, t, src) {
         const s = slPre('on_geth'); const picks = s && Array.isArray(s.v) ? s.v : [];
-        for (const { i, c } of picks) { const F = G.players[i]; if (F && F.gy.includes(c)) reanimateFrom(P, F, c); }
+        for (const { i, c } of picks) { const F = G.players[i]; if (F && gsT(F.gy).includes(c)) reanimateFrom(P, F, c); }
     },
     on_assault(P, e, t, src) { P.bf.filter(isCreature).forEach(x => { x.tp += 2; x.tq += 2; }); G.oncBlockPoison = G.turn; log(`Creatures ${P.name} controls get +2/+2 until end of turn; blockers this turn get a poison counter.`); },
     on_outbreak(P, e, t, src) {

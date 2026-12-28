@@ -175,7 +175,7 @@ Object.assign(CMD, {
     },
     // Seifer Almasy: cast an instant or sorcery with mana value 3 or less from your graveyard for free; exile it afterwards
     async h_seifer(P, e, t, src) {
-        const pool = P.gy.filter(c => ['instant', 'sorcery'].includes(Rx(c).kind) && (c.card.cmc || 0) <= 3 && Rx(c).support !== 'none');
+        const pool = gsT(P.gy).filter(c => ['instant', 'sorcery'].includes(Rx(c).kind) && (c.card.cmc || 0) <= 3 && Rx(c).support !== 'none');
         const c = await pickOwn(P, pool, `${src.card.name}: cast an instant or sorcery with mana value 3 or less from your graveyard without paying its mana cost?`, { optional: true }); if (!c) return;
         c.exileAfter = true; if (!await castFreeAuto(P, c)) c.exileAfter = false;
     },
@@ -207,9 +207,9 @@ Object.assign(CMD, {
     },
     // Ignis Scientia: exile a card from a graveyard; a Food if it was a creature
     async h_ignis(P, e, t, src) {
-        const pool = G.players.flatMap(X => X.gy);
+        const pool = G.players.flatMap(X => gsT(X.gy));
         const c = await pickOwn(P, pool, `${src.card.name}: exile target card from a graveyard`, { rank: (a, b) => (G.players[a.owner] === P ? 1 : 0) - (G.players[b.owner] === P ? 1 : 0) || (b.card.cmc || 0) - (a.card.cmc || 0) }); if (!c) return;
-        const home = G.players.find(X => X.gy.includes(c)); pull(home.gy, c); home.exile.push(c); log(`${c.card.name} is exiled.`);
+        const home = G.players.find(X => gsT(X.gy).includes(c)); pull(home.gy, c); home.exile.push(c); log(`${c.card.name} is exiled.`);
         if (/\bCreature\b/.test(c.card.type)) makeArtifactToken(P, 'food');
     },
     // Aloy, Savior of Meridian: discover X, X = greatest power among the attacking artifact creatures
@@ -390,7 +390,7 @@ Object.assign(CMD, {
     },
     // Shiko, Paragon of the Way: exile a nonland card with mana value 3 or less from your graveyard, copy it, cast the copy free
     async h_shiko(P, e, t, src) {
-        const pool = P.gy.filter(c => !/\bLand\b/.test(c.card.type) && (c.card.cmc || 0) <= 3 && Rx(c).support !== 'none');
+        const pool = gsT(P.gy).filter(c => !/\bLand\b/.test(c.card.type) && (c.card.cmc || 0) <= 3 && Rx(c).support !== 'none');
         const c = await pickOwn(P, pool, `${src.card.name}: exile target nonland card with mana value 3 or less from your graveyard`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) }); if (!c) return;
         pull(P.gy, c); P.exile.push(c); log(`${c.card.name} is exiled.`);
         const copy = makeObj({ ...c.card, id: `copy-${uidSeq}` }, P.i); P.gy.push(copy); copy.h_copy = true;

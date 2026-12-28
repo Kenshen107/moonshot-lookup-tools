@@ -241,7 +241,7 @@ SV_SYNCS.push(fdStashSync);
 
 // ===================== Targets chosen as cast or as the trigger goes on the stack =====================
 const fdGyIS = P => P.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0));
-const fdHarvestPool = () => G.players.flatMap(X => X.gy.filter(c => c.gyTurn === G.turn && /\bCreature\b/.test(c.card.type))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0));
+const fdHarvestPool = () => G.players.flatMap(X => gsT(X.gy).filter(c => c.gyTurn === G.turn && /\bCreature\b/.test(c.card.type))).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0));
 const fdPandaPool = (P, src) => P.gy.filter(c => c !== src && /\bCreature\b/.test(c.card.type) && !/\bBear\b/.test(c.card.type) && (c.card.cmc || 0) <= (src.lastPow || 0)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0));
 const fdHealerPool = P => P.gy.filter(c => /\b(Creature|Artifact|Enchantment|Planeswalker|Battle)\b/.test(c.card.type) && (c.card.cmc || 0) <= 2).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0));
 const fdOppCreatures = (P, src) => fdDesc(allPerms().filter(x => x.owner !== P.i && isCreature(x) && fdCan(P, x, src)));
@@ -296,13 +296,13 @@ Object.assign(PRE_CMD, {
         return x ? x.uid : null;
     },
     fd_shackled: async (P, src) => {
-        const all = G.players.flatMap(X => X.gy);
+        const all = G.players.flatMap(X => gsT(X.gy));
         if (!all.length) return [];
-        const theirs = G.players.filter(X => X !== P).flatMap(X => X.gy).filter(c => /\bCreature\b/.test(c.card.type));
+        const theirs = G.players.filter(X => X !== P).flatMap(X => gsT(X.gy)).filter(c => /\bCreature\b/.test(c.card.type));
         const first = fdHuman(P) ? await pickCard(P, all, `${src.card.name}: target a card in a graveyard (skip for none)`) : theirs[0] || null;
         if (!first) return [];
-        const X = G.players.find(y => y.gy.includes(first));
-        const rest = X.gy.filter(c => c !== first);
+        const X = G.players.find(y => gsT(y.gy).includes(first));
+        const rest = gsT(X.gy).filter(c => c !== first);
         const second = rest.length ? (fdHuman(P) ? await pickCard(P, rest, `${src.card.name}: a second card from the same graveyard (skip for one)`) : rest.find(c => /\bCreature\b/.test(c.card.type)) || rest[0]) : null;
         return second ? [first, second] : [first];
     },
@@ -542,7 +542,7 @@ Object.assign(CMD, {
     },
     async fd_sphinx(P, e, t, src) {
         const c = await fdChoice('fd_sphinx', P, src);
-        if (c && P.gy.includes(c)) { c.tdFlashTurn = G.turn; sba(); log(`${c.card.name} gains flashback until end of turn.`); }
+        if (c && gsT(P.gy).includes(c)) { c.tdFlashTurn = G.turn; sba(); log(`${c.card.name} gains flashback until end of turn.`); }
     },
     async fd_spinner(P, e, t, src) {
         if (fdHuman(P) && !(await askYes(P, `${src.card.name}: reveal cards until you reveal a creature card?`, { card: src.card }))) return;
@@ -563,7 +563,7 @@ Object.assign(CMD, {
     },
     async fd_healer(P, e, t, src) {
         const c = await fdChoice('fd_healer', P, src);
-        if (c && P.gy.includes(c)) reanimateFrom(P, P, c);
+        if (c && gsT(P.gy).includes(c)) reanimateFrom(P, P, c);
     },
     async fd_storm(P) {
         const st = G.ctxRaw && G.ctxRaw.o && G.ctxRaw.o.fdStorm;

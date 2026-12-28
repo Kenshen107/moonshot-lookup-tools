@@ -97,7 +97,7 @@ Object.assign(CMD, {
     },
     // Torrential Gearhulk
     async hg_gearhulk(P, e, t, src) {
-        const pool = P.gy.filter(c => Rx(c).kind === 'instant' && Rx(c).support !== 'none'); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => Rx(c).kind === 'instant' && Rx(c).support !== 'none'); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: cast an instant card from your graveyard without paying its mana cost?`, { optional: true }); if (!c) return;
         c.exileAfter = true; if (!await castFreeAuto(P, c)) c.exileAfter = false;
     },
@@ -120,7 +120,7 @@ Object.assign(CMD, {
         G.monarch = P.i; log(`${P.name} ${you(P) ? 'become' : 'becomes'} the monarch.`);
     }
 });
-Object.assign(CMD_SCORE, { hg_recruit: () => 3, hg_plow: () => 5, hg_awakener: () => 2, hg_cybermat: () => 3, hg_junker: P => (foes(P).some(F => F.bf.some(isCreature)) ? 7 : 2), hg_shieldmage: () => 1, hg_loco: () => 3, hg_mole: () => 4, hg_tappedTreasure: () => 2, hg_familiar: () => 4, hg_controller: () => 8, hg_gearhulk: P => (P.gy.some(c => Rx(c).kind === 'instant') ? 7 : 0), hg_angelOff: () => 0, hg_coinFate: P => (P.gy.filter(c => /\bCreature\b/.test(c.card.type)).length >= 2 ? 7 : 0) });
+Object.assign(CMD_SCORE, { hg_recruit: () => 3, hg_plow: () => 5, hg_awakener: () => 2, hg_cybermat: () => 3, hg_junker: P => (foes(P).some(F => F.bf.some(isCreature)) ? 7 : 2), hg_shieldmage: () => 1, hg_loco: () => 3, hg_mole: () => 4, hg_tappedTreasure: () => 2, hg_familiar: () => 4, hg_controller: () => 8, hg_gearhulk: P => (gsT(P.gy).some(c => Rx(c).kind === 'instant') ? 7 : 0), hg_angelOff: () => 0, hg_coinFate: P => (P.gy.filter(c => /\bCreature\b/.test(c.card.type)).length >= 2 ? 7 : 0) });
 
 // Ethersworn Shieldmage: damage to artifact creatures is prevented this turn
 {

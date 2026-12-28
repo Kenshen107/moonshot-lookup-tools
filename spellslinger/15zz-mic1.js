@@ -198,7 +198,7 @@ const miZombieSpell = o => !!o && !!o.card && /\bCreature\b/.test(o.card.type) &
         }
     };
     const mx0 = maxX;
-    maxX = function (P, o) { const m = mx0.apply(this, arguments); if (o && Rx(o).miHour) return Math.min(m, P.gy.filter(miCreatureCard).length); return m; };
+    maxX = function (P, o) { const m = mx0.apply(this, arguments); if (o && Rx(o).miHour) return Math.min(m, gsT(P.gy).filter(miCreatureCard).length); return m; };
 }
 
 // ---------- the commands ----------
@@ -253,7 +253,7 @@ Object.assign(PRE_CMD, {
         return out;
     },
     async mi_hour(P, src) {
-        const X = src.xVal || 0; const pool = P.gy.filter(miCreatureCard); const picks = [];
+        const X = src.xVal || 0; const pool = gsT(P.gy).filter(miCreatureCard); const picks = [];
         for (let k = 0; k < Math.min(X, pool.length); k++) { const c = await pickCard(P, pool.filter(x => !picks.includes(x)), `${src.card.name}: target creature card ${k + 1} of ${X} in your graveyard`, { required: true }); if (!c) break; picks.push(c); }
         return picks;
     },
@@ -270,7 +270,7 @@ Object.assign(AI_PRE, {
         const best = pool.slice().sort((a, b) => (b.counters - a.counters) || (creatureValue(b) - creatureValue(a)))[0];
         return [{ o: best, n: 3 }];
     },
-    mi_hour: (P, src) => P.gy.filter(miCreatureCard).sort((a, b) => creatureValue(b) - creatureValue(a)).slice(0, src.xVal || 0),
+    mi_hour: (P, src) => gsT(P.gy).filter(miCreatureCard).sort((a, b) => creatureValue(b) - creatureValue(a)).slice(0, src.xVal || 0),
     mi_salvation: (P, src) => {
         const X = src.xVal || 0; const mine = miZombies(P).length + X;
         const foesC = foes(P).flatMap(F => F.bf).filter(c => isCreature(c) && !has(c, 'shroud') && !(has(c, 'hexproof')) && !protFrom(c, src));
@@ -391,7 +391,7 @@ Object.assign(CMD, {
     },
     async mi_hour(P, e, t, src) {
         const pre = ltPre('mi_hour'); let list = Array.isArray(pre) ? pre : AI_PRE.mi_hour(P, src);
-        list = list.filter(c => P.gy.includes(c)); const copies = [];
+        list = list.filter(c => gsT(P.gy).includes(c)); const copies = [];
         list.forEach(c => { pull(P.gy, c); P.exile.push(c); copies.push(c); });
         copies.forEach(c => {
             const sup = (c.card.type.split(' \u2014 ')[0] || 'Creature'); const card = { ...c.card, type: `${sup} \u2014 Zombie`, colors: ['B'], ci: [...new Set([...(c.card.ci || []), 'B'])] };
