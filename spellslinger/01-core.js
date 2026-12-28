@@ -7,7 +7,7 @@ const EDH = 'https://json.edhrec.com/pages';
 const COLORS = ['W', 'U', 'B', 'R', 'G'];
 const COLOR_NAMES = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green', C: 'colorless' };
 const BASIC_FOR = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' };
-// Coin prices come from PACK_TIERS (packCoins / boxCoins), by set and kind
+// Sandbox packs are free (2026-12-28); coins are earned by playing and spent on cosmetics
 const REWARDS = { win: 150, winCommander: 200, loss: 40 };
 const START_COINS = 500;
 
@@ -114,7 +114,7 @@ function desktopMenuSheet() {
         <button class="btn" onclick="closeSheet(); window.open(PATREON_URL, '_blank', 'noopener')">❤️ Support on Patreon</button>
         <hr style="border:0; border-top:1px solid var(--border-subtle); margin:4px 0;">
         ${m !== 'sandbox' ? '<button class="btn" onclick="closeSheet(); addMoneyPanel()">＋ Add money (test build)</button>' : ''}
-        ${m === 'sandbox' ? '<button class="btn" onclick="closeSheet(); addTestCoins()">＋🪙 Add coins (test build)</button><button class="btn danger" onclick="closeSheet(); restartPlayer()">↺ Start over (test build)</button>' : ''}
+        ${m === 'sandbox' ? '<button class="btn danger" onclick="closeSheet(); restartPlayer()">↺ Start over (test build)</button>' : ''}
     </div>`);
 }
 function accountSheet() {
@@ -157,24 +157,12 @@ function restartPlayer() {
     ensureProfile();
     const v = VIEWS.find(k => !$(`view-${k}`).classList.contains('hidden')) || 'home';
     showView(v);
-    toast(`${accounts.current} starts fresh: 🪙 ${START_COINS} coins and 3 free packs.`);
+    toast(`${accounts.current} starts fresh: 🪙 ${START_COINS} coins.`);
     preconPicker(true);
 }
-// Test build: free coins on demand, for trying things out.
-function addTestCoins() {
-    const raw = prompt(`Add how many coins to ${accounts.current}?`, '1000');
-    const n = Math.floor(Number(String(raw || '').replace(/[, ]/g, '')));
-    if (!n || n < 1) return;
-    profile.coins += Math.min(n, 1e7);
-    saveProfile();
-    if (!$('view-home').classList.contains('hidden')) renderHome();
-    if (!$('view-packs').classList.contains('hidden')) renderPacksView();
-    toast(`🪙 +${Math.min(n, 1e7).toLocaleString()} coins for ${accounts.current}.`);
-}
-// Test build (2026-11-28, owner: "a way for me to add money to the campaign and shop"): add coins, shop cash and Aether in Campaign and
-// Shop Simulator. Campaign and Shop share one bucket (04b-modes.js), so coins and cash added in either show in both; Aether is Ascent's.
+// Test build (2026-11-28, owner: "a way for me to add money to the campaign and shop"): add shop cash in Shop Simulator (coins were taken out 2026-12-28: they are only earned).
+// Campaign and Shop share one bucket (04b-modes.js), so coins and cash added in either show in both; Aether is Ascent's.
 const ADD_MONEY = [
-    { k: 'coins', icon: '🪙', name: 'Coins', note: 'In-game coins (the Locker spends these too)', quick: [1000, 10000, 100000] },
     { k: 'usd', icon: '💵', name: 'Shop cash', note: 'Spent at the Distributor and on imported decks', quick: [100, 1000, 10000], money: true }
 ];
 function addMoneyNow(k, raw) {
@@ -182,8 +170,7 @@ function addMoneyNow(k, raw) {
     if (!(n > 0)) { toast('Type an amount above 0.'); return; }
     const amt = Math.min(n, 1e8), d = ADD_MONEY.find(x => x.k === k);
     if (!d) return;
-    if (k === 'coins') profile.coins = Math.floor((profile.coins || 0) + amt);
-    else if (k === 'usd') profile.usd = Math.round(((profile.usd || 0) + amt) * 100) / 100;
+    if (k === 'usd') profile.usd = Math.round(((profile.usd || 0) + amt) * 100) / 100;
     saveProfile(); renderCoins();
     const shown = k === 'usd' ? `$${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : Math.floor(amt).toLocaleString();
     toast(`${d.icon} +${shown} ${k === 'usd' ? 'shop cash' : d.name.toLowerCase()} for ${accounts.current}.`);
@@ -191,7 +178,7 @@ function addMoneyNow(k, raw) {
     addMoneyPanel();
 }
 function addMoneyPanel() {
-    const have = { coins: (profile.coins || 0).toLocaleString(), usd: `$${(profile.usd || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` };
+    const have = { usd: `$${(profile.usd || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` };
     const html = `<div class="add-money"><h2>＋ Add money <small class="muted">(test build)</small></h2>
         <p class="note">Free in-game money for ${esc(accounts.current)}, for trying things out. Nothing here is real money.</p>
         ${ADD_MONEY.map(d => `<div class="am-row"><div class="am-head"><strong>${d.icon} ${d.name}</strong><span class="am-have">You have ${have[d.k]}</span></div>

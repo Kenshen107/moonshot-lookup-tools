@@ -23,6 +23,7 @@ const COMBOS = { container: { json_dict: { cardlists: [
         const u = new URL(r.request().url());
         if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
         if (u.pathname === '/cards/collection') { const ids = r.request().postDataJSON().identifiers; const f = ids.map(i => i.id ? byId.get(i.id) : raw.find(c => c.name === i.name)); return json(r, { data: f.filter(Boolean).map(full), not_found: ids.filter((i, k) => !f[k]) }); }
+        if (u.pathname === '/cards/named') { const n = u.searchParams.get('fuzzy'), c = raw.find(x => x.name === n || x.name.split(' // ')[0] === n); return c ? json(r, full(c)) : json(r, { object: 'error', details: 'none' }, 404); }
         const m = u.pathname.match(/^\/cards\/([0-9a-f-]{36})$/); if (m) return byId.has(m[1]) ? json(r, full(byId.get(m[1]))) : json(r, { object: 'error', details: 'none' }, 404);
         if (edhUp && /commanders\/isshin-two-heavens-as-one\.json$/.test(u.pathname)) return json(r, EDH_PAGE);
         if (edhUp && /combos\/isshin-two-heavens-as-one\.json$/.test(u.pathname)) return json(r, COMBOS);
@@ -50,14 +51,14 @@ const COMBOS = { container: { json_dict: { cardlists: [
         blocks.forEach((b, i) => b.split('\n').forEach(l => { const m = l.match(/^(\d+)x? (.+?)\s*$/), c = m && (BY[m[2]] || BY[m[2].split(' // ')[0]]); if (!c) return; CARDS.set(c.id, c); if (i === blocks.length - 1) d[d.commander ? 'commander2' : 'commander'] = c.id; else d.cards[c.id] = (d.cards[c.id] || 0) + Number(m[1]); }));
         profile.decks.push(d); return profile.decks.length - 1;
     }, [deckText(f), name]);
-    await page.evaluate(() => { profile.decks = []; });
+    await page.evaluate(() => { profile.decks = []; localStorage.removeItem('spellslingerCreatorSlidesV3'); }); // no slides left from an earlier run
     await add('isshin-war-drums', 'War Drums'); await add('ltc-food-and-fellowship', 'Food & Fellowship <b>');
     await page.evaluate(() => { profile.decks.push({ name: 'No commander', format: 'modern', cards: {} }); showView('creator'); });
     ok('the Studio lists the saved decks', await page.evaluate(() => $('csDeckPick').options.length === 3 && $('csDeckPick').options[1].text === 'Food & Fellowship <b>'));
     await page.click('#csTechBtn'); // before the slides page has loaded: the deck waits for it
     const fr = await (await page.waitForSelector('#creatorStudioFrame')).contentFrame();
     await fr.waitForFunction(() => STATE.slides.length >= 9, null, { timeout: 30000 }).catch(() => {});
-    const S = () => fr.evaluate(() => ({ status: $('statusMsg').textContent, title: STATE.title, slides: STATE.slides.map(s => s.tech ? { ...s.tech, imgs: 0, pics: Object.keys(s.tech.pics || {}) } : { card: s.sc.name, rank: s.rank, syn: s.syn, why: s.why, good: s.good, edh: s.edh && s.edh.numDecks }) }));
+    const S = () => fr.evaluate(() => ({ status: $('statusMsg').textContent, title: STATE.title, slides: STATE.slides.map(s => s.tech ? { ...s.tech, imgs: 0, pics: Object.keys(s.tech.pics || {}) } : { card: s.sc.name, rank: s.rank, syn: s.cmdSyn, why: s.why, good: s.good, edh: s.edh && s.edh.numDecks }) }));
     let st = await S(), [cmd, plan, health] = st.slides, cards = st.slides.filter(s => s.card), up = st.slides[st.slides.length - 1];
     ok('nine slides: commander, plan, health, five cards, upgrades', st.slides.length === 9 && cmd.kind === 'cmd' && plan.kind === 'plan' && health.kind === 'health' && cards.length === 5 && up.upgrades, st.slides.map(s => s.kind || s.card));
     ok('the commander slide has EDHREC\'s decks and rank', cmd.stats[0].v === '21,234' && /#17/.test(cmd.stats[0].s), cmd.stats);
@@ -68,7 +69,7 @@ const COMBOS = { container: { json_dict: { cardlists: [
     ok('health counts lands and the six packages', health.packs.length === 6 && health.packs[0].n === 36 && health.packs[1].n === 10, health.packs.map(p => [p.name, p.n]));
     ok('the curve adds up to the spells', health.curve.reduce((a, b) => a + b, 0) === 99 - 36, health.curve);
     ok('cards count down from #5 to #1', cards.map(c => c.rank).join() === '#5,#4,#3,#2,#1');
-    ok('#1 is the highest-synergy card, and staples stay out', cards[4].card === 'Adeline, Resplendent Cathar' && cards[4].syn.text === '+52%' && !cards.some(c => ['Sol Ring', 'Swords to Plowshares'].includes(c.card)), cards.map(c => [c.card, c.syn]));
+    ok('#1 is the highest-synergy card, and staples stay out', cards[4].card === 'Adeline, Resplendent Cathar' && Math.round(cards[4].syn * 100) === 52 && !cards.some(c => ['Sol Ring', 'Swords to Plowshares'].includes(c.card)), cards.map(c => [c.card, c.syn]));
     ok('a card slide says how often other decks play it', /64% of Isshin decks on EDHREC play it, 52 points more/.test(cards[4].why), cards[4].why);
     ok('upgrades: Adriana and Brutal Hordechief; no land, no thin sample, nothing already in the deck', /^Adriana, Captain of the Guard \| \+44% synergy/.test(up.listB) && /Brutal Hordechief/.test(up.listB) && !/Hanweir|Rare Thing|Adeline/.test(up.listB), up.listB);
     ok('budget gems are in the deck and under $2', up.listA.split('\n').every(l => Number((l.match(/\$([\d.]+)/) || [])[1]) < 2), up.listA);
@@ -86,10 +87,13 @@ const COMBOS = { container: { json_dict: { cardlists: [
     await fr.evaluate(() => selectSlide(2)); await fr.fill('#tp-3', '9');
     ok('a package number can be corrected', await fr.evaluate(() => STATE.slides[2].tech.packs[3].n === 9));
     ok('and shows the cards it counted', /Swords to Plowshares/.test(await fr.textContent('.pack-ed')));
-    await fr.check('#chkCam'); for (const [i, n] of [[0, 'cmd-cam'], [1, 'plan-cam'], [2, 'health-cam']]) await shot(i, n); await fr.uncheck('#chkCam');
+    await fr.click('#tabStyle'); await fr.check('#chkCam'); for (const [i, n] of [[0, 'cmd-cam'], [1, 'plan-cam'], [2, 'health-cam']]) await shot(i, n); await fr.uncheck('#chkCam'); await fr.click('#tabContent');
     const desc = await fr.evaluate(async () => { let t = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async x => { t = x; } } }); copyYouTubeDesc(); await new Promise(r => setTimeout(r, 50)); return t + '\n@@' + $('statusMsg').textContent; });
-    ok('the YouTube text has the commander, the upgrades and a chapter per slide', /Commander: Isshin/.test(desc) && /• Adriana/.test(desc) && /1:00 Meet the commander/.test(desc) && /9:00 Budget and upgrades/.test(desc), desc.slice(0, 900));
-    ok('and warns that the chapter times are placeholders', /placeholders/.test(desc.split('@@')[1]));
+    ok('the YouTube text has the commander, the pitch, the upgrades and the slides, with no made-up chapter times', /Commander: Isshin/.test(desc) && /My own words\./.test(desc) && /• Adriana/.test(desc) && /• Meet the commander/.test(desc) && !/\d:00 /.test(desc), desc.slice(0, 900));
+    ok('the 100-card board shows this deck', await fr.evaluate(() => STATE.fullDeck && STATE.fullDeck.cards.reduce((n, c) => n + c.qty, 0) === 100 && STATE.deckMeta.commander === 'Isshin, Two Heavens as One'));
+    ok('the group and rank fields stay, the bullet boxes give way to this slide\'s own fields', await fr.evaluate(() => { selectSlide(0); return $('edTextFields').style.display === 'none' && $('techPanel').style.display === 'flex' && $('edTitle').value === 'Meet the commander'; }));
+    ok('the teleprompter has words for a drawn slide', /Isshin/.test(await fr.evaluate(() => defaultScriptForSlide(STATE.slides[0]))));
+    await fr.evaluate(() => setTheme('emberforge')); await shot(2, 'painted'); await fr.evaluate(() => setTheme('prismatic'));
     // 4. Messages from anywhere else are ignored
     await fr.evaluate(() => window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example', data: { type: 'spellslinger:loadTech', title: 'x', slides: [] } }))); await page.waitForTimeout(100);
     ok('a message from another site changes nothing', await fr.evaluate(() => STATE.slides.length === 9));
@@ -99,12 +103,14 @@ const COMBOS = { container: { json_dict: { cardlists: [
     await fr.waitForFunction(() => /Food/.test(STATE.title) && /slides ready/.test($('statusMsg').textContent), null, { timeout: 30000 }).catch(() => {});
     st = await S(); [cmd, plan] = st.slides; up = st.slides[st.slides.length - 1];
     ok('partners share the first slide', / & /.test(cmd.title) && /\band [^.]* lead a /.test(cmd.pitch), [cmd.title, cmd.pitch]);
-    ok('without EDHREC it still builds, and says so', st.slides.length === 9 && /EDHREC could not be reached/.test(st.status) && !st.slides.some(s => s.syn) && /could not be reached/.test(up.listB), [st.status, up.listB]);
+    ok('without EDHREC it still builds, and says so', st.slides.length === 9 && /EDHREC could not be reached/.test(st.status) && !st.slides.some(s => s.syn != null) && /could not be reached/.test(up.listB), [st.status, up.listB]);
     await shot(0, 'partners'); await shot(1, 'partners-plan');
-    // 6. Only the signature cards; a deck without a commander
-    await page.selectOption('#csDeckPick', '0'); await page.click('text=🔥 Top 5 Signature Cards');
-    await fr.waitForFunction(() => /Signature/.test(STATE.title) && STATE.slides.length === 5, null, { timeout: 30000 }).catch(() => {});
-    st = await S(); ok('Top 5 Signature Cards sends just those', st.slides.length === 5 && st.slides.every(s => s.card), st.slides.map(s => s.card || s.kind));
+    // 6. The Studio's other two buttons still build their own slides
+    await page.selectOption('#csDeckPick', '0'); await page.click('text=🎬 Deck Tech (Top 5)');
+    await fr.waitForFunction(() => STATE.slides.length && STATE.slides[0].kind === 'commander', null, { timeout: 30000 }).catch(() => {});
+    ok('Deck Tech (Top 5) still works', await fr.evaluate(() => STATE.slides.length === 9 && !STATE.slides.some(s => s.tech) && $('techPanel').style.display === 'none'), await fr.evaluate(() => STATE.slides.map(s => s.kind)));
+    await page.click('text=📚 Full Deck'); await fr.waitForFunction(() => STATE.slides.length > 40, null, { timeout: 30000 }).catch(() => {});
+    ok('Full Deck still works', await fr.evaluate(() => STATE.slides.length > 40));
     await page.selectOption('#csDeckPick', '2'); await page.click('#csTechBtn'); await page.waitForTimeout(150);
     ok('a deck without a commander is refused with a reason', /no commander/.test(await page.evaluate(() => document.body.textContent)));
     await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(200);

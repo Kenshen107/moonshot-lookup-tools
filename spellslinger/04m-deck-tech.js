@@ -196,7 +196,7 @@ function dtCardSlide(A, x, rank) {
     }
     const w = A.wins.find(z => z.cards.includes(c));
     if (w) why.push(w.combo ? `Part of a combo in this deck: ${w.note}${w.does ? ` (${w.does.toLowerCase()})` : ''}.` : `Helps close the game: ${w.label.toLowerCase()}.`);
-    return { kind: 'card', rank: `#${rank}`, scry: c.id, name: c.name, roles: mine.slice(0, 2).map(m => m.name).concat(r.map(k => DT_ROLE_NAMES[k])).slice(0, 3).join(', '), good: good.join('\n'), why: why.join('\n'), syn: x.e ? { text: dtPct(x.e.syn), sub: `with ${A.edh.forPair ? who : dtShort(A.cmds[0])}` } : null };
+    return { kind: 'card', rank: `#${rank}`, scry: c.id, name: c.name, roles: mine.slice(0, 2).map(m => m.name).concat(r.map(k => DT_ROLE_NAMES[k])).slice(0, 3).join(', '), good: good.join('\n'), why: why.join('\n'), syn: x.e ? { v: x.e.syn, text: dtPct(x.e.syn), sub: `with ${A.edh.forPair ? who : dtShort(A.cmds[0])}` } : null };
 }
 // Slides for Creator_Slides.html. Lists are text, one "Name | note" per line, so the Studio can edit them
 function deckTechSlides(d, A, up = []) {

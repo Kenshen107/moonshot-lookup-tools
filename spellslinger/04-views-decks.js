@@ -41,7 +41,7 @@ function ensureProfile() {
 
 // How much of Magic the game can run: every paper card (one per name, from Scryfall) through rulesFor.
 // Measured after each rules round with the coverage test; update these numbers when it's rerun.
-const CARD_COVERAGE = { measured: '2026-12-28', total: 34580, full: 20036, partial: 11330, none: 3214, top1000: { full: 976, partial: 18, none: 6 } };
+const CARD_COVERAGE = { measured: '2026-12-29', total: 34580, full: 20043, partial: 11323, none: 3214, top1000: { full: 976, partial: 18, none: 6 } };
 function coverageHTML() {
     const c = CARD_COVERAGE, pct = n => Math.round(100 * n / c.total), play = c.full + c.partial;
     const seg = (n, cls, label) => `<span class="cov-seg ${cls}" style="width:${(100 * n / c.total).toFixed(2)}%" title="${label}: ${n.toLocaleString()} cards (${pct(n)}%)"></span>`;
@@ -146,7 +146,7 @@ function homeAboutModal() {
         <h2>✨ About Spellslinger Duels</h2>
         <p class="note" style="margin-bottom:10px;">100% free browser TCG with no paywalls. Plays real turns: untap, draw, mana, summoning sickness, combat with attackers &amp; blockers, stack responses, Commander damage &amp; tax, and automated card-text parsing.</p>
         <ol class="home-steps" style="margin:10px 0;">
-            <li><span class="hs-n">1</span><div><strong>Packs</strong><span>Spend free coins on packs from any set with real MTGJSON odds.</span></div></li>
+            <li><span class="hs-n">1</span><div><strong>Packs</strong><span>Open free packs from any set with real MTGJSON odds.</span></div></li>
             <li><span class="hs-n">2</span><div><strong>Decks &amp; Lab</strong><span>Build Modern (60) or Commander (100), import Moxfield/Archidekt lists, or grab a free Starter Precon.</span></div></li>
             <li><span class="hs-n">3</span><div><strong>Play</strong><span>Duel themed AI bots, 4-player Commander pods, or friends online on our Private Server with hidden hands.</span></div></li>
             <li><span class="hs-n">4</span><div><strong>Shop Simulator</strong><span>Switch modes anytime to run a card shop, haggle with customers, and chase serialized pulls.</span></div></li>
@@ -188,7 +188,6 @@ function renderHomeShowcase() {
         return;
     }
     if (!profile.decks.length) {
-        const freeN = profile.freePacks || 0;
         el.innerHTML = `<div class="al-deck-head">
                 <span class="al-deck-lbl">BEGIN YOUR JOURNEY · FREE STARTER</span>
                 <button type="button" class="al-swap-btn" onclick="preconPicker()">Choose Deck ▾</button>
@@ -197,10 +196,9 @@ function renderHomeShowcase() {
                 ${fanHTML('')}
                 <div class="al-deck-meta">
                     <h3>Claim Your Starter</h3>
-                    <p>Free 60-card or Commander precon in 1 click${freeN ? `, or crack ${freeN} free packs` : ''}</p>
+                    <p>Free 60-card or Commander precon in 1 click</p>
                     <div class="al-deck-tags">
                         <span class="al-badge al-badge-green">✓ 100% Automated Starters</span>
-                        ${freeN ? `<span class="al-badge al-badge-gold" style="cursor:pointer;" onclick="showView('packs')">🎁 ${freeN} Free Packs</span>` : ''}
                     </div>
                 </div>
             </div>`;
@@ -324,46 +322,40 @@ function packMetaFor(code, kind) {
     const s = packSets.find(x => x.code === code);
     return s ? { code, kind, type: s.set_type, released: s.released_at, name: s.name } : null;
 }
-function packCoins(meta) { return packTier(meta).coins; }
 function coinBoxSize(meta) {
     const b = boxCatalog && boxCatalog.list && boxCatalog.list.find(x => x.code === meta.code && x.kind === meta.kind);
     return b ? b.packs : (meta.kind === 'collector' ? 12 : 36);
 }
-function boxCoins(meta) { return Math.round(coinBoxSize(meta) * packCoins(meta) * (1 - COIN_BOX_DISCOUNT) / 10) * 10; }
-const coins = n => `🪙 ${n.toLocaleString()}`;
 function updatePackButtons() {
     const play = packMetaFor($('packSet').value, 'play'), col = packMetaFor($('packSet').value, 'collector');
     if (!play) return;
-    const free = profile.freePacks > 0;
-    $('buyPlay').textContent = free ? `Play booster · 🎁 free (${profile.freePacks} left)` : `Play booster · ${coins(packCoins(play))}`;
-    $('buyPlay').disabled = !free && profile.coins < packCoins(play);
+    // Packs are free (owner, 2026-12-28: coins buy cosmetics only)
+    $('buyPlay').textContent = 'Play booster';
+    $('buyPlay').disabled = false;
     const noCol = col.released < COLLECTOR_FROM; // collector boosters began with Throne of Eldraine (2019)
-    $('buyCollector').textContent = noCol ? 'Collector booster · none for this set' : `Collector booster · ${coins(packCoins(col))}`;
-    $('buyCollector').disabled = noCol || profile.coins < packCoins(col);
-    $('buyPlayBox').textContent = `📦 Box of ${coinBoxSize(play)} · ${coins(boxCoins(play))}`;
-    $('buyPlayBox').disabled = profile.coins < boxCoins(play);
-    $('buyCollectorBox').textContent = noCol ? '📦 Collector box · none for this set' : `📦 Collector box of ${coinBoxSize(col)} · ${coins(boxCoins(col))}`;
-    $('buyCollectorBox').disabled = noCol || profile.coins < boxCoins(col);
-    const t = packTier(play);
-    $('packTierNote').textContent = `${t.label} pricing. Boxes are ${Math.round(COIN_BOX_DISCOUNT * 100)}% off their packs and go to your stockroom (📦 Distributor tab), or open them all right away. Not every set had collector boosters.`;
+    $('buyCollector').textContent = noCol ? 'Collector booster · none for this set' : 'Collector booster';
+    $('buyCollector').disabled = noCol;
+    $('buyPlayBox').textContent = `📦 Box of ${coinBoxSize(play)}`;
+    $('buyPlayBox').disabled = false;
+    $('buyCollectorBox').textContent = noCol ? '📦 Collector box · none for this set' : `📦 Collector box of ${coinBoxSize(col)}`;
+    $('buyCollectorBox').disabled = noCol;
+    $('packTierNote').textContent = 'Packs and boxes are free. Boxes go to your stockroom (📦 Distributor tab), or open them all right away. Not every set had collector boosters.';
 }
 
-// Buy a box with coins: its packs go to the stockroom (shared with the shop), and you can open them all now
+// Take a box (free): its packs go to the stockroom (shared with the shop), and you can open them all now
 async function buyCoinBox(kind) {
     const meta = packMetaFor($('packSet').value, kind);
     if (!meta) return;
-    const price = boxCoins(meta), n = coinBoxSize(meta);
-    if (profile.coins < price) { toast('Not enough coins - win games to earn more.'); return; }
+    const n = coinBoxSize(meta);
     const area = $('packArea');
     area.innerHTML = '<div class="loading">Checking the box...</div>';
     try { await packSource(meta.code, kind); } // make sure the set has this kind of pack before charging
     catch (e) { area.innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
-    profile.coins -= price;
     addSealed(meta, n);
     saveProfile();
     renderCoins();
     updatePackButtons();
-    area.innerHTML = `<div class="box-bought"><p><strong>📦 ${esc(meta.name)} ${kind === 'collector' ? 'collector ' : ''}box</strong>: ${n} packs for ${coins(price)}. They're in your stockroom (📦 Distributor tab).</p>
+    area.innerHTML = `<div class="box-bought"><p><strong>📦 ${esc(meta.name)} ${kind === 'collector' ? 'collector ' : ''}box</strong>: ${n} packs. They're in your stockroom (📦 Distributor tab).</p>
         <div class="row"><button class="btn gold" onclick="openWholeBox('${sealedKey(meta)}', 'packArea')">🎉 Open the whole box</button><button class="btn" onclick="showView('dist')">Keep it sealed (go to the stockroom)</button></div></div>`;
 }
 // Open every pack in a box (up to one box's worth from the stockroom) and show the best hits
@@ -471,18 +463,13 @@ async function drawPacks(code, kind, n) {
 
 async function buyPack(kind) {
     const code = $('packSet').value;
-    const free = kind === 'play' && profile.freePacks > 0;
     const meta = packMetaFor(code, kind);
     if (!meta) return;
-    const price = free ? 0 : packCoins(meta);
-    if (profile.coins < price) { toast('Not enough coins - win a game to earn more.'); return; }
     const area = $('packArea');
     area.innerHTML = '<div class="loading">Shuffling the sheets...</div>';
     $('buyPlay').disabled = $('buyCollector').disabled = true;
     try {
-        if (free && packTier(meta).coins > 100) throw new Error('Free packs are for sets at standard prices - pick a newer set.');
         const pack = await drawPack(code, kind);
-        if (free) profile.freePacks--; else profile.coins -= price;
         profile.packs++;
         pack.cards.forEach(p => { p.copy = rollCopy(p.foil, pack.set.releaseDate); addCopy(p.id, p.copy); });
         if (typeof questProgress === 'function') questProgress('packs', 1);
@@ -642,7 +629,7 @@ function deckProblems(deck) {
         if (!isBasic(c) && !anyCopies(c) && n > F.copies) out.push(`${c.name}: ${n} copies (${F.copies} max).`);
         if (!legalNow(c, deck.format)) out.push(`${c.name} isn't legal in ${F.name} (${c.legal[deck.format].replace('_', ' ')}).`);
         if (cmd && c.ci.some(col => !deckCi(deck).includes(col)) && !landIgnoresIdentity(c, deck)) out.push(`${c.name} is outside ${cmd.name}'s colors.`);
-        if (!deck.starter && !isBasic(c) && n + (deck.commander === id ? 1 : 0) + (deck.commander2 === id ? 1 : 0) > (profile.collection[id] || 0)) out.push(`You own ${profile.collection[id] || 0} ${c.name} but the deck uses ${n}.`);
+        if (mustOwn(deck) && !isBasic(c) && n + (deck.commander === id ? 1 : 0) + (deck.commander2 === id ? 1 : 0) > (profile.collection[id] || 0)) out.push(`You own ${profile.collection[id] || 0} ${c.name} but the deck uses ${n}.`);
     }
     return out;
 }
@@ -745,7 +732,7 @@ function dkQuickAddToDeck(deckIdx, cardId) {
     if (!isBasic(c)) {
         if (n >= F.copies && !anyCopies(c)) { toast(`${F.name} allows ${F.copies === 1 ? 'one copy' : `${F.copies} copies`} of ${c.name}.`); return; }
         const owned = profile.collection[cardId] || 0;
-        if (!d.starter && n + (d.commander === cardId ? 1 : 0) + (d.commander2 === cardId ? 1 : 0) >= owned) { toast(`You only own ${owned} ${c.name}.`); return; }
+        if (mustOwn(d) && n + (d.commander === cardId ? 1 : 0) + (d.commander2 === cardId ? 1 : 0) >= owned) { toast(`You only own ${owned} ${c.name}.`); return; }
     }
     d.cards[cardId] = n + 1;
     saveProfile();
@@ -1148,7 +1135,9 @@ async function openBuilder() {
     BXS = { hover: null, curveSel: null, hand: [], lib: [], mull: 0, hgPreset: 'lands', hgK: null, hgTurn: 3, hgPlay: true, hgWant: 3 };
     renderBuilderHead();
     await loadBasics().catch(() => {});
+    if (!editing) return; // left the builder while it was loading
     await cardsByIds([...Object.keys(profile.collection), ...Object.keys(editing.cards), editing.commander, editing.commander2].filter(Boolean));
+    if (!editing) return;
     renderBuilderHead();
     renderCollection();
     renderDeckPanel();
@@ -1163,12 +1152,32 @@ function usableIn(deck, c) {
     if (cmd && c.ci.some(col => !cmd.ci.includes(col))) return false;
     return true;
 }
-// The cards you can add: your collection (a starter deck: its own cards), plus the free basics
+// Sandbox: any card can go in a deck, owned or not (owner, 2026-12-28). Shop Simulator keeps to your collection, a starter deck to its own cards
+const anyCard = deck => !cashOn() && !(deck && deck.starter);
+const mustOwn = deck => cashOn() && !(deck && deck.starter);
+// The cards you can add, plus the free basics. With any card allowed: every card the game has seen, one printing per name
+// (the one already in the deck first, then one you own); the find box asks Scryfall for the rest
 function builderPool() {
-    const ids = editing.starter ? Object.keys(editing.cards) : Object.keys(profile.collection);
-    const out = new Map();
-    [...ids, ...Object.values(BASIC_IDS)].forEach(id => { const c = CARDS.get(id); if (c) out.set(id, c); });
-    return [...out.values()];
+    if (!anyCard(editing)) {
+        const ids = editing.starter ? Object.keys(editing.cards) : Object.keys(profile.collection);
+        const out = new Map();
+        [...ids, ...Object.values(BASIC_IDS)].forEach(id => { const c = CARDS.get(id); if (c) out.set(id, c); });
+        return [...out.values()];
+    }
+    const byName = new Map(), add = id => { const c = CARDS.get(id); if (c && !String(id).includes('~') && !byName.has(c.fullName)) byName.set(c.fullName, c); };
+    [...Object.keys(editing.cards), editing.commander, editing.commander2, ...Object.values(BASIC_IDS), ...Object.keys(profile.collection)].filter(Boolean).forEach(add);
+    for (const [id, c] of CARDS) if (!/\bToken\b/.test(c.type || '')) add(id);
+    return [...byName.values()];
+}
+const mxAsked = new Set(); // names already asked of Scryfall
+let mxAskTimer = null;
+function mxAskScryfall(q) {
+    clearTimeout(mxAskTimer);
+    if (q.length < 2 || mxAsked.has(q)) return;
+    mxAskTimer = setTimeout(async () => {
+        try { await searchCards(`name:"${q.replace(/["\\]/g, ' ')}" game:paper`, 1); mxAsked.add(q); } catch (e) { return; }
+        if (editing && $('mxFind') && $('mxFind').value.trim().toLowerCase() === q) mxFindRender(true);
+    }, 300);
 }
 function autoOk(c) { const sup = $('fSupport').value; return !sup || isBasic(c) || rulesFor(c).support === sup; }
 function setAutoFilter(v) { $('fSupport').value = v; renderCollection(); mxFindRender(true); }
@@ -1229,7 +1238,7 @@ function renderCollection() {
     if ($('mxBrowseCount')) $('mxBrowseCount').textContent = `${list.length.toLocaleString()} matching card${list.length === 1 ? '' : 's'}`;
     if ($('mxAutoNote')) $('mxAutoNote').innerHTML = autoNoteHTML();
     $('collectionGrid').innerHTML = (list.length ? list.map(c => {
-        const owned = editing.starter ? '' : profile.collection[c.id] || 0;
+        const owned = mustOwn(editing) ? profile.collection[c.id] || 0 : '';
         const used = inDeckCount(c.id);
         const tile = `<button type="button" class="ctile${owned !== '' && used >= owned ? ' dim' : ''}" onclick="collectionClick('${c.id}')" onmouseenter="mxHover('${c.id}')" title="${esc(c.name)}">
             ${c.imgS || c.img ? `<img ${cfImgAttrs(c)} alt="${esc(c.name)}" loading="lazy">` : `<div class="noimg">${esc(c.name)}</div>`}
@@ -1266,7 +1275,7 @@ function addToDeck(id, quiet) {
     if (!isBasic(c)) {
         if (n >= F.copies && !anyCopies(c)) { if (!quiet) toast(`${F.name} allows ${F.copies === 1 ? 'one copy' : `${F.copies} copies`} of ${c.name}.`); return false; }
         const owned = profile.collection[id] || 0;
-        if (!editing.starter && n + (editing.commander === id ? 1 : 0) + (editing.commander2 === id ? 1 : 0) >= owned) { if (!quiet) toast(`You only own ${owned} ${c.name}.`); return false; }
+        if (mustOwn(editing) && n + (editing.commander === id ? 1 : 0) + (editing.commander2 === id ? 1 : 0) >= owned) { if (!quiet) toast(`You only own ${owned} ${c.name}.`); return false; }
         if (editing.format === 'commander' && (editing.commander === id || editing.commander2 === id)) { if (!quiet) toast(`${c.name} is already your commander.`); return false; }
     }
     if (editing.commander && c.ci.some(col => !deckCi(editing).includes(col)) && !landIgnoresIdentity(c, editing)) { if (!quiet) toast(`${c.name} is outside your commander's colors.`); return false; }
@@ -1376,15 +1385,16 @@ function mxFindRender(keepClosed) {
     if (!inp || !el || !editing) return;
     const q = inp.value.trim().toLowerCase();
     if (!q) { el.classList.add('hidden'); el.innerHTML = ''; mxFindHits = []; return; }
+    if (anyCard(editing)) mxAskScryfall(q);
     const base = builderPool().filter(c => c.fullName.toLowerCase().includes(q) && usableIn(editing, c));
     const list = base.filter(autoOk).sort((a, b) => b.fullName.toLowerCase().startsWith(q) - a.fullName.toLowerCase().startsWith(q) || a.name.localeCompare(b.name)).slice(0, 12);
     const hidden = base.length - base.filter(autoOk).length;
     mxFindHits = list.map(c => c.id);
     el.innerHTML = (list.length ? list.map((c, i) => {
-        const owned = editing.starter || isBasic(c) ? '' : `${inDeckCount(c.id)}/${profile.collection[c.id] || 0}`;
+        const owned = !mustOwn(editing) || isBasic(c) ? '' : `${inDeckCount(c.id)}/${profile.collection[c.id] || 0}`;
         return `<button type="button" class="mx-find-row${i === 0 ? ' first' : ''}" role="option" onmousedown="event.preventDefault()" onclick="mxFindAdd('${c.id}')" onmouseenter="mxHover('${c.id}')">
             <span class="nm">${esc(c.fullName)}</span>${costHTML(c.cost)}${rulesFor(c).support !== 'full' && !isBasic(c) ? supportBadge(c) : ''}<span class="note">${owned}</span><span class="mx-add">＋</span></button>`;
-    }).join('') : `<div class="note mx-find-none">No match in ${editing.starter ? 'this deck' : 'your collection'}.</div>`)
+    }).join('') : `<div class="note mx-find-none">${anyCard(editing) ? (mxAsked.has(q) ? 'No card matches.' : 'Searching all cards…') : `No match in ${editing.starter ? 'this deck' : 'your collection'}.`}</div>`)
         + (hidden ? `<div class="note mx-find-none">${hidden} more not fully automated - <button type="button" class="linkish" onmousedown="event.preventDefault()" onclick="setAutoFilter('')">show all</button></div>` : '');
     if (!keepClosed || document.activeElement === inp) el.classList.remove('hidden');
 }
@@ -1850,7 +1860,7 @@ async function applyBulkEdit() {
     Object.keys(d.cards).forEach(id => CARDS.get(id) && index(CARDS.get(id)));
     if (d.commander && CARDS.get(d.commander)) index(CARDS.get(d.commander));
     if (d.commander2 && CARDS.get(d.commander2)) index(CARDS.get(d.commander2));
-    if (d.starter) {
+    if (!mustOwn(d)) {
         const missing = parsed.filter(p => !byName.has(p.name.toLowerCase())).map(p => p.name);
         if (missing.length) { $('bulkNote').textContent = 'Looking up cards...'; (await cardsByNames(missing)).forEach(index); }
     }
@@ -1859,11 +1869,11 @@ async function applyBulkEdit() {
     let commander = null, commander2 = null;
     for (const p of parsed) {
         const c = byName.get(p.name.toLowerCase());
-        if (!c) { notes.push(`"${p.name}": ${d.starter ? 'not found' : 'not in your collection'}.`); continue; }
+        if (!c) { notes.push(`"${p.name}": ${mustOwn(d) ? 'not in your collection' : 'not found'}.`); continue; }
         if (p.cmdr && d.format === 'commander') { if (commander && !commander2) commander2 = c.id; else commander = c.id; continue; }
         let n = p.n;
         if (!isBasic(c)) {
-            const owned = d.starter ? Infinity : profile.collection[c.id] || 0;
+            const owned = mustOwn(d) ? profile.collection[c.id] || 0 : Infinity;
             const cap = Math.min(anyCopies(c) ? owned : F.copies, owned) - (cards[c.id] || 0);
             if (n > cap) { notes.push(`${c.name}: ${Math.max(0, cap)} instead of ${n} (${owned < F.copies ? `you own ${owned}` : `${F.copies} max`}).`); n = Math.max(0, cap); }
         }
@@ -2132,6 +2142,7 @@ function finishImport(buy) {
 }
 // Cards a deck uses that you don't own, and what they'd cost
 function deckMissing(deck) {
+    if (!cashOn()) return { need: [], cost: 0 }; // Sandbox: nothing has to be bought or added
     const need = [];
     const use = { ...deck.cards };
     if (deck.commander) use[deck.commander] = (use[deck.commander] || 0) + 1;
@@ -2508,6 +2519,7 @@ const VERIFIED_DECKS = [
     { key: 'kalakscion2', name: "Kalakscion, Hunger Tyrant (v2)", colors: ['B'], desc: "Version 2, mono-black Demons and drain: removal, reanimation and Grave Pact effects, then Sheoldred, Archon of Cruelty, Bloodletter and Gray Merchant finish the table", checked: '2026-12-25', style: 'midrange', text: "1 Accursed Marauder\n1 Ancient Tomb\n1 Animate Dead\n1 Arcane Signet\n1 Archfiend of Despair\n1 Archon of Cruelty\n1 Bastion of Remembrance\n1 Batterskull\n1 Black Market Connections\n1 Blood Artist\n1 Bloodletter of Aclazotz\n1 Bloodthirsty Conqueror\n1 Bojuka Bog\n1 Braids, Arisen Nightmare\n1 Butcher of Malakir\n1 Cabal Coffers\n1 Cabal Ritual\n1 Cabal Stronghold\n1 Cat-Gator\n1 Charcoal Diamond\n1 Crypt Ghast\n1 Dark Ritual\n1 Deadly Dispute\n1 Demonic Tutor\n1 Dictate of Erebos\n1 Disciple of Bolas\n1 Doom Whisperer\n1 Dread Presence\n1 Exsanguinate\n1 Falthis, Shadowcat Familiar\n1 Feed the Swarm\n1 Go for the Throat\n1 Grave Pact\n1 Grave Titan\n1 Gray Merchant of Asphodel\n1 High Market\n1 Infernal Grasp\n1 Jet Medallion\n1 Kaldra Compleat\n1 Kokusho, the Evening Star\n1 Lightning Greaves\n1 Loxodon Warhammer\n1 Massacre Wurm\n1 Metamorphosis Fanatic\n1 Midnight Reaper\n1 Mind Stone\n1 Morbid Opportunist\n1 Myriad Landscape\n1 Necromancy\n1 Night's Whisper\n1 Nirkana Revenant\n1 Nykthos, Shrine to Nyx\n1 Orcish Bowmasters\n1 Phyresis\n1 Phyrexian Obliterator\n1 Phyrexian Tower\n1 Quietus Spike\n1 Razaketh, the Foulblooded\n1 Reanimate\n1 Rogue's Passage\n1 Rune-Scarred Demon\n1 Sheoldred, Whispering One\n1 Sheoldred, the Apocalypse\n1 Sol Ring\n25 Swamp\n1 Sword of Feast and Famine\n1 Thought Vessel\n1 Thran Dynamo\n1 Trailblazer's Boots\n1 Urborg, Tomb of Yawgmoth\n1 Victimize\n1 Whispersilk Cloak\n1 Withering Torment\n1 Worn Powerstone\n1 Yargle, Glutton of Urborg\n\n1 Kalakscion, Hunger Tyrant" },
     { key: 'sundial2', name: "Sundial, Dawn Tyrant (v2)", colors: ['W'], desc: "Version 2, mono-white artifacts and Angels: a fast artifact board, anthems (Tempered Steel, Cathars' Crusade, Elesh Norn), then Avacyn, Baneslayer, Lyra and friends in the air", checked: '2026-12-25', style: 'midrange', text: "1 Adeline, Resplendent Cathar\n1 Akroma's Will\n1 Akroma, Angel of Wrath\n1 All That Glitters\n1 Ancient Den\n1 Ancient Tomb\n1 Angel of Invention\n1 Arcane Signet\n1 Archangel of Thune\n1 Avacyn, Angel of Hope\n1 Baneslayer Angel\n1 Batterskull\n1 Bronze Guardian\n1 Buried Ruin\n1 Castle Ardenvale\n1 Cathars' Crusade\n1 Chief of the Foundry\n1 Chrome Mox\n1 Commander's Plate\n1 Darksteel Citadel\n1 Darksteel Juggernaut\n1 Eiganjo, Seat of the Empire\n1 Elesh Norn, Grand Cenobite\n1 Elesh Norn, Mother of Machines\n1 Elspeth, Knight-Errant\n1 Elspeth, Sun's Champion\n1 Esper Sentinel\n1 Etched Champion\n1 Farewell\n1 Foundry Inspector\n1 Ghostly Prison\n1 Gold Myr\n1 Grim Monolith\n1 Hangarback Walker\n1 Hero of Bladehold\n1 Inkmoth Nexus\n1 Inventors' Fair\n1 Kaldra Compleat\n1 Loxodon Warhammer\n1 Luminarch Aspirant\n1 Lyra Dawnbringer\n1 Maul of the Skyclaves\n1 Metalwork Colossus\n1 Mind Stone\n1 Mondrak, Glory Dominus\n1 Myr Battlesphere\n1 Myr Enforcer\n1 Nettlecyst\n1 Nykthos, Shrine to Nyx\n1 Palladium Myr\n1 Path to Exile\n1 Pearl Medallion\n24 Plains\n1 Platoon Dispenser\n1 Salvation Engine\n1 Serra Ascendant\n1 Signal Pest\n1 Smothering Tithe\n1 Sol Ring\n1 Steel Overseer\n1 Stoneforge Mystic\n1 Sun Titan\n1 Swiftfoot Boots\n1 Sword of Fire and Ice\n1 Swords to Plowshares\n1 Tempered Steel\n1 The Eternal Wanderer\n1 The Seriema\n1 Thran Dynamo\n1 Triplicate Titan\n1 Urza's Saga\n1 Walking Ballista\n1 Welcoming Vampire\n1 Windbrisk Heights\n1 Worn Powerstone\n1 Wurmcoil Engine\n\n1 Sundial, Dawn Tyrant" },
     { key: 'caelorna2', name: "Caelorna, Coral Tyrant (v2)", colors: ['U'], desc: "Version 2, mono-blue sea monsters: hold the ground with Caelorna's 8 toughness, ramp with rocks, then Krakens and Leviathans, extra turns, stolen and copied creatures and Cyclonic Rift", checked: '2026-12-25', style: 'midrange', text: "1 Academy Ruins\n1 Alrund's Epiphany\n1 Ancient Tomb\n1 Arcane Signet\n1 Archmage Emeritus\n1 Batterskull\n1 Brinelin, the Moon Kraken\n1 Buster Sword\n1 Capture of Jingzhou\n1 Castle Vantress\n1 Chasm Skulker\n1 Clever Impersonator\n1 Coastal Piracy\n1 Consecrated Sphinx\n1 Counterspell\n1 Cryptic Command\n1 Cyclonic Rift\n1 Deepglow Skate\n1 Elder Deep-Fiend\n1 Extraplanar Lens\n1 Fellwar Stone\n1 Gilded Lotus\n1 Hedron Archive\n1 Helm of the Host\n1 Hullbreaker Horror\n23 Island\n1 Karn's Temporal Sundering\n1 Lorthos, the Tidemaker\n1 Mana Drain\n1 Master of Etherium\n1 Mechanized Production\n1 Minamo, School at Water's Edge\n1 Mind Flayer\n1 Mind Stone\n1 Murmuring Mystic\n1 Myriad Landscape\n1 Mystic Sanctuary\n1 Nexus of Fate\n1 Nezahal, Primal Tide\n1 Nykthos, Shrine to Nyx\n1 Nyx Lotus\n1 Ominous Seas\n1 Opt\n1 Otawara, Soaring City\n1 Pearl Lake Ancient\n1 Peregrine Drake\n1 Propaganda\n1 Pull from Tomorrow\n1 Reconnaissance Mission\n1 Reliquary Tower\n1 Rhystic Study\n1 Rite of Replication\n1 Rogue's Passage\n1 Roil Elemental\n1 Shark Typhoon\n1 Sky Diamond\n1 Slinn Voda, the Rising Deep\n1 Sol Ring\n1 Sower of Temptation\n1 Spark Double\n1 Sphinx of the Second Sun\n1 Steel Hellkite\n1 Stunt Double\n1 Sublime Epiphany\n1 Summon: Leviathan\n1 Swan Song\n1 Sword of Fire and Ice\n1 Tempest Djinn\n1 Temporal Mastery\n1 Thassa, Deep-Dwelling\n1 Thassa, God of the Sea\n1 The Unagi of Kyoshi Island\n1 Thought Vessel\n1 Thran Dynamo\n1 Time Warp\n1 Treachery\n1 Worn Powerstone\n\n1 Caelorna, Coral Tyrant" },
+    { key: 'bebop', name: "Bebop & Rocksteady (partners)", colors: ['B', 'G'], desc: "Golgari +1/+1 counters with two partner commanders: Rocksteady piles counters on your creatures, Bebop turns his counters into cards, and counter doublers finish the job", checked: '2026-12-29', style: 'midrange', text: "1 Axebane Ferox\n1 Banehound\n1 Behold the Sinister Six!\n1 Bejeweled Warg\n1 Beorn's Hospitality\n1 Biosynthic Burst\n1 Broodguard Elite\n1 Claim the Kingdom\n1 Cleopatra, Exiled Pharaoh\n1 Command Tower\n1 Conclave Sledge-Captain\n1 Darkbore Pathway\n1 Deathcap Glade\n1 Doc Samson, Super Psychiatrist\n1 Dragon-Cursed Halls\n1 Drana, Liberator of Malakir\n1 Earthbender Ascension\n1 Emissary Green\n1 Evolution Witness\n1 Fangs of Kalonia\n1 Festering Thicket\n1 Final Act\n1 Flopsie, Bumi's Buddy\n12 Forest\n1 Forgotten Ancient\n1 Gaea's Gift\n1 Gamma Grotesque\n1 Garruk's Uprising\n1 Golgari Rot Farm\n1 Hardened Scales\n1 Hidden Hideout\n1 High Score\n1 Hit-Monkey\n1 Inspiring Call\n1 Jenova, Ancient Calamity\n1 Kalonian Hydra\n1 Kami of Whispered Hopes\n1 Lavaspur Boots\n1 Leatherhead, Iron Gator\n1 Llanowar Reborn\n1 Llanowar Wastes\n1 Lumbering Worldwagon\n1 Madame Null, Power Broker\n1 Master Chef\n1 Michelangelo, Weirdness to 11\n1 Mosswort Bridge\n1 Necroblossom Snarl\n1 Origin of Metalbending\n1 Ornery Tumblewagg\n1 Overgrown Tomb\n1 Ozolith, the Shattered Spire\n1 Peema Trailblazer\n1 Primeval Herald\n1 Retreat to Kazandu\n1 Revitalizing Repast\n1 Ride the Shoopuf\n1 Rise of the Dark Realms\n1 Roaring Earth\n1 Saved by the Shell\n1 Sazh Katzroy\n1 Shamanic Revelation\n1 Shang-Chi, Martial Mentor\n1 Skateboard\n1 Splendid Reclamation\n1 Starscream, Power Hungry\n1 Study the Classics\n1 Summer Bloom\n1 Summon: Magus Sisters\n10 Swamp\n1 Tangled Florahedron\n1 Temperamental Oozewagg\n1 The Gitrog, Ravenous Ride\n1 The Ooze\n1 The Warring Triad\n1 Thunderous Velocipede\n1 Training Regimen\n1 Tyrranax Atrocity\n1 Westvale Abbey\n\n1 Bebop, Skull & Crossbones\n1 Rocksteady, Mutant Marauder" },
 ];
 function verifiedDecksHTML(onclick, pressedKey, ctx = 'ready') {
     return dgView(ctx, () => VERIFIED_DECKS.map(v => ({ colors: v.colors, kind: dgVerifiedKind(v), html: `<button type="button" class="opp" aria-pressed="${pressedKey === v.key}" onclick="${onclick}('${v.key}')">

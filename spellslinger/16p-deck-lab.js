@@ -991,7 +991,7 @@
             <div class="dl-lists">
                 <div class="dl-list-box">
                     <h4>🏆 MVP Cards (Cast in Wins)</h4>
-                    ${g.mvps.length ? g.mvps.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong>${Math.round((c.winsWhenCast / c.cast) * 100)}% WR · ${c.cast}×</strong></div>`).join('') : '<p class="note">No nonland casts recorded.</p>'}
+                    ${g.mvps.length ? g.mvps.map(c => `<div class="dl-row"><span>${esc(c.name)}</span><strong>${Math.round((c.winsWhenCast / c.cast) * 100)}% WR · ${c.cast}×</strong></div>`).join('') : `<p class="note">${g.wins ? 'No card has been cast in enough wins to rank yet. Add more games.' : `No wins yet in ${g.played} game${g.played === 1 ? '' : 's'}, so there are no MVPs. This isn't an error: add more games.`}</p>`}
                 </div>
                 <div class="dl-list-box">
                     <h4>💀 Dead Cards (Stuck in Hand)</h4>

@@ -36,8 +36,9 @@
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
                     <strong style="font-family:var(--font-display,'Cinzel',serif);color:var(--gold,#e6be6c);letter-spacing:0.05em;">🎬 CREATOR STUDIO</strong>
                     <select id="csDeckPick" style="padding:5px 10px;border-radius:8px;background:#0a0d17;border:1px solid rgba(255,255,255,0.15);color:var(--text,#f3f1ea);font-size:0.8rem;"></select>
-                    <button type="button" class="btn small gold" id="csTechBtn" onclick="creatorDeckTech()">👑 Build Commander Deck Tech</button>
-                    <button type="button" class="btn small" onclick="creatorPushDeck()">🔥 Top 5 Signature Cards</button>
+                    <button type="button" class="btn small primary" onclick="creatorPushDeckTech('summary')">🎬 Deck Tech (Top 5)</button>
+                    <button type="button" class="btn small" onclick="creatorPushDeckTech('all')">📚 Full Deck (All Cards by Theme)</button>
+                    <button type="button" class="btn small" id="csTechBtn" onclick="creatorDeckTech()" title="Drawn slides: how the deck works and wins, a deck health check, a countdown of its five signature cards, and upgrades">👑 In-Depth Deck Tech</button>
                 </div>
                 <a class="btn small" href="Creator_Slides.html" target="_blank" rel="noopener" style="text-decoration:none;">↗ Open Full Tab</a>
             </div>
@@ -46,7 +47,32 @@
         else anchor.appendChild(sec);
     }
 
+    function serializeDeckForStudio(d) {
+        const serialize = (id, qty) => {
+            if (!id || typeof CARDS === 'undefined') return null;
+            const c = CARDS.get(id);
+            if (!c || !c.name) return null;
+            return {
+                name: c.name, type: c.type || '', cmc: Number(c.cmc) || 0, mana: c.cost || c.mana || '',
+                text: c.text || '', colors: c.ci || c.colors || [], usd: c.usd ? parseFloat(c.usd) : null,
+                img: c.img || c.imgS || '', set: c.setName || c.set || '', artist: c.artist || '', qty: Number(qty) || 1
+            };
+        };
+        const cards = [];
+        Object.entries(d.cards || {}).forEach(([id, q]) => { const s = serialize(id, q); if (s) cards.push(s); });
+        return { name: d.name || 'Commander Deck', format: d.format || 'commander', commander: serialize(d.commander, 1), commander2: serialize(d.commander2, 1), cards };
+    }
+
+    function syncSavedDecksToStorage() {
+        if (typeof profile === 'undefined' || !profile || !Array.isArray(profile.decks)) return;
+        try {
+            const list = profile.decks.map(serializeDeckForStudio).filter(d => d.commander || d.cards.length);
+            localStorage.setItem('spellslingerSavedDecksForStudioV1', JSON.stringify(list));
+        } catch (e) {}
+    }
+
     function populateDeckSelect() {
+        syncSavedDecksToStorage();
         const sel = document.getElementById('csDeckPick');
         if (!sel || typeof profile === 'undefined' || !profile) return;
         const decks = (profile.decks || []).slice();
@@ -75,8 +101,8 @@
         return (sel && sel.value !== '' && typeof profile !== 'undefined' && profile && (profile.decks || [])[Number(sel.value)]) || null;
     };
     let building = false;
-    // The whole deck tech (04m-deck-tech.js), or only its signature cards
-    async function sendDeck(cardsOnly) {
+    // The in-depth deck tech (04m-deck-tech.js)
+    async function sendDeck() {
         const d = pickedDeck();
         if (!d) { toast('Pick a deck first.'); return; }
         if (!d.commander) { toast('Pick a Commander deck: this deck has no commander.'); return; }
@@ -86,14 +112,45 @@
         if (b) { b.disabled = true; b.textContent = 'Reading the deck…'; }
         try {
             const r = await deckTechBuild(d);
-            if (cardsOnly) { r.slides = r.slides.filter(s => s.kind === 'card'); r.title = `${d.name}: Top ${r.slides.length} Signature Cards`; }
-            send({ type: 'spellslinger:loadTech', ...r });
+            send({ type: 'spellslinger:loadTech', ...r, deck: serializeDeckForStudio(d) });
             if (!r.edh) toast('EDHREC could not be reached: the cards are ranked by the deck\'s own themes.');
         } catch (e) { toast(`Could not read that deck: ${e.message}`); }
         finally { building = false; if (b) { b.disabled = false; b.textContent = was; } }
     }
-    window.creatorDeckTech = () => sendDeck(false);
-    window.creatorPushDeck = () => sendDeck(true);
+    window.creatorDeckTech = sendDeck;
+
+    window.creatorPushDeckTech = function (mode) {
+        syncSavedDecksToStorage();
+        const sel = document.getElementById('csDeckPick');
+        const fr = document.getElementById('creatorStudioFrame');
+        if (!sel || !fr || !fr.contentWindow || typeof profile === 'undefined' || !profile) return;
+        const d = (profile.decks || [])[Number(sel.value)];
+        if (!d) { if (typeof toast === 'function') toast('Pick a deck first.'); return; }
+        const deck = serializeDeckForStudio(d);
+        if (!deck.commander && !deck.cards.length) { if (typeof toast === 'function') toast('No cards loaded in that deck yet.'); return; }
+        send({ type: 'spellslinger:loadDeckTech', mode: mode || 'summary', deck });
+        if (typeof toast === 'function') toast(mode === 'all' ? `Grouping all cards in ${d.name} by theme...` : `Building Deck Tech presentation for ${d.name}...`);
+    };
+
+    window.creatorPushDeck = function () {
+        const sel = document.getElementById('csDeckPick');
+        const fr = document.getElementById('creatorStudioFrame');
+        if (!sel || !fr || !fr.contentWindow || typeof profile === 'undefined' || !profile) return;
+        const d = (profile.decks || [])[Number(sel.value)];
+        if (!d) { if (typeof toast === 'function') toast('Pick a deck first.'); return; }
+        const names = [];
+        const addId = id => {
+            if (!id || typeof CARDS === 'undefined') return;
+            const c = CARDS.get(id);
+            if (c && c.name && !/\bBasic\b.*\bLand\b/i.test(c.type || '') && !names.includes(c.name)) names.push(c.name);
+        };
+        if (d.commander) addId(d.commander);
+        if (d.commander2) addId(d.commander2);
+        Object.keys(d.cards || {}).forEach(id => { if (names.length < 5) addId(id); });
+        if (!names.length) { if (typeof toast === 'function') toast('No cards loaded in that deck yet.'); return; }
+        send({ type: 'spellslinger:loadCards', title: `${d.name} — Top Cards`, cards: names.slice(0, 5) });
+        if (typeof toast === 'function') toast(`Sent ${names.slice(0, 5).length} cards from ${d.name} to Creator Studio!`);
+    };
 
     // Register 'creator' in VIEWS and hook showView cleanly
     if (typeof VIEWS !== 'undefined' && Array.isArray(VIEWS) && !VIEWS.includes('creator')) {
