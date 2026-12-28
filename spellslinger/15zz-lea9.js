@@ -16,7 +16,7 @@ function anteAdd(P, o) {
 const anteTop = P => P.library[P.library.length - 1];
 function anteStart() {
     G.ante = []; G.anteLedger = {};
-    G.playAnte = (!AUTOPLAY || window.__ANTE !== undefined) && !lea9Live() && lea9Setting();
+    G.playAnte = (!AUTOPLAY || window.__ANTE !== undefined) && !lea9Live() && !G.noAnte && lea9Setting();
     if (!G.playAnte) return;
     G.players.forEach(P => { if (P.library.length) anteAdd(P, P.library[rand(P.library.length)]); }); // 407.2: one random card from each deck, before anyone draws
 }

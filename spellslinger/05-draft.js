@@ -3,9 +3,21 @@
 // drafters, 3 packs each (real pack odds from MTGJSON), passed left,
 // right, left. Then you build a 40-card deck (basic lands free) and play
 // 3 rounds against other drafters' decks. Entry is the price of 3 packs
-// in coins; you keep every card you draft.
+// in coins; you keep every card you draft (not in the 1993-1994 practice drafts).
 // =====================================================================
+// The sets from 1993-1994 (2026-12-28, owner: "get them into draft and make sure they know which cards we couldn't program")
+// are PRACTICE drafts (`phantom`): a standard entry, and the cards are not added to the collection (a kept Alpha draft costs
+// 3 x 50,000 coins, and a cheap one would hand out the Power Nine). `physical` cards are flipped onto the table by hand and
+// stay unprogrammed; `notYet` cards are just not built yet. Arabian Nights and Antiquities had 8-card packs: 5 each.
+const OLD_MISSING = ['Guardian Angel', 'Illusionary Mask', 'Lich', 'Magical Hack', 'Sleight of Mind', 'Word of Command'];
 const DRAFT_SETS = [
+    { code: 'lea', name: 'Limited Edition Alpha', released: '1993-08-05', type: 'core', phantom: true, physical: ['Chaos Orb'], notYet: OLD_MISSING, blurb: 'The first set of all: the Moxes, Black Lotus, Lightning Bolt and Serra Angel.' },
+    { code: 'leb', name: 'Limited Edition Beta', released: '1993-10-04', type: 'core', phantom: true, physical: ['Chaos Orb'], notYet: OLD_MISSING, blurb: 'Alpha again, with the two cards it left out.' },
+    { code: '2ed', name: 'Unlimited Edition', released: '1993-12-01', type: 'core', phantom: true, physical: ['Chaos Orb'], notYet: OLD_MISSING, blurb: 'The white-bordered reprint of Beta.' },
+    { code: 'arn', name: 'Arabian Nights', released: '1993-12-17', type: 'expansion', phantom: true, packs: 5, blurb: 'The first expansion: djinns, efreets and City of Brass.' },
+    { code: 'atq', name: 'Antiquities', released: '1994-03-04', type: 'expansion', phantom: true, packs: 5, blurb: 'The war of Urza and Mishra: artifacts and the Urza lands.' },
+    { code: '3ed', name: 'Revised Edition', released: '1994-04-01', type: 'core', phantom: true, notYet: ['Guardian Angel', 'Magical Hack', 'Sleight of Mind'], blurb: 'The core set with artifacts from Antiquities and Arabian Nights mixed in.' },
+    { code: 'leg', name: 'Legends', released: '1994-06-01', type: 'expansion', phantom: true, physical: ['Falling Star'], blurb: 'The first legendary creatures and the first gold cards.' },
     { code: 'mrd', name: 'Mirrodin', released: '2003-10-02', type: 'expansion', checked: '2026-10-08', blurb: 'Artifacts everywhere: Equipment, affinity, imprint and artifact lands.' },
     { code: 'm10', name: 'Magic 2010', released: '2009-07-17', type: 'core', checked: '2026-10-08', blurb: 'A classic core set: Wolves, Vampires and Merfolk, Lightning Bolt, Fireball and Baneslayer Angel.' },
     { code: 'm11', name: 'Magic 2011', released: '2010-07-16', type: 'core', checked: '2026-12-26', blurb: 'The next core set: Titans, Squadron Hawks, Leylines, Mystifying Maze and the Necrotic Plague.' },
@@ -15,9 +27,25 @@ const DRAFT_SETS = [
     { code: 'fdn', name: 'Foundations', released: '2024-11-15', type: 'core', checked: '2026-12-27', blurb: 'The starting set: Liliana, Chandra and Kaito, Lathril and her Elves, Thousand-Year Storm, Hare Apparent and clear, classic cards.' }
 ];
 const DRAFT_SEATS = 8, DRAFT_PACKS = 3, DRAFT_ROUNDS = 3, DRAFT_WIN_COINS = 300;
+const DRAFT_PRACTICE_ENTRY = 300, DRAFT_PRACTICE_WIN = 150;
 const DRAFT_BOT_NAMES = ['Greg', 'Marcus', 'Sarah', 'Leo', 'Trevor', 'Sam', 'Arthur', 'Brenda', 'Luke'];
 const draftMeta = s => ({ code: s.code, kind: 'play', type: s.type, released: s.released, name: s.name });
-const draftEntry = s => DRAFT_PACKS * packCoins(draftMeta(s));
+const draftPacksOf = s => (s && s.packs) || DRAFT_PACKS;
+const draftEntry = s => s.phantom ? DRAFT_PRACTICE_ENTRY : draftPacksOf(s) * packCoins(draftMeta(s));
+// The note on a card the game can't fully play, so nobody picks it unaware
+function draftCardNote(card) {
+    if (!card || isBasic(card)) return '';
+    const R = rulesFor(card);
+    if (R.lea9Ante) return 'Ante card: can only be cast when playing for ante';
+    if (R.support === 'full') return '';
+    return R.support === 'none' ? 'Not programmed: can\'t be cast' : 'Partly programmed: some of its text won\'t work';
+}
+function draftSetWarning(s) {
+    const line = (t, list) => list && list.length ? `<p class="note warn">${t} ${list.map(esc).join(', ')}.</p>` : '';
+    return (s.phantom ? '<p class="note">Practice draft: the cards are not added to your collection.</p>' : '')
+        + line('Can\'t be programmed (you flip the real card onto the table):', s.physical)
+        + line('Not fully programmed yet:', s.notYet);
+}
 const draftCard = p => CARDS.get(p.id);
 const colName = c => COLOR_NAMES[c][0].toUpperCase() + COLOR_NAMES[c].slice(1);
 
@@ -71,11 +99,11 @@ function botPickIndex(D, seat) {
     return best;
 }
 // A 40-card deck from a pool: the two best colors, the 23 best cards, 17 lands
-function autoDeckFromPool(pool) {
+function autoDeckFromPool(pool, practice) {
     const w = draftColorWeights(pool);
     const cols = topColors(w);
     const fits = c => cardColors(c).every(x => cols.includes(x));
-    const idx = pool.map((p, i) => ({ i, c: draftCard(p) })).filter(x => x.c && !isBasic(x.c) && rulesFor(x.c).support !== 'none' && fits(x.c));
+    const idx = pool.map((p, i) => ({ i, c: draftCard(p) })).filter(x => x.c && !isBasic(x.c) && rulesFor(x.c).support !== 'none' && !(practice && draftCardNote(x.c)) && fits(x.c));
     const landOk = c => { const m = rulesFor(c).mana; return !!m && m.colors.some(x => cols.includes(x)); }; // lands that make one of its colors
     const lands = idx.filter(x => rulesFor(x.c).kind === 'land' && landOk(x.c)).sort((a, b) => draftRating(b.c) - draftRating(a.c)).slice(0, 3);
     const spells = idx.filter(x => rulesFor(x.c).kind !== 'land').sort((a, b) => draftRating(b.c) - draftRating(a.c));
@@ -104,9 +132,10 @@ function draftDeckEntries(pool, main, basics, name) {
     return { name, format: 'limited', commander: null, entries: [...count].map(([id, n]) => ({ card: CARDS.get(id), n })).filter(e => e.card) };
 }
 function botDeck(D, seat) {
-    const b = D.bots[seat], a = autoDeckFromPool(D.pools[seat]);
+    const b = D.bots[seat], a = autoDeckFromPool(D.pools[seat], D.phantom);
     const d = draftDeckEntries(D.pools[seat], a.main, a.basics, `${b.name}'s ${a.colors.map(c => COLOR_NAMES[c]).join('-')} draft deck`);
     d.source = `drafted at your table, seat ${seat + 1}`;
+    d.noAnte = !!D.phantom; // nobody can ante a card they don't own
     return d;
 }
 
@@ -116,16 +145,18 @@ async function startDraft(code) {
     if (profile.draft && profile.draft.stage !== 'done') { toast('Finish or leave your current draft first.'); return; }
     const price = draftEntry(set);
     if (profile.coins < price) { toast(`A ${set.name} draft costs 🪙 ${price.toLocaleString()} - win games to earn more.`); return; }
-    $('draftArea').innerHTML = '<div class="loading">Opening 24 packs for the table...</div>';
+    const n = draftPacksOf(set);
+    $('draftArea').innerHTML = `<div class="loading">Opening ${DRAFT_SEATS * n} packs for the table...</div>`;
     try {
-        const packs = await drawPacks(set.code, 'play', DRAFT_SEATS * DRAFT_PACKS);
+        const packs = await drawPacks(set.code, 'play', DRAFT_SEATS * n);
         const slim = pk => pk.cards.map(p => ({ id: p.id, foil: !!p.foil }));
         const names = shuffle(DRAFT_BOT_NAMES.slice()).slice(0, DRAFT_SEATS - 1);
         profile.coins -= price;
         profile.draft = {
             set: set.code, name: set.name, released: set.released, stage: 'pick', packNo: 0, pickNo: 0, started: todayISO(), paid: price,
             packs: packs.slice(0, DRAFT_SEATS).map(slim),
-            later: [packs.slice(DRAFT_SEATS, 2 * DRAFT_SEATS).map(slim), packs.slice(2 * DRAFT_SEATS).map(slim)],
+            later: Array.from({ length: n - 1 }, (_, k) => packs.slice((k + 1) * DRAFT_SEATS, (k + 2) * DRAFT_SEATS).map(slim)),
+            total: n, phantom: !!set.phantom,
             pools: Array.from({ length: DRAFT_SEATS }, () => []),
             bots: [{ name: 'You' }, ...names.map(n => ({ name: n, jitter: 0.2 + Math.random() * 0.3 }))],
             main: [], basics: { W: 0, U: 0, B: 0, R: 0, G: 0 }, round: 0, results: [], opps: []
@@ -143,15 +174,15 @@ function draftPick(i) {
     if (!D || D.stage !== 'pick' || !D.packs[0][i]) return;
     takeDraftPick(D, 0, i);
     for (let s = 1; s < DRAFT_SEATS; s++) if (D.packs[s].length) takeDraftPick(D, s, botPickIndex(D, s));
-    // Pass: pack 1 and 3 to the left, pack 2 to the right
-    const dir = D.packNo === 1 ? -1 : 1;
+    // Pass: odd packs to the left, even packs to the right
+    const dir = D.packNo % 2 ? -1 : 1;
     const next = [];
     D.packs.forEach((pk, s) => { next[(s + dir + DRAFT_SEATS) % DRAFT_SEATS] = pk; });
     D.packs = next;
     D.pickNo++;
     if (!D.packs[0].length) {
         D.packNo++; D.pickNo = 0;
-        if (D.packNo < DRAFT_PACKS) D.packs = D.later.shift();
+        if (D.packNo < (D.total || DRAFT_PACKS)) D.packs = D.later.shift();
         else finishDrafting(D);
     }
     saveProfile();
@@ -160,19 +191,19 @@ function draftPick(i) {
 function takeDraftPick(D, seat, i) {
     const p = D.packs[seat].splice(i, 1)[0];
     D.pools[seat].push(p);
-    if (seat === 0 && !AUTOPLAY) addCopy(p.id, rollCopy(p.foil, D.released)); // you keep every card you draft
+    if (seat === 0 && !AUTOPLAY && !D.phantom) addCopy(p.id, rollCopy(p.foil, D.released)); // you keep every card you draft
 }
 function finishDrafting(D) {
     D.stage = 'build';
     D.packs = []; D.later = [];
-    const a = autoDeckFromPool(D.pools[0]);
+    const a = autoDeckFromPool(D.pools[0], D.phantom);
     D.main = a.main; D.basics = a.basics;
     D.opps = shuffle([1, 2, 3, 4, 5, 6, 7]).slice(0, DRAFT_ROUNDS);
 }
 function leaveDraft() {
     const D = profile.draft;
     if (!D) return;
-    if (D.stage !== 'done' && !confirm('Leave this draft? The entry isn\'t refunded, but you keep the cards you drafted.')) return;
+    if (D.stage !== 'done' && !confirm(D.phantom ? 'Leave this draft? The entry isn\'t refunded.' : 'Leave this draft? The entry isn\'t refunded, but you keep the cards you drafted.')) return;
     profile.draft = null;
     saveProfile();
     renderDraft();
@@ -183,8 +214,8 @@ async function renderDraft() {
     const el = $('draftArea');
     const D = profile.draft;
     if (!D) {
-        el.innerHTML = `<p class="note">Draft against 7 computer drafters. Each of you opens a pack, takes one card and passes the rest (pack 1 to the left, pack 2 to the right, pack 3 to the left) until all 45 picks are made. Then you build a 40-card deck (basic lands are free) and play ${DRAFT_ROUNDS} rounds against other drafters' decks: 🪙 ${DRAFT_WIN_COINS} for each win. You keep every card you draft.</p>
-            <div class="draft-sets">${DRAFT_SETS.map(s => `<div class="pos draft-set"><h3>${esc(s.name)} <span class="note">(${s.released.slice(0, 4)})</span></h3><p class="note">${esc(s.blurb)}</p>
+        el.innerHTML = `<p class="note">Draft against 7 computer drafters. Each of you opens a pack, takes one card and passes the rest (pack 1 to the left, pack 2 to the right, pack 3 to the left) until the packs are empty. Then you build a 40-card deck (basic lands are free) and play ${DRAFT_ROUNDS} rounds against other drafters' decks: 🪙 ${DRAFT_WIN_COINS} for each win (${DRAFT_PRACTICE_WIN} in a practice draft). You keep every card you draft, except in the practice drafts of the 1993-1994 sets.</p>
+            <div class="draft-sets">${DRAFT_SETS.map(s => `<div class="pos draft-set"><h3>${esc(s.name)} <span class="note">(${s.released.slice(0, 4)})</span></h3><p class="note">${esc(s.blurb)}</p>${draftSetWarning(s)}
                 <button class="btn primary" onclick="startDraft('${s.code}')" ${profile.coins < draftEntry(s) ? 'disabled' : ''}>🃏 Draft ${esc(s.name)} · 🪙 ${draftEntry(s).toLocaleString()}</button>
                 ${profile.coins < draftEntry(s) ? `<p class="note warn">You have 🪙 ${profile.coins.toLocaleString()}.</p>` : ''}</div>`).join('')}</div>`;
         return;
@@ -202,13 +233,13 @@ function draftPoolSummary(pool) {
 }
 function renderDraftPick(el, D) {
     const pack = D.packs[0];
-    const dir = D.packNo === 1 ? 'right' : 'left';
+    const dir = D.packNo % 2 ? 'right' : 'left';
     const pool = D.pools[0];
     const topCols = pool.length >= 3 ? topColors(draftColorWeights(pool)) : [];
     const crs = pool.filter(p => { const c = draftCard(p); return c && rulesFor(c).kind === 'creature'; }).length;
     const spls = pool.filter(p => { const c = draftCard(p); return c && rulesFor(c).kind !== 'creature' && rulesFor(c).kind !== 'land'; }).length;
     const coach = pool.length ? `<div class="dr-stats" style="margin:6px 0 8px;"><span>🐉 Creatures: <strong>${crs}</strong></span><span>✨ Spells: <strong>${spls}</strong></span>${topCols.length ? `<span>🎯 Top colors: ${topCols.map(c => `<span class="pip ${c}"></span>`).join('')}</span>` : ''}</div>` : '';
-    el.innerHTML = `<div class="draft-head"><div><strong>${esc(D.name)} · Pack ${D.packNo + 1} of ${DRAFT_PACKS} · Pick ${D.pickNo + 1}</strong><div class="note">Tap a card to look at it, then pick it. This pack goes to the ${dir} next. ${pack.length} card${pack.length === 1 ? '' : 's'} left in it.</div></div>
+    el.innerHTML = `<div class="draft-head"><div><strong>${esc(D.name)} · Pack ${D.packNo + 1} of ${D.total || DRAFT_PACKS} · Pick ${D.pickNo + 1}</strong><div class="note">Tap a card to look at it, then pick it. This pack goes to the ${dir} next. ${pack.length} card${pack.length === 1 ? '' : 's'} left in it.</div></div>
         <button class="btn small" onclick="leaveDraft()">Leave draft</button></div>
         ${coach}
         <div class="cards draft-pack">${pack.map((p, i) => {
@@ -216,7 +247,7 @@ function renderDraftPick(el, D) {
             if (!c) return '';
             const cs = cardColors(c);
             const inCol = topCols.length > 0 && (!cs.length || cs.every(col => topCols.includes(col)));
-            return `<button type="button" class="ctile${p.foil ? ' foil' : ''}${inCol ? ' dr-fit' : ''}" onclick="draftCardSheet(${i})" title="${esc(c.name)}${inCol ? ' — matches your drafted colors' : ''}">${cardImg(c)}<span class="meta">${esc(c.name)}${p.foil ? ' ✨' : ''}${inCol ? '<span class="dr-fit-tag">🎯 Fits</span>' : ''}<br>${supportBadge(c)}</span></button>`;
+            return `<button type="button" class="ctile${p.foil ? ' foil' : ''}${inCol ? ' dr-fit' : ''}" onclick="draftCardSheet(${i})" title="${esc(c.name)}${inCol ? ' — matches your drafted colors' : ''}">${cardImg(c)}<span class="meta">${esc(c.name)}${draftCardNote(c) ? `<br><span class="warn">⚠ ${esc(draftCardNote(c))}</span>` : ''}${p.foil ? ' ✨' : ''}${inCol ? '<span class="dr-fit-tag">🎯 Fits</span>' : ''}<br>${supportBadge(c)}</span></button>`;
         }).join('')}</div>
         <h3 class="opp-h">Your picks (${pool.length})</h3><div class="dr-sum">${draftPoolSummary(pool)}</div>
         <div class="draft-picks">${pool.map(p => { const c = draftCard(p); return c ? `<button type="button" class="dr-mini" onclick="showCardSheet('${c.id}')" title="${esc(c.name)}">${cardImg(c)}</button>` : ''; }).join('')}</div>`;
@@ -224,7 +255,8 @@ function renderDraftPick(el, D) {
 function draftCardSheet(i) {
     const D = profile.draft, p = D && D.packs[0][i];
     if (!p) return;
-    showCardSheet(p.id, `<button class="btn primary" onclick="closeSheet(); draftPick(${i})">✔ Pick this card</button>`);
+    const note = draftCardNote(draftCard(p));
+    showCardSheet(p.id, `${note ? `<p class="note warn">⚠ ${esc(note)}</p>` : ''}<button class="btn primary" onclick="closeSheet(); draftPick(${i})">✔ Pick this card</button>`);
 }
 // ---- Building the 40 ----
 let draftFilter = '';
@@ -250,7 +282,7 @@ function renderDraftBuild(el, D) {
 }
 function draftToggle(i) { const D = profile.draft; const k = D.main.indexOf(i); if (k >= 0) D.main.splice(k, 1); else D.main.push(i); saveProfile(); renderDraft(); }
 function draftBasic(c, d) { const D = profile.draft; D.basics[c] = Math.max(0, D.basics[c] + d); saveProfile(); renderDraft(); }
-function draftAutoBuild() { const D = profile.draft, a = autoDeckFromPool(D.pools[0]); D.main = a.main; D.basics = a.basics; saveProfile(); renderDraft(); }
+function draftAutoBuild() { const D = profile.draft, a = autoDeckFromPool(D.pools[0], D.phantom); D.main = a.main; D.basics = a.basics; saveProfile(); renderDraft(); }
 function draftFillLands() {
     const D = profile.draft, need = 40 - draftDeckCount(D);
     if (need <= 0) { toast('The deck already has 40 cards.'); return; }
@@ -277,7 +309,7 @@ function draftResult(won) {
     if (!D || G.draftRound === undefined || G.draftRound !== D.round) return '';
     D.results.push({ opp: D.opps[D.round], won });
     D.round++;
-    const coins = won ? DRAFT_WIN_COINS : REWARDS.loss;
+    const coins = won ? (D.phantom ? DRAFT_PRACTICE_WIN : DRAFT_WIN_COINS) : REWARDS.loss;
     profile.coins += coins;
     if (D.round >= DRAFT_ROUNDS) D.stage = 'done';
     saveProfile();
@@ -287,9 +319,9 @@ function draftResult(won) {
 function renderDraftRounds(el, D) {
     const w = D.results.filter(r => r.won).length, done = D.stage === 'done';
     el.innerHTML = `<div class="draft-head"><div><strong>${esc(D.name)} draft · ${done ? 'finished' : `round ${D.round + 1} of ${DRAFT_ROUNDS}`} · record ${w}-${D.results.length - w}</strong>
-        <div class="note">${done ? `Done! You won 🪙 ${(w * DRAFT_WIN_COINS + (D.results.length - w) * REWARDS.loss).toLocaleString()} over ${DRAFT_ROUNDS} rounds, and the ${D.pools[0].length} cards you drafted are in your collection.` : 'Each round is one game (20 life). You can change your deck between rounds.'}</div></div></div>
+        <div class="note">${done ? `Done! You won 🪙 ${(w * (D.phantom ? DRAFT_PRACTICE_WIN : DRAFT_WIN_COINS) + (D.results.length - w) * REWARDS.loss).toLocaleString()} over ${DRAFT_ROUNDS} rounds${D.phantom ? '. This was a practice draft, so the cards are not in your collection.' : `, and the ${D.pools[0].length} cards you drafted are in your collection.`}` : 'Each round is one game (20 life). You can change your deck between rounds.'}</div></div></div>
         <ol class="dr-rounds">${D.opps.map((s, k) => { const r = D.results[k]; return `<li>${esc(D.bots[s].name)} <span class="note">(${topColors(draftColorWeights(D.pools[s])).map(c => `<span class="pip ${c}"></span>`).join('')})</span> ${r ? (r.won ? '<span class="ok">✔ won</span>' : '<span class="warn">✖ lost</span>') : k === D.round ? '<span class="note">next</span>' : ''}</li>`; }).join('')}</ol>
-        <div class="row draft-go">${done ? `<button class="btn primary" onclick="saveDraftDeck()">💾 Save this deck</button><button class="btn" onclick="profile.draft = null; saveProfile(); renderDraft();">🃏 New draft</button>`
+        <div class="row draft-go">${done ? `${D.phantom ? '' : '<button class="btn primary" onclick="saveDraftDeck()">💾 Save this deck</button>'}<button class="btn" onclick="profile.draft = null; saveProfile(); renderDraft();">🃏 New draft</button>`
             : `<button class="btn primary" onclick="draftNextRound()">⚔️ Play round ${D.round + 1} vs ${esc(D.bots[D.opps[D.round]].name)}</button><button class="btn" onclick="profile.draft.stage = 'build'; renderDraft();">🛠️ Change your deck</button><button class="btn small" onclick="leaveDraft()">Leave draft</button>`}</div>`;
 }
 function saveDraftDeck() {
@@ -304,16 +336,16 @@ function saveDraftDeck() {
 // Testing: ?autoplay&format=draft&set=mrd - the whole table drafts by itself, then seat 1's deck plays another drafter's
 async function autoDraftTest(code) {
     const set = DRAFT_SETS.find(s => s.code === code) || DRAFT_SETS[0];
-    const packs = await drawPacks(set.code, 'play', DRAFT_SEATS * DRAFT_PACKS);
+    const packs = await drawPacks(set.code, 'play', DRAFT_SEATS * draftPacksOf(set));
     const slim = pk => pk.cards.map(p => ({ id: p.id, foil: !!p.foil }));
-    const D = { set: set.code, name: set.name, stage: 'pick', packNo: 0, pickNo: 0, packs: packs.slice(0, 8).map(slim), later: [packs.slice(8, 16).map(slim), packs.slice(16).map(slim)],
+    const D = { set: set.code, name: set.name, stage: 'pick', packNo: 0, pickNo: 0, packs: packs.slice(0, 8).map(slim), later: Array.from({ length: draftPacksOf(set) - 1 }, (_, k) => packs.slice(8 * (k + 1), 8 * (k + 2)).map(slim)), total: draftPacksOf(set), phantom: !!set.phantom,
         pools: Array.from({ length: 8 }, () => []), bots: Array.from({ length: 8 }, (_, i) => ({ name: `Drafter ${i + 1}`, jitter: 0.3 })), main: [], basics: {}, round: 0, results: [], opps: [] };
     while (D.stage === 'pick') {
         for (let s = 0; s < 8; s++) if (D.packs[s].length) takeDraftPick(D, s, botPickIndex(D, s));
-        const dir = D.packNo === 1 ? -1 : 1, next = [];
+        const dir = D.packNo % 2 ? -1 : 1, next = [];
         D.packs.forEach((pk, s) => { next[(s + dir + 8) % 8] = pk; });
         D.packs = next;
-        if (!D.packs[0].length) { D.packNo++; if (D.packNo < 3) D.packs = D.later.shift(); else finishDrafting(D); }
+        if (!D.packs[0].length) { D.packNo++; if (D.packNo < D.total) D.packs = D.later.shift(); else finishDrafting(D); }
     }
     const q = new URLSearchParams(location.search);
     const a = Number(q.get('a') || 0), b = Number(q.get('b') || D.opps[0]);
