@@ -479,6 +479,10 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .ci-title { font-family: 'Cinzel', serif; font-size: 2.75cqi; font-weight: 800; color: #fff; line-height: 1.1; height: 4cqi; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-shadow: 0 4px 18px rgba(0,0,0,0.6); }
 .ci-grid { flex: 1; min-height: 0; width: 100%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 1cqi; }
 .ci-grid img { display: block; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 4.5% / 3.3%; box-shadow: 0 1.2cqi 2.8cqi rgba(0,0,0,0.75); }
+.ci-grid img { transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22,1,0.36,1); }
+.ci-grid img.wait { opacity: 0.14; transform: translateY(1.6cqi) scale(0.94); }
+body.presenting .ci-grid img.wait, body.stage-only .ci-grid img.wait { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ci-grid img { transition: none; } }
 .ci-empty { margin: auto; font-size: 1.6cqi; color: var(--muted); text-align: center; }
 
 .cam-safe {
@@ -771,6 +775,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <label for="edCards">Cards (one per line)</label>
             <textarea id="edCards" rows="10" placeholder="Sol Ring&#10;Cultivate&#10;Point the Way" oninput="updateField('cardText', this.value)"></textarea>
             <button type="button" class="btn small gold" onclick="loadSlideImages()">🖼️ Show these cards</button>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;"><input type="checkbox" id="edReveal" style="width:auto;" onchange="setReveal(this.checked); this.blur();"> Reveal one card at a time (→ or Space)</label>
             <div id="edCardsMsg" role="status" style="color:var(--muted);font-size:0.78rem;line-height:1.4;"></div>
           </div>
           <div id="edTextFields" style="display:flex;flex-direction:column;gap:10px;">
@@ -1503,8 +1508,29 @@ async function loadSlideImages() {
     if (i < names.length - 1) await new Promise(r => setTimeout(r, 120));
   }
   s.cards = cards;
+  s.shown = 0;
   say(missed.length ? `Couldn't load: ${missed.join(', ')}. Check the spelling and try again.` : `Showing ${cards.length} card${cards.length === 1 ? '' : 's'}.`);
   saveState(); renderAll();
+}
+
+// Reveal mode: show the first s.shown cards without redrawing the slide (so no transition replays)
+function applyReveal(s) {
+  document.querySelectorAll('#slideStage .ci-grid img').forEach((img, i) => img.classList.toggle('wait', !!s.reveal && i >= (s.shown || 0)));
+}
+function setReveal(on) {
+  const s = STATE.slides[STATE.active]; if (!s || s.kind !== 'images') return;
+  s.reveal = on; s.shown = 0;
+  saveState(); applyReveal(s); broadcastStage();
+}
+// Next / Prev first steps through the cards on a reveal slide
+function stepReveal(d) {
+  const s = STATE.slides[STATE.active];
+  if (!s || s.kind !== 'images' || !s.reveal) return false;
+  const shown = (s.shown || 0) + d;
+  if (shown < 0 || shown > (s.cards || []).length) return false;
+  s.shown = shown;
+  saveState(); applyReveal(s); broadcastStage();
+  return true;
 }
 
 // Biggest card width that fits n cards (63x88) into W x H
@@ -1570,8 +1596,8 @@ async function loadSampleDeckTech(mode) {
 }
 
 function setGroupFilter(g) { STATE.groupFilter = g; renderList(); }
-function selectSlide(i) { STATE.active = i; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[i]); }
-function stepSlide(d) { if (!STATE.slides.length) return; STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]); }
+function selectSlide(i) { STATE.active = i; if (STATE.slides[i]) STATE.slides[i].shown = 0; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[i]); }
+function stepSlide(d) { if (!STATE.slides.length || stepReveal(d)) return; STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length; const to = STATE.slides[STATE.active]; if (to.kind === 'images') to.shown = d < 0 ? (to.cards || []).length : 0; saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]); }
 function moveSlide(i, d, ev) { ev.stopPropagation(); const j = i + d; if (j < 0 || j >= STATE.slides.length) return; const tmp = STATE.slides[i]; STATE.slides[i] = STATE.slides[j]; STATE.slides[j] = tmp; STATE.active = j; saveState(); renderAll(); }
 function removeSlide(i, ev) { if (ev) ev.stopPropagation(); STATE.slides.splice(i, 1); if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1); saveState(); renderAll(); }
 function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; if (k === 'good' || k === 'why') s._userEdited = true; saveState(); if (k === 'cardText') return; renderSlide(); renderList(); }
@@ -1651,6 +1677,7 @@ function renderEditor() {
   $('edTextFields').style.display = isImg ? 'none' : 'flex';
   $('btnRefreshNotes').style.display = isImg ? 'none' : '';
   $('edCards').value = s.cardText || '';
+  $('edReveal').checked = !!s.reveal;
   if (isImg) $('edCardsMsg').textContent = s.cardMsg || '';
   if ($('edScript')) $('edScript').value = s.script || '';
   if ($('flipBtn')) $('flipBtn').style.display = s.sc && s.sc.imgBack ? '' : 'none';
@@ -1726,7 +1753,7 @@ function renderSlide() {
       <div class="slide-right">
         ${s.title ? `<div class="ci-title">${esc(s.title)}</div>` : ''}
         <div class="ci-grid" style="max-height:${room}cqi;">
-          ${cards.length ? cards.map(c => `<img src="${esc(c.img)}" alt="${esc(c.name)}" style="width:${w.toFixed(2)}cqi;">`).join('') : '<div class="ci-empty">Type card names under Cards on the right,<br>then click Show these cards.</div>'}
+          ${cards.length ? cards.map((c, i) => `<img src="${esc(c.img)}" alt="${esc(c.name)}" class="${s.reveal && i >= (s.shown || 0) ? 'wait' : ''}" style="width:${w.toFixed(2)}cqi;">`).join('') : '<div class="ci-empty">Type card names under Cards on the right,<br>then click Show these cards.</div>'}
         </div>
       </div>
       ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
@@ -2231,15 +2258,19 @@ loadState();
 refreshSavedDecks();
 if (IS_STAGE_ONLY) {
   document.body.classList.add('stage-only');
+  let stageKey = '';
   if (STAGE_CH) {
     STAGE_CH.onmessage = ev => {
       const d = ev && ev.data;
       if (!d || d.type !== 'sync' || !d.state) return;
       STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition;
       STATE.spotlight = d.state.spotlight; STATE.showCam = d.state.showCam; STATE.showSyn = d.state.showSyn;
-      STATE.slides = d.state.slide ? [d.state.slide] : [];
+      const next = d.state.slide, key = x => JSON.stringify([d.state.title, d.state.theme, d.state.showCam, Object.assign({}, x, { shown: 0 })]);
+      const onlyReveal = next && next.kind === 'images' && key(next) === stageKey;
+      stageKey = next ? key(next) : '';
+      STATE.slides = next ? [next] : [];
       STATE.active = 0;
-      _renderSlideCore();
+      if (onlyReveal) applyReveal(next); else _renderSlideCore();
     };
     STAGE_CH.postMessage({ type: 'hello' });
   }
