@@ -18,7 +18,9 @@ const { launch, formatChecks, printResults, writeOut } = require('../lib/harness
         const bad = [];
         for (const id of ['turn', 'combat', 'stack', 'commander']) {
             await page.evaluate(x => tutStart(x), id);
-            await page.waitForTimeout(3500);
+            // the lesson's cards come from Scryfall, so wait for the lesson, not for a fixed time
+            await page.waitForFunction(() => typeof TUT !== 'undefined' && TUT && TUT.started && G && document.getElementById('tutBubble'), null, { timeout: 40000 }).catch(() => {});
+            await page.waitForTimeout(600);
             const s = await page.evaluate(() => ({ on: !!TUT, started: TUT && TUT.started, active: G.active, hand: G.players[0].hand.map(o => o.card.name), board: G.players[0].bf.map(o => o.card.name), bubble: !!document.getElementById('tutBubble'), sw: document.documentElement.scrollWidth <= innerWidth + 1, cmd: G.players[0].command.map(o => o.card.name) }));
             check(`${w}px ${id}: the lesson starts with the coach bubble`, s.on && s.started && s.bubble && s.sw, s);
             if (id === 'turn') check(`${w}px: the lesson hand is fixed`, ['Forest', 'Llanowar Elves', 'Grizzly Bears'].every(n => s.hand.includes(n)), s.hand);

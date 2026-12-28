@@ -214,15 +214,20 @@ function log(msg) {
     G.logN = (G.logN || 0) + 1; // a running count: G.log is trimmed, so a snapshot's lines can be told apart from lines already seen (16m-auth-client.js)
     showActBanner(logText(msg));
     if (G.log.length > 80) G.log.shift();
+    if (!logDue && $('log')) { logDue = true; requestAnimationFrame(drawLog); }
+}
+// The log on the page is drawn once per frame, however many lines were written: scrolling to its end makes the browser lay out the whole table, and a busy turn writes dozens of lines at once
+let logDue = false;
+function drawLog() {
+    logDue = false;
     const el = $('log');
-    if (el) {
-        el.innerHTML = G.log.slice(-40).map(l => {
-            const txt = logText(l);
-            const cls = logLineClass(txt);
-            return `<div${cls ? ` class="${cls}"` : ''}>${esc(txt).replace(/rule (\d{3}\.\d+[a-z]?)/g, (m, n) => `<a href="#" onclick="openRule('${n}'); return false;">rule ${n}</a>`)}</div>`;
-        }).join('');
-        el.scrollTop = el.scrollHeight;
-    }
+    if (!el || !G) return;
+    el.innerHTML = G.log.slice(-40).map(l => {
+        const txt = logText(l);
+        const cls = logLineClass(txt);
+        return `<div${cls ? ` class="${cls}"` : ''}>${esc(txt).replace(/rule (\d{3}\.\d+[a-z]?)/g, (m, n) => `<a href="#" onclick="openRule('${n}'); return false;">rule ${n}</a>`)}</div>`;
+    }).join('');
+    el.scrollTop = el.scrollHeight;
 }
 const pause = ms => sleep(AUTOPLAY ? 0 : ms);
 // A bot takes a moment before it acts, longer for a bigger decision (2026-11-11, owner: bots should feel human). No random numbers: the length comes

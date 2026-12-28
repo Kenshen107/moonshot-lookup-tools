@@ -9,12 +9,52 @@ const path = require('path');
 const { launch, ROOT } = require('./lib/harness');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
-const CHUNK = Number(arg('chunk', 4));
+const CHUNK = Number(arg('chunk', Number(arg('players', 2)) > 2 ? 1 : 3)); // long pods go out one at a time, so no page is left with a queue while the others are done
 const N = Number(arg('n', 200)), KIND = arg('kind', 'mix'), SEED = Number(arg('seed', 1)), CONC = arg('conc', 3) === 'auto' ? Math.min(require('os').cpus().length, 6) : Number(arg('conc', 3));
 const LEVELS = arg('levels', null), MAXTURNS = Number(arg('maxturns', 150)), STATS = arg('stats', 'on') !== 'off', SWEEP = arg('sweep', null), PATCH = arg('patch', null), OUTFILE = arg('out', null), TUNE = arg('tune', null), DECKS = arg('decks', null);
 const LA = arg('la', 'normal'), LB = arg('lb', 'normal'), TMO = Number(arg('timeout', 15000)), PLAYERS = Number(arg('players', 2)), STYLES = arg('styles', null), THEMES = arg('themes', null), WATCH = arg('watch', null), DECKA = arg('decka', null) ? require('fs').readFileSync(arg('decka', null), 'utf8') : null, REPLAY = arg('replay', null);
 
+// The lab's facts about the card pool (L.factsFor in tests/lib/lab-page.js), kept in tests/.cache and made again whenever a game script, the card file or the list of Automated
+// cards changes. The first lab process to need a new one makes it with three pages at once; others wait for the file.
+const FACT_PAGES = 3;
+function factsFile() {
+    const h = require('crypto').createHash('sha1'), add = f => { h.update(path.basename(f)); h.update(fs.readFileSync(f)); };
+    add(path.join(ROOT, 'Spellslinger_Duels.html'));
+    for (const d of ['spellslinger', 'spellslinger/rules']) fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.js')).sort().forEach(f => add(path.join(ROOT, d, f)));
+    add(path.join(ROOT, 'tests', 'baseline_full_cards.txt')); add(path.join(ROOT, 'tests', 'data', 'cards_all.json')); add(path.join(__dirname, 'lib', 'lab-page.js'));
+    return path.join(__dirname, '.cache', `lab-facts-${h.digest('hex').slice(0, 16)}.json`);
+}
+let factsReady = null;
+async function ensureFacts(h) {
+    const file = factsFile(), lock = file + '.lock';
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const stale = () => { try { return Date.now() - fs.statSync(lock).mtimeMs > 240000; } catch (e) { return false; } };
+    while (!fs.existsSync(file)) {
+        try { fs.mkdirSync(lock); } catch (e) { if (stale()) { try { fs.rmdirSync(lock); } catch (e2) { /* another process did */ } } else await new Promise(r => setTimeout(r, 400)); continue; }
+        try {
+            if (fs.existsSync(file)) break;
+            const parts = await Promise.all(Array.from({ length: FACT_PAGES }, async (_, i) => {
+                const { page } = await openLabPage(h);
+                const r = await page.evaluate(async ([k, n]) => { const { raw, names } = await window.__labCards(); return LAB.factsFor(raw, names, k, n); }, [i, FACT_PAGES]);
+                await page.close();
+                return r;
+            }));
+            const tmp = `${file}.${process.pid}`;
+            fs.writeFileSync(tmp, JSON.stringify({ keys: parts[0].keys, cards: Object.assign({}, ...parts.map(p => p.out)) }));
+            fs.readdirSync(path.dirname(file)).filter(f => /^lab-facts-\w+\.json$/.test(f) && Date.now() - fs.statSync(path.join(path.dirname(file), f)).mtimeMs > 7 * 864e5).forEach(f => fs.unlinkSync(path.join(path.dirname(file), f))); // week-old ones
+            fs.renameSync(tmp, file);
+        } finally { try { fs.rmdirSync(lock); } catch (e) { /* gone */ } }
+    }
+    return file;
+}
 async function openLab(h) {
+    const file = await (factsReady = factsReady || ensureFacts(h));
+    const { page, errors } = await openLabPage(h);
+    await page.route('http://spellslinger.test/__lab/facts.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(file) }));
+    const info = await page.evaluate(async () => { const { raw, names } = await window.__labCards(); return LAB.load(raw, names, await (await fetch('/__lab/facts.json')).json()); });
+    return { page, errors, info };
+}
+async function openLabPage(h) {
     await h.ctx.addInitScript(() => { window.__LAB = true; });
     if (process.env.LAB_RECORD) await h.ctx.addInitScript(() => { window.__REC_FORCE = true; }); // LAB_RECORD=1: save each game as a game record too (tests/.out/lab-records.jsonl, the same format as the game's Export)
     if (process.env.LAB_PAIR) await h.ctx.addInitScript(p => { window.__PAIR = p; }, process.env.LAB_PAIR); // ascent: 'W,t1-mick' = the W starter deck against that opponent
@@ -37,8 +77,8 @@ async function openLab(h) {
         allPerms().filter(isCreature).forEach(x => { if (isNaN(pow(x)) || isNaN(tou(x))) bad.push('NaN P/T ' + x.card.name); });
         return bad;
     } }; });
-    const info = await page.evaluate(async () => { const raw = await (await fetch('/__lab/cards.json')).json(); const names = (await (await fetch('/tests/baseline_full_cards.txt')).text()).split('\n').map(x => x.trim()).filter(Boolean).filter(x => !['Homunculus Horde', 'Troubling Tribbles'].includes(x)); return LAB.load(raw, names); }); // these two double their own board every turn: a lab game with one never finishes (the engine plays them right; a 500-permanent board is just slow)
-    return { page, errors, info };
+    await page.evaluate(() => { window.__labCards = async () => { const raw = await (await fetch('/__lab/cards.json')).json(); const names = (await (await fetch('/tests/baseline_full_cards.txt')).text()).split('\n').map(x => x.trim()).filter(Boolean).filter(x => !['Homunculus Horde', 'Troubling Tribbles'].includes(x)); return { raw, names }; }; }); // these two double their own board every turn: a lab game with one never finishes (the engine plays them right; a 500-permanent board is just slow)
+    return { page, errors };
 }
 
 // --profile: a CPU profile of the first page's games; prints where the time goes (self time per function, and per game file)
