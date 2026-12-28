@@ -59,14 +59,15 @@ const SIZES = [[1440, 900], [768, 1024], [412, 915], [360, 740]];
             if (await page.evaluate(() => { const m = document.querySelector('.modal'); if (!m || !/Choose your first deck/.test(m.textContent)) return false; closeModal(); return true; })) await page.waitForTimeout(400);
             // the table fits its rows again after it is drawn; on a busy machine that takes longer, so wait until your rows
             // are inside your side (at most 8 s: rows that never fit still fail below)
-            await page.waitForFunction('!sideSpills(document.getElementById("meSide")) && !sideSpills(document.getElementById("oppSide"))', null, { timeout: 8000 }).catch(() => {});
+            await page.waitForFunction('!sideSpills(document.getElementById("meSide"))', null, { timeout: 8000 }).catch(() => {});
             await page.waitForTimeout(200);
             const r = await page.evaluate(AUDIT);
             const lands = await page.evaluate(() => {
                 const s = document.getElementById('meSide'), b = s.querySelector('.row-back');
                 const sr = s.getBoundingClientRect(), br = b.getBoundingClientRect();
                 const bubble = document.querySelector('#talkLayer .talk-bubble');
-                return { inside: br.top >= sr.top - 1 && br.bottom <= sr.bottom + 1, bubblePE: bubble ? getComputedStyle(bubble).pointerEvents : 'none', sx: document.documentElement.scrollWidth > innerWidth };
+                const at = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
+                return { at: { side: at('#meSide'), creatures: at('#meSide .lane.creatures'), back: at('#meSide .row-back'), opp: at('#oppSide'), mid: at('#midBar'), hand: at('#hand'), css: s.style.cssText, refits: s._refits || 0 }, inside: br.top >= sr.top - 1 && br.bottom <= sr.bottom + 1, bubblePE: bubble ? getComputedStyle(bubble).pointerEvents : 'none', sx: document.documentElement.scrollWidth > innerWidth };
             });
             const tag = `${preset}${extra ? ' (3 players)' : ''} at ${w}px`;
             check(`${tag}: nothing covers a permanent, seat or table button`, r.covered.length === 0, r.covered.slice(0, 3));
