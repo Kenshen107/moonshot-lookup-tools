@@ -1,6 +1,6 @@
 // Add money in Campaign and Shop Simulator (2026-11-28, owner's request; addMoneyPanel / addMoneyNow in spellslinger/01-core.js).
-// Checks: the header button shows in Campaign and Shop but not Sandbox, the panel adds coins, shop cash and Aether, coins added in
-// Campaign show in Shop (one shared bucket) and not in Sandbox, bad amounts do nothing, no sideways scroll at 360px.
+// Checks: the header button shows in Campaign and Shop but not Sandbox, the panel adds shop cash only (coins can't be added anywhere,
+// owner 2026-12-28), bad amounts do nothing, no sideways scroll at 360px.
 'use strict';
 const path = require('path');
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
@@ -17,18 +17,18 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             ok('Shop: the ⚙️ Menu has ＋ Add money', shown());
             const c0 = profile.coins, u0 = profile.usd;
             addMoneyPanel();
-            ok('the panel opens with coins and shop cash', document.querySelectorAll('#modalHost .add-money .am-row').length === 2);
+            ok('the panel opens with shop cash only', document.querySelectorAll('#modalHost .add-money .am-row').length === 1);
             addMoneyNow('coins', 10000);
-            ok('+10,000 coins', profile.coins === c0 + 10000, [c0, profile.coins]);
+            ok('coins cannot be added', profile.coins === c0, [c0, profile.coins]);
             addMoneyNow('usd', '1,234.5');
             ok('+$1,234.50 shop cash (commas and decimals read)', Math.abs(profile.usd - (u0 + 1234.5)) < 0.001, profile.usd);
-            addMoneyNow('coins', 'abc'); addMoneyNow('coins', -5);
-            ok('a bad amount adds nothing', profile.coins === c0 + 10000);
-            ok('the panel shows the new total', document.querySelector('#modalHost .add-money').textContent.includes('You have ' + profile.coins.toLocaleString()));
+            const u1 = profile.usd; addMoneyNow('usd', 'abc'); addMoneyNow('usd', -5);
+            ok('a bad amount adds nothing', profile.usd === u1);
+            ok('the panel shows the new total', document.querySelector('#modalHost .add-money').textContent.includes('1,'));
             closeModal();
             setMode('sandbox'); applyModeUI(true);
-            ok('Sandbox: no Add money button (it keeps its own Add coins)', !shown());
-            ok('Sandbox has the same coins (one balance)', profile.coins === c0 + 10000, profile.coins);
+            ok('Sandbox: no Add money button', !shown());
+            ok('Sandbox has the same coins (one balance)', profile.coins === c0, profile.coins);
             setMode('shop'); applyModeUI(true);
         } catch (e) { out.push(['threw: ' + e.message, false, String(e.stack).slice(0, 300)]); }
         return out;
