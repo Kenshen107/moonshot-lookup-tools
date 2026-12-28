@@ -316,12 +316,10 @@ async function startMatch(again) {
         const seatStyles = (oppDeck.aiStyle && quietKeys.includes(oppDeck.aiStyle)) ? loud : shuffled([...loud.slice(0, 3), quiet[0]].filter(Boolean));
         addCmdr(oppDeck);
         for (let k = 2; k < (deck.format === 'commander' ? podSize : 2); k++) {
-            const pick = (typeof podSeatPick !== 'undefined' && podSeatPick[k - 2]) || 'random', [kind, a, b] = pick.split('|');
+            const pick = (typeof podSeatPick !== 'undefined' && podSeatPick[k - 2]) || 'random';
             let d = null;
-            try {
-                if (kind === 'v') { const v = VERIFIED_DECKS.find(x => x.key === a); if (v) { d = await listToOppDeck(v.text, 'commander'); d.source = `fully working deck (checked ${v.checked})`; if (v.style && PLAYSTYLES[v.style]) d.aiStyle = v.style; } }
-                else if (kind === 's') d = await savedToOppDeck(a, Number(b));
-            } catch (e) { console.warn('Seat deck failed, using a random one', e); d = null; }
+            try { d = await podPickDeck(pick, k - 2); }
+            catch (e) { console.warn('Seat deck failed, using a random one', e); d = null; }
             if (!d) d = await buildAiCommanderDeck({ style: seatStyles[k - 2], avoid: tableCommanders });
             addCmdr(d);
             if (!PLAYSTYLES[d.aiStyle]) d.aiStyle = inferStyle(d.entries);

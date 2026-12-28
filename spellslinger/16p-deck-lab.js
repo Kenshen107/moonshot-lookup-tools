@@ -832,7 +832,7 @@
                 <div class="seg" role="group">${[3, 5, 10].map(n => `<button type="button" aria-pressed="${LAB.gauntletCount === n}" onclick="deckLabSet({gauntletCount:${n}})">${n}</button>`).join('')}</div>
             </label>
             <label class="dl-ctl" style="flex:1 1 200px;"><span>Opponents</span>
-                <select onchange="deckLabSet({gauntletOpp:this.value})">${oppOpts}</select>
+                <select id="labOpp" aria-label="Sparring opponent" onchange="deckLabSet({gauntletOpp:this.value})">${oppOpts}</select>
             </label>
             ${LAB.gauntletRunning
                 ? `<button type="button" class="btn" onclick="deckLabStopGauntlet()">⏹ Stop</button>`

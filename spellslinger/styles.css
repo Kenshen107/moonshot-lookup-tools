@@ -5765,3 +5765,68 @@ body.deckroom-open #deckRoom { position: fixed; inset: 0; z-index: var(--z-game)
     .dkr-q button { width: 34px; height: 34px; } .dkr-row { min-height: 40px; } .dkr-basics button { padding: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .dkr-row.fresh { animation: none; } }
+
+/* ---------- Deck chooser (16r-deck-chooser.js) ---------- */
+select.dch-hidden { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; min-width: 0 !important; }
+.dch-trigger { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-seats button.seat-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; cursor: pointer; color: var(--text-primary); font: inherit; min-width: 0; }
+.pod-seats button.seat-btn:hover, .pod-seats button.seat-btn:focus-visible { border-color: var(--brand-light); }
+.seat-btn strong { overflow-wrap: anywhere; color: var(--text-heading); }
+.seat-change { font-size: 0.8rem; color: var(--color-link); margin-top: auto; }
+.pod-seats.duel { grid-template-columns: minmax(0, 1fr); }
+.play-mine { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.play-mine .opp-grid { flex: 1 1 260px; margin: 0; }
+.deck-quick .dk-card { min-height: 0; }
+.dch-bg { position: fixed; inset: 0; z-index: var(--z-cover); background: color-mix(in srgb, var(--bg-canvas) 80%, transparent); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.dch { display: flex; flex-direction: column; width: min(1180px, 100%); height: min(860px, 100%); background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.dch-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.dch-head h2 { margin: 0; font-size: 1.2rem; }
+.dch-tools { padding: 10px 14px 4px; border-bottom: 1px solid var(--border); }
+.dch-tools > input, .dch-list input[type="search"], .dch-list textarea { width: 100%; }
+.dch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.dch-srcs { margin: 6px 0; }
+.dch-check { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+.dch-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 330px; }
+.dch-list { overflow-y: auto; padding: 8px 14px 16px; min-width: 0; }
+.dch-count { margin: 0 0 8px; }
+.dch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.dch-tile { position: relative; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-panel-raised); content-visibility: auto; contain-intrinsic-size: auto 176px; }
+.dch-tile.is-sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.dch-open { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.dch-art { display: block; height: 84px; background: var(--dk) 50% 22% / cover no-repeat; border-bottom: 3px solid transparent; border-image: var(--dk) 1; }
+.dch-art[style*="url"] { background-size: cover; background-position: 50% 22%; }
+.dch-art:not([style*="url"]) { opacity: 0.35; }
+.dch-body { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px 9px; flex: 1; }
+.dch-body strong { color: var(--text-heading); line-height: 1.25; }
+.dch-body small { color: var(--text-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dch-meta { display: flex; align-items: center; gap: 6px; margin-top: auto; }
+.dch-star { position: absolute; top: 4px; right: 4px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg-canvas) 80%, transparent); color: var(--text-heading); cursor: pointer; font-size: 1.1rem; }
+.dch-star.on { color: var(--gold); border-color: var(--gold); }
+.dch-more { width: 100%; margin-top: 10px; }
+.dch-prev { border-left: 1px solid var(--border); overflow-y: auto; padding: 12px 14px; }
+.dch-prev:empty::before { content: 'Pick a deck to see its cards.'; color: var(--text-soft); font-size: 0.9rem; }
+.dch-prev-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.dch-prev h3 { margin: 0; font-size: 1.1rem; }
+.dch-prev h4 { margin: 10px 0 2px; font-size: 0.9rem; color: var(--text-heading); }
+.dch-prev ul { margin: 0; padding-left: 0; list-style: none; font-size: 0.85rem; }
+.dch-back { display: none; }
+.dch-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.dch-tags input { flex: 1; min-width: 120px; }
+.dch-curve { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; height: 70px; margin: 8px 0 18px; }
+.dch-curve span { position: relative; display: flex; align-items: flex-end; }
+.dch-curve i { display: block; width: 100%; background: var(--chart-bar, var(--brand-light)); border-radius: 2px 2px 0 0; }
+.dch-curve b { position: absolute; bottom: -16px; left: 0; right: 0; text-align: center; font-size: 0.72rem; font-weight: 400; color: var(--text-soft); }
+@media (max-width: 760px) {
+    .dch-bg { padding: 0; }
+    .dch { height: 100%; height: 100dvh; border-radius: 0; border: 0; }
+    .dch-tools { max-height: 42dvh; overflow-y: auto; }
+    .dch-srcs { display: flex; flex-wrap: nowrap; overflow-x: auto; }
+    .dch-srcs .chip { flex: none; }
+    .dch-main { grid-template-columns: minmax(0, 1fr); }
+    .dch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .dch-prev { display: none; }
+    .dch-prev.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; max-height: 75dvh; z-index: 1; background: var(--bg-panel-raised); border: 1px solid var(--brand-light); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -12px 30px color-mix(in srgb, var(--bg-canvas) 70%, transparent); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    .dch-back { display: inline-block; }
+}
+@media (max-width: 760px) { .dch-tools .btn { padding: 6px 10px; font-size: 0.85rem; } .dch-tools .dch-row { margin: 6px 0; } }
+#view-play .play-mine .opp-grid.deck-pick { grid-template-columns: minmax(0, 1fr); max-width: 420px; }

@@ -2056,8 +2056,7 @@ function impJumpPlay(idx) {
     const d = profile.decks[idx];
     closeModal();
     showView('play');
-    if (d && typeof PLAYSEL === 'object') { PLAYSEL.type = d.format; PLAYSEL.lane = 'all'; PLAYSEL.q = ''; }
-    if (typeof playPickDeck === 'function') playPickDeck(idx);
+        if (typeof playPickDeck === 'function') playPickDeck(idx);
 }
 function impJumpLab(idx) {
     closeModal();
@@ -2092,7 +2091,7 @@ function finishImport(buy) {
         profile.usd = Math.round(((profile.usd || 0) - cost) * 100) / 100;
         (profile.shopLedger = profile.shopLedger || []).push({ day: profile.shopDay || 1, note: `Bought ${plan.reduce((a, p) => a + p.buy, 0)} cards for an imported deck`, usd: -cost });
     }
-    const deck = { id: `d${Date.now()}`, name: IMP.name || (commander ? CARDS.get(commander).name + (commander2 ? ' & ' + CARDS.get(commander2).name.split(',')[0] : '') : 'Imported deck'), format: fmt, cards, commander, commander2, starter: false, imported: true };
+    const deck = { id: `d${Date.now()}`, origin: 'imported', name: IMP.name || (commander ? CARDS.get(commander).name + (commander2 ? ' & ' + CARDS.get(commander2).name.split(',')[0] : '') : 'Imported deck'), format: fmt, cards, commander, commander2, starter: false, imported: true };
     profile.decks.push(deck);
     const newIdx = profile.decks.length - 1;
     saveProfile();
@@ -2186,26 +2185,6 @@ async function listToOppDeck(text, wantFormat) {
     }
     return { name: commander ? commander.name : 'Pasted deck', format, commander, commander2, entries, swapped, source: `pasted decklist${swapped ? `, ${swapped} cards swapped for lands` : ''}` };
 }
-function pasteOpponentDialog() {
-    menuSheet('📋 Face a pasted decklist', `
-        <p class="note">Paste any list (Moxfield <strong>Export → Copy</strong>, MTGA or plain text). It's the opponent's deck, so it's free. Cards the game can't run yet become basic lands of its colors.</p>
-        <textarea id="oppText" rows="12" spellcheck="false" aria-label="Opponent's decklist">${esc(chosenOpponent && chosenOpponent.type === 'list' ? chosenOpponent.text : '')}</textarea>
-        <div class="row" style="margin-top:8px;"><button class="btn primary" onclick="useOppList()">Use this deck</button><span class="note" id="oppTextNote"></span></div>`);
-    $('sheetHost').querySelector('.sheet').classList.add('wide');
-}
-async function useOppList() {
-    const text = $('oppText').value;
-    $('oppTextNote').textContent = 'Reading the list...';
-    try {
-        const deck = profile.decks[$('playDeck').value];
-        const gen = await listToOppDeck(text, deck && deck.format === 'commander' ? 'commander' : null);
-        chosenOpponent = { type: 'list', key: 'list', text, gen, name: gen.name };
-        closeSheet();
-        renderOpponents();
-        toast(`Opponent: ${gen.name}${gen.swapped ? ` (${gen.swapped} cards swapped for lands)` : ''}.`);
-    } catch (e) { $('oppTextNote').textContent = e.message; }
-}
-
 // ---- Face any commander: EDHREC's average deck for it ----
 // EDHREC's page name: "Atraxa, Praetors' Voice" -> atraxa-praetors-voice
 function edhrecSlug(name) {
@@ -2224,20 +2203,6 @@ function suggestCommanders(q) {
         } catch (e) { /* suggestions are optional */ }
     }, 250);
 }
-async function faceCommander(random) {
-    const name = $('cmdFind').value.trim();
-    if (!name) return;
-    $('cmdFindNote').textContent = 'Looking for its EDHREC deck...';
-    const slug = edhrecSlug(name);
-    try {
-        const res = await fetch(`${EDH}/average-decks/${slug}.json`);
-        if (!res.ok) throw new Error();
-        chosenOpponent = { type: 'commander', key: slug, name, random: !!random };
-        $('cmdFindNote').textContent = '';
-        renderOpponents();
-    } catch (e) { $('cmdFindNote').textContent = `EDHREC has no deck for "${name}". Check the spelling (pick from the suggestions).`; }
-}
-
 // ---------------------------------------------------------------------
 // Theme decks (Modern) and Commander decks, for opponents and starters
 // ---------------------------------------------------------------------
@@ -2611,126 +2576,179 @@ let podSize = Number(store.get('podSize', 2)) || 2;
 function setPodSize(n) { podSize = n; store.set('podSize', n); if (n > 2 && !chosenOpponent) chosenOpponent = { type: 'random', fmt: 'commander', name: 'Random playable deck' }; renderOpponents(); }
 function podChipsHTML(deck) {
     if (deck.format !== 'commander') return '';
-    return `<div class="chips" style="margin:0 0 10px;" role="group" aria-label="Players at the table"><span class="note" style="align-self:center;">Table:</span>${[[2, '⚔️ 1 vs 1'], [3, '👥 3 players'], [4, '👥 4 players']].map(([n, t]) => `<button type="button" class="chip${podSize === n ? ' on' : ''}" onclick="setPodSize(${n})">${t}</button>`).join('')}</div>${podSize > 2 ? `<p class="note" style="margin-bottom:10px;">Free-for-all: pick a deck for every seat below; each one is a random playable Commander deck unless you choose. Last player standing wins; 21 damage from one commander knocks a player out.</p>${podSeatPickersHTML(deck)}` : ''}`;
+    return `<div class="chips" style="margin:0 0 10px;" role="group" aria-label="Players at the table"><span class="note" style="align-self:center;">Table:</span>${[[2, '⚔️ 1 vs 1'], [3, '👥 3 players'], [4, '👥 4 players']].map(([n, t]) => `<button type="button" class="chip${podSize === n ? ' on' : ''}" onclick="setPodSize(${n})">${t}</button>`).join('')}</div>${podSize > 2 ? `<p class="note" style="margin-bottom:10px;">Free-for-all: pick a deck for every seat below; each one is a random playable Commander deck unless you choose. Last player standing wins; 21 damage from one commander knocks a player out.</p>` : ''}`;
 }
-// Choose the deck for each extra seat of a pod (2026-11-11, owner: "choose every one of my opponents decks, or randomize them so I always have a choice"). Default is a new random deck every game.
+// Choose the deck for each extra seat of a pod (2026-11-11, owner: "choose every one of my opponents decks, or randomize them so I always have a choice").
+// Every seat opens the deck chooser (16r-deck-chooser.js, 2026-12-28). Default is a new random deck every game. A seat's pick is a string:
+// 'random', 'v|<key>', 's|<who>|<idx>', 'c|<edhrec slug>|<name>' (average deck), 'cr|<slug>|<name>' (random build) or 'l|<name>' (a pasted list, kept in podSeatList).
 let podSeatPick = store.get('podSeatPick', []) || [];
-function setPodSeat(k, v) { podSeatPick[k] = v; store.set('podSeatPick', podSeatPick); renderVs(); }
-function podSeatOptions(deck) {
-    const groups = savedOpponentGroups(deck);
-    return `<option value="random">🎲 Random deck (new every game)</option>
-        <optgroup label="✅ Fully working decks">${VERIFIED_DECKS.map(v => `<option value="v|${esc(v.key)}">${esc(v.name || v.key)}</option>`).join('')}</optgroup>
-        ${groups.map(g => `<optgroup label="${esc(g.label)}">${g.decks.map(({ d, i }) => `<option value="s|${esc(g.who)}|${i}">${esc(d.name)}</option>`).join('')}</optgroup>`).join('')}`;
-}
-// Seat 2 (the opponent next to you) works like the other seats (2026-11-11, owner: "make seat 2 work just like seat 3 and 4"): the same drop-down. It sets the same
-// chosenOpponent the tabs below set, so "Pick a commander" and "Paste a list" still work and show up here as "Chosen below".
-function seat2Value() {
+let podSeatList = store.get('podSeatList', []) || [];
+function setPodSeat(k, v) { podSeatPick[k] = v; store.set('podSeatPick', podSeatPick); renderOpponents(); }
+// The opponent next to you (seat 2, or the only one in a duel) as the same kind of string
+function oppValue() {
     const o = chosenOpponent;
-    if (!o) return 'random';
+    if (!o) return '';
     if (o.type === 'random') return 'random';
     if (o.type === 'verified') return 'v|' + o.key;
     if (o.type === 'saved') return 's|' + o.who + '|' + o.idx;
-    return 'custom';
+    if (o.type === 'theme') return 'theme|' + o.key;
+    if (o.type === 'precon') return 'p|' + o.key;
+    if (o.type === 'commander') return (o.random ? 'cr|' : 'c|') + o.key + '|' + (o.name || o.key);
+    return 'list';
 }
-function setSeat2(v) {
-    const [kind, a, b] = v.split('|');
-    if (kind === 'v') chooseVerifiedOpp(a);
-    else if (kind === 's') chooseSavedOpponent(a, Number(b));
-    else if (kind === 'random') chooseOpponent({ type: 'random', fmt: 'commander', name: 'Random playable deck' });
+// Set the opponent from what the chooser gave back
+function setOpponentValue(x, fmt) {
+    const [kind, a, ...rest] = String(x.value).split('|');
+    if (kind === 'random') chooseOpponent({ type: 'random', fmt: fmt === 'commander' ? 'commander' : 'modern', name: 'Random playable deck' });
+    else if (kind === 'v') chooseVerifiedOpp(a);
+    else if (kind === 's') chooseSavedOpponent(a, Number(rest[0]));
+    else if (kind === 'theme') chooseOpponent({ type: 'theme', key: a, name: x.name });
+    else if (kind === 'p') chooseOpponent({ type: 'precon', key: a, name: x.name });
+    else if (kind === 'c' || kind === 'cr') chooseOpponent({ type: 'commander', key: a, name: rest.join('|'), random: kind === 'cr' });
+    else if (kind === 'list') chooseOpponent({ type: 'list', key: 'list', text: x.text, gen: x.gen, name: x.name });
+}
+// Which opponents there can be against your deck, and the chooser for one seat (seat 2 is the opponent next to you)
+function chooseSeatDeck(seat) {
+    const deck = profile.decks[$('playDeck').value]; if (!deck) return;
+    const fmt = deck.format === 'limited' ? 'casual' : deck.format;
+    const items = savedOpponentGroups(deck).flatMap(g => g.decks.map(({ d, i }) => dchSavedItem(g.who, d, i, `s|${g.who}|${i}`)));
+    if (fmt === 'commander') items.push(...VERIFIED_DECKS.map(v => dchVerifiedItem(v)));
+    if (fmt === 'modern' && seat === 2) items.push(...MODERN_THEMES.map(dchThemeItem));
+    openDeckChooser({
+        title: seat === 2 ? (podSize > 2 && fmt === 'commander' ? 'Deck for seat 2 (next to you)' : 'Your opponent’s deck') : `Deck for seat ${seat}`,
+        items, format: fmt, value: seat === 2 ? oppValue() : podSeatPick[seat - 3] || 'random',
+        later: fmt === 'casual' ? () => dchLibrary() : null,
+        special: fmt === 'commander' ? ['surprise', 'commander', 'paste'] : fmt === 'modern' ? ['surprise', 'paste'] : ['paste'],
+        pasteText: seat === 2 && chosenOpponent && chosenOpponent.type === 'list' ? chosenOpponent.text : podSeatList[seat - 3] || '',
+        onPick: x => {
+            if (seat === 2) { setOpponentValue(x, fmt); return; }
+            const k = seat - 3;
+            if (x.value === 'list') { podSeatList[k] = x.text; store.set('podSeatList', podSeatList); setPodSeat(k, 'l|' + x.name); }
+            else setPodSeat(k, x.value);
+        }
+    });
+}
+// The deck for an extra pod seat, from its pick (06-engine.js startMatch); null means roll a random one
+async function podPickDeck(pick, k) {
+    const [kind, a, ...rest] = String(pick || 'random').split('|');
+    if (kind === 'v') {
+        const v = VERIFIED_DECKS.find(x => x.key === a); if (!v) return null;
+        const d = await listToOppDeck(v.text, 'commander'); d.source = `fully working deck (checked ${v.checked})`; if (v.style && PLAYSTYLES[v.style]) d.aiStyle = v.style;
+        return d;
+    }
+    if (kind === 's') return savedToOppDeck(a, Number(rest[0]));
+    if (kind === 'c') return buildCommanderDeck(a);
+    if (kind === 'cr') return buildEdhrecRandomDeck(a);
+    if (kind === 'l' && podSeatList[k]) return listToOppDeck(podSeatList[k], 'commander');
+    return null;
+}
+// What a seat's deck is called
+function seatDeckName() { return chosenOpponent ? oppName() : 'Choose a deck'; }
+function seatButton(seat, label, name, art) {
+    return `<button type="button" class="pod-seat seat-btn" onclick="chooseSeatDeck(${seat})"${art ? ` style="--art:url('${esc(art)}')"` : ''}><span class="note"><b class="seat-no">${seat}</b>${label}</span><strong>${esc(name)}</strong><span class="seat-change">Change ▾</span></button>`;
 }
 function podSeatPickersHTML(deck) {
-    const opts = podSeatOptions(deck), rows = [];
-    const cur2 = seat2Value(), custom = cur2 === 'custom' ? `<option value="custom" selected>✔ Chosen below: ${esc(oppName())}</option>` : '';
-    rows.push(`<label class="pod-seat"><span class="note"><b class="seat-no">2</b>Seat 2 (next to you)</span><select aria-label="Deck for seat 2" onchange="setSeat2(this.value)">${custom}${cur2 === 'custom' ? opts : opts.replace(`value="${cur2.replace(/"/g, '&quot;')}"`, `value="${cur2.replace(/"/g, '&quot;')}" selected`)}</select></label>`);
-    for (let k = 0; k < podSize - 2; k++) {
-        const cur = podSeatPick[k] || 'random';
-        rows.push(`<label class="pod-seat"><span class="note"><b class="seat-no">${k + 3}</b>Seat ${k + 3}</span><select aria-label="Deck for seat ${k + 3}" onchange="setPodSeat(${k}, this.value)">${opts.replace(`value="${cur.replace(/"/g, '&quot;')}"`, `value="${cur.replace(/"/g, '&quot;')}" selected`)}</select></label>`);
-    }
-    return `<div class="pod-seats">${rows.join('')}</div><div class="row" style="margin:0 0 10px;"><button type="button" class="btn small" onclick="podSeatPick = []; store.set('podSeatPick', []); chosenOpponent = { type: 'random', fmt: 'commander', name: 'Random playable deck' }; renderOpponents()">🎲 All random</button></div><p class="note" style="margin:-2px 0 8px;">More ways to choose seat 2 (type a commander, paste a list, saved decks):</p>`;
+    const pod = deck.format === 'commander' && podSize > 2;
+    const rows = [seatButton(2, pod ? 'Seat 2 (next to you)' : 'Opponent', seatDeckName())];
+    if (pod) for (let k = 0; k < podSize - 2; k++) rows.push(seatButton(k + 3, `Seat ${k + 3}`, seatPickLabel(podSeatPick[k])));
+    const random = pod ? `<div class="row" style="margin:0 0 10px;"><button type="button" class="btn small" onclick="podSeatPick = []; store.set('podSeatPick', []); chooseOpponent({ type: 'random', fmt: 'commander', name: 'Random playable deck' })">🎲 All random</button></div>` : '';
+    return `<div class="pod-seats${pod ? '' : ' duel'}">${rows.join('')}</div>${random}`;
 }
-const OPPSEL = { kind: 'all', q: '', tab: '' };
-function oppSel(k, v) { OPPSEL[k] = v; renderOpponents(); }
-// Step 1 of the Play tab: pick a TYPE of deck (Commander, Modern, Casual, Limited), then one of your decks of that type.
+const PLAYSEL = { type: null, getOpen: false };
+// Step 1 of the Play tab: your deck as one card, a quick row of favorite and recent decks, and the chooser for everything.
 // The hidden #playDeck select still holds the choice (value = index in profile.decks), so the rest of the game reads it as before.
-const PLAYSEL = { type: null, q: '', getOpen: false };
-const DECK_TYPE_ICONS = { commander: '👑', modern: '⚔️', casual: '🎴', limited: '🃏' };
-function playPickType(t) { PLAYSEL.type = t; PLAYSEL.q = ''; const first = profile.decks.findIndex(d => d.format === t); if (first >= 0 && profile.decks[$('playDeck').value] && profile.decks[$('playDeck').value].format !== t) $('playDeck').value = String(first); renderPlayView(); }
-function playPickDeck(i) { $('playDeck').value = String(i); renderPlayView(); }
-function playDeckSearch(v) { PLAYSEL.q = v; renderPlayView(); const el = $('playDeckQ'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } }
+function playPickDeck(i) {
+    $('playDeck').value = String(i);
+    const d = profile.decks[i];
+    if (d) { store.set('lastDeck:' + accounts.current, d.id || d.name); PLAYSEL.type = d.format; }
+    renderPlayView();
+}
+// Any ready-made deck can be yours: a copy is added to your decks the first time
+async function useAsMyDeck(x) {
+    const [kind, a] = String(x.value).split('|');
+    if (kind === 'mine') { playPickDeck(Number(a)); return; }
+    let i = profile.decks.findIndex(d => d.srcKey === a || d.name === `${x.name} (starter)`);
+    if (i < 0) {
+        toast(`Adding "${x.name}" to your decks...`);
+        if (kind === 'v') { await makeVerifiedStarter(a); i = profile.decks.findIndex(d => d.srcKey === a); }
+        else if (kind === 'p') {
+            const p = (await loadPreconList()).find(y => y.file === a);
+            const gen = await loadPreconDeck(p);
+            const deck = generatedToDeck({ ...gen, format: 'casual' }, `${p.name} (starter)`); deck.srcKey = a;
+            profile.decks.push(deck); saveProfile(); renderDeckPicker(); i = profile.decks.length - 1;
+        }
+    }
+    if (i >= 0) playPickDeck(i);
+}
+function chooseMyDeck() {
+    const i = Number($('playDeck').value);
+    openDeckChooser({
+        title: 'Your deck',
+        items: dchSavedAll(null, { mineValue: (d, k) => `mine|${k}` }).concat(VERIFIED_DECKS.filter(v => !profile.decks.some(d => d.srcKey === v.key)).map(v => dchVerifiedItem(v))),
+        value: `mine|${i}`,
+        later: () => dchLibrary(p => preconIsReady(p) && !profile.decks.some(d => d.srcKey === p.file)),
+        onPick: useAsMyDeck
+    });
+}
+// Favorites first, then recent, then the newest of your decks
+function playQuickDecks(chosen) {
+    const favs = dchFavs(), recents = dchRecents();
+    const rank = ([d]) => { const ref = dchRefSaved(accounts.current, d), f = favs.indexOf(ref), r = recents.indexOf(ref); return f >= 0 ? f : r >= 0 ? 100 + r : 200; };
+    return profile.decks.map((d, i) => [d, i]).filter(([, i]) => i !== chosen).sort((a, b) => rank(a) - rank(b) || b[1] - a[1]).slice(0, 6);
+}
 const _playArtAsked = new Set();
+let _playRestored = false;
+// The table you had last time: your deck and your opponent
+function restoreLastTable() {
+    if (_playRestored || window.__TEST) return;
+    _playRestored = true;
+    const last = store.get('lastDeck:' + accounts.current, null), i = profile.decks.findIndex(d => (d.id || d.name) === last);
+    if (i >= 0 && $('playDeck').options[i]) $('playDeck').value = String(i);
+    if (!chosenOpponent) { const o = store.get('lastOpponent', null); if (o && o.type) chosenOpponent = o; }
+}
 function renderPlayView() {
     const sel = $('playDeck');
     const prev = sel.value;
     sel.innerHTML = profile.decks.map((d, i) => `<option value="${i}">${esc(d.name)} · ${FORMATS[d.format].name}</option>`).join('');
     if (prev !== '' && profile.decks[prev]) sel.value = prev; else if (profile.decks.length) sel.value = '0';
+    restoreLastTable();
     const cur = profile.decks[sel.value];
-    const counts = {}; profile.decks.forEach(d => { counts[d.format] = (counts[d.format] || 0) + 1; });
-    const types = ['commander', 'modern', 'casual', 'limited'].filter(k => counts[k]);
-    if (!PLAYSEL.type || !counts[PLAYSEL.type]) PLAYSEL.type = cur ? cur.format : types[0] || null;
-    if (cur && cur.format !== PLAYSEL.type) { const i = profile.decks.findIndex(d => d.format === PLAYSEL.type); if (i >= 0) sel.value = String(i); }
+    PLAYSEL.type = cur ? cur.format : null;
     const box = $('deckPick');
     const randomBuild = `<details class="get-deck" style="margin-top:12px;"${PLAYSEL.getOpen ? ' open' : ''} ontoggle="PLAYSEL.getOpen = this.open"><summary>➕ Get a new deck</summary><div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap; align-items:center;"><button type="button" class="btn" id="randomDeckBtn" onclick="buildRandomPlayerDeck()" title="Builds a new themed Commander deck from a random fully automated commander and adds it to your decks">🎲 Build me a random Commander deck</button><span class="note" id="randomDeckNote" style="margin:0;">A random commander and deck, saved to your decks. Uses the theme picked under Surprise me.</span></div>
         <div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap; align-items:center;"><input type="search" id="topCmdFind" list="topCmdSuggest" placeholder="Type a fully automated commander" aria-label="Commander for a top-played deck" oninput="suggestTopCommanders(this.value)" onkeydown="if (event.key === 'Enter') buildTopPlayerDeck()" style="flex:1 1 220px;"><datalist id="topCmdSuggest"></datalist><button type="button" class="btn" id="topDeckBtn" onclick="buildTopPlayerDeck()" title="Builds EDHREC's most-played version of this commander's deck, using only fully automated cards, and adds it to your decks">🏆 Build its top-played deck</button></div><div class="note" id="topDeckNote" style="margin-top:4px;">Type a commander (only fully automated ones are suggested): you get the deck EDHREC players play most, saved to your decks.</div></details>`;
     if (!profile.decks.length) box.innerHTML = `<p class="note">No decks yet.</p>${randomBuild}`;
     else {
-        const q = PLAYSEL.q.trim().toLowerCase();
-        const lane = PLAYSEL.lane || 'all';
-        const byFmt = profile.decks.map((d, i) => [d, i]).filter(([d]) => d.format === PLAYSEL.type && (!q || d.name.toLowerCase().includes(q)));
-        const isPreconDeck = d => typeof dgDeckKind === 'function' ? dgDeckKind(d) !== 'yours' : !!d.starter;
-        const nPrecon = byFmt.filter(([d]) => isPreconDeck(d)).length;
-        const nCustom = byFmt.length - nPrecon;
-        const mine = lane === 'precon' ? byFmt.filter(([d]) => isPreconDeck(d))
-            : lane === 'custom' ? byFmt.filter(([d]) => !isPreconDeck(d))
-            : byFmt;
         const chosen = Number(sel.value);
-        // Lazily hydrate cover-card art for decks whose commander/lead card isn't cached yet
-        const needArt = [];
-        mine.forEach(([d]) => {
-            const lead = d.commander || Object.keys(d.cards || {})[0];
-            if (lead && !CARDS.get(lead) && !_playArtAsked.has(lead)) { _playArtAsked.add(lead); needArt.push(lead); }
-        });
-        if (needArt.length && typeof cardsByIds === 'function') {
-            cardsByIds(needArt.slice(0, 24)).then(() => { if ($('view-play') && !$('view-play').classList.contains('hidden')) renderPlayView(); }).catch(() => {});
-        }
-        const tileOf = ([d, i]) => {
+        const quick = playQuickDecks(chosen);
+        // Lazily hydrate the pictures and colors of the decks shown
+        const needArt = [cur, ...quick.map(q => q[0])].map(d => d && (d.commander || Object.keys(d.cards || {})[0])).filter(id => id && !CARDS.get(id) && !_playArtAsked.has(id));
+        if (needArt.length) { needArt.forEach(id => _playArtAsked.add(id)); cardsByIds(needArt).then(() => { if ($('view-play') && !$('view-play').classList.contains('hidden')) renderPlayView(); }).catch(() => {}); }
+        const tileOf = ([d, i], big) => {
             const pr = deckProblems(d);
             const ci = deckTileColors(d);
             const art = playDeckArt(d);
             const cmdr = d.commander && CARDS.get(d.commander);
-            const isSel = i === chosen;
             const bar = ci.length ? (ci.length === 1 ? `var(--mana-${ci[0]})` : `linear-gradient(90deg, ${ci.map(c => `var(--mana-${c})`).join(', ')})`) : 'var(--mana-C)';
             const artLayer = art ? `<span class="dk-art" style="background-image:url('${esc(art)}')" aria-hidden="true"></span>` : `<span class="dk-art dk-art-fallback" aria-hidden="true"></span>`;
             const sup = typeof deckSupportSummary === 'function' ? deckSupportSummary(d) : null;
             const supTag = sup && sup.total ? (sup.pct < 100 ? ` · ${sup.pct}% Auto` : ' · 100% Auto') : '';
-            return `<button type="button" class="opp dk dk-card${pr.length ? ' fix' : ''}${isSel ? ' is-sel' : ''}" style="--dk:${bar}" aria-pressed="${isSel}" onclick="playPickDeck(${i})">${artLayer}<span class="dk-top"><span class="dk-badges">${dgBadge(dgDeckKind(d))}</span>${isSel ? '<span class="dk-sel-pill">✓ Selected</span>' : ''}</span><span class="dk-body"><strong>${esc(d.name)}</strong>${cmdr && cmdr.name !== d.name ? `<span class="dk-cmdr">${esc(cmdr.name)}</span>` : ''}<span class="dk-meta"><span class="dk-pips" aria-label="Colors: ${ci.join('') || 'colorless'}">${(ci.length ? ci : ['C']).map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span><small>${deckCount(d)} cards${pr.length ? ` · ⚠ ${pr.length} to fix` : supTag || ' · ✓ Ready'}</small></span></span></button>`;
+            return `<button type="button" class="opp dk dk-card${pr.length ? ' fix' : ''}${big ? ' is-sel' : ''}" style="--dk:${bar}" aria-pressed="${big}" onclick="${big ? 'chooseMyDeck()' : `playPickDeck(${i})`}">${artLayer}<span class="dk-top"><span class="dk-badges">${dgBadge(dgDeckKind(d))}</span>${big ? '<span class="dk-sel-pill">✓ Selected</span>' : ''}</span><span class="dk-body"><strong>${esc(d.name)}</strong>${cmdr && cmdr.name !== d.name ? `<span class="dk-cmdr">${esc(cmdr.name)}</span>` : ''}<span class="dk-meta"><span class="dk-pips" aria-label="Colors: ${ci.join('') || 'colorless'}">${(ci.length ? ci : ['C']).map(c => `<i style="background:var(--mana-${c})"></i>`).join('')}</span><small>${FORMATS[d.format].name} · ${deckCount(d)} cards${pr.length ? ` · ⚠ ${pr.length} to fix` : supTag || ' · ✓ Ready'}</small></span></span></button>`;
         };
-        const laneBar = (nPrecon > 0 && nCustom > 0) ? `<div class="chips" style="margin:0 0 10px;" role="group" aria-label="Precons vs Custom Decks">
-            <button type="button" class="chip${lane === 'all' ? ' on' : ''}" onclick="PLAYSEL.lane='all'; renderPlayView()">All (${byFmt.length})</button>
-            <button type="button" class="chip${lane === 'precon' ? ' on' : ''}" onclick="PLAYSEL.lane='precon'; renderPlayView()">📚 Precons &amp; Starters (${nPrecon})</button>
-            <button type="button" class="chip${lane === 'custom' ? ' on' : ''}" onclick="PLAYSEL.lane='custom'; renderPlayView()">🛠️ Your Custom Decks (${nCustom})</button>
-        </div>` : '';
         const curSup = cur && typeof deckSupportSummary === 'function' ? deckSupportSummary(cur) : null;
         const curMiss = curSup ? (curSup.none.length + curSup.partial.length) : 0;
         const reqRow = cur && curMiss > 0
             ? `<div class="row" style="margin-top:8px; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-inset);"><span class="note" style="margin:0;"><strong>${esc(cur.name)}</strong> is ${curSup.pct}% automated (${curMiss} card${curMiss === 1 ? '' : 's'} partly/not yet supported).</span><button type="button" class="btn small gold" onclick="reportDeckSupportPanel(profile.decks[Number($('playDeck').value)])">🛠️ Request Card Support</button></div>`
             : '';
-        box.innerHTML = `<div class="chips" style="margin:0 0 8px;" role="group" aria-label="Deck type">${types.map(k => `<button type="button" class="chip${PLAYSEL.type === k ? ' on' : ''}" aria-pressed="${PLAYSEL.type === k}" onclick="playPickType('${k}')">${DECK_TYPE_ICONS[k] || ''} ${esc(FORMATS[k].name)} (${counts[k]})</button>`).join('')}</div>
-            ${laneBar}
-            ${counts[PLAYSEL.type] > 6 ? `<input type="search" id="playDeckQ" value="${esc(PLAYSEL.q)}" placeholder="Find one of your ${esc(FORMATS[PLAYSEL.type].name)} decks" aria-label="Find a deck" oninput="playDeckSearch(this.value)" style="width:100%; margin-bottom:10px;">` : ''}
-            ${PLAYSEL.type === 'commander' && mine.length > 12 ? dgView('play', () => mine.map(([d, i]) => ({ colors: deckTileColors(d), kind: dgDeckKind(d), html: tileOf([d, i]) })), { grid: true, gridClass: 'deck-pick' }) : `<div class="opp-grid deck-pick">${mine.map(tileOf).join('') || '<p class="note">No deck matches.</p>'}</div>`}${reqRow}${randomBuild}`;
+        box.innerHTML = `<div class="play-mine"><div class="opp-grid deck-pick">${tileOf([cur, chosen], true)}</div>
+            <button type="button" class="btn primary" id="myDeckBtn" onclick="chooseMyDeck()">🗂️ Change deck</button></div>
+            ${quick.length ? `<p class="note" style="margin:10px 0 4px;">Quick switch (favorites and recent first)</p><div class="opp-grid deck-pick deck-quick">${quick.map(q => tileOf(q, false)).join('')}</div>` : ''}${reqRow}${randomBuild}`;
     }
-    $('oppHead').innerHTML = `<span class="step-n">2</span> Your opponent${cur ? ` <small>${esc(FORMATS[PLAYSEL.type].name)} decks, so it's a fair match</small>` : ''}`;
+    $('oppHead').innerHTML = `<span class="step-n">2</span> Your opponent${cur ? ` <small>${esc(FORMATS[cur.format].name)} decks, so it\'s a fair match</small>` : ''}`;
     renderOpponents();
 }
 
-// ---- The opponent picker (cleaned up 2026-10-26, owner's request): one tab at a time instead of one long stack ----
-const OPP_TABS = {
-    commander: [['surprise', '🎲 Surprise me'], ['cmd', '👑 Pick a commander'], ['ready', '✅ Ready decks'], ['saved', '📚 Saved decks'], ['paste', '📋 Paste a list']],
-    modern: [['surprise', '🎲 Surprise me'], ['themes', '🎨 Themed decks'], ['saved', '📚 Saved decks'], ['paste', '📋 Paste a list']],
-    casual: [['precon', '📦 Precons'], ['saved', '📚 Saved decks'], ['paste', '📋 Paste a list']]
-};
-function oppTabKey(deck) { const tabs = OPP_TABS[deck.format === 'limited' ? 'casual' : deck.format]; return tabs.some(t => t[0] === OPPSEL.tab) ? OPPSEL.tab : tabs[0][0]; }
-function setOppTab(k) { OPPSEL.tab = k; renderOpponents(); }
+// ---- The opponent: one button per seat, each opens the deck chooser (2026-12-28) ----
 // Every saved deck of the same format that could be the opponent: yours first, then the other players' on this device
 function savedOpponentGroups(deck) {
     const groups = [{ who: accounts.current, label: 'Your decks', decks: profile.decks.map((d, i) => ({ d, i })).filter(x => x.d.format === deck.format) }];
@@ -2739,15 +2757,6 @@ function savedOpponentGroups(deck) {
         groups.push({ who: n, label: `${n}'s decks`, decks: ((prof && prof.decks) || []).map((d, i) => ({ d, i })).filter(x => x.d.format === deck.format) });
     });
     return groups.filter(g => g.decks.length);
-}
-function savedOppHTML(deck) {
-    const groups = savedOpponentGroups(deck);
-    if (!groups.length) return `<p class="note">You have no other saved ${esc(FORMATS[deck.format].name)} decks yet. Build one in Collection &amp; Decks, or add it with "Get a new deck" above.</p>`;
-    return `<p class="note" style="margin-bottom:8px;">Any saved ${esc(FORMATS[deck.format].name)} deck, yours or another player's on this device. The computer plays it; cards the game can't run yet become basic lands of its colors.</p>` + groups.map(g => `<h3 class="opp-h">${esc(g.label)}</h3><div class="opp-grid">${g.decks.map(({ d, i }) => {
-        const on = chosenOpponent && chosenOpponent.type === 'saved' && chosenOpponent.who === g.who && chosenOpponent.idx === i;
-        const cmdr = d.commander && CARDS.get(d.commander);
-        return `<button type="button" class="opp" aria-pressed="${!!on}" onclick="chooseSavedOpponent(${JSON.stringify(g.who).replace(/"/g, '&quot;')}, ${i})"><strong>${esc(d.name)}</strong><small>${cmdr ? `${esc(cmdr.name)} · ` : ''}${deckCount(d)} cards</small></button>`;
-    }).join('')}</div>`).join('');
 }
 function chooseSavedOpponent(who, idx) {
     const prof = who === accounts.current ? profile : store.get(`profile:${who}`, null), d = prof && prof.decks[idx];
@@ -2781,10 +2790,6 @@ function oppName() {
     if (!o) return '';
     return o.name || (o.type === 'random' ? 'Random playable deck' : o.type === 'theme' ? (MODERN_THEMES.find(t => t.key === o.key) || {}).name : o.type === 'verified' ? (VERIFIED_DECKS.find(v => v.key === o.key) || {}).name : o.key) || o.type;
 }
-function oppChosenLine() {
-    if (!chosenOpponent) return '<div class="note" style="margin-bottom:8px;">No opponent picked yet.</div>';
-    return `<div class="note" style="margin-bottom:8px;">Opponent: <strong>${esc(oppName())}</strong></div>`;
-}
 // The "you vs them" strip above the Start button (2026-11-10, game-style Play tab)
 // A deck's colors for its tile on the Play tab: the commanders' identity, else the colors of the cards the game already knows
 function deckTileColors(d) {
@@ -2795,11 +2800,13 @@ function deckTileColors(d) {
         return ['W', 'U', 'B', 'R', 'G'].filter(c => set.has(c));
     } catch (e) { return []; }
 }
-// What a seat's pick is called on the "who is playing" strip
+// What a seat's pick is called
 function seatPickLabel(v) {
-    const [kind, a, b] = String(v || 'random').split('|');
+    const [kind, a, ...rest] = String(v || 'random').split('|');
     if (kind === 'v') { const x = VERIFIED_DECKS.find(y => y.key === a); return x ? x.name : 'Deck'; }
-    if (kind === 's') { const prof = a === accounts.current ? profile : store.get(`profile:${a}`, null), d = prof && prof.decks[Number(b)]; return d ? d.name : 'Saved deck'; }
+    if (kind === 's') { const prof = a === accounts.current ? profile : store.get(`profile:${a}`, null), d = prof && prof.decks[Number(rest[0])]; return d ? d.name : 'Saved deck'; }
+    if (kind === 'c' || kind === 'cr') return `👑 ${rest.join('|')}${kind === 'cr' ? ' (random build)' : ''}`;
+    if (kind === 'l') return `📋 ${[a, ...rest].join('|')}`;
     return '🎲 Random deck';
 }
 function playDeckArt(d) {
@@ -2853,70 +2860,32 @@ function renderVs() {
         }
     }
 }
-async function renderOpponents() {
+function renderOpponents() {
     const deck = profile.decks[$('playDeck').value];
     const list = $('oppList');
     $('startBtn').disabled = !deck;
     if (!deck) {
         renderVs();
         $('playDeckNote').innerHTML = '';
-        list.innerHTML = '<p class="note">Make a deck first: build one in Collection &amp; Decks, or <button class="btn small gold" onclick="starterPicker()">🎁 get a starter deck</button>.</p>';
+        list.innerHTML = '<p class="note">Make a deck first: build one in Collection &amp; Decks, pick a ready-made one with Change deck, or <button class="btn small gold" onclick="starterPicker()">🎁 get a starter deck</button>.</p><button type="button" class="btn primary" id="myDeckBtn" onclick="chooseMyDeck()">🗂️ Choose a deck</button>';
         return;
     }
     const probs = deckProblems(deck);
     $('playDeckNote').innerHTML = probs.length ? `<span class="warn">⚠ ${esc(probs[0])}${probs.length > 1 ? ` (+${probs.length - 1} more)` : ''}</span>` : '<span class="ok">✓ Ready</span>';
-    const pasted = chosenOpponent && chosenOpponent.type === 'list' ? `<div class="opp-custom"><button type="button" class="opp" aria-pressed="true" onclick="pasteOpponentDialog()"><strong>📋 ${esc(chosenOpponent.name)}</strong><small>Your pasted list${chosenOpponent.gen.swapped ? ` · ${chosenOpponent.gen.swapped} cards swapped for lands` : ''} · tap to change</small></button></div>` : '';
-    const pasteBtn = `<button type="button" class="btn small" onclick="pasteOpponentDialog()">📋 Face a pasted decklist (Moxfield)</button>`;
-    const fmtKey = deck.format === 'limited' ? 'casual' : deck.format;
-    const tab = oppTabKey(deck);
-    const head = `${deck.format === 'commander' ? podChipsHTML(deck) : ''}<div class="chips" style="margin:0 0 8px;" role="tablist" aria-label="Where the opponent's deck comes from">${OPP_TABS[fmtKey].map(t => `<button type="button" class="chip${tab === t[0] ? ' on' : ''}" role="tab" aria-selected="${tab === t[0]}" onclick="setOppTab('${t[0]}')">${t[1]}</button>`).join('')}</div>${oppChosenLine()}`;
-    const set = html => { list.innerHTML = head + html; };
-    const stillHere = () => $('playDeck').value === String(profile.decks.indexOf(deck)) && oppTabKey(deck) === tab;
-    if (tab === 'saved') set(savedOppHTML(deck));
-    else if (tab === 'paste') set(`<p class="note" style="margin-bottom:8px;">Paste any list (Moxfield, MTGA or plain text) and the computer plays it.</p>${pasted}<div class="row">${pasteBtn}</div>`);
-    else if (tab === 'surprise') set(`${randomOppHTML(deck.format === 'commander' ? 'commander' : 'modern')}`);
-    else if (tab === 'themes') {
-        set(`<p class="note" style="margin-bottom:8px;">Themed decks built live from Scryfall: the most-played Modern-legal cards for each theme that the game can run (not tournament lists).</p>
-            <div class="opp-grid">${MODERN_THEMES.map(t => `<button type="button" class="opp" aria-pressed="${chosenOpponent && chosenOpponent.key === t.key}" onclick="chooseOpponent({ type: 'theme', key: '${t.key}' })">
-                <strong>${t.colors.map(c => `<span class="pip ${c}"></span>`).join('')} ${esc(t.name)}</strong><small>${esc(t.desc)}</small></button>`).join('')}</div>`);
-    } else if (tab === 'ready') set(verifiedOppHTML());
-    else if (tab === 'precon') {
-        set('<div class="loading">Loading precons...</div>');
-        try {
-            const pl = await loadPreconList(); await loadPreconReady(); const nm = await setNames();
-            if (!stillHere()) return;
-            const q = OPPSEL.q.trim().toLowerCase();
-            const kinds = PRECON_GROUPS.filter(g => pl.some(p => p.type === g[0] && preconIsReady(p)));
-            const shown = pl.filter(p => preconIsReady(p) && (OPPSEL.kind === 'all' || p.type === OPPSEL.kind) && (!q || `${p.name} ${nm[(p.code || '').toUpperCase()] || ''}`.toLowerCase().includes(q)));
-            set(`<p class="note" style="margin-bottom:8px;">Precons the game plays in full, the same kind of ${esc(FORMATS[deck.format].name)} game as yours. Pick a type, then a deck.</p>
-                <div class="chips" style="margin:0 0 8px;"><button type="button" class="chip${OPPSEL.kind === 'all' ? ' on' : ''}" onclick="oppSel('kind','all')">All</button>${kinds.map(g => `<button type="button" class="chip${OPPSEL.kind === g[0] ? ' on' : ''}" onclick="oppSel('kind','${g[0]}')">${esc(g[1])}</button>`).join('')}</div>
-                <input type="search" id="oppQ" value="${esc(OPPSEL.q)}" placeholder="Find a precon" aria-label="Find a precon" oninput="oppSel('q', this.value)" style="width:100%; margin-bottom:8px;">
-                <div class="opp-grid" style="max-height:420px; overflow-y:auto;">${shown.map(p => `<button type="button" class="opp" aria-pressed="${chosenOpponent && chosenOpponent.type === 'precon' && chosenOpponent.key === p.file}" onclick="chooseOpponent({ type: 'precon', key: '${esc(p.file)}', name: '${esc(p.name).replace(/'/g, "\\'")}' })"><strong>${esc(p.name)}</strong><small>${esc(nm[(p.code || '').toUpperCase()] || p.code || '')} · ${esc((p.date || '').slice(0, 4))} · ${esc(p.type)}</small></button>`).join('') || '<p class="note">No precon matches.</p>'}</div>`);
-            if (OPPSEL.q) { const el = $('oppQ'); if (el) { el.focus(); el.setSelectionRange(OPPSEL.q.length, OPPSEL.q.length); } }
-        } catch (e) { set(`<p class="warn">${esc(e.message)}</p>`); }
-    } else if (tab === 'cmd') {
-        set('<div class="loading">Loading this week\'s trending commanders from EDHREC...</div>');
-        const finder = `<div class="row" style="margin-bottom:6px;"><input type="search" id="cmdFind" list="cmdSuggest" placeholder="Type a commander's name" aria-label="Commander to face" oninput="suggestCommanders(this.value)" onkeydown="if (event.key === 'Enter') faceCommander()" style="flex:1 1 220px;"><datalist id="cmdSuggest"></datalist>
-                <button class="btn" onclick="faceCommander()">👑 Face this commander</button><button class="btn" onclick="faceCommander(true)" title="A different deck every time, drawn from the cards EDHREC players use with this commander">🎲 Random build</button></div>
-                <div class="note" id="cmdFindNote" style="margin-bottom:8px;">Any commander EDHREC has decks for: "Face" plays its average deck, "Random build" draws a new deck from the cards EDHREC players use with it.</div>`;
-        try {
-            const cmds = await loadTrendingCommanders();
-            if (!stillHere()) return;
-            const custom = chosenOpponent && chosenOpponent.type === 'commander' && !cmds.some(c => c.slug === chosenOpponent.key) ? `<div class="opp-custom"><button type="button" class="opp" aria-pressed="true"><strong>👑 ${esc(chosenOpponent.name || chosenOpponent.key)}</strong><small>EDHREC average deck</small></button></div>` : '';
-            set(`${finder}${custom}
-                <h3 class="opp-h">Trending this week</h3>
-                <p class="note" style="margin-bottom:8px;">This week's trending commanders on EDHREC, each playing its EDHREC average deck (cards the game can't run yet are swapped for basic lands).</p>
-                <div class="opp-grid">${cmds.map(c => `<button type="button" class="opp" aria-pressed="${chosenOpponent && chosenOpponent.key === c.slug}" onclick="chooseOpponent({ type: 'commander', key: '${esc(c.slug)}' })">
-                    <strong>👑 ${esc(c.name)}</strong><small>${c.decks ? `${c.decks.toLocaleString()} decks on EDHREC` : ''}</small></button>`).join('')}</div>`);
-        } catch (e) {
-            if (stillHere()) set(`${finder}<p class="warn">EDHREC is unavailable right now, so its trending commanders aren't listed. Try again later.</p>`);
-        }
+    // an opponent of the wrong kind for this deck is cleared
+    const o = chosenOpponent;
+    if (o) {
+        const isCmd = o.type === 'commander' || o.type === 'verified' || (o.type === 'random' && o.fmt === 'commander') || (o.type === 'list' && o.gen.format === 'commander') || (o.type === 'saved' && o.fmt === 'commander');
+        const casual = deck.format === 'casual' || deck.format === 'limited';
+        if ((deck.format === 'commander') !== !!isCmd) chosenOpponent = null;
+        else if (o.type === 'precon' && !casual) chosenOpponent = null;
+        else if (o.type === 'saved' && o.fmt !== deck.format) chosenOpponent = null;
+        else if (o.type === 'theme' && deck.format !== 'modern') chosenOpponent = null;
+        else if (o.type === 'random' && casual) chosenOpponent = null;
     }
-    const oppIsCmd = chosenOpponent && (chosenOpponent.type === 'commander' || chosenOpponent.type === 'verified' || (chosenOpponent.type === 'random' && chosenOpponent.fmt === 'commander') || (chosenOpponent.type === 'list' && chosenOpponent.gen.format === 'commander') || (chosenOpponent.type === 'saved' && chosenOpponent.fmt === 'commander'));
-    if (chosenOpponent && (deck.format === 'commander') !== !!oppIsCmd) chosenOpponent = null;
-    if (chosenOpponent && ((chosenOpponent.type === 'precon') !== (deck.format === 'casual' || deck.format === 'limited') && chosenOpponent.type !== 'list' && chosenOpponent.type !== 'saved')) chosenOpponent = null;
-    if (chosenOpponent && chosenOpponent.type === 'saved' && chosenOpponent.fmt !== deck.format) chosenOpponent = null;
-    if (chosenOpponent && chosenOpponent.type === 'theme' && deck.format !== 'modern') chosenOpponent = null;
+    const theme = deck.format === 'commander' && chosenOpponent && chosenOpponent.type === 'random' ? randomThemeSelectHTML() : '';
+    list.innerHTML = `${deck.format === 'commander' ? podChipsHTML(deck) : ''}${podSeatPickersHTML(deck)}${theme}`;
+    if (chosenOpponent && chosenOpponent.type !== 'list' && !window.__TEST) store.set('lastOpponent', chosenOpponent);
     $('startNote').textContent = chosenOpponent ? '' : 'Pick an opponent.';
     renderVs();
 }
@@ -2924,13 +2893,6 @@ async function renderOpponents() {
 function playRandomCommander() {
     chooseOpponent({ type: 'random', fmt: 'commander', name: 'Random playable deck' });
     startMatch();
-}
-function randomOppHTML(fmt) {
-    const on = chosenOpponent && chosenOpponent.type === 'random' && chosenOpponent.fmt === fmt;
-    return `<h3 class="opp-h">🎲 Surprise me</h3><div class="opp-grid" style="margin-bottom:12px;"><button type="button" class="opp" aria-pressed="${!!on}" onclick="chooseOpponent({ type: 'random', fmt: '${fmt}', name: 'Random playable deck' })"><strong>🎲 A random playable ${fmt === 'commander' ? 'Commander' : 'Modern'} deck</strong><small>${fmt === 'commander' ? 'A random commander and a shuffle of the popular cards in its colors' : 'Two random colors and popular cards in them'}. Every card is fully automated; a new deck each game.</small></button></div>${fmt === 'commander' ? randomThemeSelectHTML() : ''}`;
-}
-function verifiedOppHTML() {
-    return `<h3 class="opp-h">✅ Fully working decks</h3><p class="note" style="margin-bottom:8px;">Every card in these decks is automated and was checked one by one.</p>${verifiedDecksHTML('chooseVerifiedOpp', chosenOpponent && chosenOpponent.type === 'verified' ? chosenOpponent.key : null)}`;
 }
 function chooseVerifiedOpp(key) { chooseOpponent({ type: 'verified', key, name: VERIFIED_DECKS.find(v => v.key === key).name }); }
 function chooseOpponent(o) {
@@ -2965,7 +2927,7 @@ async function buildTopPlayerDeck() {
         const deck = generatedToDeck(gen, `${gen.name} (top-played)`);
         profile.decks.push(deck);
         saveProfile();
-        PLAYSEL.type = 'commander'; PLAYSEL.q = '';
+        PLAYSEL.type = 'commander';
         toast(`Added "${deck.name}" to your decks.`);
         renderDeckPicker();
         renderPlayView();
@@ -2985,7 +2947,7 @@ async function buildRandomPlayerDeck() {
         const deck = generatedToDeck(gen, `${gen.name} (random)`);
         profile.decks.push(deck);
         saveProfile();
-        PLAYSEL.type = 'commander'; PLAYSEL.q = '';
+        PLAYSEL.type = 'commander';
         toast(`Added "${deck.name}" to your decks.`);
         renderDeckPicker();
         renderPlayView();

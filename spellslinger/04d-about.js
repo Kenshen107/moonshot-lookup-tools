@@ -11,6 +11,7 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 28 (deck chooser)', ['A new deck chooser replaces the deck drop-downs: search by name, commander, set or card, filter by color, year or your own tags, star favorites, see the cards before you pick, or take a random one from what is shown. Every seat at the table uses it, and so do online games, Campaign, the Weekly Challenge and shared deck rooms.']],
     ['Dec 27 (Foundations draft)', ['Foundations can now be drafted: the fifty-four cards it was missing are built, including Chandra, Flameshaper, Kaito, Liliana, Dreadhorde General, Lathril, Thousand-Year Storm, Tinybones, Witness Protection and Hare Apparent (a deck may run any number of those).']],
     ['Dec 26 (one coin balance)', ['Coins are now one balance in Sandbox and Shop Simulator, and in the Locker. It is your Sandbox balance.']],
     ['Dec 26 (Build together)', ['New 👥 Build together on the Decks tab: open a room, send the link, and up to eight people build one deck at the same time. You see who added or cut every card, pitch ideas to a Maybe pile and vote, talk by chat (post a card into it) or voice, and deal everyone a test hand from the current list. Save a copy to your own decks whenever you like.']],
