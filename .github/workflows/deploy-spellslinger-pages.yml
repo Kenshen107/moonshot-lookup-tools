@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'Spellslinger_Duels.html'
+      - 'Creator_Slides.html'
       - '_headers'
       - 'sw.js'
       - 'robots.txt'
@@ -42,6 +43,7 @@ jobs:
           mkdir -p pages-dist
           cp Spellslinger_Duels.html pages-dist/index.html
           cp Spellslinger_Duels.html pages-dist/Spellslinger_Duels.html
+          cp Creator_Slides.html pages-dist/Creator_Slides.html
           cp _headers pages-dist/_headers
           cp sw.js pages-dist/sw.js
           cp -r spellslinger pages-dist/spellslinger

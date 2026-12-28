@@ -1,0 +1,114 @@
+// Creator Studio deck tech (04m-deck-tech.js, Creator_Slides.html, 2026-12-28). Offline: cards from the card file, a made-up EDHREC page, stand-in pictures.
+'use strict';
+const fs = require('fs'); const path = require('path');
+const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
+const OUT = n => path.join(ROOT, 'tests', '.out', n);
+const deckText = f => fs.readFileSync(path.join(ROOT, 'tests', 'decks', `${f}.txt`), 'utf8');
+const card = (name, synergy, num_decks, potential_decks = 10000) => ({ name, synergy, num_decks, potential_decks });
+const EDH_PAGE = { container: { json_dict: { card: { name: 'Isshin, Two Heavens as One', num_decks: 21234, rank: 17, salt: 0.6 }, cardlists: [
+    { tag: 'highsynergycards', cardviews: [card('Adeline, Resplendent Cathar', 0.52, 6400), card('Goblin Rabblemaster', 0.41, 4700), card('Caesar, Legion\'s Emperor', 0.38, 4100), card('Anim Pakal, Thousandth Moon', 0.36, 3900), card('Adriana, Captain of the Guard', 0.44, 5000), card('Brutal Hordechief', 0.4, 4500), card('Aurelia, the Warleader', 0.35, 4400), card('Rare Thing', 0.9, 9, 10)] },
+    { tag: 'topcards', cardviews: [card('Sol Ring', 0.01, 8500), card('Swords to Plowshares', -0.02, 6000)] },
+    { tag: 'lands', cardviews: [card('Hanweir Battlements // Hanweir, the Writhing Township', 0.3, 4000)] }] } },
+    panels: { taglinks: [{ count: 900, slug: 'combat', value: 'Combat' }, { count: 400, slug: 'tokens', value: 'Tokens' }], combocounts: [] } };
+const COMBOS = { container: { json_dict: { cardlists: [
+    { combo: { count: 50, results: ['Infinite combat phases'] }, cardviews: [{ name: 'Combat Celebrant' }, { name: 'Aurelia, the Warleader' }] },
+    { combo: { count: 90 }, cardviews: [{ name: 'Kiki-Jiki, Mirror Breaker' }, { name: 'Combat Celebrant' }] }] } } };
+(async () => {
+    const h = await launch();
+    let edhUp = true; const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'data', 'cards_all.json'), 'utf8')), byId = new Map(raw.map(c => [c.id, c]));
+    const pic = name => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" fill="hsl(${[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 40% 32%)"/><rect x="30" y="80" width="428" height="300" fill="hsl(${name.length * 23} 45% 58%)"/><text x="30" y="58" font-size="30" fill="white" font-family="sans-serif">${name.replace(/&/g, '&amp;')}</text></svg>`);
+    const json = (r, b, status = 200) => r.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(b) });
+    const full = c => ({ ...c, image_uris: { normal: pic(c.name), small: pic(c.name) }, artist: 'Test Artist', prices: { usd: c.prices && c.prices.usd || '1.50', usd_foil: null } });
+    await h.ctx.route(/api\.scryfall\.com|json\.edhrec\.com|cloud\.spellslingerduels\.app/, r => {
+        const u = new URL(r.request().url());
+        if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+        if (u.pathname === '/cards/collection') { const ids = r.request().postDataJSON().identifiers; const f = ids.map(i => i.id ? byId.get(i.id) : raw.find(c => c.name === i.name)); return json(r, { data: f.filter(Boolean).map(full), not_found: ids.filter((i, k) => !f[k]) }); }
+        const m = u.pathname.match(/^\/cards\/([0-9a-f-]{36})$/); if (m) return byId.has(m[1]) ? json(r, full(byId.get(m[1]))) : json(r, { object: 'error', details: 'none' }, 404);
+        if (edhUp && /commanders\/isshin-two-heavens-as-one\.json$/.test(u.pathname)) return json(r, EDH_PAGE);
+        if (edhUp && /combos\/isshin-two-heavens-as-one\.json$/.test(u.pathname)) return json(r, COMBOS);
+        if (edhUp && /pages\/cards\//.test(u.pathname)) return json(r, { container: { json_dict: { card: { num_decks: 123456, potential_decks: 1000000, salt: 1.1 }, cardlists: [] } } });
+        return json(r, { object: 'error', details: 'not here' }, 404);
+    });
+    const { page, errors } = await openTestPage(h.ctx, h.server); await installHelpers(page);
+    const checks = [], ok = (l, c, d) => checks.push(...formatChecks([[l, !!c, d]]));
+    page.on('dialog', d => d.accept());
+    await page.setViewportSize({ width: 1500, height: 1000 });
+    // 1. Reading cards: what each package does and does not count
+    const roles = await page.evaluate(async () => {
+        const all = await (await fetch('/__cards.json')).json(), by = {}; all.forEach(c => { const s = slimCard(c); by[s.name] = by[s.name] || s; by[c.name] = by[c.name] || s; });
+        window.BY = by; const want = {
+            'Sol Ring': 'ramp', 'Cultivate': 'ramp', 'Llanowar Elves': 'ramp', 'Smothering Tithe': 'ramp', 'Rhystic Study': 'draw', 'Night\'s Whisper': 'draw', 'Phyrexian Arena': 'draw', 'Swords to Plowshares': 'removal', 'Counterspell': 'removal', 'Lightning Bolt': 'removal',
+            'Beast Within': 'removal', 'Wrath of God': 'wipe', 'Blasphemous Act': 'wipe', 'Toxic Deluge': 'wipe', 'Cyclonic Rift': 'removal,wipe', 'Heroic Intervention': 'protect', 'Lightning Greaves': 'protect', 'Teferi\'s Protection': 'protect', 'Grizzly Bears': '', 'Ephemerate': '', 'Command Tower': '',
+            'Consecrated Sphinx': 'draw', 'Orcish Bowmasters': 'removal', 'Notion Thief': 'draw', 'Demonic Tutor': '', 'Giant Growth': '', 'Fact or Fiction': 'draw', 'Darksteel Plate': 'protect', 'Dictate of Erebos': 'removal', 'Bojuka Bog': '' };
+        return Object.entries(want).map(([n, w]) => [n, by[n] ? dtRoles(by[n]).sort().join() : 'missing', w.split(',').sort().join()]);
+    });
+    const wrong = roles.filter(r => r[1] !== r[2]);
+    ok(`${roles.length} well-known cards land in the right packages`, wrong.length === 0, wrong);
+    // 2. A saved deck, the Studio tab, the button
+    const add = async (f, name) => page.evaluate(([t, name]) => {
+        const blocks = t.trim().split(/\n\s*\n/), d = { name, format: 'commander', cards: {}, starter: true };
+        blocks.forEach((b, i) => b.split('\n').forEach(l => { const m = l.match(/^(\d+)x? (.+?)\s*$/), c = m && (BY[m[2]] || BY[m[2].split(' // ')[0]]); if (!c) return; CARDS.set(c.id, c); if (i === blocks.length - 1) d[d.commander ? 'commander2' : 'commander'] = c.id; else d.cards[c.id] = (d.cards[c.id] || 0) + Number(m[1]); }));
+        profile.decks.push(d); return profile.decks.length - 1;
+    }, [deckText(f), name]);
+    await page.evaluate(() => { profile.decks = []; });
+    await add('isshin-war-drums', 'War Drums'); await add('ltc-food-and-fellowship', 'Food & Fellowship <b>');
+    await page.evaluate(() => { profile.decks.push({ name: 'No commander', format: 'modern', cards: {} }); showView('creator'); });
+    ok('the Studio lists the saved decks', await page.evaluate(() => $('csDeckPick').options.length === 3 && $('csDeckPick').options[1].text === 'Food & Fellowship <b>'));
+    await page.click('#csTechBtn'); // before the slides page has loaded: the deck waits for it
+    const fr = await (await page.waitForSelector('#creatorStudioFrame')).contentFrame();
+    await fr.waitForFunction(() => STATE.slides.length >= 9, null, { timeout: 30000 }).catch(() => {});
+    const S = () => fr.evaluate(() => ({ status: $('statusMsg').textContent, title: STATE.title, slides: STATE.slides.map(s => s.tech ? { ...s.tech, imgs: 0, pics: Object.keys(s.tech.pics || {}) } : { card: s.sc.name, rank: s.rank, syn: s.syn, why: s.why, good: s.good, edh: s.edh && s.edh.numDecks }) }));
+    let st = await S(), [cmd, plan, health] = st.slides, cards = st.slides.filter(s => s.card), up = st.slides[st.slides.length - 1];
+    ok('nine slides: commander, plan, health, five cards, upgrades', st.slides.length === 9 && cmd.kind === 'cmd' && plan.kind === 'plan' && health.kind === 'health' && cards.length === 5 && up.upgrades, st.slides.map(s => s.kind || s.card));
+    ok('the commander slide has EDHREC\'s decks and rank', cmd.stats[0].v === '21,234' && /#17/.test(cmd.stats[0].s), cmd.stats);
+    ok('the deck price and average mana value are filled in', /^\$[\d,.]+$/.test(cmd.stats[1].v) && Number(cmd.stats[2].v) > 1, cmd.stats);
+    ok('themes read from the 99: Attack Triggers, then Tokens', cmd.roles === 'Attack Triggers, Tokens', cmd.roles);
+    ok('the pitch names the commander and the plan', /^Isshin, Two Heavens as One leads an Attack Triggers deck/.test(cmd.pitch), cmd.pitch);
+    ok('a combo with both halves in the deck is shown, one with a missing half is not', /Combat Celebrant \+ Aurelia, the Warleader \| Infinite combat phases/.test(plan.listB) && !/Kiki-Jiki/.test(plan.listB), plan.listB);
+    ok('health counts lands and the six packages', health.packs.length === 6 && health.packs[0].n === 36 && health.packs[1].n === 10, health.packs.map(p => [p.name, p.n]));
+    ok('the curve adds up to the spells', health.curve.reduce((a, b) => a + b, 0) === 99 - 36, health.curve);
+    ok('cards count down from #5 to #1', cards.map(c => c.rank).join() === '#5,#4,#3,#2,#1');
+    ok('#1 is the highest-synergy card, and staples stay out', cards[4].card === 'Adeline, Resplendent Cathar' && cards[4].syn.text === '+52%' && !cards.some(c => ['Sol Ring', 'Swords to Plowshares'].includes(c.card)), cards.map(c => [c.card, c.syn]));
+    ok('a card slide says how often other decks play it', /64% of Isshin decks on EDHREC play it, 52 points more/.test(cards[4].why), cards[4].why);
+    ok('upgrades: Adriana and Brutal Hordechief; no land, no thin sample, nothing already in the deck', /^Adriana, Captain of the Guard \| \+44% synergy/.test(up.listB) && /Brutal Hordechief/.test(up.listB) && !/Hanweir|Rare Thing|Adeline/.test(up.listB), up.listB);
+    ok('budget gems are in the deck and under $2', up.listA.split('\n').every(l => Number((l.match(/\$([\d.]+)/) || [])[1]) < 2), up.listA);
+    // 3. What is drawn
+    await page.waitForTimeout(500);
+    const shot = async (i, name) => { await fr.evaluate(i => selectSlide(i), i); await page.waitForTimeout(350); const el = await fr.$('#slideStage'); await el.screenshot({ path: OUT(`decktech-${name}.png`) }); };
+    for (const [i, n] of [[0, 'cmd'], [1, 'plan'], [2, 'health'], [7, 'card'], [8, 'upgrades']]) await shot(i, n);
+    await shot(0, 'cmd');
+    ok('the slide is a 1920x1080 picture that is not blank and can be saved', await fr.evaluate(() => { const c = document.querySelector('#slideStage canvas'), d = c.getContext('2d').getImageData(0, 0, 1920, 1080).data, s = new Set(); for (let i = 0; i < d.length; i += 40004) s.add(d[i] + ',' + d[i + 1]); return c.width === 1920 && s.size > 20 && c.toDataURL('image/png').length > 50000; }));
+    ok('it has a text version for screen readers', /Isshin.*Decks on EDHREC: 21,234/.test(await fr.getAttribute('#slideStage canvas', 'aria-label')));
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), fr.evaluate(() => exportSlidePNG())]);
+    ok('Export saves a PNG', dl && /^1_Meet_the_commander\.png$/.test(dl.suggestedFilename()), dl && dl.suggestedFilename());
+    await fr.fill('#tf-pitch', 'My own words.');
+    ok('the pitch can be edited and is kept', await fr.evaluate(() => JSON.parse(localStorage.getItem(STORE_KEY)).slides[0].tech.pitch === 'My own words.'));
+    await fr.evaluate(() => selectSlide(2)); await fr.fill('#tp-3', '9');
+    ok('a package number can be corrected', await fr.evaluate(() => STATE.slides[2].tech.packs[3].n === 9));
+    ok('and shows the cards it counted', /Swords to Plowshares/.test(await fr.textContent('.pack-ed')));
+    await fr.check('#chkCam'); for (const [i, n] of [[0, 'cmd-cam'], [1, 'plan-cam'], [2, 'health-cam']]) await shot(i, n); await fr.uncheck('#chkCam');
+    const desc = await fr.evaluate(async () => { let t = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async x => { t = x; } } }); copyYouTubeDesc(); await new Promise(r => setTimeout(r, 50)); return t + '\n@@' + $('statusMsg').textContent; });
+    ok('the YouTube text has the commander, the upgrades and a chapter per slide', /Commander: Isshin/.test(desc) && /• Adriana/.test(desc) && /1:00 Meet the commander/.test(desc) && /9:00 Budget and upgrades/.test(desc), desc.slice(0, 900));
+    ok('and warns that the chapter times are placeholders', /placeholders/.test(desc.split('@@')[1]));
+    // 4. Messages from anywhere else are ignored
+    await fr.evaluate(() => window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example', data: { type: 'spellslinger:loadTech', title: 'x', slides: [] } }))); await page.waitForTimeout(100);
+    ok('a message from another site changes nothing', await fr.evaluate(() => STATE.slides.length === 9));
+    // 5. Partners, a deck name with HTML in it, EDHREC down
+    edhUp = false;
+    await page.selectOption('#csDeckPick', '1'); await page.click('#csTechBtn');
+    await fr.waitForFunction(() => /Food/.test(STATE.title) && /slides ready/.test($('statusMsg').textContent), null, { timeout: 30000 }).catch(() => {});
+    st = await S(); [cmd, plan] = st.slides; up = st.slides[st.slides.length - 1];
+    ok('partners share the first slide', / & /.test(cmd.title) && /\band [^.]* lead a /.test(cmd.pitch), [cmd.title, cmd.pitch]);
+    ok('without EDHREC it still builds, and says so', st.slides.length === 9 && /EDHREC could not be reached/.test(st.status) && !st.slides.some(s => s.syn) && /could not be reached/.test(up.listB), [st.status, up.listB]);
+    await shot(0, 'partners'); await shot(1, 'partners-plan');
+    // 6. Only the signature cards; a deck without a commander
+    await page.selectOption('#csDeckPick', '0'); await page.click('text=🔥 Top 5 Signature Cards');
+    await fr.waitForFunction(() => /Signature/.test(STATE.title) && STATE.slides.length === 5, null, { timeout: 30000 }).catch(() => {});
+    st = await S(); ok('Top 5 Signature Cards sends just those', st.slides.length === 5 && st.slides.every(s => s.card), st.slides.map(s => s.card || s.kind));
+    await page.selectOption('#csDeckPick', '2'); await page.click('#csTechBtn'); await page.waitForTimeout(150);
+    ok('a deck without a commander is refused with a reason', /no commander/.test(await page.evaluate(() => document.body.textContent)));
+    await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(200);
+    ok('no sideways scroll at 360px', await page.evaluate(() => document.documentElement.scrollWidth <= 361), await page.evaluate(() => document.documentElement.scrollWidth));
+    ok('no page errors', errors.length === 0, errors.slice(0, 3));
+    const good = printResults('decktech', checks); writeOut('decktech', checks); await h.close(); process.exit(good ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(2); });
