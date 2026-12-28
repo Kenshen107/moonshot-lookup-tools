@@ -30,7 +30,7 @@
     <style>html.sp-loading body { visibility: hidden; } html.sp-loading { background: var(--bg-canvas, #0f141c); } html.sp-loading::after { content: "Loading Spellslinger Duels…"; visibility: visible; position: fixed; inset: 0; display: grid; place-items: center; color: var(--text-soft, #9fb0c8); font: 600 0.95em system-ui, sans-serif; }</style>
     <script>(function () { var d = document.documentElement; if (!window.__TEST && !/[?&](autoplay|uilab|lab)(=|&|$)/.test(location.search)) { d.classList.add('sp-loading'); setTimeout(function () { d.classList.remove('sp-loading'); }, 8000); } window.spReveal = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.remove('sp-loading'); }); }); }; })();</script>
     <!-- Spellslinger Duels: a fan-made test game. Open packs (from MTGJSON's real booster
-         odds) with free in-game coins, build Modern or Commander decks, and
+         odds) free, build Modern or Commander decks, and
          play against themed opponents. Cards come from Scryfall, Commander
          opponents from EDHREC's average decks. Plain script files in spellslinger/ (split from one file, 2026-10-08),
          loaded in order; it stands alone (no links to the other tools). See CLAUDE.md
@@ -62,7 +62,7 @@
         <div class="modebar" id="modeBar" role="tablist" aria-label="Game mode"></div>
 
         <div class="topbar-util">
-            <span class="coins" id="coinPill" data-modes="sandbox shop" title="Coins: free, in-game only. Win games to earn more."><span class="cur" data-ico="cur-coin">🪙</span> <span id="coinCount">0</span></span>
+            <span class="coins" id="coinPill" data-modes="sandbox shop" title="Coins: earned by playing, spent on cosmetics in the Locker."><span class="cur" data-ico="cur-coin">🪙</span> <span id="coinCount">0</span></span>
             <button type="button" class="coins cash" id="cashPill" data-modes="shop" onclick="cashPillClick()" title="Shop cash: in-game money. Earn it in the Shop; spend it at the Distributor and on imported decks. Tap to open the Shop."><span class="cur" data-ico="cur-cash">💵</span> <span id="cashCount">$0.00</span></button>
             <button type="button" class="btn small acct desk-only" id="acctDeskBtn" onclick="cloudPanel()" title="Cloud save &amp; player profile">☁️ <span id="acctDeskName">Player</span></button>
             <button type="button" class="btn small" id="sfxBtn" onclick="toggleSfx()" aria-pressed="true" title="Sound effects: ON (tap to mute)">🔊</button>
@@ -131,7 +131,7 @@
         <section id="view-packs" class="hidden">
             <div class="panel">
                 <h2>Open packs</h2>
-                <p class="note">Any Magic set that came in booster packs, from Alpha (1993) to today. Packs follow each set's real pack layouts and odds from MTGJSON. Coins are free and in-game only - there's nothing to buy with real money.</p>
+                <p class="note">Any Magic set that came in booster packs, from Alpha (1993) to today. Packs follow each set's real pack layouts and odds from MTGJSON. Packs are free - there's nothing to buy with real money.</p>
                 <div class="row" style="margin-top:10px;">
                     <label for="packSet" class="note">Set</label>
                     <select id="packSet" onchange="updatePackButtons()"><option>Loading sets...</option></select>

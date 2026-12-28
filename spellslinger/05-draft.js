@@ -14,10 +14,9 @@ const DRAFT_SETS = [
     { code: 'rtr', name: 'Return to Ravnica', released: '2012-10-05', type: 'expansion', checked: '2026-12-26', blurb: 'The five guilds: overload, unleash, populate, detain, scavenge and the shock lands.' },
     { code: 'fdn', name: 'Foundations', released: '2024-11-15', type: 'core', checked: '2026-12-27', blurb: 'The starting set: Liliana, Chandra and Kaito, Lathril and her Elves, Thousand-Year Storm, Hare Apparent and clear, classic cards.' }
 ];
-const DRAFT_SEATS = 8, DRAFT_PACKS = 3, DRAFT_ROUNDS = 3, DRAFT_WIN_COINS = 300;
+const DRAFT_SEATS = 8, DRAFT_PACKS = 3, DRAFT_ROUNDS = 3;
 const DRAFT_BOT_NAMES = ['Greg', 'Marcus', 'Sarah', 'Leo', 'Trevor', 'Sam', 'Arthur', 'Brenda', 'Luke'];
 const draftMeta = s => ({ code: s.code, kind: 'play', type: s.type, released: s.released, name: s.name });
-const draftEntry = s => DRAFT_PACKS * packCoins(draftMeta(s));
 const draftCard = p => CARDS.get(p.id);
 const colName = c => COLOR_NAMES[c][0].toUpperCase() + COLOR_NAMES[c].slice(1);
 
@@ -114,16 +113,13 @@ async function startDraft(code) {
     const set = DRAFT_SETS.find(s => s.code === code);
     if (!set) return;
     if (profile.draft && profile.draft.stage !== 'done') { toast('Finish or leave your current draft first.'); return; }
-    const price = draftEntry(set);
-    if (profile.coins < price) { toast(`A ${set.name} draft costs 🪙 ${price.toLocaleString()} - win games to earn more.`); return; }
     $('draftArea').innerHTML = '<div class="loading">Opening 24 packs for the table...</div>';
     try {
         const packs = await drawPacks(set.code, 'play', DRAFT_SEATS * DRAFT_PACKS);
         const slim = pk => pk.cards.map(p => ({ id: p.id, foil: !!p.foil }));
         const names = shuffle(DRAFT_BOT_NAMES.slice()).slice(0, DRAFT_SEATS - 1);
-        profile.coins -= price;
         profile.draft = {
-            set: set.code, name: set.name, released: set.released, stage: 'pick', packNo: 0, pickNo: 0, started: todayISO(), paid: price,
+            set: set.code, name: set.name, released: set.released, stage: 'pick', packNo: 0, pickNo: 0, started: todayISO(), paid: 0,
             packs: packs.slice(0, DRAFT_SEATS).map(slim),
             later: [packs.slice(DRAFT_SEATS, 2 * DRAFT_SEATS).map(slim), packs.slice(2 * DRAFT_SEATS).map(slim)],
             pools: Array.from({ length: DRAFT_SEATS }, () => []),
@@ -183,10 +179,9 @@ async function renderDraft() {
     const el = $('draftArea');
     const D = profile.draft;
     if (!D) {
-        el.innerHTML = `<p class="note">Draft against 7 computer drafters. Each of you opens a pack, takes one card and passes the rest (pack 1 to the left, pack 2 to the right, pack 3 to the left) until all 45 picks are made. Then you build a 40-card deck (basic lands are free) and play ${DRAFT_ROUNDS} rounds against other drafters' decks: 🪙 ${DRAFT_WIN_COINS} for each win. You keep every card you draft.</p>
+        el.innerHTML = `<p class="note">Draft against 7 computer drafters. Each of you opens a pack, takes one card and passes the rest (pack 1 to the left, pack 2 to the right, pack 3 to the left) until all 45 picks are made. Then you build a 40-card deck (basic lands are free) and play ${DRAFT_ROUNDS} rounds against other drafters' decks: 🪙 ${REWARDS.win} for each win. Drafting is free, and you keep every card you draft.</p>
             <div class="draft-sets">${DRAFT_SETS.map(s => `<div class="pos draft-set"><h3>${esc(s.name)} <span class="note">(${s.released.slice(0, 4)})</span></h3><p class="note">${esc(s.blurb)}</p>
-                <button class="btn primary" onclick="startDraft('${s.code}')" ${profile.coins < draftEntry(s) ? 'disabled' : ''}>🃏 Draft ${esc(s.name)} · 🪙 ${draftEntry(s).toLocaleString()}</button>
-                ${profile.coins < draftEntry(s) ? `<p class="note warn">You have 🪙 ${profile.coins.toLocaleString()}.</p>` : ''}</div>`).join('')}</div>`;
+                <button class="btn primary" onclick="startDraft('${s.code}')">🃏 Draft ${esc(s.name)}</button></div>`).join('')}</div>`;
         return;
     }
     const ids = [...new Set([...D.pools.flat(), ...(D.packs || []).flat()].map(p => p.id).concat(Object.values(BASIC_IDS)))];
@@ -277,7 +272,7 @@ function draftResult(won) {
     if (!D || G.draftRound === undefined || G.draftRound !== D.round) return '';
     D.results.push({ opp: D.opps[D.round], won });
     D.round++;
-    const coins = won ? DRAFT_WIN_COINS : REWARDS.loss;
+    const coins = won ? REWARDS.win : REWARDS.loss; // the same as any other game
     profile.coins += coins;
     if (D.round >= DRAFT_ROUNDS) D.stage = 'done';
     saveProfile();
@@ -287,7 +282,7 @@ function draftResult(won) {
 function renderDraftRounds(el, D) {
     const w = D.results.filter(r => r.won).length, done = D.stage === 'done';
     el.innerHTML = `<div class="draft-head"><div><strong>${esc(D.name)} draft · ${done ? 'finished' : `round ${D.round + 1} of ${DRAFT_ROUNDS}`} · record ${w}-${D.results.length - w}</strong>
-        <div class="note">${done ? `Done! You won 🪙 ${(w * DRAFT_WIN_COINS + (D.results.length - w) * REWARDS.loss).toLocaleString()} over ${DRAFT_ROUNDS} rounds, and the ${D.pools[0].length} cards you drafted are in your collection.` : 'Each round is one game (20 life). You can change your deck between rounds.'}</div></div></div>
+        <div class="note">${done ? `Done! You won 🪙 ${(w * REWARDS.win + (D.results.length - w) * REWARDS.loss).toLocaleString()} over ${DRAFT_ROUNDS} rounds, and the ${D.pools[0].length} cards you drafted are in your collection.` : 'Each round is one game (20 life). You can change your deck between rounds.'}</div></div></div>
         <ol class="dr-rounds">${D.opps.map((s, k) => { const r = D.results[k]; return `<li>${esc(D.bots[s].name)} <span class="note">(${topColors(draftColorWeights(D.pools[s])).map(c => `<span class="pip ${c}"></span>`).join('')})</span> ${r ? (r.won ? '<span class="ok">✔ won</span>' : '<span class="warn">✖ lost</span>') : k === D.round ? '<span class="note">next</span>' : ''}</li>`; }).join('')}</ol>
         <div class="row draft-go">${done ? `<button class="btn primary" onclick="saveDraftDeck()">💾 Save this deck</button><button class="btn" onclick="profile.draft = null; saveProfile(); renderDraft();">🃏 New draft</button>`
             : `<button class="btn primary" onclick="draftNextRound()">⚔️ Play round ${D.round + 1} vs ${esc(D.bots[D.opps[D.round]].name)}</button><button class="btn" onclick="profile.draft.stage = 'build'; renderDraft();">🛠️ Change your deck</button><button class="btn small" onclick="leaveDraft()">Leave draft</button>`}</div>`;

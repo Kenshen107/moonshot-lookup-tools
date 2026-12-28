@@ -146,7 +146,7 @@ function homeAboutModal() {
         <h2>✨ About Spellslinger Duels</h2>
         <p class="note" style="margin-bottom:10px;">100% free browser TCG with no paywalls. Plays real turns: untap, draw, mana, summoning sickness, combat with attackers &amp; blockers, stack responses, Commander damage &amp; tax, and automated card-text parsing.</p>
         <ol class="home-steps" style="margin:10px 0;">
-            <li><span class="hs-n">1</span><div><strong>Packs</strong><span>Spend free coins on packs from any set with real MTGJSON odds.</span></div></li>
+            <li><span class="hs-n">1</span><div><strong>Packs</strong><span>Open free packs from any set with real MTGJSON odds.</span></div></li>
             <li><span class="hs-n">2</span><div><strong>Decks &amp; Lab</strong><span>Build Modern (60) or Commander (100), import Moxfield/Archidekt lists, or grab a free Starter Precon.</span></div></li>
             <li><span class="hs-n">3</span><div><strong>Play</strong><span>Duel themed AI bots, 4-player Commander pods, or friends online on our Private Server with hidden hands.</span></div></li>
             <li><span class="hs-n">4</span><div><strong>Shop Simulator</strong><span>Switch modes anytime to run a card shop, haggle with customers, and chase serialized pulls.</span></div></li>
@@ -188,7 +188,6 @@ function renderHomeShowcase() {
         return;
     }
     if (!profile.decks.length) {
-        const freeN = profile.freePacks || 0;
         el.innerHTML = `<div class="al-deck-head">
                 <span class="al-deck-lbl">BEGIN YOUR JOURNEY · FREE STARTER</span>
                 <button type="button" class="al-swap-btn" onclick="preconPicker()">Choose Deck ▾</button>
@@ -197,10 +196,9 @@ function renderHomeShowcase() {
                 ${fanHTML('')}
                 <div class="al-deck-meta">
                     <h3>Claim Your Starter</h3>
-                    <p>Free 60-card or Commander precon in 1 click${freeN ? `, or crack ${freeN} free packs` : ''}</p>
+                    <p>Free 60-card or Commander precon in 1 click</p>
                     <div class="al-deck-tags">
                         <span class="al-badge al-badge-green">✓ 100% Automated Starters</span>
-                        ${freeN ? `<span class="al-badge al-badge-gold" style="cursor:pointer;" onclick="showView('packs')">🎁 ${freeN} Free Packs</span>` : ''}
                     </div>
                 </div>
             </div>`;
@@ -324,46 +322,40 @@ function packMetaFor(code, kind) {
     const s = packSets.find(x => x.code === code);
     return s ? { code, kind, type: s.set_type, released: s.released_at, name: s.name } : null;
 }
-function packCoins(meta) { return packTier(meta).coins; }
 function coinBoxSize(meta) {
     const b = boxCatalog && boxCatalog.list && boxCatalog.list.find(x => x.code === meta.code && x.kind === meta.kind);
     return b ? b.packs : (meta.kind === 'collector' ? 12 : 36);
 }
-function boxCoins(meta) { return Math.round(coinBoxSize(meta) * packCoins(meta) * (1 - COIN_BOX_DISCOUNT) / 10) * 10; }
-const coins = n => `🪙 ${n.toLocaleString()}`;
 function updatePackButtons() {
     const play = packMetaFor($('packSet').value, 'play'), col = packMetaFor($('packSet').value, 'collector');
     if (!play) return;
-    const free = profile.freePacks > 0;
-    $('buyPlay').textContent = free ? `Play booster · 🎁 free (${profile.freePacks} left)` : `Play booster · ${coins(packCoins(play))}`;
-    $('buyPlay').disabled = !free && profile.coins < packCoins(play);
+    // Packs are free (owner, 2026-12-28: coins buy cosmetics only)
+    $('buyPlay').textContent = 'Play booster';
+    $('buyPlay').disabled = false;
     const noCol = col.released < COLLECTOR_FROM; // collector boosters began with Throne of Eldraine (2019)
-    $('buyCollector').textContent = noCol ? 'Collector booster · none for this set' : `Collector booster · ${coins(packCoins(col))}`;
-    $('buyCollector').disabled = noCol || profile.coins < packCoins(col);
-    $('buyPlayBox').textContent = `📦 Box of ${coinBoxSize(play)} · ${coins(boxCoins(play))}`;
-    $('buyPlayBox').disabled = profile.coins < boxCoins(play);
-    $('buyCollectorBox').textContent = noCol ? '📦 Collector box · none for this set' : `📦 Collector box of ${coinBoxSize(col)} · ${coins(boxCoins(col))}`;
-    $('buyCollectorBox').disabled = noCol || profile.coins < boxCoins(col);
-    const t = packTier(play);
-    $('packTierNote').textContent = `${t.label} pricing. Boxes are ${Math.round(COIN_BOX_DISCOUNT * 100)}% off their packs and go to your stockroom (📦 Distributor tab), or open them all right away. Not every set had collector boosters.`;
+    $('buyCollector').textContent = noCol ? 'Collector booster · none for this set' : 'Collector booster';
+    $('buyCollector').disabled = noCol;
+    $('buyPlayBox').textContent = `📦 Box of ${coinBoxSize(play)}`;
+    $('buyPlayBox').disabled = false;
+    $('buyCollectorBox').textContent = noCol ? '📦 Collector box · none for this set' : `📦 Collector box of ${coinBoxSize(col)}`;
+    $('buyCollectorBox').disabled = noCol;
+    $('packTierNote').textContent = 'Packs and boxes are free. Boxes go to your stockroom (📦 Distributor tab), or open them all right away. Not every set had collector boosters.';
 }
 
-// Buy a box with coins: its packs go to the stockroom (shared with the shop), and you can open them all now
+// Take a box (free): its packs go to the stockroom (shared with the shop), and you can open them all now
 async function buyCoinBox(kind) {
     const meta = packMetaFor($('packSet').value, kind);
     if (!meta) return;
-    const price = boxCoins(meta), n = coinBoxSize(meta);
-    if (profile.coins < price) { toast('Not enough coins - win games to earn more.'); return; }
+    const n = coinBoxSize(meta);
     const area = $('packArea');
     area.innerHTML = '<div class="loading">Checking the box...</div>';
     try { await packSource(meta.code, kind); } // make sure the set has this kind of pack before charging
     catch (e) { area.innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
-    profile.coins -= price;
     addSealed(meta, n);
     saveProfile();
     renderCoins();
     updatePackButtons();
-    area.innerHTML = `<div class="box-bought"><p><strong>📦 ${esc(meta.name)} ${kind === 'collector' ? 'collector ' : ''}box</strong>: ${n} packs for ${coins(price)}. They're in your stockroom (📦 Distributor tab).</p>
+    area.innerHTML = `<div class="box-bought"><p><strong>📦 ${esc(meta.name)} ${kind === 'collector' ? 'collector ' : ''}box</strong>: ${n} packs. They're in your stockroom (📦 Distributor tab).</p>
         <div class="row"><button class="btn gold" onclick="openWholeBox('${sealedKey(meta)}', 'packArea')">🎉 Open the whole box</button><button class="btn" onclick="showView('dist')">Keep it sealed (go to the stockroom)</button></div></div>`;
 }
 // Open every pack in a box (up to one box's worth from the stockroom) and show the best hits
@@ -471,18 +463,13 @@ async function drawPacks(code, kind, n) {
 
 async function buyPack(kind) {
     const code = $('packSet').value;
-    const free = kind === 'play' && profile.freePacks > 0;
     const meta = packMetaFor(code, kind);
     if (!meta) return;
-    const price = free ? 0 : packCoins(meta);
-    if (profile.coins < price) { toast('Not enough coins - win a game to earn more.'); return; }
     const area = $('packArea');
     area.innerHTML = '<div class="loading">Shuffling the sheets...</div>';
     $('buyPlay').disabled = $('buyCollector').disabled = true;
     try {
-        if (free && packTier(meta).coins > 100) throw new Error('Free packs are for sets at standard prices - pick a newer set.');
         const pack = await drawPack(code, kind);
-        if (free) profile.freePacks--; else profile.coins -= price;
         profile.packs++;
         pack.cards.forEach(p => { p.copy = rollCopy(p.foil, pack.set.releaseDate); addCopy(p.id, p.copy); });
         if (typeof questProgress === 'function') questProgress('packs', 1);
@@ -641,7 +628,7 @@ function deckProblems(deck) {
         if (!isBasic(c) && !anyCopies(c) && n > F.copies) out.push(`${c.name}: ${n} copies (${F.copies} max).`);
         if (!legalNow(c, deck.format)) out.push(`${c.name} isn't legal in ${F.name} (${c.legal[deck.format].replace('_', ' ')}).`);
         if (cmd && c.ci.some(col => !deckCi(deck).includes(col)) && !landIgnoresIdentity(c, deck)) out.push(`${c.name} is outside ${cmd.name}'s colors.`);
-        if (!deck.starter && !isBasic(c) && n + (deck.commander === id ? 1 : 0) + (deck.commander2 === id ? 1 : 0) > (profile.collection[id] || 0)) out.push(`You own ${profile.collection[id] || 0} ${c.name} but the deck uses ${n}.`);
+        if (mustOwn(deck) && !isBasic(c) && n + (deck.commander === id ? 1 : 0) + (deck.commander2 === id ? 1 : 0) > (profile.collection[id] || 0)) out.push(`You own ${profile.collection[id] || 0} ${c.name} but the deck uses ${n}.`);
     }
     return out;
 }
@@ -744,7 +731,7 @@ function dkQuickAddToDeck(deckIdx, cardId) {
     if (!isBasic(c)) {
         if (n >= F.copies && !anyCopies(c)) { toast(`${F.name} allows ${F.copies === 1 ? 'one copy' : `${F.copies} copies`} of ${c.name}.`); return; }
         const owned = profile.collection[cardId] || 0;
-        if (!d.starter && n + (d.commander === cardId ? 1 : 0) + (d.commander2 === cardId ? 1 : 0) >= owned) { toast(`You only own ${owned} ${c.name}.`); return; }
+        if (mustOwn(d) && n + (d.commander === cardId ? 1 : 0) + (d.commander2 === cardId ? 1 : 0) >= owned) { toast(`You only own ${owned} ${c.name}.`); return; }
     }
     d.cards[cardId] = n + 1;
     saveProfile();
@@ -1147,7 +1134,9 @@ async function openBuilder() {
     BXS = { hover: null, curveSel: null, hand: [], lib: [], mull: 0, hgPreset: 'lands', hgK: null, hgTurn: 3, hgPlay: true, hgWant: 3 };
     renderBuilderHead();
     await loadBasics().catch(() => {});
+    if (!editing) return; // left the builder while it was loading
     await cardsByIds([...Object.keys(profile.collection), ...Object.keys(editing.cards), editing.commander, editing.commander2].filter(Boolean));
+    if (!editing) return;
     renderBuilderHead();
     renderCollection();
     renderDeckPanel();
@@ -1162,12 +1151,32 @@ function usableIn(deck, c) {
     if (cmd && c.ci.some(col => !cmd.ci.includes(col))) return false;
     return true;
 }
-// The cards you can add: your collection (a starter deck: its own cards), plus the free basics
+// Sandbox: any card can go in a deck, owned or not (owner, 2026-12-28). Shop Simulator keeps to your collection, a starter deck to its own cards
+const anyCard = deck => !cashOn() && !(deck && deck.starter);
+const mustOwn = deck => cashOn() && !(deck && deck.starter);
+// The cards you can add, plus the free basics. With any card allowed: every card the game has seen, one printing per name
+// (the one already in the deck first, then one you own); the find box asks Scryfall for the rest
 function builderPool() {
-    const ids = editing.starter ? Object.keys(editing.cards) : Object.keys(profile.collection);
-    const out = new Map();
-    [...ids, ...Object.values(BASIC_IDS)].forEach(id => { const c = CARDS.get(id); if (c) out.set(id, c); });
-    return [...out.values()];
+    if (!anyCard(editing)) {
+        const ids = editing.starter ? Object.keys(editing.cards) : Object.keys(profile.collection);
+        const out = new Map();
+        [...ids, ...Object.values(BASIC_IDS)].forEach(id => { const c = CARDS.get(id); if (c) out.set(id, c); });
+        return [...out.values()];
+    }
+    const byName = new Map(), add = id => { const c = CARDS.get(id); if (c && !String(id).includes('~') && !byName.has(c.fullName)) byName.set(c.fullName, c); };
+    [...Object.keys(editing.cards), editing.commander, editing.commander2, ...Object.values(BASIC_IDS), ...Object.keys(profile.collection)].filter(Boolean).forEach(add);
+    for (const [id, c] of CARDS) if (!/\bToken\b/.test(c.type || '')) add(id);
+    return [...byName.values()];
+}
+const mxAsked = new Set(); // names already asked of Scryfall
+let mxAskTimer = null;
+function mxAskScryfall(q) {
+    clearTimeout(mxAskTimer);
+    if (q.length < 2 || mxAsked.has(q)) return;
+    mxAskTimer = setTimeout(async () => {
+        try { await searchCards(`name:"${q.replace(/["\\]/g, ' ')}" game:paper`, 1); mxAsked.add(q); } catch (e) { return; }
+        if (editing && $('mxFind') && $('mxFind').value.trim().toLowerCase() === q) mxFindRender(true);
+    }, 300);
 }
 function autoOk(c) { const sup = $('fSupport').value; return !sup || isBasic(c) || rulesFor(c).support === sup; }
 function setAutoFilter(v) { $('fSupport').value = v; renderCollection(); mxFindRender(true); }
@@ -1228,7 +1237,7 @@ function renderCollection() {
     if ($('mxBrowseCount')) $('mxBrowseCount').textContent = `${list.length.toLocaleString()} matching card${list.length === 1 ? '' : 's'}`;
     if ($('mxAutoNote')) $('mxAutoNote').innerHTML = autoNoteHTML();
     $('collectionGrid').innerHTML = (list.length ? list.map(c => {
-        const owned = editing.starter ? '' : profile.collection[c.id] || 0;
+        const owned = mustOwn(editing) ? profile.collection[c.id] || 0 : '';
         const used = inDeckCount(c.id);
         return `<button type="button" class="ctile${owned !== '' && used >= owned ? ' dim' : ''}" onclick="collectionClick('${c.id}')" onmouseenter="mxHover('${c.id}')" title="${esc(c.name)}">
             ${c.imgS || c.img ? `<img src="${c.img || c.imgS}" alt="${esc(c.name)}" loading="lazy">` : `<div class="noimg">${esc(c.name)}</div>`}
@@ -1264,7 +1273,7 @@ function addToDeck(id, quiet) {
     if (!isBasic(c)) {
         if (n >= F.copies && !anyCopies(c)) { if (!quiet) toast(`${F.name} allows ${F.copies === 1 ? 'one copy' : `${F.copies} copies`} of ${c.name}.`); return false; }
         const owned = profile.collection[id] || 0;
-        if (!editing.starter && n + (editing.commander === id ? 1 : 0) + (editing.commander2 === id ? 1 : 0) >= owned) { if (!quiet) toast(`You only own ${owned} ${c.name}.`); return false; }
+        if (mustOwn(editing) && n + (editing.commander === id ? 1 : 0) + (editing.commander2 === id ? 1 : 0) >= owned) { if (!quiet) toast(`You only own ${owned} ${c.name}.`); return false; }
         if (editing.format === 'commander' && (editing.commander === id || editing.commander2 === id)) { if (!quiet) toast(`${c.name} is already your commander.`); return false; }
     }
     if (editing.commander && c.ci.some(col => !deckCi(editing).includes(col)) && !landIgnoresIdentity(c, editing)) { if (!quiet) toast(`${c.name} is outside your commander's colors.`); return false; }
@@ -1374,15 +1383,16 @@ function mxFindRender(keepClosed) {
     if (!inp || !el || !editing) return;
     const q = inp.value.trim().toLowerCase();
     if (!q) { el.classList.add('hidden'); el.innerHTML = ''; mxFindHits = []; return; }
+    if (anyCard(editing)) mxAskScryfall(q);
     const base = builderPool().filter(c => c.fullName.toLowerCase().includes(q) && usableIn(editing, c));
     const list = base.filter(autoOk).sort((a, b) => b.fullName.toLowerCase().startsWith(q) - a.fullName.toLowerCase().startsWith(q) || a.name.localeCompare(b.name)).slice(0, 12);
     const hidden = base.length - base.filter(autoOk).length;
     mxFindHits = list.map(c => c.id);
     el.innerHTML = (list.length ? list.map((c, i) => {
-        const owned = editing.starter || isBasic(c) ? '' : `${inDeckCount(c.id)}/${profile.collection[c.id] || 0}`;
+        const owned = !mustOwn(editing) || isBasic(c) ? '' : `${inDeckCount(c.id)}/${profile.collection[c.id] || 0}`;
         return `<button type="button" class="mx-find-row${i === 0 ? ' first' : ''}" role="option" onmousedown="event.preventDefault()" onclick="mxFindAdd('${c.id}')" onmouseenter="mxHover('${c.id}')">
             <span class="nm">${esc(c.fullName)}</span>${costHTML(c.cost)}${rulesFor(c).support !== 'full' && !isBasic(c) ? supportBadge(c) : ''}<span class="note">${owned}</span><span class="mx-add">＋</span></button>`;
-    }).join('') : `<div class="note mx-find-none">No match in ${editing.starter ? 'this deck' : 'your collection'}.</div>`)
+    }).join('') : `<div class="note mx-find-none">${anyCard(editing) ? (mxAsked.has(q) ? 'No card matches.' : 'Searching all cards…') : `No match in ${editing.starter ? 'this deck' : 'your collection'}.`}</div>`)
         + (hidden ? `<div class="note mx-find-none">${hidden} more not fully automated - <button type="button" class="linkish" onmousedown="event.preventDefault()" onclick="setAutoFilter('')">show all</button></div>` : '');
     if (!keepClosed || document.activeElement === inp) el.classList.remove('hidden');
 }
@@ -1836,7 +1846,7 @@ async function applyBulkEdit() {
     Object.keys(d.cards).forEach(id => CARDS.get(id) && index(CARDS.get(id)));
     if (d.commander && CARDS.get(d.commander)) index(CARDS.get(d.commander));
     if (d.commander2 && CARDS.get(d.commander2)) index(CARDS.get(d.commander2));
-    if (d.starter) {
+    if (!mustOwn(d)) {
         const missing = parsed.filter(p => !byName.has(p.name.toLowerCase())).map(p => p.name);
         if (missing.length) { $('bulkNote').textContent = 'Looking up cards...'; (await cardsByNames(missing)).forEach(index); }
     }
@@ -1845,11 +1855,11 @@ async function applyBulkEdit() {
     let commander = null, commander2 = null;
     for (const p of parsed) {
         const c = byName.get(p.name.toLowerCase());
-        if (!c) { notes.push(`"${p.name}": ${d.starter ? 'not found' : 'not in your collection'}.`); continue; }
+        if (!c) { notes.push(`"${p.name}": ${mustOwn(d) ? 'not in your collection' : 'not found'}.`); continue; }
         if (p.cmdr && d.format === 'commander') { if (commander && !commander2) commander2 = c.id; else commander = c.id; continue; }
         let n = p.n;
         if (!isBasic(c)) {
-            const owned = d.starter ? Infinity : profile.collection[c.id] || 0;
+            const owned = mustOwn(d) ? profile.collection[c.id] || 0 : Infinity;
             const cap = Math.min(anyCopies(c) ? owned : F.copies, owned) - (cards[c.id] || 0);
             if (n > cap) { notes.push(`${c.name}: ${Math.max(0, cap)} instead of ${n} (${owned < F.copies ? `you own ${owned}` : `${F.copies} max`}).`); n = Math.max(0, cap); }
         }
@@ -2118,6 +2128,7 @@ function finishImport(buy) {
 }
 // Cards a deck uses that you don't own, and what they'd cost
 function deckMissing(deck) {
+    if (!cashOn()) return { need: [], cost: 0 }; // Sandbox: nothing has to be bought or added
     const need = [];
     const use = { ...deck.cards };
     if (deck.commander) use[deck.commander] = (use[deck.commander] || 0) + 1;

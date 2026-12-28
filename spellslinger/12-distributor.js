@@ -21,7 +21,7 @@ const PACK_TIERS = [
     { key: 'masters', label: 'Masters', mult: 3, coins: 300, test: b => b.type === 'masters' },
     { key: 'standard', label: 'Standard', mult: 1, coins: 100, test: () => true }
 ];
-const COIN_BOX_DISCOUNT = 0.2;
+
 const COLLECTOR_FROM = '2019-10-04';
 function packTier(b) { return PACK_TIERS.find(t => t.test(b)); }
 // ---------------------------------------------------------------------

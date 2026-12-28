@@ -11,6 +11,7 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 28 (coins are for cosmetics)', ['Packs, boxes and drafts are now free, and Sandbox decks can use any card. Coins are earned by playing and spent in the Locker. The Add coins button is gone.']],
     ['Dec 28 (Deck Lab history)', ['AI Gauntlet games now use new shuffles and opponents every run, and the results add up until you clear them. Your own games with a saved deck are tallied too, showing cards that sat stuck in your hand or rarely paid off.']],
     ['Dec 28 (Deck Lab gauntlet)', ['The AI Gauntlet now tests Commander decks in real four-player games. It shows where you finished and which opposing cards hurt you most, and its notable plays (board wipes, big attacks, knockouts, big draws) are picked from the whole game.']],
     ['Dec 28 (player reports)', ['Fixed from your reports: Sink into Stupor now does something, Kang\'s power-up discount and once-only limit work (also boast and exhaust on three other cards), a blinked creature is no longer the target of what was aimed at it, goaded creatures in 3 and 4 player games attack somebody other than whoever goaded them, the Turbulent lands count all opponents\' lands together, and Bone Miser\'s discard rewards work.']],

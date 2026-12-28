@@ -15,7 +15,7 @@ const BODY = async function () {
     ensureProfile();
     const shown = () => VIEWS.filter(k => !$(`tab-${k}`).classList.contains('hidden'));
     // The test buttons live in the ⚙️ Menu sheet (desktopMenuSheet, 2026-11-28) instead of the header
-    const menuHasAddCoins = () => { desktopMenuSheet(); const b = [...document.querySelectorAll('#sheetHost .btn')].some(x => /Add coins/.test(x.textContent)); closeSheet(); return b; };
+    const menuHasAddCoins = () => { desktopMenuSheet(); const b = [...document.querySelectorAll('#sheetHost .btn')].some(x => /Start over/.test(x.textContent)); closeSheet(); return b; };
     const money = () => ({ coins: profile.coins, usd: profile.usd, wins: profile.wins, losses: profile.losses, freePacks: profile.freePacks });
 
     // ---- an old save (no mode fields) keeps its money in the Shop's bucket; Sandbox starts fresh ----
@@ -42,6 +42,7 @@ const BODY = async function () {
     ok('Sandbox shows Packs, Play, Precons, Draft, Welcome Decks, no Shop', JSON.stringify(shown()) === JSON.stringify(['home', 'packs', 'decks', 'play', 'precons', 'draft', 'welcome', 'rules']), shown());
     ok('the collection and decks are shared', profile.collection.abc === 2 && profile.decks.length === 1);
     ok('the test buttons show only in Sandbox', menuHasAddCoins());
+    desktopMenuSheet(); ok('there is no Add coins button', ![...document.querySelectorAll('#sheetHost .btn')].some(x => /Add coins/.test(x.textContent))); closeSheet();
     profile.coins += 4000; profile.wins = 5; profile.usd = 999; saveProfile();
     setMode('shop', { quiet: true });
     ok('Shop has the same coins, its own cash and record', profile.coins === 5234 && profile.usd === 77.5 && profile.wins === 9 && profile.losses === 4, money());
