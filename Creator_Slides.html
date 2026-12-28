@@ -257,6 +257,80 @@ body.presenting .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .present-hud { display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 99; gap: 8px; opacity: 0; transition: opacity 0.2s; padding: 6px 10px; border-radius: 999px; background: rgba(7,9,16,0.85); border: 1px solid rgba(230,190,108,0.35); }
 .present-hud:hover { opacity: 1; }
 body.presenting .present-hud { display: flex; }
+
+/* Full 100-Card Visual Overview Board (Auto-Sort + Drag-and-Drop Custom Sorting) */
+.overview-wrap {
+  display: none; flex: 1; flex-direction: column; gap: 12px; padding: 14px 18px 28px;
+  background: radial-gradient(circle at 50% 0%, #121a30 0%, #070910 70%); overflow: auto;
+}
+body.mode-overview .workspace { display: none !important; }
+body.mode-overview .overview-wrap { display: flex; }
+body.presenting.mode-overview .overview-wrap { padding: 14px 20px; min-height: 100vh; }
+body.presenting.mode-overview .ov-controls { display: none !important; }
+.ov-controls {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
+}
+.ov-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ov-pill {
+  padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: var(--muted);
+}
+.ov-pill.on { background: rgba(230,190,108,0.2); border-color: var(--gold); color: #fde68a; }
+.ov-header {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 0 4px;
+}
+.ov-header h2 { font-family: 'Cinzel', serif; font-size: 1.35rem; color: #fff; }
+.ov-header span { font-size: 0.82rem; color: var(--gold); font-weight: 600; }
+.ov-board {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 14px; align-items: start;
+}
+.ov-col {
+  background: rgba(12,16,28,0.82); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+  padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 160px;
+  transition: border-color 0.14s, background 0.14s;
+}
+.ov-col.drag-over { border-color: var(--gold); background: rgba(230,190,108,0.1); }
+.ov-col-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold);
+  padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.ov-col-head small { color: var(--cyan); font-weight: 700; }
+.ov-stack { display: flex; flex-direction: column; padding-bottom: 6px; }
+.ov-card {
+  position: relative; width: 100%; aspect-ratio: 63 / 88; border-radius: 9px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 -4px 12px rgba(0,0,0,0.65);
+  background: #101524; cursor: grab; transition: transform 0.12s ease-out, z-index 0s;
+}
+.ov-stack .ov-card + .ov-card { margin-top: -112%; }
+.ov-stack.dense .ov-card + .ov-card { margin-top: -120%; }
+.ov-stack.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ov-stack.grid .ov-card + .ov-card { margin-top: 0; }
+.ov-card:hover { transform: translateY(-6px) scale(1.03); z-index: 20; border-color: var(--gold); }
+.ov-card img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.ov-card .ov-fb { padding: 8px; font-size: 0.74rem; color: #dbe3f7; font-weight: 600; }
+.ov-badge {
+  position: absolute; top: 4px; right: 4px; padding: 1px 6px; border-radius: 999px;
+  background: rgba(7,9,16,0.88); border: 1px solid rgba(230,190,108,0.5); color: #fde68a;
+  font-size: 0.66rem; font-weight: 800; pointer-events: none;
+}
+.ov-price {
+  position: absolute; bottom: 4px; left: 4px; padding: 1px 6px; border-radius: 6px;
+  background: rgba(7,9,16,0.86); color: var(--green); font-size: 0.65rem; font-weight: 700; pointer-events: none;
+}
+.ov-peek {
+  display: none; position: fixed; inset: 0; z-index: 120; background: rgba(4,6,12,0.82);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.ov-peek.show { display: flex; }
+.ov-peek-box {
+  display: grid; grid-template-columns: 290px minmax(260px, 380px); gap: 18px; padding: 18px;
+  border-radius: 16px; background: var(--panel); border: 1px solid rgba(230,190,108,0.4);
+  box-shadow: 0 24px 64px rgba(0,0,0,0.85); max-width: 95vw;
+}
+.ov-peek-box img { width: 100%; border-radius: 12px; display: block; }
 </style>
 </head>
 <body>
@@ -274,6 +348,7 @@ body.presenting .present-hud { display: flex; }
       <option value="emerald">Theme: Emerald Wilds</option>
       <option value="clean">Theme: Clean Broadcast</option>
     </select>
+    <button class="btn cyan" id="viewModeBtn" onclick="toggleOverviewMode()">🃏 100-Card Board</button>
     <button class="btn cyan" onclick="exportSlidePNG()">🖼️ 1080p PNG</button>
     <button class="btn green" onclick="copyYouTubeDesc()">📋 YT Description</button>
     <button class="btn gold" onclick="togglePresent()">▶ Present (16:9)</button>
@@ -281,9 +356,38 @@ body.presenting .present-hud { display: flex; }
 </header>
 
 <div class="present-hud">
+  <button class="btn small" onclick="toggleOverviewMode()">🃏 Board / Slides</button>
   <button class="btn small" onclick="stepSlide(-1)">◀ Prev</button>
   <button class="btn small" onclick="stepSlide(1)">Next ▶</button>
   <button class="btn small gold" onclick="togglePresent()">✕ Exit (Esc)</button>
+</div>
+
+<section class="overview-wrap" id="overviewWrap" aria-label="Full 100-Card Deck Overview">
+  <div class="ov-controls">
+    <div class="ov-pills" id="ovSortPills">
+      <span style="font-size:0.74rem;color:var(--muted);font-weight:700;margin-right:4px;">AUTO-SORT:</span>
+      <button type="button" class="ov-pill on" data-sort="theme" onclick="setOvSort('theme')">🔥 Theme / Role</button>
+      <button type="button" class="ov-pill" data-sort="cmc" onclick="setOvSort('cmc')">⚡ Mana Value</button>
+      <button type="button" class="ov-pill" data-sort="type" onclick="setOvSort('type')">🃏 Card Type</button>
+      <button type="button" class="ov-pill" data-sort="synergy" onclick="setOvSort('synergy')">🚀 Commander Synergy</button>
+      <button type="button" class="ov-pill" data-sort="price" onclick="setOvSort('price')">💵 Price Tier</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+      <button type="button" class="btn small" onclick="addOvCustomGroup()">+ New Column</button>
+      <button type="button" class="btn small" id="ovLayoutBtn" onclick="toggleOvLayout()">▦ Stacked / Grid</button>
+      <button type="button" class="btn small" onclick="resetOvCustom()">↺ Reset Auto-Sort</button>
+      <button type="button" class="btn small gold" onclick="toggleOverviewMode()">🎬 Back to Slides</button>
+    </div>
+  </div>
+  <div class="ov-header">
+    <h2 id="ovTitle">Full 100-Card Deck Overview</h2>
+    <span id="ovSub">Drag any card between columns to sort manually · Click any card to inspect or add to slides</span>
+  </div>
+  <div class="ov-board" id="ovBoard"></div>
+</section>
+
+<div class="ov-peek" id="ovPeek" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="ov-peek-box" id="ovPeekBox"></div>
 </div>
 
 <div class="workspace">
@@ -375,6 +479,11 @@ let STATE = {
   active: 0,
   groupFilter: 'ALL',
   deckMeta: null,
+  fullDeck: null,
+  ovSort: 'theme',
+  ovGrid: false,
+  ovCustomCols: {},
+  ovExtraGroups: [],
   slides: []
 };
 
@@ -794,9 +903,40 @@ async function buildCommanderDeckTech(deck, mode) {
   STATE.active = 0;
   STATE.groupFilter = 'ALL';
   STATE.deckMeta = { name: deck.name, commander: cmdSc.name, themes: analysis.themes.map(t => t.name), totalUsd: analysis.totalUsd };
-  setStatus(`✅ Built ${slides.length} slides for ${cmdSc.name} (${mode === 'all' ? 'All Cards Grouped by Theme' : 'Top-5 Deck Tech'})!`);
+  // Save full 100-card roster (Commander + all 99 including lands) for the interactive 100-Card Overview Board
+  const synMap = (cmdEdh && cmdEdh.synMap) || new Map();
+  const fullCards = [];
+  if (deck.commander) {
+    fullCards.push({
+      id: 'cmd-1', name: cmdSc.name, type: cmdSc.type, cmc: cmdSc.cmc, mana: cmdSc.mana,
+      text: cmdSc.oracle, usd: cmdSc.usd, img: cmdSc.img, qty: 1, isCommander: true,
+      syn: null, themeBucket: '👑 Commander'
+    });
+  }
+  if (deck.commander2) {
+    fullCards.push({
+      id: 'cmd-2', name: deck.commander2.name, type: deck.commander2.type || '', cmc: deck.commander2.cmc || 0,
+      mana: deck.commander2.mana || '', text: deck.commander2.text || '', usd: deck.commander2.usd || null,
+      img: deck.commander2.img || '', qty: 1, isCommander: true, syn: null, themeBucket: '👑 Commander'
+    });
+  }
+  (deck.cards || []).forEach((c, idx) => {
+    const isLand = /\bLand\b/.test(c.type || '') && !/\/\//.test(c.type || '');
+    const e = synMap.get((c.name || '').toLowerCase());
+    fullCards.push({
+      id: 'c-' + idx, name: c.name, type: c.type || '', cmc: Number(c.cmc) || 0,
+      mana: c.mana || '', text: c.text || '', usd: c.usd != null ? Number(c.usd) : null,
+      img: c.img || '', qty: Number(c.qty) || 1, isCommander: false,
+      syn: e ? e.syn : null,
+      themeBucket: isLand ? '🌍 Lands' : classifyCardBucket(c, analysis.themes)
+    });
+  });
+  STATE.fullDeck = { name: deck.name, commander: cmdSc.name, totalUsd: analysis.totalUsd, avgMv: analysis.avgMv, cards: fullCards };
+  STATE.ovCustomCols = {};
+  setStatus(`✅ Built ${slides.length} slides + 100-card board for ${cmdSc.name}!`);
   saveState();
   renderAll();
+  if (document.body.classList.contains('mode-overview')) renderOverview();
 }
 
 async function addCardByName(rawName, customRank) {
@@ -1208,6 +1348,163 @@ function copyYouTubeDesc() {
 
 loadState();
 renderAll();
+
+// ---- Full 100-Card Auto-Sort & Drag-and-Drop Overview Board ----
+function toggleOverviewMode() {
+  document.body.classList.toggle('mode-overview');
+  const on = document.body.classList.contains('mode-overview');
+  const btn = $('viewModeBtn');
+  if (btn) btn.textContent = on ? '🎬 Back to Slides' : '🃏 100-Card Board';
+  if (on) renderOverview();
+}
+function setOvSort(mode) {
+  STATE.ovSort = mode;
+  STATE.ovCustomCols = {};
+  saveState();
+  renderOverview();
+}
+function toggleOvLayout() {
+  STATE.ovGrid = !STATE.ovGrid;
+  saveState();
+  renderOverview();
+}
+function resetOvCustom() {
+  STATE.ovCustomCols = {};
+  STATE.ovExtraGroups = [];
+  saveState();
+  renderOverview();
+}
+function addOvCustomGroup() {
+  const name = prompt('Name for your new custom column (e.g. "🏆 Wincons", "✂️ Potential Cuts", "🔥 Combos"):', '🏆 Wincons');
+  if (!name || !name.trim()) return;
+  STATE.ovExtraGroups = STATE.ovExtraGroups || [];
+  if (!STATE.ovExtraGroups.includes(name.trim())) STATE.ovExtraGroups.push(name.trim());
+  saveState();
+  renderOverview();
+}
+function ovBucketOf(c) {
+  if (STATE.ovCustomCols && STATE.ovCustomCols[c.id]) return STATE.ovCustomCols[c.id];
+  const m = STATE.ovSort || 'theme';
+  const isLand = /\bLand\b/.test(c.type || '') && !/\/\//.test(c.type || '');
+  if (c.isCommander) return '👑 Commander';
+  if (m === 'theme') return c.themeBucket || (isLand ? '🌍 Lands' : '⚙️ Synergy & Utility');
+  if (m === 'cmc') {
+    if (isLand) return '🌍 Lands';
+    const mv = Math.max(0, Math.round(c.cmc || 0));
+    return mv >= 7 ? '⚡ 7+ Mana' : `⚡ ${mv} Mana`;
+  }
+  if (m === 'type') {
+    if (isLand) return '🌍 Lands';
+    const t = c.type || '';
+    if (/\bCreature\b/.test(t)) return '🐉 Creatures';
+    if (/\bInstant\b/.test(t)) return '⚡ Instants';
+    if (/\bSorcery\b/.test(t)) return '📜 Sorceries';
+    if (/\bArtifact\b/.test(t)) return '⚙️ Artifacts';
+    if (/\bEnchantment\b/.test(t)) return '✨ Enchantments';
+    if (/\bPlaneswalker\b/.test(t)) return '🌟 Planeswalkers';
+    return '🃏 Other';
+  }
+  if (m === 'synergy') {
+    if (isLand) return '🌍 Lands';
+    if (c.syn == null) return '⚪ No EDHREC Data';
+    if (c.syn >= 0.25) return '🔥 Core Synergy (+25%+)';
+    if (c.syn >= 0.1) return '✨ Strong Fit (+10%+)';
+    if (c.syn >= 0) return '👍 Solid Playable';
+    return '🌶️ Spicy / Off-Meta';
+  }
+  if (m === 'price') {
+    const p = c.usd || 0;
+    if (p >= 20) return '💎 $20+ Heavy Hitters';
+    if (p >= 5) return '💵 $5 – $20';
+    if (p >= 1) return '🪙 $1 – $5';
+    return '🌱 Under $1 Budget';
+  }
+  return c.themeBucket || '🃏 Cards';
+}
+let _ovDragId = null;
+function ovDragStart(id, ev) { _ovDragId = id; if (ev.dataTransfer) { ev.dataTransfer.setData('text/plain', id); ev.dataTransfer.effectAllowed = 'move'; } }
+function ovDragOver(el, ev) { ev.preventDefault(); el.classList.add('drag-over'); }
+function ovDragLeave(el) { el.classList.remove('drag-over'); }
+function ovDrop(groupName, el, ev) {
+  ev.preventDefault(); el.classList.remove('drag-over');
+  const id = (ev.dataTransfer && ev.dataTransfer.getData('text/plain')) || _ovDragId;
+  if (!id) return;
+  STATE.ovCustomCols = STATE.ovCustomCols || {};
+  STATE.ovCustomCols[id] = groupName;
+  saveState();
+  renderOverview();
+}
+function ovOpenPeek(id) {
+  const fd = STATE.fullDeck; if (!fd) return;
+  const c = fd.cards.find(x => x.id === id); if (!c) return;
+  const allGroups = [...new Set([...(STATE.ovExtraGroups || []), ...fd.cards.map(ovBucketOf)])];
+  const curGrp = ovBucketOf(c);
+  $('ovPeekBox').innerHTML = `
+    <div>${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}">` : `<div style="padding:30px;background:#0b0f1b;border-radius:12px;">${esc(c.name)}</div>`}</div>
+    <div style="display:flex;flex-direction:column;gap:10px;justify-content:space-between;">
+      <div>
+        <h3 style="font-family:'Cinzel',serif;font-size:1.3rem;color:#fff;">${esc(c.name)}</h3>
+        <div style="font-size:0.82rem;color:var(--muted);margin:3px 0 8px;">${esc(c.type)}${c.usd ? ` · <b style="color:var(--green)">$${c.usd.toFixed(2)}</b>` : ''}${c.syn != null ? ` · <b style="color:var(--gold)">+${Math.round(c.syn * 100)}% synergy</b>` : ''}</div>
+        <div style="font-size:0.86rem;line-height:1.45;color:#dbe3f7;background:#090c16;padding:10px 12px;border-radius:10px;white-space:pre-line;max-height:210px;overflow:auto;">${esc(c.text || '(No rules text cached)')}</div>
+      </div>
+      <div style="display:grid;gap:8px;">
+        <label style="font-size:0.75rem;color:var(--muted);font-weight:700;">Move to Column / Group:
+          <select style="margin-top:4px;" onchange="STATE.ovCustomCols['${esc(c.id)}']=this.value; saveState(); renderOverview(); $('ovPeek').classList.remove('show');">
+            ${allGroups.map(g => `<option value="${esc(g)}" ${g === curGrp ? 'selected' : ''}>${esc(g)}</option>`).join('')}
+          </select>
+        </label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn gold small" onclick="$('ovPeek').classList.remove('show'); toggleOverviewMode(); addCardByName(${JSON.stringify(c.name).replace(/"/g,'&quot;')});">➕ Open as Breakdown Slide</button>
+          <button class="btn small" onclick="$('ovPeek').classList.remove('show')">Close</button>
+        </div>
+      </div>
+    </div>`;
+  $('ovPeek').classList.add('show');
+}
+function renderOverview() {
+  document.querySelectorAll('#ovSortPills .ov-pill').forEach(b => b.classList.toggle('on', b.dataset.sort === (STATE.ovSort || 'theme')));
+  const fd = STATE.fullDeck;
+  if (!fd || !fd.cards || !fd.cards.length) {
+    $('ovTitle').textContent = 'Full 100-Card Deck Overview';
+    $('ovSub').textContent = 'Pick a deck at the top of 🎬 Studio and click "Deck Tech (Top 5)" or "Full Deck (All Cards by Theme)" — or load Sample Deck Tech first!';
+    $('ovBoard').innerHTML = '';
+    return;
+  }
+  const totalCount = fd.cards.reduce((a, c) => a + (c.qty || 1), 0);
+  $('ovTitle').textContent = `${fd.name} (${totalCount} Cards)`;
+  $('ovSub').textContent = `Commander: ${fd.commander} · Est. ~$${Math.round(fd.totalUsd || 0)} · Avg MV ${fd.avgMv || '—'} · Drag any card between columns or click to inspect`;
+  const cols = new Map();
+  (STATE.ovExtraGroups || []).forEach(g => cols.set(g, []));
+  fd.cards.forEach(c => {
+    const b = ovBucketOf(c);
+    if (!cols.has(b)) cols.set(b, []);
+    cols.get(b).push(c);
+  });
+  // Sort cards within each column cleanly (by CMC then name, or price desc in price mode)
+  for (const arr of cols.values()) {
+    arr.sort((a, b) => STATE.ovSort === 'price' ? ((b.usd || 0) - (a.usd || 0)) : STATE.ovSort === 'synergy' ? ((b.syn ?? -9) - (a.syn ?? -9)) : ((a.cmc || 0) - (b.cmc || 0) || a.name.localeCompare(b.name)));
+  }
+  // Keep Commander first and Lands last
+  const entries = [...cols.entries()].sort(([a], [b]) => {
+    if (a === '👑 Commander') return -1; if (b === '👑 Commander') return 1;
+    if (a === '🌍 Lands') return 1; if (b === '🌍 Lands') return -1;
+    return 0;
+  });
+  $('ovBoard').innerHTML = entries.map(([grp, list]) => {
+    const cnt = list.reduce((a, c) => a + (c.qty || 1), 0);
+    const stackCls = STATE.ovGrid ? 'ov-stack grid' : ('ov-stack' + (list.length > 10 ? ' dense' : ''));
+    return `<div class="ov-col" ondragover="ovDragOver(this,event)" ondragleave="ovDragLeave(this)" ondrop="ovDrop(${JSON.stringify(grp).replace(/"/g,'&quot;')},this,event)">
+      <div class="ov-col-head"><span>${esc(grp)}</span><small>${cnt}</small></div>
+      <div class="${stackCls}">
+        ${list.map(c => `<div class="ov-card" draggable="true" ondragstart="ovDragStart('${esc(c.id)}',event)" onclick="ovOpenPeek('${esc(c.id)}')" title="${esc(c.name)}">
+          ${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">` : `<div class="ov-fb">${esc(c.name)}</div>`}
+          ${c.qty > 1 ? `<span class="ov-badge">×${c.qty}</span>` : ''}
+          ${c.usd ? `<span class="ov-price">$${c.usd.toFixed(0)}</span>` : ''}
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
 
 window.addEventListener('message', async ev => {
   const d = ev && ev.data;
