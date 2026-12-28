@@ -98,6 +98,7 @@ function liveMsg(m) {
     if (m.t === 'paused') { LIVE.paused = m.paused || null; liveSeatBanner(); return; }
     if (m.t === 'snap') { if (typeof authOnSnap === 'function') authOnSnap(m.snap); return; }
     if (m.t === 'prompt') { if (typeof authOnPrompt === 'function') authOnPrompt(m); return; }
+    if (m.t === 'botchat') { if (typeof liveChatAdd === 'function') liveChatAdd(m.entry, !m.entry.counter); return; } // what a computer player on the server says (server mode)
     if (m.t === 'kicked') { const code = LIVE.code; liveForget(code); liveLeave(); if (typeof closeModal === 'function') closeModal(); toast(m.reason || 'The host removed you from the lobby.'); return; }
     if (m.t === 'hello') {
         LIVE.seat = m.you; LIVE.token = m.token || ''; LIVE.players = m.players; LIVE.infos = m.infos || []; LIVE.cfg = m.cfg; LIVE.status = m.status; LIVE.paused = m.paused || null; LIVE.isPublic = !!m.isPublic;
@@ -183,7 +184,7 @@ function liveOnDec(m) {
     if (m.seq !== undefined) {
         if (LIVE.seqSeen.has(m.seq)) return;
         // A decision arrived with a number past the one expected: one went missing on the way. Do not feed it (the order matters); reconnect and ask for everything from the one expected.
-        if (m.seq > LIVE.nextSeq && !LIVE.loading && !LIVE.resume && LIVE.on) { console.warn(`live: expected decision ${LIVE.nextSeq}, got ${m.seq}: asking the room again`); if (typeof liveDead === 'function') liveDead('a decision went missing'); return; }
+        if (m.seq > LIVE.nextSeq && !LIVE.loading && !LIVE.resume && LIVE.on && !(typeof authIsOn === 'function' && authIsOn())) { console.warn(`live: expected decision ${LIVE.nextSeq}, got ${m.seq}: asking the room again`); if (typeof liveDead === 'function') liveDead('a decision went missing'); return; }
         LIVE.seqSeen.add(m.seq); LIVE.nextSeq = Math.max(LIVE.nextSeq, m.seq + 1);
     }
     LIVE.log.push(m);
@@ -204,6 +205,7 @@ function liveFeed(m, replay) {
         const w = LIVE.waiters.get(d.n); if (w) { LIVE.waiters.delete(d.n); w(d.v); }
         return;
     }
+    if (typeof authIsOn === 'function' && authIsOn()) return; // the server owns the game: it carries these out itself, this browser only shows what comes back
     if (d.k === 'da' && d.yes) { LIVE.queue.push(m); if (!replay) liveDrive(); return; } // an accepted deal: made at the same point everywhere (16l-live-extras.js)
     if (d.k === 'sp') { LIVE.queue.push(m); if (!replay) liveDrive(); return; } // a stops change: carried out at the same point everywhere (16l-live-extras.js)
     if (d.k === 'c') { if (replay) { LIVE.queue.push(m); return; } liveConcedeApply(d.s !== undefined ? d.s : m.from); return; }
@@ -742,11 +744,11 @@ async function liveSetDeck() {
     if (!i && i !== '0') { toast('Pick a deck first.'); return; }
     LIVE.deckIdx = String(i); // the lobby redraws when the server answers; keep the pick
     let deckPayload = null;
-    if (String(i).startsWith('v:') && typeof buildVerifiedDeck === 'function') {
+    if (String(i).startsWith('v:')) {
         const key = String(i).slice(2);
         toast('Loading starter deck…');
         try {
-            const built = await buildVerifiedDeck(key);
+            const built = await verifiedToOppDeck(key);
             if (built) deckPayload = liveSerializeDeck(built);
         } catch (e) { toast('Could not load starter deck: ' + (e.message || e)); return; }
     } else {

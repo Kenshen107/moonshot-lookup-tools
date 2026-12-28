@@ -1,0 +1,11 @@
+// Spellslinger Duels - rules pack lea7 (2026-12-24): Limited Edition Alpha / Beta, batch 7: the combat-window cards. Engine: 15zz-lea7.js (CMD ids start with lea7_).
+// Blaze of Glory, Camouflage, False Orders, Raging River, Forcefield.
+clx('Cast ~ only during combat before blockers are declared.', R => { R.lea7Win = 'before'; R.lea7Tgt = 'defender'; });
+clx('Target creature defending player controls can block any number of creatures this turn. It blocks each attacking creature this turn if able.', R => { R.spell = [cmd('lea7_blaze')]; });
+clx('Cast ~ only during your declare attackers step.', R => { R.lea7Win = 'declare'; });
+clx('This turn, instead of declaring blockers, each defending player chooses any number of creatures they control and divides them into a number of piles equal to the number of attacking creatures for whom that player is the defending player. Creatures those players control that can block additional creatures may likewise be put into additional piles. Assign each pile to a different one of those attacking creatures at random. Each creature in a pile that can block the creature that pile is assigned to does so.', R => { R.spell = [cmd('lea7_camo')]; });
+clx('Cast ~ only during the declare blockers step.', R => { R.lea7Win = 'blockers'; R.lea7Tgt = 'defender'; });
+clx('Remove target creature defending player controls from combat. Creatures it was blocking that had become blocked by only that creature this combat become unblocked. You may have it block an attacking creature of your choice.', R => { R.spell = [cmd('lea7_orders')]; });
+clx('Whenever one or more creatures you control attack, each defending player divides all creatures without flying they control into a "left" pile and a "right" pile. Then, for each attacking creature you control, choose "left" or "right." That creature can\'t be blocked this combat except by creatures with flying and creatures in a pile with the chosen label.', R => { R.trig.push({ ev: 'attacks', fn: 'lea7_anyAtk', effects: [cmd('lea7_river')] }); });
+clx('{1}: The next time an unblocked creature of your choice would deal combat damage to you this turn, prevent all but 1 of that damage.', (R, m, ctx) => { act(R, ctx.line, '{1}', [cmd('lea7_ff')]); });
+registerRules({ name: 'lea7', effects: [], triggers: [], examples: [] });

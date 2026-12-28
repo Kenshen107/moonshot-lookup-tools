@@ -63,7 +63,7 @@ Object.assign(CMD, {
     async c_oaka(P, e, t, src) { if (await c_payCtr(P, P.bf.filter(x => !/\bLand\b/.test(x.card.type)), `${src.card.name}: remove a counter from a nonland permanent you control`)) drawCards(P, 1); },
     // Ardyn: exile a creature card from a graveyard; a 5/5 black Demon copy
     async c_ardyn(P, e, t, src) {
-        const pool = []; G.players.forEach(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type)).forEach(c => pool.push(c)));
+        const pool = []; G.players.forEach(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type)).forEach(c => pool.push(c)));
         if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: exile a creature card from a graveyard?`, { optional: true }); if (!c) return;
         G.players.forEach(X => pull(X.gy, c)); c.exiledBy2 = src.uid; P.exile.push(c);
@@ -365,7 +365,7 @@ Object.assign(CMD, {
     },
     // Xu-Ifit, Osteoharmonist: a creature card returns as a Skeleton with no abilities
     async c_xuifit(P, e, t, src) {
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card from your graveyard to the battlefield`, { optional: true }); if (!c) return;
         c.front = c.card; c.card = { ...c.card, text: '', type: c.card.type.replace(/\s—.*$/, '') + ' — Skeleton ' + (c.card.type.split('—')[1] || '').trim() };
         reanimateFrom(P, P, c); log(`${c.card.name} is a Skeleton with no abilities.`);
@@ -465,7 +465,7 @@ Object.assign(CMD, {
     },
     // Captain N'ghathrod: an artifact or creature card put into an opponent's graveyard from their library this turn
     async c_nghathrod(P, e, t, src) {
-        const pool = []; foes(P).forEach(F => F.gy.filter(c => c.c_milledTurn === G.turn && /\b(Artifact|Creature)\b/.test(c.card.type)).forEach(c => pool.push([F, c])));
+        const pool = []; foes(P).forEach(F => gsT(F.gy).filter(c => c.c_milledTurn === G.turn && /\b(Artifact|Creature)\b/.test(c.card.type)).forEach(c => pool.push([F, c])));
         if (!pool.length) return;
         const c = await pickOwn(P, pool.map(a => a[1]), `${src.card.name}: put an artifact or creature card milled this turn onto the battlefield under your control`, { optional: true }); if (!c) return;
         const F = pool.find(a => a[1] === c)[0]; reanimateFrom(P, F, c);
@@ -527,7 +527,7 @@ Object.assign(CMD, {
     },
     // Olivia, Crimson Bride: a creature card returns tapped and attacking; it is exiled once you control no legendary Vampire
     async c_olivia(P, e, t, src) {
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length || !onBf(src.uid)) return;
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length || !onBf(src.uid)) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card from your graveyard to the battlefield tapped and attacking`, { optional: true }); if (!c) return;
         pull(P.gy, c); putOntoBattlefield(P, c, true); G.attackers.push(c.uid); c.c_exileNoVamp = true; if (src.atkTo !== undefined) c.atkTo = src.atkTo;
         log(`${c.card.name} enters tapped and attacking.`);
@@ -555,7 +555,7 @@ Object.assign(CMD_SCORE, { c_rydia: () => 6, c_oona: () => 4, c_gogo: () => 3, c
 Object.assign(CMD, {
     // Rydia, Summoner of Mist: a Saga card with mana value X returns with a finality counter and haste
     async c_rydia(P, e, t, src) {
-        const X = Number(e.x); const pool = P.gy.filter(c => /\bSaga\b/.test(c.card.type) && (c.card.cmc || 0) === X); if (!pool.length) return;
+        const X = Number(e.x); const pool = gsT(P.gy).filter(c => /\bSaga\b/.test(c.card.type) && (c.card.cmc || 0) === X); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a Saga card with mana value ${X} from your graveyard`, { optional: true }); if (!c) return;
         pull(P.gy, c); putOntoBattlefield(P, c, false); c.ctr.finality = 1; c.tkw.push('haste'); c.ctr.lore = 1; sagaChapter(P, c);
         log(`${c.card.name} gets a finality counter.`);

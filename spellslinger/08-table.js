@@ -140,7 +140,7 @@ function permHTML(o, count = 1) {
     if (count > 1) cls.push('pile');
     const cols = o.card.colors || [];
     const cc = cols.length > 1 ? 'var(--gold)' : cols.length === 1 ? `var(--mana-${cols[0]})` : 'var(--mana-C)';
-    return `<button type="button" class="${cls.join(' ')}" data-uid="${o.uid}" style="--cc:${cc}" onclick="permClick(${o.uid})" title="${esc(o.card.name)}${count > 1 ? ` ×${count}` : ''}">${cardImg(o.card)}${o.tapped ? '<span class="tap-ico" aria-hidden="true">↪</span>' : ''}<span class="pname">${esc(o.card.name.split(',')[0])}</span><span class="chips">${chips.join('')}</span>${kwBadgesHTML(o)}${pt}${blockLabel || atkLabel}${count > 1 ? `<span class="pile-n">×${count}</span>` : ''}</button>`;
+    return `<button type="button" class="${cls.join(' ')}" data-uid="${o.uid}" style="--cc:${cc}" onclick="permClick(${o.uid})" title="${esc(o.card.name)}${count > 1 ? ` ×${count}` : ''}">${cardImg(o.card)}${o.tapped ? '<span class="tap-ico" aria-hidden="true">↪</span>' : ''}<span class="stb" aria-hidden="true"></span><span class="pname">${esc(o.card.name.split(',')[0])}</span><span class="chips">${chips.join('')}</span>${kwBadgesHTML(o)}${pt}${blockLabel || atkLabel}${count > 1 ? `<span class="pile-n">×${count}</span>` : ''}</button>`;
 }
 // Identical permanents share one pile (lands and others from 2, creatures
 // from 3). Only un-pile permanents that are individually selectable in the
@@ -388,6 +388,7 @@ function barMenu(i) {
     const P = G.players[i];
     menuSheet(you(P) ? 'You' : esc(P.name), `<div class="menu-list">
         <button class="btn" onclick="closeSheet(); playerSheet(${i})">🧮 Life, poison, energy and experience</button>
+        ${G.ante && G.ante.length ? '<button class="btn" onclick="closeSheet(); showAnte()">🎲 The ante</button>' : ''}
         ${you(P) ? `<button class="btn danger" onclick="closeSheet(); concede()">${uiIco('act-concede', '🏳️', 18)} Concede</button><button class="btn" onclick="forceExitGame()">🚪 Exit to menu (failsafe)</button>` : `<p class="note">${esc(P.deckName)}${P.source ? ` · ${esc(P.source)}` : ''}</p>`}</div>`);
 }
 // Phones: the game menu (log, trackers, paying mana, concede) and the full log
@@ -395,6 +396,7 @@ function gameMenu() {
     const myI = me() ? me().i : 0, foeI = foe() ? foe().i : 1;
     menuSheet('Game', `<div class="menu-list">
         <button class="btn" onclick="logSheet()">📜 Game log</button>
+        ${G.ante && G.ante.length ? '<button class="btn" onclick="closeSheet(); showAnte()">🎲 The ante</button>' : ''}
         <button class="btn" onclick="closeSheet(); boardOverview(${myI})">👁 Board: every creature</button>
         <button class="btn" onclick="closeSheet(); playerSheet(${myI})">🧮 Your life & counters</button>
         <button class="btn" onclick="closeSheet(); tapAllLands()">💧 Tap all my lands (float the mana)</button>
@@ -705,7 +707,7 @@ function midControlsHTML() {
         const hint = nextStepHint();
         const hintHTML = hint ? `<span class="hint">${esc(hint)}</span>` : '';
         if (G.phase === 'main1') {
-            const canAtk = me().bf.some(canAttackWith) || !!forcedCombatNote(me());
+            const canAtk = me().bf.some(canAttackWith) || !!forcedCombatNote(me()) || (typeof leaStatueReady === 'function' && leaStatueReady(me()));
             // No attackers: hide Go to combat, but keep Through combat (beginning-of-combat triggers and the second main phase still matter)
             if (!canAtk) return `${hintHTML}<button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
             return `${hintHTML}<button class="btn primary act-go" onclick="goToCombat()">${uiIco('phase-combat', '⚔️', 18)} Go to combat</button><button class="btn skip-combat-btn" onclick="throughCombat()" title="Go through combat without attacking (combat abilities still happen), then your second main phase">⏭️ <span class="sc-full">Through combat to </span>Main 2</button>`;
@@ -731,7 +733,7 @@ function handHTML() {
     const P = viewP();
     // Cards you may play from exile this turn sit at the end of your hand, marked
     const top = P.library[P.library.length - 1];
-    const topCard = top && (topCastOk(P, top) || pitTop(P) === top || mayLookTop(P)) ? [top] : [];
+    const topCard = top && (topCastOk(P, top) || (typeof afGaleaOk === 'function' && afGaleaOk(P, top)) || pitTop(P) === top || mayLookTop(P)) ? [top] : [];
     const extraLands = MAIN.includes(G.phase) && G.active === seatNow() ? extraLandZones(P).filter(o => !topCard.includes(o)) : [];
     const gyModes = P.gy.filter(o => castAsOk(P, o, 'blitz') || castAsOk(P, o, 'disturb') || castAsOk(P, o, 'retrace') || castAsOk(P, o, 'beam') || lockerOk(P, o));
     return [...P.hand, ...P.exile.filter(o => o.playUntil >= G.turn || o.advReady || (o.foretoldTurn && o.foretoldTurn < G.turn) || (o.warpedTurn && o.warpedTurn < G.turn)), ...topCard, ...extraLands, ...gyModes].map(o => {

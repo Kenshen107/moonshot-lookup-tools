@@ -92,7 +92,7 @@ Object.assign(CMD, {
     },
     // Excava, the Risen Past: a finality counter, and it's a 1/1 Spirit creature with flying in addition to its other types
     async excava(P, e, t, src) {
-        const pool = P.gy.filter(x => nonlandCard(x.card) && (x.card.cmc || 0) <= 3 && /Artifact|Creature|Enchantment/.test(x.card.type) && !/\bAura\b/.test(x.card.type));
+        const pool = gsT(P.gy).filter(x => nonlandCard(x.card) && (x.card.cmc || 0) <= 3 && /Artifact|Creature|Enchantment/.test(x.card.type) && !/\bAura\b/.test(x.card.type));
         const pick = await pickOwn(P, pool, `${src.card.name}: return a card with mana value 3 or less to the battlefield`, { optional: true });
         if (!pick) return;
         reanimateFrom(P, P, pick);
@@ -125,7 +125,7 @@ Object.assign(CMD, {
     // Guardian Scalelord
     async scalelord(P, e, t, src) {
         const X = pow(src);
-        const pool = P.gy.filter(x => nonlandCard(x.card) && !['instant', 'sorcery'].includes(rulesFor(x.card).kind) && (x.card.cmc || 0) <= X);
+        const pool = gsT(P.gy).filter(x => nonlandCard(x.card) && !['instant', 'sorcery'].includes(rulesFor(x.card).kind) && (x.card.cmc || 0) <= X);
         const pick = await pickOwn(P, pool, `${src.card.name}: return a nonland permanent card with mana value ${X} or less`, { optional: true });
         if (pick) reanimateFrom(P, P, pick);
     },
@@ -159,7 +159,7 @@ Object.assign(CMD, {
     },
     // Mistveil Plains
     async gyToBottom(P, e, t, src) {
-        const pick = await pickOwn(P, P.gy, `${src.card.name}: put a card from your graveyard on the bottom of your library`, { rank: (a, b) => (a.card.cmc || 0) - (b.card.cmc || 0) });
+        const pick = await pickOwn(P, gsT(P.gy), `${src.card.name}: put a card from your graveyard on the bottom of your library`, { rank: (a, b) => (a.card.cmc || 0) - (b.card.cmc || 0) });
         if (!pick) return;
         pull(P.gy, pick); P.library.unshift(pick);
         log(`${pick.card.name} goes on the bottom of ${you(P) ? 'your' : `${P.name}'s`} library.`);
@@ -167,8 +167,8 @@ Object.assign(CMD, {
     // Perpetual Timepiece
     async shuffleGyBack(P, e, t, src) {
         let take = [];
-        if (P.isAI || AUTOPLAY) take = P.gy.slice();
-        else { let pool = P.gy.slice(); for (;;) { if (!pool.length) break; const pick = await pickCard(P, pool, `${src.card.name}: shuffle cards from your graveyard into your library (or stop)`, { optional: true }); if (!pick) break; take.push(pick); pool = pool.filter(x => x !== pick); } }
+        if (P.isAI || AUTOPLAY) take = gsT(P.gy).slice();
+        else { let pool = gsT(P.gy).slice(); for (;;) { if (!pool.length) break; const pick = await pickCard(P, pool, `${src.card.name}: shuffle cards from your graveyard into your library (or stop)`, { optional: true }); if (!pick) break; take.push(pick); pool = pool.filter(x => x !== pick); } }
         take.forEach(x => { pull(P.gy, x); P.library.push(x); });
         shuffle(P.library);
         log(`${P.name} ${you(P) ? 'shuffle' : 'shuffles'} ${take.length} card${take.length === 1 ? '' : 's'} from ${you(P) ? 'your' : 'their'} graveyard into ${you(P) ? 'your' : 'their'} library.`);
@@ -176,7 +176,7 @@ Object.assign(CMD, {
     spiritsDouble(P) { P.bf.filter(x => hasType(x, 'Spirit')).forEach(x => { x.tkw.push('doublestrike', 'vigilance'); }); log('Spirits you control gain double strike and vigilance until end of turn.'); },
     // Quintorius, Loremaster
     async quintoriusExile(P, e, t, src) {
-        const pool = P.gy.filter(x => nonlandCard(x.card) && !/\bCreature\b/.test(x.card.type));
+        const pool = gsT(P.gy).filter(x => nonlandCard(x.card) && !/\bCreature\b/.test(x.card.type));
         const pick = await pickOwn(P, pool, `${src.card.name}: exile a noncreature, nonland card from your graveyard`, { optional: true });
         if (!pick) return;
         pull(P.gy, pick); P.exile.push(pick); src.exiledWith = [...(src.exiledWith || []), pick];
@@ -215,7 +215,7 @@ Object.assign(CMD, {
     // Venerable Warsinger
     async warsinger(P, e, t, src) {
         const X = (G.ctxRaw && G.ctxRaw.n) || 0;
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type) && (x.card.cmc || 0) <= X);
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type) && (x.card.cmc || 0) <= X);
         const pick = await pickOwn(P, pool, `${src.card.name}: return a creature card with mana value ${X} or less`, { optional: true });
         if (pick) reanimateFrom(P, P, pick);
     },
@@ -391,7 +391,7 @@ Object.assign(CMD, {
     },
     bullPump(P, e, t, src) { const sp = G.ctxRaw && G.ctxRaw.o; const n = sp ? (sp.card.cmc || 0) : 0; if (n && onBf(src.uid)) { src.tp += n; log(`${src.card.name} gets +${n}/+0 until end of turn.`); } },
     async bullAttack(P, e, t, src) {
-        const pool = P.gy.filter(x => ['instant', 'sorcery'].includes(Rx(x).kind) && Rx(x).support !== 'none');
+        const pool = gsT(P.gy).filter(x => ['instant', 'sorcery'].includes(Rx(x).kind) && Rx(x).support !== 'none');
         const pick = await pickOwn(P, pool, `${src.card.name}: exile an instant or sorcery card from your graveyard and copy it`, { optional: true });
         if (!pick) return;
         pull(P.gy, pick); P.exile.push(pick); exiledOwn(P);
@@ -422,7 +422,7 @@ Object.assign(CMD, {
         if (src.card && Rx(src).suspend) src.suspendAfter = 3;
     },
     async surgeToVictory(P, e, t, src) {
-        const pool = P.gy.filter(x => ['instant', 'sorcery'].includes(Rx(x).kind));
+        const pool = gsT(P.gy).filter(x => ['instant', 'sorcery'].includes(Rx(x).kind));
         const pick = await pickOwn(P, pool, `${src.card.name}: exile an instant or sorcery card from your graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (!pick) return;
         pull(P.gy, pick); P.exile.push(pick); exiledOwn(P);
@@ -677,9 +677,9 @@ Object.assign(CMD, {
     async shuffleBack3(P, e, t, src) {
         const X = t && t.p ? t.p : P;
         let take = [];
-        if (X.isAI || AUTOPLAY) take = X.gy.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, X === P ? 0 : 3);
-        else { let pool = X.gy.slice(); for (let k = 0; k < 3 && pool.length; k++) { const pick = await pickCard(X, pool, `${src.card.name}: shuffle up to three cards from your graveyard into your library (or stop)`, { optional: true }); if (!pick) break; take.push(pick); pool = pool.filter(x => x !== pick); } }
-        if (X.isAI && X === P) take = X.gy.slice(0, 3);
+        if (X.isAI || AUTOPLAY) take = gsT(X.gy).slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, X === P ? 0 : 3);
+        else { let pool = gsT(X.gy).slice(); for (let k = 0; k < 3 && pool.length; k++) { const pick = await pickCard(X, pool, `${src.card.name}: shuffle up to three cards from your graveyard into your library (or stop)`, { optional: true }); if (!pick) break; take.push(pick); pool = pool.filter(x => x !== pick); } }
+        if (X.isAI && X === P) take = gsT(X.gy).slice(0, 3);
         take.forEach(x => { pull(X.gy, x); X.library.push(x); });
         shuffle(X.library);
         log(`${X.name} ${you(X) ? 'shuffle' : 'shuffles'} ${take.length} card${take.length === 1 ? '' : 's'} into ${you(X) ? 'your' : 'their'} library.`);
@@ -731,7 +731,7 @@ TRIG_FN.breena = (o, ctx) => {
 };
 TRIG_FN.calligrapher = (o, ctx) => { const a = (ctx.list || [])[0]; if (!a) return false; const d = gAttackDefender(a.owner); return d != null && d !== o.owner; };
 TRIG_FN.attackedByTwo = (o, ctx) => { const l = (ctx.list || []).filter(x => x.owner !== o.owner); return l.length >= 2 && gAttackDefender(l[0].owner) === o.owner; };
-TRIG_FN.enchantedAttack = (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner && allPerms().some(a => a.attachedTo === x.uid && a.owner === o.owner && isAuraLike(a)));
+TRIG_FN.enchantedAttack = (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner && attachmentsOf(x.uid).some(a => a.owner === o.owner && isAuraLike(a)));
 TRIG_FN.enchantedDies = (o, ctx) => { const n = allPerms().filter(a => a.attachedTo === ctx.o.uid && a.owner === o.owner && isAuraLike(a)).length; const any = allPerms().some(a => a.attachedTo === ctx.o.uid && isAuraLike(a)); if (!any) return false; ctx.o._hatefulN = n; return true; };
 TRIG_FN.auraOnModified = (o, ctx) => { const t = ctx.target; const x = t && t.o; return !!x && x.owner === o.owner && (x.counters > 0 || Object.values(x.ctr || {}).some(v => v > 0) || allPerms().some(a => a.attachedTo === x.uid)); };
 COUNT_EXTRA.push([/^(?:the number of )?instant and sorcery cards in your graveyard$/, () => o => G.players[o.owner].gy.filter(x => ['instant', 'sorcery'].includes(Rx(x).kind)).length]);
@@ -817,7 +817,7 @@ Object.assign(CMD, {
         const before = P.bf.length;
         await applyEffect(P, INKLING(1), null, src);
         const tok = P.bf.length > before ? P.bf[P.bf.length - 1] : null; if (!tok) return;
-        const pool = P.gy.filter(x => hasType(x, 'Aura') || hasType(x, 'Equipment'));
+        const pool = gsT(P.gy).filter(x => hasType(x, 'Aura') || hasType(x, 'Equipment'));
         const pick = await pickOwn(P, pool, `${src.card.name}: return an Aura or Equipment card to the battlefield attached to the Inkling (or none)`, { optional: true });
         if (pick) { reanimateFrom(P, P, pick); pick.attachedTo = tok.uid; log(`${pick.card.name} is attached to ${tok.card.name}.`); }
     },
@@ -903,7 +903,7 @@ Object.assign(CMD, {
         const toBf = P.isAI || AUTOPLAY || P.bf.some(isCreature) && await askYes(P, `${src.card.name}: put ${aura.card.name} onto the battlefield? (Otherwise it goes to your hand.)`, { card: aura.card, yes: 'Battlefield', no: 'Hand' });
         if (toBf && P.bf.some(isCreature)) { putOntoBattlefield(P, aura); await attachTo(P, aura); } else { P.hand.push(aura); log(`${aura.card.name} goes to ${you(P) ? 'your' : 'their'} hand.`); }
     },
-    windsOfRath() { allPerms().filter(c => isCreature(c) && !allPerms().some(a => a.attachedTo === c.uid && isAuraLike(a)) && !has(c, 'indestructible')).forEach(c => { dieOrLeave(c, 'gy'); }); log('Each creature that isn\'t enchanted is destroyed.'); },
+    windsOfRath() { allPerms().filter(c => isCreature(c) && !attachmentsOf(c.uid).some(a => isAuraLike(a)) && !has(c, 'indestructible')).forEach(c => { dieOrLeave(c, 'gy'); }); log('Each creature that isn\'t enchanted is destroyed.'); },
     async replenish(P) {
         for (const x of P.gy.filter(c => /\bEnchantment\b/.test(c.card.type))) {
             if (hasType(x, 'Aura')) { if (!allPerms().some(isCreature)) continue; reanimateFrom(P, P, x); await attachTo(P, x); } else reanimateFrom(P, P, x);
@@ -946,7 +946,7 @@ Object.assign(CMD, {
     dinaBrew(P, e, t, src) { const x = G.lastSacPow || 0; gainLifeFor(P, x); if (t && t.o && onBf(t.o.uid) && x > 0) { const got = putCounters(t.o, x, P); log(`${t.o.card.name} gets ${got} +1/+1 counter${got === 1 ? '' : 's'}.`); } },
     dinaPump(P, e, t, src) { const x = G.lastSacPow || 0; if (onBf(src.uid)) { src.tp += x; log(`${src.card.name} gets +${x}/+0 until end of turn.`); } },
     async feralAppetite(P, e, t, src) {
-        const pool = G.players.flatMap(X => X.gy.map(c => ({ c, X })));
+        const pool = G.players.flatMap(X => gsT(X.gy).map(c => ({ c, X })));
         if (!pool.length) return;
         let pick;
         if (P.isAI || AUTOPLAY) pick = pool.slice().sort((a, b) => ((/\bCreature\b/.test(b.c.card.type) ? 1 : 0) - (/\bCreature\b/.test(a.c.card.type) ? 1 : 0)) || ((b.X !== P) - (a.X !== P)))[0];
@@ -998,7 +998,7 @@ Object.assign(CMD, {
     sanguinistMark(P, e, t, src) { const x = t && t.o; if (!x || !onBf(x.uid)) return; x.tkw.push('deathtouch'); x.sanguinistFor = { uid: src.uid, turn: G.turn }; log(`${x.card.name} gains deathtouch until end of turn.`); },
     async witchMoors(P, e, t, src) {
         for (const F of foes(P)) { const pick = await chooseFrom(F, F.bf.filter(isCreature), `${src.card.name}: sacrifice a creature`); if (pick) { fire('sacrificed', { o: pick }); log(`${F.name} ${you(F) ? 'sacrifice' : 'sacrifices'} ${pick.card.name}.`); dieOrLeave(pick, 'gy'); } }
-        const pick = await pickOwn(P, P.gy.filter(x => /\bCreature\b/.test(x.card.type)), `${src.card.name}: return a creature card from your graveyard to your hand (or none)`, { optional: true });
+        const pick = await pickOwn(P, gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type)), `${src.card.name}: return a creature card from your graveyard to your hand (or none)`, { optional: true });
         if (pick) { pull(P.gy, pick); P.hand.push(pick); log(`${pick.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`); }
     },
     async charmSacDraw(P, e, t, src) {

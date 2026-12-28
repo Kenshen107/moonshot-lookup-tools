@@ -208,7 +208,7 @@ Object.assign(CMD, {
     loseOpps(P, e) { foes(P).forEach(F => { F.life -= e.n; F.lostTurn = G.turn; fire('loseLife', { P: F, n: e.n }); }); log(`Each opponent loses ${e.n} life.`); },
     async doomCombat(P, e, t, src) { const x = t && t.o; if (!x || !onBf(x.uid)) return; x.tkw.push('menace'); await applyChoiceEffect(P, { t: 'connive', target: 'creature' }, src, { o: x }); },
     async timePlatform(P, e, t, src) {
-        const pool = P.gy.filter(x => !/\bLand\b/.test(x.card.type) && Rx(x).support !== 'none');
+        const pool = gsT(P.gy).filter(x => !/\bLand\b/.test(x.card.type) && Rx(x).support !== 'none');
         const pick = await pickOwn(P, pool, `${src.card.name}: exile a nonland card from your graveyard with two time counters on it`, { optional: false, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (!pick) return;
         pull(P.gy, pick); P.exile.push(pick); pick.ctr = pick.ctr || {}; pick.ctr.time = 2; pick.suspended = true;
@@ -241,7 +241,7 @@ Object.assign(CMD, {
     },
     async zemoAttack(P, e, t, src) {
         const X = Math.max(0, pow(src));
-        const pool = P.gy.filter(x => ['instant', 'sorcery'].includes(Rx(x).kind) && (x.card.cmc || 0) <= X && Rx(x).support !== 'none' && canPay(P, x));
+        const pool = gsT(P.gy).filter(x => ['instant', 'sorcery'].includes(Rx(x).kind) && (x.card.cmc || 0) <= X && Rx(x).support !== 'none' && canPay(P, x));
         const pick = await pickOwn(P, pool, `${src.card.name}: cast an instant or sorcery card with mana value ${X} or less from your graveyard (or none)`, { optional: true });
         if (!pick) return;
         pick.exileAfter = true;
@@ -435,7 +435,7 @@ Object.assign(CMD, {
         G.attackers.map(u => onBf(u)).filter(a => a && a !== src && a.owner === P.i).forEach(a => { a.tp += 2; }); log('Other attacking creatures get +2/+0 until end of turn.');
     },
     async portalExile(P, e, t, src) {
-        const pool = foes(P).flatMap(F => F.gy.map(c => ({ c, F })));
+        const pool = foes(P).flatMap(F => gsT(F.gy).map(c => ({ c, F })));
         if (!pool.length) return;
         let pick;
         if (P.isAI || AUTOPLAY) pick = pool.sort((a, b) => ((/\bCreature\b/.test(b.c.card.type) ? 1 : 0) - (/\bCreature\b/.test(a.c.card.type) ? 1 : 0)))[0];
@@ -459,7 +459,7 @@ Object.assign(CMD, {
         allPerms().filter(c => isCreature(c) && c !== x).forEach(c => damage(c, d, x)); log(`${x.card.name} deals ${d} damage to each other creature.`);
     },
     powerPack(P, e, t, src) {
-        const pool = P.gy.filter(x => ['instant', 'sorcery'].includes(Rx(x).kind)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(x => ['instant', 'sorcery'].includes(Rx(x).kind)); if (!pool.length) return;
         const c = pool[rand(pool.length)]; pull(P.gy, c); P.exile.push(c); exiledOwn(P); src.packCard = c;
         (G.delayed = G.delayed || []).push({ at: 'upkeep', own: true, P, after: G.turn, effects: [{ t: 'cmd', id: 'powerPackCast' }], src, label: `${src.card.name}: cast ${c.card.name}?` });
         log(`${c.card.name} is exiled at random.`);
@@ -517,7 +517,9 @@ Object.assign(CMD, {
 // ===== Wakanda Forever =====
 TRIG_FN.jewelUnblocked = (o, ctx) => { const a = ctx.o; return !!a && a.owner !== o.owner && gAttackDefender(a.owner) === o.owner; };
 TRIG_FN.artifactEnters = (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && /\bArtifact\b/.test(ctx.o.card.type);
-TRIG_FN.attacksMonarch = (o, ctx) => { const a = (ctx.list || [])[0]; if (!a) return false; const d = gAttackDefender(a.owner); return d != null && d !== o.owner && G.monarch === d; };
+// M'Baku: only the creatures that attack the monarch count (in a pod each attacker has its own target), and the monarch must be an opponent of M'Baku's controller
+const mbakuAimed = list => G.monarch == null ? [] : (list || []).filter(x => attackAimedAt(x, G.monarch) || (G.defender == null && gAttackDefender(x.owner) === G.monarch));
+TRIG_FN.attacksMonarch = (o, ctx) => G.monarch !== o.owner && mbakuAimed(ctx.list).length > 0;
 TRIG_FN.okoyeAttack = (o, ctx) => (ctx.list || []).some(x => x.okoyeMark === G.turn && G.monarch != null && gAttackDefender(x.owner) === G.monarch);
 TRIG_FN.flierAttacksMe = (o, ctx) => (ctx.list || []).some(x => x.owner !== o.owner && has(x, 'flying') && gAttackDefender(x.owner) === o.owner);
 TRIG_FN.artifactMv4 = (o, ctx) => !!ctx.o && ctx.P.i === o.owner && (ctx.o.card.cmc || 0) >= 4;
@@ -574,8 +576,11 @@ Object.assign(CMD, {
             if (pick) { log(`${pick.card.name} is exiled.`); leaveBattlefield(pick, 'exile'); drawCards(F, 1); }
         }
     },
-    mbakuMonarch(P, e, t, src) { const F = oppsOf(P)[0]; if (F) { G.monarch = F.i; log(`${F.name} ${you(F) ? 'become' : 'becomes'} the monarch.`); } },
-    mbakuBoost(P) { const list = (G.ctxRaw && G.ctxRaw.list) || []; list.forEach(a => { if (onBf(a.uid)) { a.tp += 1; a.tq += 1; a.tkw.push('trample'); } }); log('Attackers get +1/+1 and trample until end of turn (the monarch is attacked).'); },
+    mbakuMonarch(P, e, t, src) {
+        if (G.monarch != null) return; // "if there is no monarch" is checked again as it resolves
+        const sel = slPre('mbakuMonarch'), F = sel ? sel.v : oppsOf(P).slice().sort((a, b) => podThreat(b) - podThreat(a))[0]; // the computer crowns the biggest threat, so the table goes after them
+        if (F && !F.out) { G.monarch = F.i; log(`${F.name} ${you(F) ? 'become' : 'becomes'} the monarch.`); } },
+    mbakuBoost(P) { const list = mbakuAimed(G.ctxRaw && G.ctxRaw.list).filter(a => onBf(a.uid)); list.forEach(a => { a.tp += 1; a.tq += 1; a.tkw.push('trample'); }); if (list.length) log(`${list.map(a => a.card.name).join(', ')} ${list.length === 1 ? 'gets' : 'get'} +1/+1 and trample until end of turn (attacking the monarch).`); },
     async nyamiShip(P, e, t, src) {
         const c = P.library[P.library.length - 1]; if (!c) return;
         const perm = !['instant', 'sorcery'].includes(Rx(c).kind);

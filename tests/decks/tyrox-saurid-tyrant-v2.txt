@@ -1,0 +1,76 @@
+1 Ancient Copper Dragon
+1 Ancient Tomb
+1 Arcane Signet
+1 Atsushi, the Blazing Sky
+1 Balefire Dragon
+1 Batterskull
+1 Berserkers' Onslaught
+1 Bonehoard Dracosaur
+1 Bonesplitter
+1 Castle Embereth
+1 Chrome Mox
+1 City on Fire
+1 Combat Celebrant
+1 Commander's Plate
+1 Drakuseth, Maw of Flames
+1 Embercleave
+1 Etali, Primal Storm
+1 Fervor
+1 Fiery Emancipation
+1 Glorybringer
+1 Goblin Rabblemaster
+1 Goldspan Dragon
+1 Gratuitous Violence
+1 Hanweir Garrison
+1 Hellkite Charger
+1 Hellkite Courser
+1 Hellkite Tyrant
+1 Hellrider
+1 Inferno Titan
+1 Inferno of the Star Mounts
+1 Jeska's Will
+1 Kaldra Compleat
+1 Karlach, Fury of Avernus
+1 Krenko, Mob Boss
+1 Legion Warboss
+1 Lightning Bolt
+1 Lightning Greaves
+1 Loxodon Warhammer
+1 Mana Vault
+1 Mizzium Mortars
+26 Mountain
+1 Mutavault
+1 Muxus, Goblin Grandee
+1 Neheb, the Eternal
+1 Nykthos, Shrine to Nyx
+1 Outpost Siege
+1 Professional Face-Breaker
+1 Purphoros, God of the Forge
+1 Ragavan, Nimble Pilferer
+1 Rampaging Ferocidon
+1 Rionya, Fire Dancer
+1 Rogue's Passage
+1 Ruby Medallion
+1 Samut, Hazoret's Champion
+1 Shinka, the Bloodsoaked Keep
+1 Shivan Devastator
+1 Skullclamp
+1 Sokenzan, Crucible of Defiance
+1 Sol Ring
+1 Solphim, Mayhem Dominus
+1 Sword of Feast and Famine
+1 Sword of Fire and Ice
+1 Tectonic Giant
+1 Territorial Hellkite
+1 Terror of the Peaks
+1 The Reaver Cleaver
+1 Thran Dynamo
+1 Thundermaw Hellkite
+1 Torbran, Thane of Red Fell
+1 Unexpected Windfall
+1 Walking Ballista
+1 Wheel of Fortune
+1 Wurmcoil Engine
+1 Zealous Conscripts
+
+1 Tyrox, Saurid Tyrant

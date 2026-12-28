@@ -139,13 +139,13 @@ Object.assign(CMD, {
     },
     sv_sire(P, e, t, src, O) { const V = G.players[(O && O.o ? O.o.owner : (G.ctxObj ? G.ctxObj.owner : 0))] || opp(P); for (let i = 0; i < 2 && V.library.length; i++) V.exile.push(V.library.pop()); drawCards(P, 2); },
     async sv_protector(P, e, t, src) {
-        const pool = P.gy.filter(c => /Creature/.test(c.card.type) && /\bEldrazi\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /Creature/.test(c.card.type) && /\bEldrazi\b/.test(c.card.type));
         const c = pool.length ? await pickOwn(P, pool, `${src.card.name}: return an Eldrazi creature card`, { optional: true }) : null;
         if (c) { pull(P.gy, c); P.hand.push(c); log(`${P.name} returns ${c.card.name} to hand.`); }
     },
     async sv_suffer(P, e, t, src) {
         const V = (t && t.p) || opp(P); if (!V) return;
-        const n = Math.min(e.x || 0, V.gy.length); const ex = V.gy.splice(0, n); ex.forEach(c => V.exile.push(c));
+        const n = Math.min(e.x || 0, gsT(V.gy).length); const ex = V.gy.splice(0, n); ex.forEach(c => V.exile.push(c));
         V.life -= n; gainLifeFor(P, n); log(`${src.card.name}: ${n} cards exiled, ${V.name} loses ${n} life.`);
     },
     sv_vanguard(P, e, t, src) { P.bf.filter(c => isCreature(c) && svColorless(c)).forEach(c => putCounters(c, 1)); },
@@ -222,20 +222,7 @@ function svForgeOk(P, o) {
     if (!P.bf.some(x => Rx(x).svForge && !lostAbilities(x))) return false;
     return /\bArtifact\b/.test(o.card.type) || (o.card.colors || []).length === 0;
 }
-const SV_CONF_MODES = ['Target creature gets +3/-3', 'Exile a nonland permanent, then return it tapped', 'Create an Eldrazi Scion'];
 Object.assign(CMD, {
-    async sv_confluence(P, e, t, src) {
-        const pre = slPre('sv_confluence'); const plan = pre && pre.v;
-        for (let i = 0; i < 3; i++) {
-            let m = 2, c = null;
-            if (plan && plan[i]) { m = plan[i].m; c = plan[i].c; }
-            else if (!svIsHuman(P)) { const bad = foes(P).flatMap(F => F.bf.filter(x => isCreature(x) && Number(x.card.toughness) + (x.ctr.p1 || 0) <= 3)); m = bad.length ? 0 : 2; c = bad.sort((a, b) => permValue(b) - permValue(a))[0] || null; }
-            else { const r = await askMode(P, `${src.card.name}: choose a mode (${i + 1}/3)`, SV_CONF_MODES); if (typeof r === 'number') m = r; }
-            if (m === 2) await applyEffect(P, SV_SCION(1), null, src);
-            else if (m === 0) { c = c && onBf(c.uid) ? c : null; if (!c && svIsHuman(P) && !plan) c = await pickOwn(P, allPerms().filter(isCreature), `${src.card.name}: target creature gets +3/-3`, { optional: true }); if (c) await applyEffect(P, { t: 'pump', p: 3, q: -3, kw: [] }, { o: c }, src); }
-            else { c = c && onBf(c.uid) ? c : null; if (!c && !plan) c = svIsHuman(P) ? await pickOwn(P, allPerms().filter(x => !/\bLand\b/.test(x.card.type)), `${src.card.name}: exile a nonland permanent, then return it tapped`, { optional: true }) : P.bf.filter(x => !/\bLand\b/.test(x.card.type) && frEtbValue(x) >= 3)[0]; if (c) await CMD.sv_blinkTapped(P, e, { o: c }, src); }
-        }
-    },
     async sv_immunityAll(P, e, t, src) {
         const fx = parseEffects('Target creature you control gains protection from each color until end of turn.');
         const one = fx && fx[0]; if (!one) return;
@@ -373,8 +360,8 @@ Object.assign(CMD, {
     },
     async sv_phoenixRaise(P, e, t, src) {
         const pre = slPre('sv_phoenixRaise'); let c = pre ? pre.v : undefined;
-        if (c === undefined || (c && !P.gy.includes(c))) { const gy = P.gy.filter(x => /Creature/.test(x.card.type) && svMV(x) <= 4); c = gy.length ? await pickOwn(P, gy, `${src.card.name}: return a creature card`) : null; }
-        if (c && P.gy.includes(c)) { pull(P.gy, c); putOntoBattlefield(P, c, true); log(`${c.card.name} returns tapped.`); }
+        if (c === undefined || (c && !gsT(P.gy).includes(c))) { const gy = gsT(P.gy).filter(x => /Creature/.test(x.card.type) && svMV(x) <= 4); c = gy.length ? await pickOwn(P, gy, `${src.card.name}: return a creature card`) : null; }
+        if (c && gsT(P.gy).includes(c)) { pull(P.gy, c); putOntoBattlefield(P, c, true); log(`${c.card.name} returns tapped.`); }
     },
     async sv_phoenixExile(P, e, t, src) {
         const okT = x => isCreature(x) && (hasType(x, 'Skeleton') || hasType(x, 'Spirit') || hasType(x, 'Zombie'));
@@ -817,7 +804,7 @@ Object.assign(CMD, {
         cr.filter(c => !keep.includes(c)).forEach(c => sacPerm(A, c));
     },
     async sv_emergencyWeld(P, e, t, src) {
-        const pool = P.gy.filter(c => /Artifact|Creature/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /Artifact|Creature/.test(c.card.type));
         const c = pool.length ? await pickOwn(P, pool, `${src.card.name}: return an artifact or creature card`) : null;
         if (c) { pull(P.gy, c); P.hand.push(c); }
         await applyEffect(P, { t: 'token', n: 1, p: 1, q: 1, name: 'colorless Soldier', kw: [], text: '', types: 'Artifact Creature' }, null, src);
@@ -1160,18 +1147,7 @@ async function svKickAsk(P, o) {
     if (o.svKickG && o.svKickU && !planPayment(P, totalCost(P, o), extraCost(P, o), null, payOpts(o))) o.svKickU = false;
 }
 Object.assign(PRE_CMD, {
-    async sv_confluence(P, src) {
-        const out = [];
-        for (let i = 0; i < 3; i++) {
-            const r = await askMode(P, `${src.card.name}: choose a mode (${i + 1}/3)`, SV_CONF_MODES); const m = typeof r === 'number' ? r : 2;
-            let c = null;
-            if (m === 0) c = await slAsk(P, allPerms().filter(x => isCreature(x) && slLegal(P, x)), `${src.card.name}: choose target creature (+3/-3)`, false);
-            else if (m === 1) c = await slAsk(P, allPerms().filter(x => !/\bLand\b/.test(x.card.type) && slLegal(P, x)), `${src.card.name}: choose a nonland permanent to exile and return tapped`, false);
-            out.push({ m, c });
-        }
-        return out;
-    },
-    async sv_phoenixRaise(P, src) { const gy = P.gy.filter(x => /Creature/.test(x.card.type) && svMV(x) <= 4); return gy.length ? await slAsk(P, gy, `${src.card.name}: choose a creature card with mana value 4 or less`, true) : null; },
+    async sv_phoenixRaise(P, src) { const gy = gsT(P.gy).filter(x => /Creature/.test(x.card.type) && svMV(x) <= 4); return gy.length ? await slAsk(P, gy, `${src.card.name}: choose a creature card with mana value 4 or less`, true) : null; },
     async sv_phoenixExile(P, src) { const bad = allPerms().filter(x => isCreature(x) && (hasType(x, 'Skeleton') || hasType(x, 'Spirit') || hasType(x, 'Zombie')) && slLegal(P, x)); return bad.length ? await slAsk(P, bad, `${src.card.name}: choose target Skeleton, Spirit or Zombie`, true) : null; }
 });
 

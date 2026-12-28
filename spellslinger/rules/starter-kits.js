@@ -36,7 +36,7 @@ registerRules({
         const { R } = ctx;
         const line = ctx.line; let li = ctx.li; let m;
         if ((m = line.match(/^Freerunning ((?:\{[^}]+\})+)$/))) { R.freerun = parseCost(m[1]); { ctx.li = li; return true; } }
-        if ((m = line.match(/^Backup (\d+)$/))) { R.backup = +m[1]; R.etb.push({ t: 'counters', n: +m[1], target: 'creature', good: true, backup: true }); R._kwBefore = new Set(R.kw); { ctx.li = li; return true; } }
+        if ((m = line.match(/^Backup (\d+)$/))) { R.backup = +m[1]; R.etb.push({ t: 'counters', n: +m[1], target: 'creature', good: true, backup: true }); R._kwBefore = new Set(R.kw); R._trigBefore = R.trig.length; { ctx.li = li; return true; } }
         if ((m = line.match(/^Offspring ((?:\{[^}]+\})+)$/))) { R.kicker = parseCost(m[1]); R.offspring = true; { ctx.li = li; return true; } }
         if ((m = line.match(/^Unearth ((?:\{[^}]+\})+)$/))) { (R.gyActs = R.gyActs || []).push({ cost: { mana: parseCost(m[1]), tap: false }, effects: [{ t: 'unearth' }], text: `Unearth ${m[1]}`, sorcery: true, gy: true }); { ctx.li = li; return true; } }
         if ((m = line.match(/^~ can't attack or block unless (.+)\.$/)) && parseCond(m[1])) { R.blockCond = m[1]; R.attackCond = m[1]; { ctx.li = li; return true; } }

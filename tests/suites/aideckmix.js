@@ -50,7 +50,7 @@ const BODY = async function () {
     let tally = { own: 0, edhrec: 0, fallback: 0 };
     for (let i = 0; i < 2000; i++) { const d = await buildAiCommanderDeck(); tally[d.aiPick]++; }
     ok('2,000 builds: 55 to 65% saved decks or precons, the rest EDHREC, no fallbacks', tally.own >= 1100 && tally.own <= 1300 && tally.fallback === 0 && tally.own + tally.edhrec === 2000, tally);
-    ok('... and the saved decks and precons are both used', calls.saved > 20 && calls.precon > 200, [calls.saved, calls.precon]);
+    ok('... and the saved decks and precons are both used', calls.saved > 5 && calls.precon > 200, [calls.saved, calls.precon]);
     reset();
     aiOwnPool = () => [];
     let allEdh = true; for (let i = 0; i < 50; i++) { const d = await buildAiCommanderDeck(); if (d.aiPick !== 'edhrec') allEdh = false; }

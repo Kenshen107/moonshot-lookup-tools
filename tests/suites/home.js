@@ -1,4 +1,4 @@
-// Home screen: game-style hero, action tiles, stats chips, coverage; fits phones and desktop with no sideways scroll.
+// Home screen (Arena Lobby): title, Play buttons, shortcuts, quests, deck card, the About coverage; fits phones and desktop with no sideways scroll.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -16,19 +16,20 @@ async function main() {
         const m = await page.evaluate(async () => {
             ensureProfile(); setMode('sandbox'); showView('home'); renderHome();
             await new Promise(r => setTimeout(r, 200));
-            const v = $('view-home'), tiles = [...v.querySelectorAll('.home-tile')].filter(t => t.offsetParent);
-            const out = { scrollX: document.documentElement.scrollWidth - document.documentElement.clientWidth, tiles: tiles.length,
-                small: tiles.filter(t => t.getBoundingClientRect().height < 44).length, offX: tiles.filter(t => t.getBoundingClientRect().right > innerWidth + 1).length,
-                chips: v.querySelectorAll('.hstat').length, cov: $('homeCoverage').textContent.includes('playable'), steps: v.querySelectorAll('.home-steps li').length,
-                title: v.querySelector('.home-title').textContent };
-            return out;
+            const v = $('view-home'), tiles = [...v.querySelectorAll('.al-play-cta, .al-online-cta, .al-qlink')].filter(t => t.offsetParent);
+            return { scrollX: document.documentElement.scrollWidth - document.documentElement.clientWidth, tiles: tiles.length,
+                small: tiles.filter(t => t.getBoundingClientRect().height < 24).length, offX: tiles.filter(t => t.getBoundingClientRect().right > innerWidth + 1).length,
+                play: Math.round($('homePlayBtn').getBoundingClientRect().height), quests: v.querySelectorAll('.al-q-item').length,
+                deck: $('homeDeckShowcase').textContent.trim().length > 0, title: v.querySelector('.al-title').textContent };
         });
         await page.screenshot({ path: path.join(shots, `home-${w}.png`), fullPage: true });
         const tag = `${w}px`;
         results.push({ label: `${tag}: no sideways scroll`, ok: m.scrollX <= 0, detail: JSON.stringify(m) });
-        results.push({ label: `${tag}: action tiles shown, tall enough to tap, on screen`, ok: m.tiles >= 4 && m.small === 0 && m.offX === 0, detail: JSON.stringify(m) });
-        results.push({ label: `${tag}: stats, coverage and the 5 steps are there`, ok: m.chips >= 4 && m.cov && m.steps === 5 && /Spellslinger/.test(m.title), detail: JSON.stringify(m) });
+        results.push({ label: `${tag}: Play and the shortcuts are on screen and can be tapped`, ok: m.tiles >= 4 && m.small === 0 && m.offX === 0 && m.play >= 44, detail: JSON.stringify(m) });
+        results.push({ label: `${tag}: title, daily quests and the deck card are there`, ok: m.quests === 3 && m.deck && /Spellslinger/.test(m.title), detail: JSON.stringify(m) });
     }
+    const about = await page.evaluate(() => { homeAboutModal(); const t = document.querySelector('#modalHost .al-about-modal'); const r = { steps: t.querySelectorAll('.home-steps li').length, cov: t.textContent.includes('playable') }; closeModal(); return r; });
+    results.push({ label: 'About: the steps and the card coverage', ok: about.steps >= 3 && about.cov, detail: JSON.stringify(about) });
     // Play tab: the VS strip and Start button
     await page.setViewportSize({ width: 360, height: 740 });
     const pv = await page.evaluate(async () => {

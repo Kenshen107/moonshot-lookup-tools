@@ -15,6 +15,7 @@ function ceInstall(P) {
                 const own = P.bf.filter(x => !lostAbilities(x));
                 const gen = own.filter(x => Rx(x).ceGenerator).length, ref = own.filter(x => Rx(x).ceRefinery).length;
                 e += (d + gen) * Math.pow(2, ref); // the best order for the controller: plus one first, then doubled
+                if (G.turn !== undefined && G.active === P.i) fire('gotEnergy', { P }); // Brotherhood Scribe
             } else {
                 if (d < 0) { P.cePaid = P.cePaid && P.cePaid.turn === G.turn ? P.cePaid : { turn: G.turn, n: 0 }; P.cePaid.n += -d; }
                 e = v;
@@ -135,7 +136,7 @@ const ceCreatureWorth = (P, X) => P.bf.filter(isCreature).filter(c => pow(c) ===
 Object.assign(CMD, {
     // ----- Filigree Racer -----
     async ce_racer(P, e, t, src) {
-        const pool = P.gy.filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /\b(Instant|Sorcery)\b/.test(c.card.type));
         if (!pool.length || P.energy < 2) return;
         if (!(await ceMayPay(P, 2, `${src.card.name}: pay {E}{E} so an instant or sorcery card in your graveyard gains jump-start?`, src.card))) return;
         const c = ceHuman(P) ? await pickCard(P, pool, `${src.card.name}: target instant or sorcery card in your graveyard`, { required: true }) : pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0];
@@ -235,7 +236,7 @@ Object.assign(CMD, {
     // ----- Jolted Awake -----
     async ce_jolted(P, e, t, src) {
         const sel = slPre('ce_jolted'); let c = sel && sel.v !== undefined && sel.v !== false ? sel.v : null;
-        if (c && !P.gy.includes(c)) c = null;
+        if (c && !gsT(P.gy).includes(c)) c = null;
         ceGet(P, 2, src);
         if (!c) return;
         const mv = c.card.cmc || 0;
@@ -292,7 +293,7 @@ Object.assign(PRE_CMD, {
         return c ? c.uid : false;
     },
     async ce_jolted(P, src) {
-        const pool = P.gy.filter(c => /\b(Artifact|Creature)\b/.test(c.card.type));
+        const pool = gsT(P.gy).filter(c => /\b(Artifact|Creature)\b/.test(c.card.type));
         if (!pool.length) return undefined;
         const c = await pickCard(P, pool, `${src.card.name}: choose up to one target artifact or creature card in your graveyard`, { optional: true });
         return c || false;
@@ -305,6 +306,6 @@ Object.assign(PRE_CMD, {
     }
 });
 Object.assign(AI_PRE, {
-    ce_jolted(P) { return P.gy.filter(c => /\b(Artifact|Creature)\b/.test(c.card.type) && (c.card.cmc || 0) <= P.energy + 2).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || false; }
+    ce_jolted(P) { return gsT(P.gy).filter(c => /\b(Artifact|Creature)\b/.test(c.card.type) && (c.card.cmc || 0) <= P.energy + 2).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || false; }
 });
-Object.assign(CMD_SCORE, { ce_racer: () => 2, ce_localized: P => (foes(P).flatMap(F => F.bf.filter(isCreature)).length > P.bf.filter(isCreature).length + 1 ? 8 : 0), ce_refinery: () => 4, ce_hourglass: () => 3, ce_hulk: () => 0, ce_ripper: () => 0, ce_reattach: () => 0, ce_unattach: () => 0, ce_blink: () => 0, ce_scurryPump: P => (P.bf.filter(c => isCreature(c) && !c.sick).length >= 3 ? 4 : 0), ce_amulet: () => 3, ce_jolted: P => (P.gy.some(c => /\b(Artifact|Creature)\b/.test(c.card.type)) ? 5 : 0) });
+Object.assign(CMD_SCORE, { ce_racer: () => 2, ce_localized: P => (foes(P).flatMap(F => F.bf.filter(isCreature)).length > P.bf.filter(isCreature).length + 1 ? 8 : 0), ce_refinery: () => 4, ce_hourglass: () => 3, ce_hulk: () => 0, ce_ripper: () => 0, ce_reattach: () => 0, ce_unattach: () => 0, ce_blink: () => 0, ce_scurryPump: P => (P.bf.filter(c => isCreature(c) && !c.sick).length >= 3 ? 4 : 0), ce_amulet: () => 3, ce_jolted: P => (gsT(P.gy).some(c => /\b(Artifact|Creature)\b/.test(c.card.type)) ? 5 : 0) });

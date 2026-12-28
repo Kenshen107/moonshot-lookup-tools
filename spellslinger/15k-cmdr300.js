@@ -213,7 +213,7 @@ Object.assign(CMD, {
     },
     async carmen(P, e, t, src) {
         const mv = Math.max(0, pow(src));
-        const pool = P.gy.filter(x => (x.card.cmc || 0) <= mv && !/Instant|Sorcery/.test(x.card.type));
+        const pool = gsT(P.gy).filter(x => (x.card.cmc || 0) <= mv && !/Instant|Sorcery/.test(x.card.type));
         if (!pool.length) return;
         const x = await pickOwn(P, pool, `${src.card.name}: return a permanent card with mana value ${mv} or less to the battlefield?`, { optional: true });
         if (x) { pull(P.gy, x); putOntoBattlefield(P, x); log(`${x.card.name} returns to the battlefield.`); }
@@ -340,7 +340,7 @@ Object.assign(CMD, {
     },
     async moseo(P, e, t, src) {
         const X = P.gainedTurn === G.turn ? (P.gainedAmt || 0) : 0; if (X <= 0) return;
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= X); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= X); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card with mana value ${X} or less to the battlefield`, { optional: true });
         if (c) { pull(P.gy, c); putOntoBattlefield(P, c); log(`${c.card.name} returns to the battlefield.`); }
     },
@@ -478,7 +478,7 @@ Object.assign(CMD_SCORE, { stellaLee: () => 4, klothys: () => 5, auron: () => 8,
 Object.assign(CMD, {
     stellaLee(P, e, t, src) { const c = P.library.pop(); if (c) exilePlayFrom(P, P, c, nextTurnOf(P)); },
     async klothys(P, e, t, src) {
-        const all = G.players.flatMap(X => X.gy.map(c => ({ c, X }))); if (!all.length) return;
+        const all = G.players.flatMap(X => gsT(X.gy).map(c => ({ c, X }))); if (!all.length) return;
         let pick;
         if (P.isAI || AUTOPLAY) { const nl = all.filter(a => !/\bLand\b/.test(a.c.card.type)); pick = (nl.filter(a => a.X !== P).concat(nl)).concat(all)[0]; }
         else { const c = await pickCard(P, all.map(a => a.c), `${src.card.name}: exile target card from a graveyard`, { required: true }); pick = all.find(a => a.c === c) || all[0]; }
@@ -558,7 +558,7 @@ Object.assign(CMD, {
     },
     voja(P, e, t, src) { const el = P.bf.filter(x => hasType(x, 'Elf')).length, wo = P.bf.filter(x => hasType(x, 'Wolf')).length; if (el > 0) P.bf.filter(isCreature).forEach(x => putCounters(x, el, P)); if (wo > 0) drawCards(P, wo); },
     async alesha(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (Number(c.card.power) || 0) <= 2); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (Number(c.card.power) || 0) <= 2); if (!pool.length) return;
         if (!(await mayPay(P, '{W}{W}', `${src.card.name}: pay {W/B}{W/B} to return a creature card?`, src, true)) && !(await mayPay(P, '{B}{B}', 'pay', src, true)) && !(await mayPay(P, '{W}{B}', 'pay', src, true))) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card with power 2 or less`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (c) { pull(P.gy, c); putOntoBattlefield(P, c, true); G.attackers.push(c.uid); log(`${c.card.name} returns tapped and attacking.`); }
@@ -572,7 +572,7 @@ Object.assign(CMD, {
     },
     async sidisiRegent(P, e, t, src) {
         const f = G.lastSacMv; if (f === undefined) return;
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) === f + 1); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) === f + 1); if (!pool.length) return;
         const c = await pickOwn(P, pool, `${src.card.name}: return a creature card with mana value ${f + 1}`, {}); if (c) { pull(P.gy, c); putOntoBattlefield(P, c); log(`${c.card.name} returns to the battlefield.`); }
     },
     tersa(P, e, t, src) {
@@ -593,7 +593,7 @@ Object.assign(CMD, {
     async copyMaker(P, e, t, src) {
         let base;
         if (e.mode === 'kiki') base = await pickOwn(P, P.bf.filter(x => isCreature(x) && !/\bLegendary\b/.test(x.card.type)), `${src.card.name}: copy a nonlegendary creature`, { rank: (a, b) => creatureValue(b) - creatureValue(a) });
-        else if (e.mode === 'feldon') base = await pickOwn(P, P.gy.filter(c => /\bCreature\b/.test(c.card.type)), `${src.card.name}: copy a creature card in your graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
+        else if (e.mode === 'feldon') base = await pickOwn(P, gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)), `${src.card.name}: copy a creature card in your graveyard`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         else if (e.mode === 'saheeli') base = await pickOwn(P, P.bf.filter(x => x !== src && (isCreature(x) || /\bArtifact\b/.test(x.card.type))), `${src.card.name}: copy another creature or artifact`, { rank: (a, b) => permValue(b) - permValue(a) });
         else base = await pickOwn(P, P.bf.filter(x => x !== src && isCreature(x)), `${src.card.name}: copy another creature you control`, { rank: (a, b) => creatureValue(b) - creatureValue(a) });
         if (!base) return;
@@ -677,7 +677,7 @@ Object.assign(CMD, {
         shuffle(P.library);
     },
     async generalLeo(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= 3);
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= 3);
         if (pool.length) { const c = await pickOwn(P, pool, `${src.card.name}: return a creature card with mana value 3 or less`, { optional: true }); if (c) { pull(P.gy, c); putOntoBattlefield(P, c); } }
         const n = P.bf.filter(isCreature).length; if (onBf(src.uid) && n > 0) putCounters(src, n, P);
     },
@@ -755,14 +755,14 @@ Object.assign(CMD, {
         if (!f) return; sacPerm(P, f); P.bf.filter(isCreature).forEach(x => putCounters(x, 1, P));
     },
     grunn(P, e, t, src) { if (!onBf(src.uid)) return; src.tp += pow(src); src.tq += tou(src); log(`${src.card.name}'s power and toughness are doubled until end of turn.`); },
-    kemba(P, e, t, src) { const n = allPerms().filter(a => a.attachedTo === src.uid && /\bEquipment\b/.test(a.card.type)).length; if (n > 0) applyEffect(P, { t: 'token', n, p: 2, q: 2, name: 'white Cat', kw: [] }, null, src); },
+    kemba(P, e, t, src) { const n = attachmentsOf(src.uid).filter(a => /\bEquipment\b/.test(a.card.type)).length; if (n > 0) applyEffect(P, { t: 'token', n, p: 2, q: 2, name: 'white Cat', kw: [] }, null, src); },
     aangKatara(P, e, t, src) { const n = P.bf.filter(x => x.tapped && (isCreature(x) || /\bArtifact\b/.test(x.card.type))).length; if (n > 0) applyEffect(P, { t: 'token', n, p: 1, q: 1, name: 'white Ally', kw: [] }, null, src); },
     tolsimir(P, e, t, src) { if (P.bf.some(x => x.token && x.card.name === 'Voja')) return; applyEffect(P, { t: 'token', n: 1, p: 2, q: 2, name: 'green white Wolf', kw: [], named: 'Voja', legendary: true }, null, src); },
     async livaan(P, e, t, src) { const sp = G.ctxRaw && G.ctxRaw.o; const x = await pickOwn(P, P.bf.filter(isCreature), `${src.card.name}: target creature gets +X/+0`, { rank: (a, b) => pow(b) - pow(a) }); if (x && sp) { x.tp += sp.card.cmc || 0; log(`${x.card.name} gets +${sp.card.cmc || 0}/+0 until end of turn.`); } },
     smaug(P, e, t, src) { const n = (G.ctxRaw && G.ctxRaw.n) || G.ctxCount || 0; if (n > 0) applyEffect(P, { t: 'artToken', kind: 'treasure', n }, null, src); },
     async ojutaiSoW(P, e, t, src) { const pool = foes(P).flatMap(F => F.bf).filter(x => !/\bLand\b/.test(x.card.type)); const x = (P.isAI || AUTOPLAY) ? pool.sort((a, b) => permValue(b) - permValue(a))[0] : await pickCard(P, pool, `${src.card.name}: tap target nonland permanent`, { optional: true }); if (x) { x.tapped = true; x.skipUntap = true; log(`${x.card.name} is tapped and won't untap during its controller's next untap step.`); } },
     bolster2(P, e, t, src) { const cs = P.bf.filter(isCreature); if (!cs.length) return; const w = cs.sort((a, b) => tou(a) - tou(b))[0]; putCounters(w, 2, P); log(`${w.card.name} gets two +1/+1 counters (bolster 2).`); },
-    jorKadeenFG(P, e, t, src) { const n = P.bf.filter(x => isCreature(x) && allPerms().some(a => a.attachedTo === x.uid && /\bEquipment\b/.test(a.card.type))).length; if (!onBf(src.uid)) return; src.tp += n; src.tq += n; if (pow(src) >= 4) drawCards(P, 1); },
+    jorKadeenFG(P, e, t, src) { const n = P.bf.filter(x => isCreature(x) && attachmentsOf(x.uid).some(a => /\bEquipment\b/.test(a.card.type))).length; if (!onBf(src.uid)) return; src.tp += n; src.tq += n; if (pow(src) >= 4) drawCards(P, 1); },
     slurrk(P, e, t, src) { P.bf.filter(x => isCreature(x) && x.counters > 0).forEach(x => putCounters(x, 1, P)); },
     async brightPalm(P, e, t, src) {
         const pool = P.bf.filter(x => isCreature(x) && x.counters > 0); const x = await pickOwn(P, pool, `${src.card.name}: double the +1/+1 counters on a creature`, { rank: (a, b) => b.counters - a.counters });
@@ -784,7 +784,7 @@ Object.assign(CMD, {
     },
     piru(P, e, t, src) { allPerms().filter(x => isCreature(x) && !/\bLegendary\b/.test(x.card.type)).forEach(x => damage(x, 7, src)); },
     async totentanz(P, e, t, src) { const pool = (G.attackers || []).map(onBf).filter(x => x && x.owner === P.i && hasType(x, 'Rat')); const x = await pickOwn(P, pool, `${src.card.name}: target attacking Rat gains deathtouch`, {}); if (x) x.tkw.push('deathtouch'); },
-    valduk(P, e, t, src) { const n = allPerms().filter(a => a.attachedTo === src.uid && /\b(Aura|Equipment)\b/.test(a.card.type)).length; if (n <= 0) return; applyEffect(P, { t: 'token', n, p: 3, q: 1, name: 'red Elemental', kw: ['trample', 'haste'], sacEnd: true }, null, src); },
+    valduk(P, e, t, src) { const n = attachmentsOf(src.uid).filter(a => /\b(Aura|Equipment)\b/.test(a.card.type)).length; if (n <= 0) return; applyEffect(P, { t: 'token', n, p: 3, q: 1, name: 'red Elemental', kw: ['trample', 'haste'], sacEnd: true }, null, src); },
     async yennett(P, e, t, src) {
         const top = P.library[P.library.length - 1]; if (!top) return; log(`${P.name} reveal${you(P) ? '' : 's'} ${top.card.name}.`);
         if ((top.card.cmc || 0) % 2 === 1 && !/\bLand\b/.test(top.card.type)) { const ok = (P.isAI || AUTOPLAY) ? true : await askYes(P, `${src.card.name}: cast ${top.card.name} without paying its mana cost?`, { card: top.card }); if (ok && await castFreeFrom(P, top, null)) return; }
@@ -826,7 +826,7 @@ Object.assign(CMD, {
         const col = (P.isAI || AUTOPLAY) ? (P.hand.some(h => (h.card.colors || []).includes('G')) ? 'G' : (['W', 'U', 'B', 'R', 'G'].find(c => P.hand.some(h => (h.card.colors || []).includes(c))) || 'G')) : ['W', 'U', 'B', 'R', 'G'][await askMode(P, `${src.card.name}: choose a color`, ['White', 'Blue', 'Black', 'Red', 'Green'])];
         P.pool = (P.pool || []).concat(Array(n).fill(col)); log(`${P.name} add${you(P) ? '' : 's'} ${('{' + col + '}').repeat(n)}.`);
     },
-    async kudro(P, e, t, src) { const pool = foes(P).flatMap(F => F.gy.map(c => ({ c, F }))); if (!pool.length) return; let pick; if (P.isAI || AUTOPLAY) pick = pool.sort((a, b) => (b.c.card.cmc || 0) - (a.c.card.cmc || 0))[0]; else { const ch = await pickCard(P, pool.map(p2 => p2.c), `${src.card.name}: exile target card from an opponent's graveyard`, { required: true }); pick = pool.find(p => p.c === ch) || pool[0]; } pull(pick.F.gy, pick.c); pick.F.exile.push(pick.c); log(`${pick.c.card.name} is exiled from ${pick.F.name === 'You' ? 'your' : pick.F.name + "'s"} graveyard.`); },
+    async kudro(P, e, t, src) { const pool = foes(P).flatMap(F => gsT(F.gy).map(c => ({ c, F }))); if (!pool.length) return; let pick; if (P.isAI || AUTOPLAY) pick = pool.sort((a, b) => (b.c.card.cmc || 0) - (a.c.card.cmc || 0))[0]; else { const ch = await pickCard(P, pool.map(p2 => p2.c), `${src.card.name}: exile target card from an opponent's graveyard`, { required: true }); pick = pool.find(p => p.c === ch) || pool[0]; } pull(pick.F.gy, pick.c); pick.F.exile.push(pick.c); log(`${pick.c.card.name} is exiled from ${pick.F.name === 'You' ? 'your' : pick.F.name + "'s"} graveyard.`); },
     sakiko(P, e, t, src) { const n = (G.ctxRaw && G.ctxRaw.n) || 0; if (n > 0) { P.pool = (P.pool || []).concat(Array(n).fill('G')); P.keepPoolTurn = G.turn; log(`${P.name} add${you(P) ? '' : 's'} ${'{G}'.repeat(Math.min(n, 12))}${n > 12 ? '…' : ''} (it stays until end of turn).`); } },
     ori(P, e, t, src) { const hit = foes(P).flatMap(F => F.bf).filter(x => /\b(Artifact|Enchantment)\b/.test(x.card.type) && !has(x, 'indestructible')); hit.forEach(x => { if (onBf(x.uid)) destroy(x); }); if (hit.length) gainLifeFor(P, hit.length); },
     async jhoira(P, e, t, src) {

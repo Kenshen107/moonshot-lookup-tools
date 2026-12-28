@@ -25,3 +25,5 @@ clx('{T}: Create a 2/2 black Zombie Druid creature token. Activate only during y
 clx('Look at the top four cards of your library. Put one of them into your hand and the rest into your graveyard.', R => { R.spell = [cmd('td_alchemy')]; });
 clx('Whenever a card leaves your graveyard during your turn, draw a card. This ability triggers only once each turn.', R => { R.trig.push({ ev: 'gyLeave', fn: 'td_skimmerLeave', effects: [{ t: 'draw', n: 1 }] }); });
 clx('Destroy all creatures, then return a creature card put into a graveyard this way to the battlefield under your control. It\'s a black Zombie in addition to its other colors and types. Exile ~.', R => { R.spell = [cmd('td_necroSelection')]; });
+// The Sibsig Ceremony (2026-12-25): "if you cast it" is about the creature that entered, so its own tokens never trigger it (it used to loop 250 times a turn)
+clx('Whenever a creature you control enters, if you cast it, destroy that creature, then create a 2/2 black Zombie Druid creature token.', R => { R.trig.push({ ev: 'enters', fn: 'td_castCreatureMine', effects: [cmd('td_sibsig')] }); });

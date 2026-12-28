@@ -84,19 +84,19 @@ const drZombieToken = (P, card, p, q) => { const type = /\bZombie\b/.test(card.t
 
 Object.assign(AI_PRE, {
     dr_belcher(P, src) { return onBf(src.uid) ? src : P.bf.filter(isCreature).sort((a, b) => creatureValue(a) - creatureValue(b))[0] || null; },
-    dr_rotHulk(P) { const X = foes(P).length; return P.gy.filter(c => /\bZombie\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, X); },
-    dr_scarabExile(P) { const pool = G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))); return pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
-    dr_grotto(P) { return P.gy.filter(c => /\bZombie\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; }
+    dr_rotHulk(P) { const X = foes(P).length; return gsT(P.gy).filter(c => /\bZombie\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, X); },
+    dr_scarabExile(P) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))); return pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
+    dr_grotto(P) { return gsT(P.gy).filter(c => /\bZombie\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; }
 });
 Object.assign(PRE_CMD, {
     async dr_belcher(P, src) { const pool = P.bf.filter(isCreature); return pool.length ? await pickCard(P, pool, `${src.card.name}: put two -1/-1 counters on target creature you control`, { required: true }) : null; },
     async dr_rotHulk(P, src) {
         const X = foes(P).length, out = [];
-        for (let k = 0; k < X; k++) { const pool = P.gy.filter(c => /\bZombie\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type) && !out.includes(c)); if (!pool.length) break; const c = await pickCard(P, pool, `${src.card.name}: choose up to ${X} target Zombie cards (${k + 1})`, { optional: true }); if (!c) break; out.push(c); }
+        for (let k = 0; k < X; k++) { const pool = gsT(P.gy).filter(c => /\bZombie\b/.test(c.card.type) && /\bCreature\b/.test(c.card.type) && !out.includes(c)); if (!pool.length) break; const c = await pickCard(P, pool, `${src.card.name}: choose up to ${X} target Zombie cards (${k + 1})`, { optional: true }); if (!c) break; out.push(c); }
         return out;
     },
-    async dr_scarabExile(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))); return pool.length ? await pickCard(P, pool, `${src.card.name}: choose target creature card in a graveyard`) : null; },
-    async dr_grotto(P, src) { const pool = P.gy.filter(c => /\bZombie\b/.test(c.card.type)); return pool.length ? await pickCard(P, pool, `${src.card.name}: choose target Zombie card in your graveyard`) : null; }
+    async dr_scarabExile(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))); return pool.length ? await pickCard(P, pool, `${src.card.name}: choose target creature card in a graveyard`) : null; },
+    async dr_grotto(P, src) { const pool = gsT(P.gy).filter(c => /\bZombie\b/.test(c.card.type)); return pool.length ? await pickCard(P, pool, `${src.card.name}: choose target Zombie card in your graveyard`) : null; }
 });
 Object.assign(CMD_SCORE, { dr_endgame: () => 7, dr_dread: () => 5, dr_lilianaWipe: () => 20, dr_scarabExile: () => 8, dr_grotto: () => 2, dr_regenTarget: () => 2, dr_priest: () => 0, dr_solidarity: () => 0 });
 Object.assign(CMD, {
@@ -150,7 +150,7 @@ Object.assign(CMD, {
     dr_rotHulk(P, e, t, src) {
         const pre = slPre('dr_rotHulk');
         const picks = (pre ? pre.v : AI_PRE.dr_rotHulk(P)) || [];
-        picks.filter(c => c && P.gy.includes(c)).forEach(c => reanimateFrom(P, P, c));
+        picks.filter(c => c && gsT(P.gy).includes(c)).forEach(c => reanimateFrom(P, P, c));
     },
     async dr_scarabUpkeep(P, e, t, src) {
         const X = drZombies(P).length; if (!X) return;
@@ -161,7 +161,7 @@ Object.assign(CMD, {
         const pre = slPre('dr_scarabExile');
         const x = pre ? pre.v : AI_PRE.dr_scarabExile(P);
         if (!x) return;
-        const X = G.players.find(Z => Z.gy.includes(x)); if (!X) return;
+        const X = G.players.find(Z => gsT(Z.gy).includes(x)); if (!X) return;
         pull(X.gy, x); X.exile.push(x);
         drZombieToken(P, x.card, 4, 4);
     },
@@ -175,7 +175,7 @@ Object.assign(CMD, {
     dr_grotto(P, e, t, src) {
         const pre = slPre('dr_grotto');
         const x = pre ? pre.v : AI_PRE.dr_grotto(P);
-        if (!x || !P.gy.includes(x)) return;
+        if (!x || !gsT(P.gy).includes(x)) return;
         pull(P.gy, x); P.library.push(x); log(`${x.card.name} is put on top of ${P.name}'s library.`);
     },
     async dr_polluter(P, e, t, src) {

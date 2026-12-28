@@ -200,3 +200,19 @@ Columns: n = order, New = cards this deck adds that earlier decks did not, Tot =
 
 - 2026-12-16: Rounds 0, 1 and 2 built (102 cards): 54 to 62 of 208 decks fully Automated.
 - 2026-12-17: **Round 3** built (59 cards: Eldrazi Incursion, Mishra's Burnished Banner, Chaos Incarnate, Built From Scratch (and its CM2 twin), Counterpunch): **69 of 208** fully Automated, 17,883 Automated paper cards. Re-run the audit (`node tests/.out/cmdr_audit_run.js`) before picking the next round.
+
+## Next five sets (audit of 2026-12-23, after the OTC decks)
+
+80 of 208 Commander precons are fully Automated. Skipping Secret Lair drops (they need whole systems) and Collector's Edition twins, newest first, the next five sets are:
+
+| Set | Decks (cards not Automated) | Unique cards to build |
+|---|---|---|
+| MKC (Murders at Karlov Manor, 2024) | Blame Game 21, Deadly Disguise 20, Deep Clue Sea 18, Revenant Recon 27 | 83 |
+| PIP (Fallout, 2024) | Hail, Caesar 29, Mutant Menace 28, Science! 30, Scrappy Survivors 34 | 121 |
+| LCC (Lost Caverns of Ixalan, 2023) | Ahoy Mateys 21, Blood Rites 20, Explorers of the Deep 18, Veloci-Ramp-Tor 15 | 74 |
+| MOC (March of the Machine, 2023) | Call for Backup 15, Cavalry Charge 20, Divine Convocation 17, Growing Threat 14, Tinker Time 13 | 71 |
+| LTC (Lord of the Rings, 2023) | Elven Council 18, Food and Fellowship 14, Riders of Rohan 18, The Hosts of Mordor 17 | 67 |
+
+Total about 416 cards, so one set per round. Rad counters (`addRad`, `P.rad`) and Junk tokens (`ART_TOKENS.junk`) already exist for the Fallout decks.
+
+**Done 2026-12-23 and 24:** Murders at Karlov Manor, Fallout, Lost Caverns of Ixalan, March of the Machine and Lord of the Rings, Wilds of Eldraine and Phyrexia: All Will Be One (all twenty-five decks). Run the audit again to pick the next set (Commander Masters and the Dominaria United decks are next).

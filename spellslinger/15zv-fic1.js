@@ -51,13 +51,13 @@ Object.assign(AI_PRE, {
     ff_tidusMove(P) { const mine = P.bf.filter(isCreature); const from = mine.filter(ffHasCounter).sort((a, b) => ffTotalCounters(b) - ffTotalCounters(a))[0]; const to = mine.filter(x => x !== from).sort((a, b) => pow(b) - pow(a))[0]; return from && to && ffTotalCounters(from) >= 2 ? { from, to } : null; },
     ff_gatta(P) { return P.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a))[0] || null; },
     ff_protection(P) { return P.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a)).slice(0, 3); },
-    ff_sending(P) { const pool = G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))); return pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
+    ff_sending(P) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))); return pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; },
     ff_rikkuMove(P) { const from = foes(P).flatMap(F => F.bf).filter(x => isCreature(x) && ffHasCounter(x)).sort((a, b) => ffTotalCounters(b) - ffTotalCounters(a))[0]; const to = P.bf.filter(isCreature).sort((a, b) => pow(b) - pow(a))[0]; return from && to ? { from, to } : null; },
     ff_seymour(P, src) { return P.bf.filter(x => x !== src && isCreature(x)).sort((a, b) => creatureValue(b) - creatureValue(a))[0] || null; },
     ff_whistle(P) { return P.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a))[0] || null; },
     ff_sin(P) { return allPerms().filter(x => x.owner !== P.i && ffHasCounter(x) && /\b(Artifact|Creature|Enchantment)\b/.test(x.card.type)); },
     ff_defenseLeave(P) { return P.bf.filter(isCreature).sort((a, b) => creatureValue(b) - creatureValue(a))[0] || null; },
-    ff_decision(P) { return { mode: P.gy.some(c => !/\b(Instant|Sorcery)\b/.test(c.card.type)) && P.bf.filter(isCreature).length === 0 ? 1 : 0, picks: P.gy.filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, 2) }; },
+    ff_decision(P) { return { mode: gsT(P.gy).some(c => !/\b(Instant|Sorcery)\b/.test(c.card.type)) && P.bf.filter(isCreature).length === 0 ? 1 : 0, picks: gsT(P.gy).filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, 2) }; },
     ff_detour(P) { const x = foes(P).flatMap(F => F.bf).filter(c => !/\bLand\b/.test(c.card.type) && !has(c, 'shroud') && !has(c, 'hexproof')).sort((a, b) => permValue(b) - permValue(a))[0]; return x ? { kind: 'perm', o: x } : null; },
     ff_forgeHeroes(P) { return P.bf.filter(x => x.isCommander && x.enteredTurn === G.turn)[0] || allPerms().filter(x => x.isCommander && x.enteredTurn === G.turn)[0] || null; }
 });
@@ -65,7 +65,7 @@ Object.assign(PRE_CMD, {
     async ff_tidusMove(P, src) { const mine = P.bf.filter(isCreature); const from = await pickCard(P, mine.filter(ffHasCounter), `${src.card.name}: you may move a counter from target creature you control (first target)`, { optional: true }); if (!from) return null; const to = await pickCard(P, mine.filter(x => x !== from), `${src.card.name}: onto a second target creature you control`, { optional: true }); return to ? { from, to } : null; },
     async ff_gatta(P, src) { const pool = P.bf.filter(isCreature); return pool.length ? await pickCard(P, pool, `${src.card.name}: choose target creature you control`, { required: true }) : null; },
     async ff_protection(P, src) { const out = [], pool = allPerms().filter(c => isCreature(c) && !has(c, 'shroud') && !(has(c, 'hexproof') && c.owner !== P.i)); for (let k = 0; k < 3; k++) { const left = pool.filter(c => !out.includes(c)); if (!left.length) break; const c = await pickCard(P, left, `${src.card.name}: choose up to three target creatures (${k + 1})`, { optional: true }); if (!c) break; out.push(c); } return out; },
-    async ff_sending(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))); return pool.length ? await pickCard(P, pool, `${src.card.name}: you may exile target creature card from a graveyard`, { optional: true }) : null; },
+    async ff_sending(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))); return pool.length ? await pickCard(P, pool, `${src.card.name}: you may exile target creature card from a graveyard`, { optional: true }) : null; },
     async ff_rikkuMove(P, src) { const opp = foes(P).flatMap(F => F.bf).filter(x => isCreature(x) && ffHasCounter(x) && !has(x, 'shroud') && !has(x, 'hexproof')); if (!opp.length) return null; const from = await pickCard(P, opp, `${src.card.name}: target creature an opponent controls`, { required: true }); const to = await pickCard(P, P.bf.filter(isCreature), `${src.card.name}: target creature you control`, { required: true }); return from && to ? { from, to } : null; },
     async ff_seymour(P, src) { const pool = P.bf.filter(x => x !== src && isCreature(x)); return pool.length ? await pickCard(P, pool, `${src.card.name}: put counters on another target creature you control`, { required: true }) : null; },
     async ff_whistle(P, src) { const pool = P.bf.filter(isCreature); return pool.length ? await pickCard(P, pool, `${src.card.name}: target creature you control (it gets counters equal to the revealed creature's mana value)`, { optional: true }) : null; },
@@ -74,7 +74,7 @@ Object.assign(PRE_CMD, {
     async ff_decision(P, src) {
         const mode = await pickMode(P, [[], []], src); if (mode < 0) return false;
         if (mode === 0) return { mode: 0 };
-        const pool = P.gy.filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type)), out = [];
+        const pool = gsT(P.gy).filter(c => !/\b(Instant|Sorcery)\b/.test(c.card.type)), out = [];
         for (let k = 0; k < 2; k++) { const left = pool.filter(c => !out.includes(c)); if (!left.length) break; const c = await pickCard(P, left, `${src.card.name}: choose one or two target permanent cards (${k + 1})`, { optional: k === 1, required: k === 0 }); if (!c) break; out.push(c); }
         return { mode: 1, picks: out };
     },
@@ -82,7 +82,7 @@ Object.assign(PRE_CMD, {
         const opts = [], labels = [];
         G.stack.filter(it => it.kind === 'spell' && it.o !== src).forEach(it => { opts.push({ kind: 'spell', it }); labels.push(`Spell: ${it.name}`); });
         allPerms().filter(c => !/\bLand\b/.test(c.card.type) && !has(c, 'shroud') && !(has(c, 'hexproof') && c.owner !== P.i)).forEach(c => { opts.push({ kind: 'perm', o: c }); labels.push(`${c.card.name} (${G.players[c.owner].name})`); });
-        G.players.forEach(X => X.gy.forEach(c => { opts.push({ kind: 'gy', o: c, X }); labels.push(`In graveyard: ${c.card.name} (${X.name})`); }));
+        G.players.forEach(X => gsT(X.gy).forEach(c => { opts.push({ kind: 'gy', o: c, X }); labels.push(`In graveyard: ${c.card.name} (${X.name})`); }));
         if (!opts.length) return null;
         const w = await pickWord(P, `${src.card.name}: choose target spell, nonland permanent, or card in a graveyard`, labels); return opts[Math.max(0, labels.indexOf(w))];
     },
@@ -97,7 +97,7 @@ Object.assign(CMD, {
     ff_gatta(P, e, t, src) { const pre = slPre('ff_gatta'); const x = pre ? pre.v : AI_PRE.ff_gatta(P); if (x && onBf(x.uid)) { x.ffPrevent = G.turn; log(`Damage to ${x.card.name} this turn is prevented and becomes +1/+1 counters.`); } },
     ff_protection(P, e, t, src) { const pre = slPre('ff_protection'); const list = (pre ? pre.v : AI_PRE.ff_protection(P)) || []; list.filter(x => x && onBf(x.uid)).forEach(x => { addNamedCounter(x, 'shield', 1); log(`${x.card.name} gets a shield counter.`); }); },
     ff_sending(P, e, t, src) {
-        const pre = slPre('ff_sending'); const c = pre ? pre.v : AI_PRE.ff_sending(P); if (!c) return; const X = G.players.find(z => z.gy.includes(c)); if (!X) return;
+        const pre = slPre('ff_sending'); const c = pre ? pre.v : AI_PRE.ff_sending(P); if (!c) return; const X = G.players.find(z => gsT(z.gy).includes(c)); if (!X) return;
         pull(X.gy, c); X.exile.push(c); const card = { id: `token-${uidSeq}`, name: 'Spirit token', fullName: 'Spirit token', cost: '', cmc: 0, type: 'Token Creature — Spirit', text: 'Flying', power: '1', toughness: '1', colors: ['W'], ci: ['W'], img: null, imgS: null, legal: {} };
         const tok = makeObj(card, P.i, { token: true }); P.bf.push(tok); G.lastMade = tok; fire('enters', { o: tok }); tokenMade(P); if ((c.card.cmc || 0) >= 4) putCounters(tok, 1, P); log(`${P.name} exiles ${c.card.name} and creates a Spirit token.`);
     },
@@ -113,7 +113,7 @@ Object.assign(CMD, {
             const f = await chooseSac(P, src, 'creature', src.card.name); if (!f) return;
             fire('sacrificed', { o: f }); dieOrLeave(f, 'gy'); log(`${P.name} ${you(P) ? 'sacrifice' : 'sacrifices'} ${f.card.name}.`); drawCards(P, 1);
             for (const kind of ['Creature', 'Land']) { const pool = P.hand.filter(x => new RegExp(`\\b${kind}\\b`).test(x.card.type)); if (!pool.length) continue; const pick = P.isAI || AUTOPLAY ? pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${src.card.name}: you may put a ${kind.toLowerCase()} card from your hand onto the battlefield`, { optional: true }); if (!pick) continue; pull(P.hand, pick); resetObj(pick); pick.enteredTurn = G.turn; P.bf.push(pick); fire(kind === 'Land' ? 'landfall' : 'enters', { o: pick }); if (Rx(pick).etb.length) (G.trigQ = G.trigQ || []).push({ P, o: pick, effects: Rx(pick).etb }); log(`${P.name} puts ${pick.card.name} onto the battlefield.`); }
-        } else (c.picks || []).filter(x => x && P.gy.includes(x)).forEach(x => { pull(P.gy, x); P.hand.push(x); log(`${x.card.name} returns to ${P.name}'s hand.`); });
+        } else (c.picks || []).filter(x => x && gsT(P.gy).includes(x)).forEach(x => { pull(P.gy, x); P.hand.push(x); log(`${x.card.name} returns to ${P.name}'s hand.`); });
         sba();
     },
     async ff_whistle(P, e, t, src) {
@@ -169,8 +169,8 @@ Object.assign(CMD, {
         const pre = slPre('ff_detour'); const c = pre ? pre.v : AI_PRE.ff_detour(P); if (!c) return;
         let card, owner;
         if (c.kind === 'spell') { const it = c.it; if (G.stack.indexOf(it) < 0) return; G.stack.splice(G.stack.indexOf(it), 1); card = it.o; owner = G.players[card.owner]; removeFromZones(card); }
-        else if (c.kind === 'perm') { const x = c.o; if (!onBf(x.uid)) return; owner = G.players[x.owner]; card = x; if (x.token) { leaveBattlefield(x, 'gy'); return; } leaveBattlefield(x, 'library'); pull(owner.library, x); }
-        else { owner = c.X; card = c.o; if (!owner.gy.includes(card)) return; pull(owner.gy, card); }
+        else if (c.kind === 'perm') { const x = c.o; if (!onBf(x.uid)) return; owner = G.players[x.owner]; card = x; if (x.token) { leaveBattlefield(x, 'gy'); return; } leaveBattlefield(x, 'library'); if (owner.command.includes(x)) { sba(); return; } /* a commander went to the command zone instead (903.9) */ pull(owner.library, x); }
+        else { owner = c.X; card = c.o; if (!gsT(owner.gy).includes(card)) return; pull(owner.gy, card); }
         const top = owner.isAI || AUTOPLAY ? permValue(card) >= 3 : await askYes(owner, `${src.card.name}: put ${card.card.name} on top of your library? (No = bottom)`, { card: card.card, yes: 'Top', no: 'Bottom' });
         if (top) owner.library.push(card); else owner.library.unshift(card);
         log(`${card.card.name} is put on the ${top ? 'top' : 'bottom'} of ${owner.name}'s library.`); sba();

@@ -41,17 +41,20 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, ROOT }
             upgradeAscentCopy(k, 'plus20'); upgradeAscentCopy(k, 'firebreath');
             ok('upgrading a card in the deck raises the deck power', ascentDeckPower(deck) > p0, [p0, ascentDeckPower(deck)]);
             ok('power does not need the card data to be loaded', (() => { const saved = CARDS.get(nonBasic); CARDS.delete(nonBasic); const v = ascentDeckPower(deck); CARDS.set(nonBasic, saved); return v === ascentDeckPower(deck); })());
-            // the screen
+            // the screen (taken out of the page on 2026-12-11; checked again if #ascentApp comes back)
+            if (document.getElementById('ascentApp')) {
             profile.mode = 'campaign'; showView('campaign'); await renderAscent();
             ASC.tab = 'decks'; ASC.deck = 0; ascDecks();
             ok('the Decks tab shows the deck power and the next opponent', /Power/.test(document.querySelector('.asc-deckhead').textContent) && /Next up/.test(document.querySelector('.asc-deckhead').textContent), document.querySelector('.asc-deckhead').textContent);
             ASC.opp = 't1-mick'; ASC.tab = 'map'; ascMap(); await ascOppPanel();
             ok('the opponent panel shows both powers and a verdict', /power \d+/.test(document.getElementById('ascOpp').textContent) && /about \d+%/.test(document.getElementById('ascOpp').textContent), document.querySelector('.asc-matchup') && document.querySelector('.asc-matchup').textContent);
+            }
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 4)]); }
         return out;
     });
     const results = formatChecks(r);
     results.push(...formatChecks([['no page errors', errors.length === 0, errors.slice(0, 3)]]));
-    printResults('ascentpower', results, []);
+    const ok = printResults('ascentpower', results, []);
     await h.close();
+    process.exit(ok ? 0 : 1);
 })();

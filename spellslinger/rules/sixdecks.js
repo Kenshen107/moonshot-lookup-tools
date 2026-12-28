@@ -241,7 +241,7 @@ sxRW(/Goad target creature that player controls\./, 'sxGrenzoGoad', cmd('sx_gren
 sxRW(/Exile the top card of that player's library\. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell\./, 'sxGrenzoExile', cmd('sx_grenzoExile'));
 // Glissa, Herald of Predation
 sxRW(/Incubate 2 twice\./, 'sxGlissaInc', cmd('sx_glissaInc'));
-sxRW(/Transform all Incubator tokens you control\./, 'sxGlissaTr', cmd('sx_glissaTr'));
+sxRW(/(?<!then )Transform all Incubator tokens you control\./, 'sxGlissaTr', cmd('sx_glissaTr'));
 sxRW(/Phyrexians you control gain first strike and deathtouch until end of turn\./, 'sxGlissaKw', cmd('sx_glissaKw'));
 // Astarion, the Decadent
 sxRW(/Target opponent loses life equal to the amount of life they lost this turn\./, 'sxAstarionLose', cmd('sx_astarionLose', { target: 'player', oppOnly: true }));

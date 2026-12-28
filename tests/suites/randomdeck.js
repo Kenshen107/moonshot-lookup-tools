@@ -33,14 +33,17 @@ const BODY = async function () {
     // The Play tab offers it
     const mk = (name, format) => ({ name, format, cards: { x: 1 }, commander: null });
     profile.decks = [mk('Cmd', 'commander'), mk('Mod', 'modern')];
-    showView('play'); PLAYSEL.type = null; $('playDeck').value = '0'; renderPlayView();
-    await new Promise(r => setTimeout(r, 2500));
-    ok('a Commander deck sees the "Surprise me" tile', /Surprise me/.test($('oppList').textContent) && /random playable Commander/.test($('oppList').textContent));
-    chooseOpponent({ type: 'random', fmt: 'commander', name: 'Random playable deck' }); await new Promise(r => setTimeout(r, 1500));
-    ok('choosing it marks it', chosenOpponent && chosenOpponent.type === 'random');
-    playPickType('modern'); await new Promise(r => setTimeout(r, 1200));
+    showView('play'); $('playDeck').value = '0'; renderPlayView();
+    await new Promise(r => setTimeout(r, 1500));
+    chooseSeatDeck(2); await new Promise(r => setTimeout(r, 800));
+    ok('a Commander deck is offered "Surprise me"', /Surprise me/.test($('dchFilters').textContent));
+    dchPickValue({ value: 'random', name: 'Random playable deck' }); await new Promise(r => setTimeout(r, 1500));
+    ok('choosing it marks it', chosenOpponent && chosenOpponent.type === 'random' && /Random playable/.test($('oppList').textContent));
+    playPickDeck(1); await new Promise(r => setTimeout(r, 1200));
     ok('switching to a Modern deck drops a Commander-only random pick', chosenOpponent === null);
-    ok('a Modern deck sees its own random tile', /random playable Modern/.test($('oppList').textContent));
+    chooseSeatDeck(2); await new Promise(r => setTimeout(r, 800));
+    dchPickValue({ value: 'random', name: 'Random playable deck' }); await new Promise(r => setTimeout(r, 800));
+    ok('a Modern deck gets its own random opponent', chosenOpponent && chosenOpponent.fmt === 'modern', chosenOpponent);
     return out;
 };
 

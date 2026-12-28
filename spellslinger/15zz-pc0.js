@@ -33,7 +33,7 @@ const p0Mono = o => (o.card.colors || []).length === 1;
     const bar = cmdBarredFrom;
     cmdBarredFrom = function (o, i) {
         if (G && i != null && o && o.uid !== undefined) {
-            if (allPerms().some(a => a.attachedTo === o.uid && Rx(a).p0Vow && a.owner === i && !lostAbilities(a))) return true;
+            if (attachmentsOf(o.uid).some(a => Rx(a).p0Vow && a.owner === i && !lostAbilities(a))) return true;
             const X = G.players[o.owner];
             if (X && X.p0NoAtk && X.p0NoAtk.some(r => r.against === i && G.turn <= r.until)) return true; // Orzhov Advokist
         }
@@ -166,8 +166,8 @@ Object.assign(CMD, {
     async p0_skullwinder(P, e, t, src) {
         const pre = slPre('p0_skullwinder');
         let card = pre ? pre.v : null;
-        if (!pre) card = await pickOwn(P, P.gy.slice(), `${src.card.name}: return a card from your graveyard to your hand`, { rank: (a, b) => aiKeepValue(P, b) - aiKeepValue(P, a) });
-        if (!card || !P.gy.includes(card)) return;
+        if (!pre) card = await pickOwn(P, gsT(P.gy).slice(), `${src.card.name}: return a card from your graveyard to your hand`, { rank: (a, b) => aiKeepValue(P, b) - aiKeepValue(P, a) });
+        if (!card || !gsT(P.gy).includes(card)) return;
         pull(P.gy, card); P.hand.push(card); log(`${card.card.name} returns to ${you(P) ? 'your' : `${P.name}'s`} hand.`);
         const fs = foes(P); if (!fs.length) return;
         let F = fs[0];
@@ -234,8 +234,8 @@ Object.assign(CMD, {
         const pre = slPre('p0_anthem');
         let picks;
         if (pre) picks = pre.v || [];
-        else { picks = []; const x = src.kickN || 0; for (let k = 0; k < x; k++) { const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && !picks.includes(c)); if (!pool.length) break; const c = await pickOwn(P, pool, `${src.card.name}: return a creature card (${k + 1} of up to ${x})`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) }); if (!c) break; picks.push(c); } }
-        for (const c of picks.filter(c => c && P.gy.includes(c))) reanimateFrom(P, P, c);
+        else { picks = []; const x = src.kickN || 0; for (let k = 0; k < x; k++) { const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && !picks.includes(c)); if (!pool.length) break; const c = await pickOwn(P, pool, `${src.card.name}: return a creature card (${k + 1} of up to ${x})`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) }); if (!c) break; picks.push(c); } }
+        for (const c of picks.filter(c => c && gsT(P.gy).includes(c))) reanimateFrom(P, P, c);
     },
     // Molten Slagheap: remove X storage counters, add X mana in any combination of {B} and/or {R}
     async p0_slagheap(P, e, t, src) {
@@ -321,7 +321,7 @@ const aiBestGy = F => F.gy.reduce((a, c) => Math.max(a, aiKeepValue(F, c)), 0);
         p0_terastodon: P => { const m = FR_MULTI.p0tera.ai(P, FR_MULTI.p0tera.pool(P)).slice(0, 3); return m.length ? 2 + m.length * 2 : 0; },
         p0_fell: P => { const best = Math.max(0, ...allPerms().filter(isCreature).map(x => fellNet(P, x))); return best >= 5 ? best : 0; },
         p0_oreskos: P => { const x = p0Alive().filter(X => X !== P && X.bf.filter(p0IsLand).length > P.bf.filter(p0IsLand).length).length; return x && P.library.some(c => /\bPlains\b/.test(c.card.type)) ? 2 + x * 2 : 1; },
-        p0_skullwinder: P => (P.gy.length ? 4 : 0),
+        p0_skullwinder: P => (gsT(P.gy).length ? 4 : 0),
         p0_tribute: P => foes(P).reduce((a, F) => a + (F.bf.some(x => /\b(?:Artifact|Enchantment)\b/.test(x.card.type)) ? 4 : 0), 0),
         p0_oak: P => (P.bf.filter(isCreature).length >= 2 ? 4 : 1),
         p0_hex: P => { const pool = FR_MULTI.p0hex.pool(P); if (pool.length < 6) return 0; const six = FR_MULTI.p0hex.ai(P, pool); const net = six.reduce((a, c) => a + (c.owner === P.i ? -1 : 1) * creatureValue(c), 0); return net >= 8 ? net : 0; },
@@ -351,8 +351,8 @@ const aiBestGy = F => F.gy.reduce((a, c) => Math.max(a, aiKeepValue(F, c)), 0);
 Object.assign(PRE_CMD, {
     // Skullwinder: target card in your graveyard
     async p0_skullwinder(P, src) {
-        if (!P.gy.length) return false; // no target: the ability is not put on the stack
-        return await pickOwn(P, P.gy.slice(), `${src.card.name}: choose a target card in your graveyard`, { rank: (a, b) => aiKeepValue(P, b) - aiKeepValue(P, a) });
+        if (!gsT(P.gy).length) return false; // no target: the ability is not put on the stack
+        return await pickOwn(P, gsT(P.gy).slice(), `${src.card.name}: choose a target card in your graveyard`, { rank: (a, b) => aiKeepValue(P, b) - aiKeepValue(P, a) });
     },
     // Great Oak Guardian: target player
     async p0_oak(P, src) { const ps = p0Alive(); if (ps.length <= 1) return ps[0] || P; return (await frPickPlayer(P, `${src.card.name}: choose target player (their creatures get +2/+2 and untap)`, ps)) || P; },
@@ -360,7 +360,7 @@ Object.assign(PRE_CMD, {
     async p0_anthem(P, src) {
         const out = [], x = src.kickN || 0;
         for (let k = 0; k < x; k++) {
-            const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && !out.includes(c)); if (!pool.length) break;
+            const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && !out.includes(c)); if (!pool.length) break;
             const c = await pickCard(P, pool, `${src.card.name}: choose a target creature card (${k + 1} of up to ${x}; skip to stop)`, { optional: true });
             if (!c) break; out.push(c);
         }
@@ -374,7 +374,7 @@ Object.assign(PRE_CMD, {
     }
 });
 Object.assign(AI_PRE, {
-    p0_skullwinder: P => (P.gy.length ? P.gy.slice().sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a))[0] : null),
+    p0_skullwinder: P => (gsT(P.gy).length ? gsT(P.gy).slice().sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a))[0] : null),
     p0_oak: P => P,
-    p0_anthem: (P, src) => P.gy.filter(c => /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, src.kickN || 0)
+    p0_anthem: (P, src) => gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0)).slice(0, src.kickN || 0)
 });

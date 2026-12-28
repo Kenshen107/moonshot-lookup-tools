@@ -1,6 +1,6 @@
 // Engine pieces for the other four FDC Commander decks (Keen Engineering, Reign of Dragons, Tramplesaurus Rex, Wretched Ranks). Wordings: rules/cmdr.js.
 // ---- Hooks the core calls ----
-function cmdNoUntap(o) { return !!G && allPerms().some(a => a.attachedTo === o.uid && ((Rx(a).noUntapUnlessMonarch && G.monarch !== o.owner) || Rx(a).noUntapHost)); }
+function cmdNoUntap(o) { return !!G && attachmentsOf(o.uid).some(a => ((Rx(a).noUntapUnlessMonarch && G.monarch !== o.owner) || Rx(a).noUntapHost)); }
 function cmdFlashOk(src, spell, P) {
     const f = Rx(src).flashSpec; if (!f || src.owner !== P.i) return false;
     if (f.cond && !condOk(f.cond, P, src)) return false;
@@ -164,7 +164,7 @@ Object.assign(CMD, {
     async dragonToken(P, e, t, src) { if (e.needMonarch && G.monarch !== P.i) return; await applyEffect(P, { t: 'token', n: 1, p: e.p, q: e.q, name: 'red Dragon', kw: ['flying'] }, null, src); },
     // Haven of the Spirit Dragon: return a Dragon creature card or an Ugin planeswalker card from your graveyard to your hand
     async havenReturn(P, e, t, src, O, name) {
-        const pool = P.gy.filter(x => (/\bCreature\b/.test(x.card.type) && /\bDragon\b/.test(x.card.type)) || /\bUgin\b/.test(x.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(x => (/\bCreature\b/.test(x.card.type) && /\bDragon\b/.test(x.card.type)) || /\bUgin\b/.test(x.card.type)); if (!pool.length) return;
         const pick = P.isAI ? pool.sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${name}: return a Dragon creature card or an Ugin planeswalker card to your hand`, { required: true }) || pool[0];
         pull(P.gy, pick); P.hand.push(pick); log(`${pick.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`);
     },
@@ -202,7 +202,7 @@ Object.assign(CMD, {
     async lootDig(P, e, t, src) { const lands = P.bf.filter(x => /\bLand\b/.test(x.card.type)).length; await digInto(P, 6, x => isCreatureCard(x.card) && (x.card.cmc || 0) <= lands, 'reveal a creature card to put onto the battlefield', src, async pick => { putOntoBattlefield(P, pick); if (Rx(pick).etb.length) (G.trigQ = G.trigQ || []).push({ P, o: pick, effects: Rx(pick).etb }); }); },
     async hammerskullStun(P, e, t, src) { if (!P.bf.some(x => x !== src && isCreature(x) && hasType(x, 'Dinosaur'))) { src.ctr.stun = (src.ctr.stun || 0) + 1; log(`${src.card.name} gets a stun counter.`); } },
     async scavengingOoze(P, e, t, src) {
-        const pool = G.players.flatMap(X => X.gy.map(c => [X, c]));
+        const pool = G.players.flatMap(X => gsT(X.gy).map(c => [X, c]));
         if (!pool.length) return;
         const [X, c] = P.isAI ? (pool.find(([x, c]) => x !== P && /\bCreature\b/.test(c.card.type)) || pool.find(([x, c]) => x !== P) || pool[0]) : (() => null)() || [];
         let pickX = X, pickC = c;
@@ -265,17 +265,17 @@ Object.assign(CMD, {
         await applyEffect(P, { t: 'token', n: 6, p: 2, q: 2, name: 'black Zombie', kw: [], tapped: true }, null, src);
     },
     async regrowCreature(P, e, t, src, O, name) {
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length) return;
         const pick = P.isAI ? pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${name}: return a creature card from your graveyard to your hand (or none)`, { optional: true });
         if (pick) { pull(P.gy, pick); P.hand.push(pick); log(`${pick.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`); }
     },
     async zulAshur(P, e, t, src, O, name) {
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type) && /\bZombie\b/.test(x.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type) && /\bZombie\b/.test(x.card.type)); if (!pool.length) return;
         const pick = P.isAI ? pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${name}: you may cast a Zombie creature card from your graveyard this turn`, { required: true }) || pool[0];
         pick.gyCastTurn = G.turn; log(`${P.name} ${you(P) ? 'may' : 'may'} cast ${pick.card.name} from ${you(P) ? 'your' : 'their'} graveyard this turn.`);
     },
     async cemeteryRecruit(P, e, t, src, O, name) {
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length) return;
         const pick = P.isAI ? pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${name}: return a creature card from your graveyard to your hand`, { required: true }) || pool[0];
         pull(P.gy, pick); P.hand.push(pick); log(`${pick.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`);
         if (hasType(pick, 'Zombie')) drawCards(P, 1);
@@ -286,7 +286,7 @@ Object.assign(CMD, {
         if (promised) await CMD.cemeteryRecruitPlain(P, e, t, src, O, name);
     },
     async cemeteryRecruitPlain(P, e, t, src, O, name) {
-        const pool = P.gy.filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length) return;
+        const pool = gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type)); if (!pool.length) return;
         const pick = P.isAI ? pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] : await pickCard(P, pool, `${name}: return a creature card from your graveyard to your hand`, { required: true }) || pool[0];
         pull(P.gy, pick); P.hand.push(pick); log(`${pick.card.name} returns to ${you(P) ? 'your' : 'their'} hand.`);
     },

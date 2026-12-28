@@ -75,7 +75,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
     // ---- Fix 2: the page under the table is quiet ----
     const q = await page.evaluate(async () => {
         const out = []; const ok = (l, c, d) => out.push([l, !!c, d]);
-        const home = $('view-home'); home.classList.remove('hidden');
+        const home = $('view-home'); ensureProfile(); showView('home');
         const g = $('game');
         const stage = document.querySelector('#view-home .al-stage'), vid = document.querySelector('#view-home video');
         ok('the lobby has its hero video', !!vid && !!stage);

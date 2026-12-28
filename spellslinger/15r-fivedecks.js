@@ -29,8 +29,8 @@ function frBlinkPerm(P, x, o = {}) {
     atEndStep(back, `${x.card.name} returns to the battlefield.`);
     return true;
 }
-function frAttached(o) { return allPerms().filter(x => x.attachedTo === o.uid && /\b(?:Aura|Equipment)\b/.test(x.card.type)); }
-function frModified(P) { return P.bf.filter(x => isCreature(x) && (x.counters !== 0 || Object.values(x.ctr || {}).some(v => v > 0) || allPerms().some(a => a.attachedTo === x.uid && (Rx(a).isEquipment || (a.owner === P.i && /\bAura\b/.test(a.card.type)))))); }
+function frAttached(o) { return attachmentsOf(o.uid).filter(x => /\b(?:Aura|Equipment)\b/.test(x.card.type)); }
+function frModified(P) { return P.bf.filter(x => isCreature(x) && (x.counters !== 0 || Object.values(x.ctr || {}).some(v => v > 0) || attachmentsOf(x.uid).some(a => (Rx(a).isEquipment || (a.owner === P.i && /\bAura\b/.test(a.card.type)))))); }
 
 Object.assign(TRIG_FN, {
     fr_selfAttacks: (o, ctx) => (ctx.list || []).includes(o),
@@ -144,7 +144,7 @@ Object.assign(CMD, {
     },
     async fr_unforgiving(P, e, t, src) {
         const X = frModified(P).length;
-        const pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= X);
+        const pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= X);
         const c = await frPick(P, pool, `${src.card.name}: return a creature card with mana value ${X} or less`);
         if (c) { pull(P.gy, c); putOntoBattlefield(P, c, false); }
     },
@@ -488,7 +488,7 @@ Object.assign(CMD, {
         for (const x of pool) { while (need > 0 && x.counters > 0) { x.counters--; need--; } }
         if (need === 0) { log(`${P.name} ${you(P) ? 'remove' : 'removes'} two +1/+1 counters from artifacts.`); drawCards(P, 1); }
     },
-    async fr_returnArtifact(P, e, t, src) { const c = await frPick(P, P.gy.filter(x => /\bArtifact\b/.test(x.card.type)), `${src.card.name}: return an artifact card to the battlefield`); if (c) { pull(P.gy, c); putOntoBattlefield(P, c, false); } },
+    async fr_returnArtifact(P, e, t, src) { const c = await frPick(P, gsT(P.gy).filter(x => /\bArtifact\b/.test(x.card.type)), `${src.card.name}: return an artifact card to the battlefield`); if (c) { pull(P.gy, c); putOntoBattlefield(P, c, false); } },
     fr_rampagerCombat(P, e, t, src) { if (!onBf(src.uid)) return; const fs = foes(P); if (!fs.length) return; src.frForceAtk = G.turn; const F = fs[Math.floor(grand() * fs.length)]; src.atkTo = F.i; log(`${src.card.name} must attack ${F.name === 'You' ? 'you' : F.name} this combat if able.`); },
     fr_rampagerDies(P, e, t, src) { const fs = foes(P); if (!fs.length) return; const F = fs[Math.floor(grand() * fs.length)]; damage(F, 4, src); },
     fr_necron(P, e, t, src) {
@@ -539,7 +539,7 @@ Object.assign(CMD, {
         log(`Each player exiles the top card of their library: ${exiled.map(r => r.c.card.name).join(', ')}.`);
     },
     async fr_tuneUp(P, e, t, src) {
-        const c = await frPick(P, P.gy.filter(x => /\bArtifact\b/.test(x.card.type)), `${src.card.name}: return an artifact card to the battlefield`); if (!c) return;
+        const c = await frPick(P, gsT(P.gy).filter(x => /\bArtifact\b/.test(x.card.type)), `${src.card.name}: return an artifact card to the battlefield`); if (!c) return;
         pull(P.gy, c); putOntoBattlefield(P, c, false);
         if (hasType(c, 'Vehicle') && onBf(c.uid)) { c.permAnimated = { p: Number(c.card.power) || 0, q: Number(c.card.toughness) || 0 }; log(`${c.card.name} becomes an artifact creature.`); }
     },
@@ -669,17 +669,17 @@ Object.assign(CMD, {
     fr_curseTick(P, e, t, src) { const pl = G.players[src.hostPlayer]; if (!pl || pl.out) return; pl.life -= 1; P.life += 1; log(`${pl.name} ${you(pl) ? 'lose' : 'loses'} 1 life and ${P.name} ${you(P) ? 'gain' : 'gains'} 1 life (${src.card.name}).`); },
     fr_hermit(P, e, t, src) { const n = devotion(P, ['B']); if (n > 0) applyEffect(P, { t: 'token', n, p: 1, q: 1, name: 'green Squirrel', kw: [] }, null, src); },
     async fr_necromancer(P, e, t, src) {
-        if (P.gy.length < 2 || !P.gy.some(c => /\bCreature\b/.test(c.card.type))) return;
+        if (P.gy.length < 2 || !gsT(P.gy).some(c => /\bCreature\b/.test(c.card.type))) return;
         const yes = (P.isAI || AUTOPLAY) ? true : await askYes(P, `${src.card.name}: exile two cards from your graveyard to return a creature card?`, { card: src.card });
         if (!yes) return;
-        const target = await frPick(P, P.gy.filter(c => /\bCreature\b/.test(c.card.type)), `${src.card.name}: return which creature card?`); if (!target) return;
+        const target = await frPick(P, gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type)), `${src.card.name}: return which creature card?`); if (!target) return;
         const fodder = P.gy.filter(c => c !== target).sort((a, b) => (a.card.cmc || 0) - (b.card.cmc || 0));
         const two = (P.isAI || AUTOPLAY) ? fodder.slice(0, 2) : await frPickMany(P, fodder, `${src.card.name}: exile a card from your graveyard`, 2, fodder);
         if (two.length < 2) return; two.forEach(c => { pull(P.gy, c); P.exile.push(c); });
         pull(P.gy, target); putOntoBattlefield(P, target, false);
     },
     async fr_zuko(P, e, t, src) {
-        const c = await frPick(P, P.gy.filter(x => /\bCreature\b/.test(x.card.type)), `${src.card.name}: return a creature card from your graveyard`); if (!c) return;
+        const c = await frPick(P, gsT(P.gy).filter(x => /\bCreature\b/.test(x.card.type)), `${src.card.name}: return a creature card from your graveyard`); if (!c) return;
         pull(P.gy, c); if (src.kicked) putOntoBattlefield(P, c, true); else { P.hand.push(c); log(`${c.card.name} returns to hand.`); }
     }
 });
@@ -714,8 +714,8 @@ function askName(P, msg, opts = {}) {
     if (G && G.hotseat && P && G.view !== P.i) return handTo(P).then(() => askName(P, msg, opts));
     if (actBusy()) return actDrain().then(() => askName(P, msg, opts));
     return new Promise(resolve => {
-        window.__ask = ok => { const v = ok ? String((document.getElementById('askNameBox') || {}).value || '').trim() : null; closeModal(); window.__ask = null; renderGame(); resolve(v || null); };
-        const names = [...new Set([...CARDS.values()].map(c => c.name))].sort().slice(0, 4000);
+        window.__ask = ok => { const v = ok ? String((document.getElementById('askNameBox') || {}).value || '').trim() : null; if (v && opts.names && !opts.names.includes(v)) { toast('Choose a name from the list.'); return; } closeModal(); window.__ask = null; renderGame(); resolve(v || null); };
+        const names = opts.names || [...new Set([...CARDS.values()].map(c => c.name))].sort().slice(0, 4000);
         showModal(`<div class="ask" role="dialog" aria-label="Name a card">${choiceCardHTML(opts.card)}<div class="ask-body">
             ${G && G.hotseat && P ? `<div class="lane-label">${esc(P.name)} decides</div>` : ''}
             <h2>${esc(msg)}</h2>
@@ -755,7 +755,7 @@ const FR_MULTI = {
     mantle: { title: 'return an Aura or Equipment card', pool: P => P.gy.filter(c => /\b(?:Aura|Equipment)\b/.test(c.card.type)), max: () => Infinity, ai: (P, pool) => pool },
     equip: { title: 'attach an Equipment', pool: (P, x, src) => allPerms().filter(y => /\bEquipment\b/.test(y.card.type) && !(src && y.attachedTo === src.uid) && !has(y, 'shroud') && !(has(y, 'hexproof') && y.owner !== P.i)), max: () => Infinity, ai: (P, pool) => pool.filter(y => y.owner === P.i) }
 };
-function frMultiOf(o) { const r = Rx(o); return (r.spell || []).find(e => e && e.multi) || null; }
+function frMultiOf(o) { const r = Rx(o); return (r.spell || []).find(e => e && typeof e.multi === 'string' && !/^X\d*$/.test(e.multi)) || null; }
 function frMultiAI(P, src, kind, x) {
     if (kind === 'invoke') { const c = P.gy.filter(k => !/Instant|Sorcery/.test(k.card.type)).sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null; return { card: c, player: P }; }
     if (kind === 'chaotic') {
@@ -769,7 +769,7 @@ function frMultiAI(P, src, kind, x) {
         return { list };
     }
     const cfg = FR_MULTI[kind]; if (!cfg) return { list: [] };
-    const pool = cfg.pool(P, x, src), max = cfg.max(x); let list = cfg.ai(P, pool);
+    const pool = gsF(cfg.pool(P, x, src)), max = cfg.max(x); let list = cfg.ai(P, pool);
     if (cfg.budget) { let left = cfg.total; list = list.filter(c => { const w = cfg.budget(c); if (w <= left) { left -= w; return true; } return false; }); }
     return { list: list.slice(0, Number.isFinite(max) ? max : undefined) };
 }
@@ -792,7 +792,7 @@ async function frMultiChoose(P, src, kind, x) {
         return { list };
     }
     const cfg = FR_MULTI[kind]; if (!cfg) return { list: [] };
-    const out = []; let left = cfg.budget ? cfg.total : 0; const max = cfg.max(x); const pool = cfg.pool(P, x, src).slice();
+    const out = []; let left = cfg.budget ? cfg.total : 0; const max = cfg.max(x); const pool = gsF(cfg.pool(P, x, src)).slice();
     for (let k = 0; k < max && pool.length; k++) {
         const ok = cfg.budget ? pool.filter(c => cfg.budget(c) <= left) : pool; if (!ok.length) break;
         const c = await pickCard(P, ok, `${name}: ${cfg.title}${Number.isFinite(max) ? ` (${k + 1} of up to ${max})` : ' (or stop)'}${cfg.budget ? ` - total power left ${left}` : ''}`, { optional: true });
@@ -837,7 +837,7 @@ Object.assign(CMD, {
     },
     async fr_reunion(P, e, t, src) {
         const m = await frMulti(P, src, 'reunion', 0); let budget = 10;
-        (m.list || []).filter(c => P.gy.includes(c)).forEach(c => { const w = Number(c.card.power) || 0; if (w <= budget) { budget -= w; pull(P.gy, c); putOntoBattlefield(P, c, false); } });
+        (m.list || []).filter(c => gsT(P.gy).includes(c)).forEach(c => { const w = Number(c.card.power) || 0; if (w <= budget) { budget -= w; pull(P.gy, c); putOntoBattlefield(P, c, false); } });
         src.exileAfter = true;
     },
     async fr_doppelgang(P, e, t, src) {
@@ -852,7 +852,7 @@ Object.assign(CMD, {
     async fr_phaseOutX(P, e, t, src) { const x = G.curX || 0; if (x <= 0) return; const m = await frMulti(P, src, 'phase', x); (m.list || []).filter(c => onBf(c.uid)).forEach(c => phaseOut(c)); },
     async fr_mantle(P, e, t, src) {
         const host = onBf(src.attachedTo); if (!host) return; const m = await frMulti(P, src, 'mantle', 0);
-        const back = (m.list || []).filter(x => P.gy.includes(x));
+        const back = (m.list || []).filter(x => gsT(P.gy).includes(x));
         back.forEach(x => { putOntoBattlefield(P, x, false); x.attachedTo = host.uid; });
         if (back.length) log(`${back.map(x => x.card.name).join(', ')} return${back.length === 1 ? 's' : ''} attached to ${host.card.name}.`);
     },
@@ -882,7 +882,7 @@ Object.assign(CMD, {
     },
     async fr_invokeJustice(P, e, t, src) {
         const m = await frMulti(P, src, 'invoke', 0);
-        if (m.card && P.gy.includes(m.card)) { pull(P.gy, m.card); putOntoBattlefield(P, m.card, false); }
+        if (m.card && gsT(P.gy).includes(m.card)) { pull(P.gy, m.card); putOntoBattlefield(P, m.card, false); }
         const X = m.player || P; const pool = X.bf.filter(x => isCreature(x) || hasType(x, 'Vehicle')); if (!pool.length) return;
         for (let k = 0; k < 4; k++) { const x = (P.isAI || AUTOPLAY) ? pool.slice().sort((a, b) => (pow(b) + tou(b)) - (pow(a) + tou(a)))[0] : await pickCard(P, pool, `${src.card.name}: put a +1/+1 counter on (${k + 1} of 4)`, { required: true }); if (x) putCounters(x, 1, P); }
     },
@@ -961,7 +961,7 @@ Object.assign(CMD, {
         const start = P.startLife || (G.format === 'commander' ? 40 : 20);
         if (P.life < start) {
             const diff = start - P.life;
-            gainLife(P, diff);
+            gainLifeFor(P, diff);
             log(`${src.card.name}: ${you(P) ? 'your' : `${P.name}'s`} life total becomes ${P.life}.`);
         }
     },
@@ -977,7 +977,7 @@ Object.assign(CMD, {
         if (!pool.length) return;
         const pick = (P.isAI || AUTOPLAY)
             ? pool.slice().sort((a, b) => (isPlaneswalker(b) ? 20 : creatureValue(b)) - (isPlaneswalker(a) ? 20 : creatureValue(a)))[0]
-            : await pickFromList(P, pool, `${src.card.name}: give hexproof until end of turn`, true);
+            : await pickCard(P, pool, `${src.card.name}: give hexproof until end of turn`, { optional: true });
         if (!pick) return;
         if (!pick.tkw.includes('hexproof')) pick.tkw.push('hexproof');
         log(`${src.card.name}: ${pick.card.name} gains hexproof until end of turn.`);
@@ -988,7 +988,7 @@ Object.assign(CMD, {
         const x = P.bf.filter(isCreature).reduce((mx, c) => Math.max(mx, pow(c)), 0);
         if (x <= 0) { log(`${src.card.name}: greatest power is 0.`); return; }
         pl.life -= x;
-        gainLife(P, x);
+        gainLifeFor(P, x);
         log(`${src.card.name}: ${pl.name} loses ${x} life and ${P.name} ${you(P) ? 'gain' : 'gains'} ${x} life.`);
     },
     // ---- Wave 2 Report Fixes: Obsidian Fireheart, Chandra, Lively Dirge ----
@@ -998,7 +998,7 @@ Object.assign(CMD, {
         const oppLands = pool.filter(x => x.owner !== P.i);
         const pick = (P.isAI || AUTOPLAY)
             ? (oppLands[0] || null)
-            : await pickFromList(P, oppLands.length ? oppLands : pool, `${src.card.name}: put a blaze counter on a land`, true);
+            : await pickCard(P, oppLands.length ? oppLands : pool, `${src.card.name}: put a blaze counter on a land`, { optional: true });
         if (!pick) return;
         pick.ctr = pick.ctr || {};
         pick.ctr.blaze = (pick.ctr.blaze || 0) + 1;
@@ -1020,7 +1020,7 @@ Object.assign(CMD, {
         const pool = allPerms().filter(x => (isCreature(x) || /\bArtifact\b/.test(x.card.type)) && !(has(x, 'hexproof') && x.owner !== P.i) && !has(x, 'shroud'));
         if (!pool.length) return;
         const opps = pool.filter(x => x.owner !== P.i);
-        const pick = (P.isAI || AUTOPLAY) ? opps.sort((a, b) => creatureValue(b) - creatureValue(a))[0] : await pickFromList(P, opps.length ? opps : pool, `${src.card.name}: tap and put stun counters on artifact or creature`, true);
+        const pick = (P.isAI || AUTOPLAY) ? opps.sort((a, b) => creatureValue(b) - creatureValue(a))[0] : await pickCard(P, opps.length ? opps : pool, `${src.card.name}: tap and put stun counters on artifact or creature`, { optional: true });
         if (!pick) return;
         const x = (P.isAI || AUTOPLAY) ? Math.min(2, maxX) : Math.max(0, Math.min(maxX, Number(await pickWord(P, `${src.card.name}: choose X (loyalty to remove & stun counters)`, Array.from({ length: maxX + 1 }, (_, i) => String(i)))) || 0));
         if (x > 0 && src.ctr) src.ctr.loyalty = Math.max(0, (src.ctr.loyalty || 0) - x);
@@ -1038,7 +1038,7 @@ Object.assign(CMD, {
         if (!P.library.length) return;
         const pick = (P.isAI || AUTOPLAY)
             ? P.library.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
-            : await pickFromList(P, P.library.slice().reverse(), `${src.card.name}: search library for a card to put into your graveyard`, true);
+            : await pickCard(P, P.library.slice().reverse(), `${src.card.name}: search library for a card to put into your graveyard`, { optional: true });
         if (!pick) return;
         pull(P.library, pick); P.gy.push(pick); P.library = shuffle(P.library);
         log(`${src.card.name}: ${P.name} ${you(P) ? 'put' : 'puts'} ${pick.card.name} into graveyard and shuffles.`);
@@ -1050,7 +1050,7 @@ Object.assign(CMD, {
             if (!cands.length) break;
             const pick = (P.isAI || AUTOPLAY)
                 ? cands.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
-                : await pickFromList(P, cands, `${src.card.name}: return creature to battlefield (MV ≤ ${budget}, ${2 - k} left)`, true);
+                : await pickCard(P, cands, `${src.card.name}: return creature to battlefield (MV ≤ ${budget}, ${2 - k} left)`, { optional: true });
             if (!pick) break;
             budget -= (pick.card.cmc || 0);
             pull(P.gy, pick); resetObj(pick); P.bf.push(pick);
@@ -1075,7 +1075,7 @@ Object.assign(CMD, {
         if (!pool.length) { P.library = shuffle(P.library); log(`${src.card.name}: no non-Human creature with MV ≤ ${x} found; shuffled.`); return; }
         const pick = (P.isAI || AUTOPLAY)
             ? pool.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
-            : await pickFromList(P, pool, `${src.card.name}: put a non-Human creature (MV ≤ ${x}) onto the battlefield`, true);
+            : await pickCard(P, pool, `${src.card.name}: put a non-Human creature (MV ≤ ${x}) onto the battlefield`, { optional: true });
         if (pick) {
             const fromLib = P.library.includes(pick);
             putOntoBattlefield(P, pick, false);
@@ -1109,7 +1109,7 @@ Object.assign(CMD, {
         if (!cands.length) { log(`${src.card.name}: no creature card in graveyard to return.`); return; }
         const pick = (P.isAI || AUTOPLAY)
             ? cands.slice().sort((a, b) => (b.card.cmc || 0) - (a.card.cmc || 0))[0]
-            : await pickFromList(P, cands, `${src.card.name}: return a creature card from your graveyard to the battlefield`, true);
+            : await pickCard(P, cands, `${src.card.name}: return a creature card from your graveyard to the battlefield`, { optional: true });
         if (pick) {
             putOntoBattlefield(P, pick, false);
             log(`${src.card.name}: returns ${pick.card.name} from graveyard to the battlefield.`);
@@ -1220,3 +1220,6 @@ TRIG_FN.fr_lilianaEnter = (o, ctx) => !!(ctx && ctx.o && ctx.o !== o && ctx.o.ow
     const c = canCastNow;
     canCastNow = function (P, o) { if (P && o && P.noCastMV && P.noCastMV.some(x => G.turn < x.until && x.mv === (o.card.cmc || 0)) && Rx(o).kind !== 'land') return false; return c.apply(this, arguments); };
 })();
+
+// Necrodominance ('At the beginning of your end step ...') named this filter in rules/fivedecks.js but it was never defined; a game that reached its end step threw (found 2026-12-23)
+TRIG_FN.myEnd = (o, ctx) => !!G && G.active === o.owner;

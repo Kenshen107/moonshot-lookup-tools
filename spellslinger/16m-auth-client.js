@@ -308,7 +308,7 @@ function authOnPrompt(m) {
 
     if (m.kind === 'askName') {
         showModal(`<h2>${esc(spec.title || 'Name a card')}</h2>
-            <div class="row" style="gap:8px; justify-content:center; margin:12px 0;"><input id="authNameIn" type="text" value="${esc(spec.def || '')}" style="width:100%;"></div>
+            <div class="row" style="gap:8px; justify-content:center; margin:12px 0;"><input id="authNameIn" type="text" list="authNameList" value="${esc(spec.def || '')}" style="width:100%;">${/Ma'rûf/.test(spec.title || '') && typeof arnOwnedNames === 'function' ? `<datalist id="authNameList">${arnOwnedNames(profile).map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>` : ''}</div>
             <div class="row" style="gap:8px; justify-content:center;"><button type="button" class="btn primary" onclick="__authAns(document.getElementById('authNameIn').value)">Choose</button></div>`);
         return;
     }

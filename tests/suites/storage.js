@@ -34,8 +34,9 @@ async function main() {
         ok('without IndexedDB the game uses localStorage', await a.page.evaluate(() => STORAGE.backend) === 'localStorage');
         await a.page.evaluate(async () => { await makeVerifiedStarter('tyrox'); profile.coins = 4321; profile.usd = 88; profile.wins = 7; saveProfile(); store.set('handSize', 'L'); });
         const before = await snap(a.page);
+        const who = await a.page.evaluate(() => accounts.current), key = 'duels:profile:' + who;
         const lsKeys = await a.page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('duels:')).sort());
-        ok('the save is in localStorage', lsKeys.includes('duels:profile:Ovid') && lsKeys.includes('duels:accounts'), lsKeys);
+        ok('the save is in localStorage', lsKeys.includes(key) && lsKeys.includes('duels:accounts'), lsKeys);
         await a.h.close();
         // Phase B: the new storage on the same browser profile
         let b = await open('st_migrate');
@@ -46,7 +47,7 @@ async function main() {
         ok('the localStorage originals are still there as a backup', await b.page.evaluate(k => k.every(x => localStorage.getItem(x) !== null), lsKeys));
         // changes now go to IndexedDB only
         await b.page.evaluate(async () => { profile.coins = 555; saveProfile(); await STORAGE.flush(); });
-        ok('a new save does not touch the localStorage backup', await b.page.evaluate(() => JSON.parse(localStorage.getItem('duels:profile:Ovid')).coins) === 4321);
+        ok('a new save does not touch the localStorage backup', await b.page.evaluate(k => JSON.parse(localStorage.getItem(k)).coins, key) === 4321);
         await b.h.close();
         // Phase C: reload; the save is read from IndexedDB, not copied again from localStorage
         let c = await open('st_migrate');

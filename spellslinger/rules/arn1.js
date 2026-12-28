@@ -1,0 +1,27 @@
+// Spellslinger Duels - rules pack arn1 (2026-12-24): Arabian Nights, batch 1. Engine: 15zz-arn1.js (CMD ids start with arn_).
+const arnAct = (cost, id, extra, patch) => (R, m, ctx) => { const a = act(R, ctx.line, cost, [cmd(id, extra)]); if (patch) patch(a); };
+const arnTrig = (ev, id, extra) => R => { R.trig.push({ ev, ...(extra || {}), effects: [cmd(id)] }); };
+clx('{T}: Destroy target Djinn or Efreet.', arnAct('{T}', 'arn_destroy', { target: 'perm', filter: 'arn_djinn', good: false }));
+clx('~ gets +0/+3 as long as it\'s untapped.', R => { R.arnTortoise = true; });
+clx('{R}: Tap target Wall.', arnAct('{R}', 'arn_tap', { target: 'perm', filter: 'arn_wall', good: false }));
+clx('{T}: Target creature can\'t be regenerated this turn.', arnAct('{T}', 'arn_noRegen', { target: 'creature', good: false }));
+clx('{T}: Target creature other than ~ has base power and toughness 0/2 until end of turn.', arnAct('{T}', 'arn_queen', { target: 'perm', filter: 'arn_other', good: false }));
+clx('{T}: Target attacking creature has base power 0 until end of turn.', arnAct('{T}', 'arn_powerZero', { target: 'perm', filter: 'arn_attacking', good: false }));
+clx('{T}: Target creature with flying has base power 0 until end of turn.', arnAct('{T}', 'arn_powerZero', { target: 'perm', filter: 'arn_flyer', good: false }));
+clx('Prevent all damage that would be dealt to ~ by Deserts.', R => { R.arnDesertProof = true; });
+clx('As long as ~ is attacking, prevent all damage Deserts would deal to ~ and to creatures banded with ~.', R => { R.arnCamel = true; });
+clx('Trample; banding', R => { R.kw.add('trample'); R.kw.add('banding'); });
+clx('{T}: Draw a card. Activate only if you have exactly seven cards in hand.', (R, m, ctx) => { act(R, ctx.line, '{T}', [{ t: 'draw', n: 1 }]).arnSeven = true; });
+clx('{T}: Prevent the next 1 damage that would be dealt to target creature this turn.', arnAct('{T}', 'arn_oasis', { target: 'creature', good: true }));
+clx('{T}: Regenerate target Elephant.', arnAct('{T}', 'arn_regen', { target: 'perm', filter: 'arn_elephant', good: true }));
+clx('{T}, Sacrifice a creature: You gain life equal to the sacrificed creature\'s toughness.', arnAct('{T}, Sacrifice a creature', 'arn_valley'));
+clx('At the beginning of each end step, put a +1/+1 counter on ~ for each creature that died this turn.', arnTrig('end', 'arn_ghoul', { who: 'each' }));
+clx('At the beginning of the upkeep of enchanted creature\'s controller, put a -1/-1 counter on that creature.', arnTrig('upkeep', 'arn_mutate', { who: 'host' }));
+clx('{T}: Draw a card and reveal it. If it isn\'t a land card, discard it.', arnAct('{T}', 'arn_sindbad'));
+clx('When ~ dies, create a 4/4 red Bird creature token with flying at the beginning of the next end step.', arnTrig('dies', 'arn_egg'));
+clx('When ~ dies, destroy all creatures blocking or blocked by it. They can\'t be regenerated.', R => { R.arnJafar = true; });
+clx('Blocking creatures get +0/+3 until end of turn.', R => { R.spell = [cmd('arn_piety')]; });
+clx('Whenever ~ attacks, it deals 3 damage to you unless you pay {2}.', arnTrig('attacks', 'arn_ogress', { fn: 'selfAttacks' }));
+clx('Whenever ~ attacks, flip a coin. If you lose the flip, remove ~ from combat and tap it.', arnTrig('attacks', 'arn_mijae', { fn: 'selfAttacks' }));
+clx('At the beginning of your upkeep, if a player has more life than each other player, the player with the most life gains control of ~.', arnTrig('upkeep', 'arn_ghazban', { fn: 'arn_richest' }));
+registerRules({ name: 'arn1', effects: [], triggers: [], examples: [] });

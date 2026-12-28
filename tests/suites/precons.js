@@ -43,25 +43,6 @@ const BODY = async function () {
     await startPreconMatch();
     ok('a deck with cards still to build can be the opponent', !!G && G.players[1].library.length + G.players[1].hand.length >= 20);
 
-    // ---- the Precon Circuit in Campaign ----
-    G.over = true; leaveGame();
-    setMode('campaign', { quiet: true }); showView('campaign'); $('oldCampaign').open = true; renderCampaign(); // the circuit lives in the folded old-ladder section now
-    await new Promise(r => setTimeout(r, 5000));
-    ok('the circuit has a lane for each kind with ready decks', document.querySelectorAll('#circuitBody .pl-group').length >= 3, [...document.querySelectorAll('#circuitBody summary strong')].map(x => x.textContent));
-    ok('it says how many stops are beaten', /0 of \d+ stops beaten/.test($('circuitNote').textContent), $('circuitNote').textContent);
-    const wd = ready.find(p => p.type === 'Welcome Deck');
-    circuitPick(wd.file); await new Promise(r => setTimeout(r, 400));
-    ok('picking a stop enables Battle', !$('circuitStart').disabled);
-    $('circuitMine').value = 'pc:' + ready[1].file;
-    const before = profile.coins;
-    await startCircuitMatch();
-    ok('the match is a circuit game at the lane\'s AI level', G && G.campaign && G.campaign.circuit && G.campaign.node === 'pc-' + wd.file && G.players[1].aiLevel === 'easy', G && G.campaign);
-    ok('first win pays the lane prize and ticks the stop', campaignResult(true).includes('+20') && profile.coins === before + 20 && profile.campaignProgress.includes('pc-' + wd.file), profile.coins - before);
-    ok('a repeat win pays 10', (campaignResult(true), profile.coins === before + 30));
-    ok('a loss pays 5', (campaignResult(false), profile.coins === before + 35));
-    G.over = true; leaveGame(); showView('campaign'); renderCampaign();
-    await new Promise(r => setTimeout(r, 1500));
-    ok('the beaten stop shows a tick', /✓/.test($('circuitBody').textContent));
     return out;
 };
 

@@ -90,6 +90,7 @@ Object.assign(CMD, {
     ag1_transformIncubator(P, e, t, src) {
         if (!src || !onBf(src.uid)) return;
         if (/\bCreature\b/.test(src.card.type)) return;
+        if (src.incubatorN) return CMD.incubatorTransform(P, e, t, src); // Sunfall's token keeps its number apart: without this it became a 0/0 and died
         src.card = Object.assign({}, src.card, {
             name: 'Phyrexian',
             fullName: 'Phyrexian',
@@ -104,13 +105,13 @@ Object.assign(CMD, {
 
     // 4. {M}: Put target card from your graveyard on the bottom of your library.
     async ag1_gyBottom(P, e, t, src) {
-        if (!P.gy.length) return;
+        if (!gsT(P.gy).length) return;
         let pick = null;
         if (ag1Human(P)) {
-            pick = (await pickCard(P, P.gy, `${src ? src.card.name : 'Graveyard'}: put a card on the bottom of your library`, { required: true })) || P.gy[0];
+            pick = (await pickCard(P, gsT(P.gy), `${src ? src.card.name : 'Graveyard'}: put a card on the bottom of your library`, { required: true })) || gsT(P.gy)[0];
         } else {
             // Deterministic AI rule: save the highest-value nonland card (or first card)
-            pick = P.gy.slice().sort((a, b) => (/\bLand\b/.test(a.card.type) - /\bLand\b/.test(b.card.type)) || ((b.card.cmc || 0) - (a.card.cmc || 0)))[0];
+            pick = gsT(P.gy).slice().sort((a, b) => (/\bLand\b/.test(a.card.type) - /\bLand\b/.test(b.card.type)) || ((b.card.cmc || 0) - (a.card.cmc || 0)))[0];
         }
         if (!pick) return;
         pull(P.gy, pick);

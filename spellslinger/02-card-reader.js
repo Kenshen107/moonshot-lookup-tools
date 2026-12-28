@@ -26,9 +26,9 @@ function parseCost(str) {
         if (/^\d+$/.test(s)) c.generic += Number(s);
         else if (s === 'X') { c.x = true; c.xn = (c.xn || 0) + 1; }
         else if ('WUBRGC'.includes(s) && s.length === 1) c[s]++;
-        else if (/^[WUBRG]\/P$/.test(s) || /^[WUBRG]\/[WUBRG]$/.test(s)) { c[s[0]]++; if (s[2] === 'P') (c.phy = c.phy || []).push(s[0]); } // hybrid: pay the first color; Phyrexian: that color, or 2 life when mana can't (15zw-eoc0.js)
+        else if (/^[WUBRG]\/P$/.test(s) || /^[WUBRG]\/[WUBRG]$/.test(s)) { c[s[0]]++; if (s[2] === 'P') (c.phy = c.phy || []).push(s[0]); else (c.hy = c.hy || []).push(s[0] + s[2]); } // hybrid: counted as the first color and remembered in `hy`, so either color pays it (costOptions, 06-engine.js); Phyrexian: that color, or 2 life when mana can't (15zw-eoc0.js)
         else if (/^C\/[WUBRG]$/.test(s)) { c.C++; (c.hyb = c.hyb || []).push(s[2]); } // {C/W}: colorless or white; paid with {C} first, the planPayment wrapper (15zj-sevendecks.js) tries the color
-        else if (/^2\/[WUBRG]$/.test(s)) c.generic += 2;
+        else if (/^2\/[WUBRG]$/.test(s)) { c.generic += 2; (c.two = c.two || []).push(s[2]); } // {2/W}: two generic or one {W}
         else c.odd = true;
     });
     return c;
@@ -106,7 +106,7 @@ const EFFECTS = [
     [/^return (?:up to one )?target (creature|instant or sorcery|instant|sorcery|artifact|enchantment|permanent|land|nonland permanent|artifact or enchantment|creature or planeswalker)? ?card from your graveyard to (your hand|the battlefield(?: under your control)?|the battlefield tapped)$/, m => ({ t: 'regrow', what: m[1] || 'card', bf: !m[2].includes('hand') })],
     // Artifact tokens (each comes with its real rules text, read by rulesFor)
     [/^create (\w+) (treasure|food|clue|blood|map|powerstone|gold|vibranium) tokens?$/, m => ({ t: 'artToken', n: num(m[1]), kind: m[2] })],
-    [/^investigate$/, () => ({ t: 'artToken', n: 1, kind: 'clue' })],
+    [/^investigate$/, () => ({ t: 'artToken', n: 1, kind: 'clue', inv: true })],
     [/^create (\w+) (\d+)\/(\d+) ([a-z ]+?) (artifact )?creature tokens? (?:with|that (?:have|has)) ([a-z ,]+)$/, m => ({ t: 'token', n: num(m[1]), p: +m[2], q: +m[3], name: m[4], kw: splitKw(m[6]), artifact: !!m[5] })],
     [/^create (\w+) (\d+)\/(\d+) ([a-z ]+?) artifact creature tokens?$/, m => ({ t: 'token', n: num(m[1]), p: +m[2], q: +m[3], name: m[4], kw: [], artifact: true })],
     [/^target creature(?: an opponent controls| you don't control)? gets ([+-]\d+)\/([+-]\d+) until end of turn$/, m => ({ t: 'pump', p: +m[1], q: +m[2], kw: [], target: 'creature', good: +m[1] + +m[2] >= 0 })],
@@ -184,7 +184,7 @@ const EFFECTS = [
     [/^§dig (\d+) (\S+) (hand|top)$/, m => ({ t: 'dig', n: +m[1], what: m[2].replace(/_/g, ' '), to: m[3] })],
     [/^put (\w+) \+1\/\+1 counters? on (?:another )?target (?:creature|artifact or creature|creature or vehicle|creature or artifact)(?: you control)?$/, m => ({ t: 'counters', n: num(m[1]), target: 'creature', good: true })],
     // Creature lands: "~ becomes a 2/2 creature with all creature types until end of turn"
-    [/^(?:until end of turn, )?~ becomes an? (\d+)\/(\d+) ([a-z ]*?)(?:artifact )?creature(?: with ([a-z ,]+?))?(?: and all creature types)?(?: until end of turn)?$/, m => ({ t: 'animate', p: +m[1], q: +m[2], kw: (m[4] || '').replace(/all creature types/, '').split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(x => x && KEYWORDS.includes(x)) })],
+    [/^(?:until end of turn, )?~ becomes an? (\d+)\/(\d+) ([a-z ]*?)(?:artifact )?creature(?: with ([a-z ,]+?))?(?: and all creature types)?(?: until end of turn)?$/, m => ({ t: 'animate', p: +m[1], q: +m[2], kw: (m[4] || '').replace(/ in addition to its other types$/, '').replace(/all creature types/, '').split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(x => x && KEYWORDS.includes(x)) })],
     [/^~ can't be blocked this turn$/, () => ({ t: 'pump', p: 0, q: 0, kw: ['unblockable'], target: 'self', good: true })],
     // "Exile the top card of your library. You may play it this turn."
     [/^exile the top (?:(\w+) )?cards? of your library$/, m => ({ t: 'exileTop', n: m[1] ? num(m[1]) : 1 })],
@@ -469,6 +469,7 @@ function parseEffects(text) {
                 const parsed = bits.length > 1 ? bits.map(b => parseEffects(b)) : null;
                 if (parsed && parsed.every(Boolean)) { parsed.flat().forEach(h => { if (may) h.may = true; if (cond) h.cond = cond; out.push(h); }); continue; }
             }
+            if (hit && typeof refineEffect === 'function') hit = refineEffect(p, hit); // put back a limit the pattern dropped (02b-token-reader.js)
             // A wording that gives several effects at once
             if (Array.isArray(hit)) { if (!hit.every(h => h && !(h.kw && !allKnown(h.kw)))) return null; hit.forEach(h => { if (may) h.may = true; if (cond) h.cond = cond; if (ifDo) h.ifDo = true; if (ifDont) h.ifDont = true; if (kicked) h.kicked = true; out.push(h); }); continue; }
             if (!hit || (hit.n === undefined && 'n' in hit) || (hit.kw && !allKnown(hit.kw))) return null;
@@ -523,6 +524,18 @@ function parseTappedUnless(c) {
     }
     return null;
 }
+// A card with "{T}: Add {C}" and a second mana ability (a color for 1 life, only for some spells, or one that keeps the land tapped) kept only the second one,
+// so Starting Town always cost a life and Voldaren Estate could pay for Vampires only. The plain {C} is always there (2026-12-26, 50 cards).
+function keepColorless(R, card) {
+    const m = R.mana;
+    if (!m || m.fixed || !m.colors || m.colors.includes('C') || m.n !== 1 || m.fee || !/^\{T\}: Add \{C\}\.(?: \(|$)/m.test(card.text || '')) return;
+    const cols = m.colors.slice(), was = m.freeC; if (was) return;
+    if (m.cond) { m.freeC = true; return; } // the colors have a condition: the engine falls back to {C} (15zr-sw1.js)
+    const n = R.mana = { ...m, colors: ['C', ...cols], freeC: true };
+    if (n.life) { n.pain = { colors: cols, life: n.life }; delete n.life; }
+    if (n.onlyType) { n.limit = { test: 'type:' + (n.onlyType.includes('|') ? `(${n.onlyType})` : n.onlyType), free: ['C'] }; delete n.onlyType; }
+    else if (n.only) { n.limit = { test: 'kind:' + n.only, free: ['C'] }; delete n.only; }
+}
 // Reads a card as printed first; only when something is left unread is it read a second time with older wordings rewritten to the
 // current Oracle wording (02d-normalize.js), and the second reading is kept only if it leaves fewer lines unread. So the rewrite can
 // turn an unread card into a read one but can never change how a card that already reads is read.
@@ -536,6 +549,16 @@ function rulesFor(card) {
     if (R2.unhandled.length < R.unhandled.length || (R.support !== 'full' && R2.support === 'full')) return R2;
     Object.defineProperty(card, '_r', { value: R, enumerable: false, configurable: true });
     return R;
+}
+// Ground Seal (rule 601.2c / 603.3d): does this text need a target card in a graveyard? "Up to", "any number of",
+// "X target", conditional and reflexive ("If ...", "When you do, ...") targets aren't required by the spell or ability itself.
+function gsReq(text) {
+    return String(text || '').replace(/\([^)]*\)/g, ' ').split(/(?<=\.)\s+|\n/).some(s => {
+        if (/^\s*(?:•\s*)?If\b|\bWhen you do\b/.test(s) || /^\s*•/.test(s)) return false;
+        // "target <adjectives> card ... graveyard": the words between can't start a new noun or verb ("target player mills ... card" is not a card target)
+        const m = s.match(/((?:\S+\s+){0,3})[Tt]arget\s+((?:(?!(?:players?|opponent's|opponents?|and|then|return|spell)\b)[\w'\/-]+,?\s+){0,9}?)cards?\b[^.]{0,60}?\b(?:from|in)\b[^.]{0,40}?graveyards?/);
+        return !!m && !/up to|any number|\bX\b|\bor more/i.test(m[1] + m[2]);
+    });
 }
 function rulesRead(card, norm) {
     const R = { kind: 'other', kw: new Set(), etb: [], spell: null, mana: null, entersTapped: false, buff: null, equip: null, aura: false, unhandled: [], support: 'full', why: '',
@@ -622,8 +645,19 @@ function rulesRead(card, norm) {
         }
         msPend = null;
     };
+    let gsMark = null; // what the line just read added, if it needs a target card in a graveyard
+    const gsTag = () => {
+        if (gsMark && gsReq(gsMark.line)) {
+            R.etb.slice(gsMark.e).forEach(x => { if (x) x.gsReq = true; });
+            [...R.trig.slice(gsMark.t), ...(R.gyTrig || []).slice(gsMark.g)].forEach(tr => (tr.effects || []).forEach(x => { if (x) x.gsReq = true; }));
+            [...R.acts.slice(gsMark.a), ...(R.gyActs || []).slice(gsMark.ga), ...(R.handActs || []).slice(gsMark.h)].forEach(x => { x.gsReq = true; });
+        }
+        gsMark = null;
+    };
     for (let li = 0; li < lines.length; li++) {
         msFlush();
+        gsTag();
+        gsMark = { line: lines[li], e: R.etb.length, t: R.trig.length, g: (R.gyTrig || []).length, a: R.acts.length, ga: (R.gyActs || []).length, h: (R.handActs || []).length };
         if (/^Max speed — /.test(lines[li])) { lines[li] = lines[li].replace(/^Max speed — /, ''); msPend = { a: R.acts.length, t: R.trig.length, s: R.statics.length, c: (R.selfCond || []).length, rd: R.reducer, mana: R.mana, line: lines[li], keys: { ...R } }; }
         // Ability words ("Landfall —", "Metalcraft —") are just labels (207.2c)
         const line = lines[li].replace(/^(?!Choose\b)(?!(?:I|II|III|IV|V|VI)(?:,| —))[A-Z][A-Za-z'!-]*(?: [A-Za-z'!-]+){0,4} — (?=When|Whenever|At |\{|[A-Z~])/, '');
@@ -700,6 +734,7 @@ function rulesRead(card, norm) {
         // Overload (702.96): "target" becomes "each" - read the spell again with that wording
         if ((m = line.match(/^Overload ((?:\{[^}]+\})+)$/))) {
             const body = lines.filter(l => l !== lines[li] && !/^Overload /.test(l)).join(' ')
+                .replace(/\btarget player (discards|draws|mills|loses|gains)\b/gi, 'each player $1') // Mind Rake
                 .replace(/~ deals (\w+) damage to target creature/g, '~ deals $1 damage to each creature')
                 .replace(/Target creature you don't control gets ([^.]+?) until end of turn/g, "All creatures you don't control get $1 until end of turn")
                 .replace(/Target creature you control gets ([^.]+?) and gains /g, 'Creatures you control get $1 and gain ').replace(/Target creature you control gets /g, 'Creatures you control get ')
@@ -772,6 +807,9 @@ function rulesRead(card, norm) {
                     if (prevMana) p.colors = [...new Set([...prevMana.colors, ...p.colors])];
                 }
                 else if (m[5] && (lm = m[5].match(/^ Spend this mana only to cast an? ([A-Za-z]+) spells?(?: or activate abilities of [A-Z][a-z]+s)?\.$/))) p.onlyType = lm[1][0].toUpperCase() + lm[1].slice(1); // Giada, Orb of Dragonkind (2026-10-15)
+                else if (m[5] && /^ Spend this mana only to cast artifact spells\.$/.test(m[5])) p.onlyType = 'ArtifactSpell'; // Mishra's Workshop: spells, not abilities
+                else if (m[5] && /^ Spend this mana only to activate abilities\.$/.test(m[5])) p.onlyType = 'AbilityPay';
+                else if (m[5] && /^ Spend this mana only to cast Aura and\/or Equipment spells\.$/.test(m[5])) p.onlyType = 'Aura|Equipment'; // Codsworth, Handy Helper // James, Wandering Dad (2026-12-23)
                 else if (m[5]) R.approx = 'The "spend this mana only" limit isn\'t checked.';
                 continue;
             }
@@ -834,6 +872,7 @@ function rulesRead(card, norm) {
     if (R.cost.x) xMarkRules(R);
     if ((R.spell || []).some(e => e.t === 'detonate')) R.xFromTarget = true; // Detonate: X is the artifact's mana value
     if (R._kwBefore) { R.backupKw = [...R.kw].filter(k => !R._kwBefore.has(k)); delete R._kwBefore; }
+    if (R._trigBefore !== undefined) { R.backupTrig = R.trig.slice(R._trigBefore); delete R._trigBefore; } // Backup also grants the triggered abilities that follow it (Mirror-Style Master, Conclave Sledge-Captain)
     if (R.cloneX && R.cost.x) R.etbCounters = R.etbCounters || 0;
     // Basic land types tap for their color (the reminder text was stripped)
     if (R.kind === 'land' || /\bLand\b/.test(t)) {
@@ -852,11 +891,11 @@ function rulesRead(card, norm) {
     }
     // How much of it works
     const numeric = v => v !== undefined && /^\d+$/.test(String(v));
-    const xOk = R.cost.x && (((R.kind === 'instant' || R.kind === 'sorcery') && (R.spell || []).some(e => e.n === 'X' || e.p === 'X')) || R.etbCounters === 'X' || R.etbCounters === 'X2' || R.etbNamedX || R.etb.some(e => e.n === 'X') || R.cloneX || hasXMark([R.spell, R.modes, R.etb, R.etbModes, R.trig.map(t => t.effects), R.castTrig]));
+    const xOk = R.cost.x && (((R.kind === 'planeswalker' && card.loyalty === 'X') || (R.kind === 'instant' || R.kind === 'sorcery') && (R.spell || []).some(e => e.n === 'X' || e.p === 'X')) || R.etbCounters === 'X' || R.etbCounters === 'X2' || R.etbCounters === 'spent' || R.etbNamedX || R.etb.some(e => e.n === 'X') || R.cloneX || hasXMark([R.spell, R.modes, R.etb, R.etbModes, R.trig.map(t => t.effects), R.castTrig]));
     if (R.saga && Object.keys(R.saga).length && Object.keys(R.saga).length < Math.max(...Object.keys(R.saga).map(Number))) R.unhandled.push('(some Saga chapters)');
     if (R.isEquipment && R.equip === null && R.equipCheap) { R.equip = R.equipCheap.cost; R.equipOnly = R.equipCheap.type; R.equipText = costSymbols(R.equip); } // "Equip legendary creature {2}" only (Excalibur)
     if (R.kind === 'battle' && !/\bSiege\b/.test(t)) { R.support = 'none'; R.why = 'Only Siege battles are in the game so far.'; }
-    else if (R.kind === 'planeswalker' && !(R.acts.length && numeric(card.loyalty))) { R.support = 'none'; R.why = 'This planeswalker\'s abilities aren\'t in the game yet.'; }
+    else if (R.kind === 'planeswalker' && !(R.acts.length && (numeric(card.loyalty) || (card.loyalty === 'X' && R.cost.x)))) { R.support = 'none'; R.why = 'This planeswalker\'s abilities aren\'t in the game yet.'; }
     else if ((R.cost.x && !xOk) || R.cost.odd) { R.support = 'none'; R.why = 'This X cost (or mana symbol) isn\'t in the game yet.'; }
     else if (R.kind === 'creature' && ((!numeric(card.power) && !(R.cdaSet && R.cdaSet.p)) || (!numeric(card.toughness) && !(R.cdaSet && R.cdaSet.q)))) { R.support = 'none'; R.why = 'Power or toughness that changes (like */*) isn\'t in the game yet.'; }
     else if ((R.kind === 'instant' || R.kind === 'sorcery') && !R.spell && !R.modes) { R.support = 'none'; R.why = 'The game can\'t read what this spell does yet.'; }
@@ -864,8 +903,11 @@ function rulesRead(card, norm) {
     else if (R.isEquipment && R.equip === null && !R.p0NoEquip) { R.support = 'none'; R.why = 'Only Equipment with a plain Equip cost works so far.'; }
     else if (R.unhandled.length) { R.support = 'partial'; R.why = `Not automated: "${R.unhandled.join(' / ')}"`; }
     if (R.approx) { if (R.support === 'full') R.support = 'partial'; R.why = [R.approx, R.why].filter(Boolean).join(' '); }
+    gsTag();
+    if ((R.kind === 'instant' || R.kind === 'sorcery') && !R.modes && gsReq(text)) R.gsReqSpell = true;
     if (R.kw.has('flash') && R.kind !== 'instant') R.flash = true;
     if (R.isAura && !R.buff) R.buff = { p: 0, q: 0, kw: [] };
+    keepColorless(R, card);
     Object.defineProperty(card, '_r', { value: R, enumerable: false, configurable: true });
     return R;
 }

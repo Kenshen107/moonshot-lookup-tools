@@ -1,0 +1,87 @@
+1 Acidic Slime
+1 Animate Dead
+1 Arcane Signet
+1 Assassin's Trophy
+1 Avenger of Zendikar
+1 Beast Within
+1 Blasphemous Act
+1 Blood Artist
+1 Blood Crypt
+1 Braids, Arisen Nightmare
+1 Burnished Hart
+1 Command Tower
+1 Cultivate
+1 Disciple of Bolas
+1 Dragonskull Summit
+1 Etali, Primal Storm
+1 Eternal Witness
+1 Evolving Wilds
+1 Exotic Orchard
+1 Farhaven Elf
+1 Fellwar Stone
+1 Flametongue Kavu
+1 Fleshbag Marauder
+1 Goblin Bombardment
+1 Golgari Rot Farm
+1 Grave Titan
+1 Gray Merchant of Asphodel
+1 Greater Good
+1 Grim Haruspex
+1 Grisly Salvage
+1 Gruul Turf
+1 High Market
+1 Hornet Queen
+1 Inferno Titan
+1 Jarad, Golgari Lich Lord
+1 Kodama's Reach
+1 Korvold, Fae-Cursed King
+1 Life from the Loam
+1 Lightning Greaves
+1 Living Death
+1 Llanowar Elves
+1 Llanowar Wastes
+1 Massacre Wurm
+1 Mayhem Devil
+1 Meren of Clan Nel Toth
+1 Midnight Reaper
+1 Noxious Gearhulk
+1 Overgrown Tomb
+1 Path of Ancestry
+1 Phyrexian Tower
+1 Plaguecrafter
+1 Puppeteer Clique
+1 Putrefy
+1 Rakdos Carnarium
+1 Ravenous Chupacabra
+1 Reanimate
+1 Reclamation Sage
+1 Riveteers Overlook
+1 Rootbound Crag
+1 Sakura-Tribe Elder
+1 Satyr Wayfinder
+1 Savage Lands
+1 Sheoldred, Whispering One
+1 Shriekmaw
+1 Siege-Gang Commander
+1 Skullclamp
+1 Sol Ring
+1 Solemn Simulacrum
+1 Spore Frog
+1 Stitcher's Supplier
+1 Stomping Ground
+1 Terminate
+1 Terramorphic Expanse
+1 Thousand-Year Elixir
+1 Victimize
+1 Viscera Seer
+1 Woe Strider
+1 Wood Elves
+1 Woodland Cemetery
+1 Wurmcoil Engine
+1 Yahenni, Undying Partisan
+1 Zulaport Cutthroat
+7 Forest
+7 Swamp
+3 Mountain
+
+1 Adun Oakenshield

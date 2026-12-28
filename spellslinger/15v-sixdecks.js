@@ -167,9 +167,9 @@ Object.assign(CMD, {
         log(`${P.name} ${sxSays(P, 'pay', 'pays')} 2 life: creatures with toughness greater than power assign combat damage equal to their toughness this turn.`);
     },
     async sx_noxious(P, e, t, src) {
-        const pick = (await sxMulti(P, src, 'sx_gy1')).list.find(c => G.players.some(X => X.gy.includes(c)));
+        const pick = (await sxMulti(P, src, 'sx_gy1')).list.find(c => G.players.some(X => gsT(X.gy).includes(c)));
         if (!pick) return;
-        const X = G.players.find(y => y.gy.includes(pick));
+        const X = G.players.find(y => gsT(y.gy).includes(pick));
         pull(X.gy, pick); X.library.push(pick);
         log(`${pick.card.name} is put on top of ${X.name}'s library.`);
     },
@@ -215,7 +215,7 @@ Object.assign(CMD, {
         P.library = shuffle(P.library);
     },
     async sx_continue(P, e, t, src) {
-        const picks = (await sxMulti(P, src, 'sx_continue')).list.filter(c => P.gy.includes(c));
+        const picks = (await sxMulti(P, src, 'sx_continue')).list.filter(c => gsT(P.gy).includes(c));
         if (!picks.length) { log(`${src.card.name}: no creature cards to return.`); return; }
         picks.forEach(c => reanimateFrom(P, P, c));
     },
@@ -241,7 +241,7 @@ Object.assign(CMD, {
         log(`${src.card.name} returns to the battlefield tapped and attacking.`);
     },
     async sx_skiff(P, e, t, src) {
-        const c = (await sxMulti(P, src, 'sx_skiff')).list.find(x => P.gy.includes(x));
+        const c = (await sxMulti(P, src, 'sx_skiff')).list.find(x => gsT(P.gy).includes(x));
         if (c) reanimateFrom(P, P, c);
     },
     sx_titanic(P, e, t, src) {
@@ -373,8 +373,8 @@ function hasTypeCard(c, ty) { return new RegExp(`\\b${ty}\\b`).test(c.card.type)
 Object.assign(CMD_SCORE, {
     sx_blightPile: P => P.bf.filter(c => isCreature(c) && has(c, 'defender')).length * 2,
     sx_noxious: () => 2, sx_reap: P => (P.gy.length >= 3 ? 6 : 1), sx_enchantSelf: () => 6, sx_wreckHunter: () => 1,
-    sx_continue: P => P.gy.filter(c => /\bCreature\b/.test(c.card.type) && sxFromBfThisTurn(c)).length * 4,
-    sx_avatarState: () => 3, sx_skiff: P => (P.gy.some(c => /\b(Creature|Enchantment)\b/.test(c.card.type)) ? 6 : 0),
+    sx_continue: P => gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && sxFromBfThisTurn(c)).length * 4,
+    sx_avatarState: () => 3, sx_skiff: P => (gsT(P.gy).some(c => /\b(Creature|Enchantment)\b/.test(c.card.type)) ? 6 : 0),
     sx_boonBoseiju: () => 3, sx_blastZone: () => 1, sx_moxite: () => 2, sx_sabertooth: () => 0, sx_storage: () => 0
 });
 
@@ -761,7 +761,7 @@ Object.assign(CMD, {
     },
     async sx_percher(P, e, t, src) {
         for (const c of (await sxMulti(P, src, 'sx_gy2')).list) {
-            const X = G.players.find(y => y.gy.includes(c)); if (!X) continue;
+            const X = G.players.find(y => gsT(y.gy).includes(c)); if (!X) continue;
             pull(X.gy, c); X.exile.push(c); log(`${c.card.name} is exiled from ${X.name}'s graveyard.`);
         }
         gainLifeFor(P, 3);
@@ -901,7 +901,7 @@ async function sxMultiChoose(P, src, kind) {
         return { list: c ? [c] : [] };
     }
     const cfg = SX_MULTI[kind]; if (!cfg) return { list: [] };
-    const pool = cfg.pool(P, src).slice();
+    const pool = gsF(cfg.pool(P, src)).slice();
     if (!human) return { list: cfg.ai(P, pool).filter(c => pool.includes(c)).slice(0, cfg.max) };
     const out = [];
     for (let k = 0; k < cfg.max && pool.length; k++) {
@@ -952,7 +952,7 @@ CMD.sx_enchantChoose = async function (P, e, t, src) {
 // ---- Alexios: can't be sacrificed; with its owner the only opponent it can't attack ----
 {
     const bC = sacCandidates, bF = sacFodder, bN = chooseSacN;
-    const ok = x => !(Rx(x).sx_noSac && !lostAbilities(x));
+    const ok = x => !(Rx(x).sx_noSac && !lostAbilities(x)) && x.ltNoSac !== G.turn;
     sacCandidates = function () { return bC.apply(this, arguments).filter(ok); };
     sacFodder = function (P, src, kind) { const f = bF.apply(this, arguments); if (!f || ok(f)) return f; return sacCandidates(P, src, kind).sort((a, b) => permValue(a) - permValue(b))[0] || null; };
     chooseSacN = function (P, pool, n, label) { return bN.call(this, P, pool.filter(ok), n, label); };
@@ -965,7 +965,7 @@ CMD.sx_enchantChoose = async function (P, e, t, src) {
     };
 }
 // ---- Molten Disaster: kicked, it has split second ----
-const sxSplitSecond = () => !!G && G.stack.some(it => it.kind === 'spell' && Rx(it.o).sx_splitKicked && (it.kicked || it.o.kicked));
+const sxSplitSecond = () => !!G && G.stack.some(it => it.kind === 'spell' && ((Rx(it.o).sx_splitKicked && (it.kicked || it.o.kicked)) || Rx(it.o).pipSplit));
 {
     const bC = canCastNow, bAct = canActivate;
     canCastNow = function () { return sxSplitSecond() ? false : bC.apply(this, arguments); };

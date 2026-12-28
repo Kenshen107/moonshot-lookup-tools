@@ -49,13 +49,13 @@ Object.assign(CMD, {
     // Titania, Protector of Argoth
     b_titania(P, e, t, src) {
         const x = G.ctxRaw && G.ctxRaw.o; if (!x || x.token) return;
-        const X = G.players[x.realOwner ?? x.owner]; if (!X.gy.includes(x)) return;
+        const X = G.players[x.realOwner ?? x.owner]; if (!gsT(X.gy).includes(x)) return;
         applyEffect(P, { t: 'token', n: 1, p: 5, q: 3, name: 'green Elemental', kw: [] }, null, src);
     },
     // Alesha, Who Laughs at Fate
     async b_alesha(P, e, t, src) {
         if (!onBf(src.uid)) return;
-        const pw = pow(src), pool = P.gy.filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= pw);
+        const pw = pow(src), pool = gsT(P.gy).filter(c => /\bCreature\b/.test(c.card.type) && (c.card.cmc || 0) <= pw);
         const x = await pickOwn(P, pool, `${src.card.name}: return a creature card with mana value ${pw} or less from your graveyard to the battlefield`, { rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (x) { pull(P.gy, x); putOntoBattlefield(P, x); }
     },
@@ -245,7 +245,7 @@ Object.assign(CMD, {
     // Ink-Eyes, Servant of Oni
     async b_inkeyes(P, e, t, src) {
         const H = hitList().find(X => X !== P); if (!H) return;
-        const pool = H.gy.filter(c => /\bCreature\b/.test(c.card.type));
+        const pool = gsT(H.gy).filter(c => /\bCreature\b/.test(c.card.type));
         const x = await pickOwn(P, pool, `${src.card.name}: put a creature card from ${H.name === 'You' ? 'your' : `${H.name}'s`} graveyard onto the battlefield under your control?`, { optional: true, rank: (a, b) => (b.card.cmc || 0) - (a.card.cmc || 0) });
         if (x) reanimateFrom(P, H, x);
     },

@@ -21,8 +21,20 @@ function aiPickTarget(P, e, source, valid) {
     const theirs = valid.filter(v => v.o && v.o.owner !== P.i);
     const mine = valid.filter(v => v.o && v.o.owner === P.i);
     // In a pod, a permanent of the player who is furthest ahead is worth a bit more to remove
-    const podBias = o => G.players.length > 2 ? podThreat(ctrl(o)) * 0.15 : 0;
-    const byValue = list => list.slice().sort((a, b) => (creatureValue(b.o) + podBias(b.o)) - (creatureValue(a.o) + podBias(a.o)));
+    // "Target player / opponent ..." effects: help yourself, otherwise the player it finishes, else the one with the most to lose
+    if (e.tp && e.target === 'player') {
+        const ps = valid.filter(v => v.p), foesV = ps.filter(v => v.p !== P);
+        if (e.good) return ps.find(v => v.p === P) || (e.oppOnly ? foesV.slice().sort((a, b) => podThreat(a.p) - podThreat(b.p))[0] : null) || null;
+        if (!foesV.length) return null;
+        const n = Number(e.n) || 0;
+        const kill = foesV.find(v => (e.t === 'drain' && v.p.life <= n) || (e.t === 'mill' && v.p.library.length <= n));
+        if (kill) return kill;
+        if (e.t === 'discard') { const h = foesV.slice().sort((a, b) => b.p.hand.length - a.p.hand.length)[0]; if (!O.hand.length && h.p.hand.length) return h; }
+        return foesV.find(v => v.p === O) || foesV[0];
+    }
+    const threats = new Map(); // each player's threat and each creature's value are worked out once, not at every comparison
+    const podBias = o => { if (G.players.length < 3) return 0; const C = ctrl(o); if (!threats.has(C)) threats.set(C, podThreat(C) * 0.15); return threats.get(C); };
+    const byValue = list => list.length < 2 ? list.slice() : list.map(v => [creatureValue(v.o) + podBias(v.o), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
     switch (e.t) {
         // ---- Magic 2010 (2026-10-08) ----
         case 'harmsWay': return { p: O };
@@ -52,7 +64,8 @@ function aiPickTarget(P, e, source, valid) {
             const lethalPlayer = valid.filter(v => v.p && v.p.i !== P.i && v.p.life <= e.n).sort((a, b) => a.p.life - b.p.life)[0];
             if (lethalPlayer) return lethalPlayer;
             if (e.target === 'player') return { p: O };
-            const killable = byValue(theirs.filter(v => tou(v.o) - v.o.dmg <= e.n && !has(v.o, 'indestructible')));
+            const left = o => isPlaneswalker(o) && !isCreature(o) ? o.ctr.loyalty || 0 : tou(o) - o.dmg;
+            const killable = byValue(theirs.filter(v => left(v.o) <= e.n && !has(v.o, 'indestructible')));
             if (e.target === 'any' && O.life <= e.n) return { p: O };
             if (killable.length && creatureValue(killable[0].o) >= 3) return killable[0];
             if (e.target === 'any') return { p: O };
@@ -91,6 +104,10 @@ function aiPickTarget(P, e, source, valid) {
         case 'attachEquipToSelf': return mine.sort((a, b) => permValue(b.o) - permValue(a.o))[0] || null;
         case 'landMana': return mine.find(v => !v.o.tapped) || mine[0] || null;
         case 'freeze': return byValue(theirs)[0] || null;
+        case 'minusCounters': { // -1/-1 counters (Skeleton Ship): the best creature they kill now, else the one worth most for each counter it still takes. Never the computer's own
+            const left = v => Math.max(1, tou(v.o) - (v.o.dmg || 0)), can = theirs.filter(v => isCreature(v.o) && !(typeof cmdNoMinus === 'function' && cmdNoMinus(v.o)));
+            return byValue(can.filter(v => left(v) <= (e.n || 1)))[0] || can.sort((a, b) => creatureValue(b.o) / left(b) - creatureValue(a.o) / left(a))[0] || null;
+        }
         case 'stealWhile': return byValue(theirs)[0] || null;
         case 'tokenCopy': return valid.slice().sort((a, b) => permValue(b.o) - permValue(a.o))[0] || null;
         case 'bounceSpell': return valid.filter(v => v.item && v.item.P !== P).sort((a, b) => stackThreat(b.item, P) - stackThreat(a.item, P))[0] || null;
@@ -101,6 +118,8 @@ function aiPickTarget(P, e, source, valid) {
             return e.good ? (byValue(mine)[0] || null) : (byValue(theirs)[0] || null);
         case 'cmd': if (typeof CMD_AITARGET === 'object' && CMD_AITARGET[e.id]) return CMD_AITARGET[e.id](P, e, source, valid, { theirs, mine, O, byValue });
             if (e.good && theirs.length) return byValue(mine.filter(v => isCreature(v.o)))[0] || mine[0] || null; // a helpful effect (Boon of Boseiju) goes on the computer's own permanent, never an opponent's (2026-11-17, pod record)
+            if (e.id === 'ek_minusTarget') return aiPickTarget(P, { ...e, t: 'minusCounters' }, source, valid) || theirs[0] || valid[0] || null;
+            if (e.good === false && theirs.length) return byValue(theirs.filter(v => isCreature(v.o)))[0] || theirs.slice().sort((a, b) => permValue(b.o) - permValue(a.o))[0]; // a harmful effect goes at an opponent's permanent, not whatever is first in the list (Blowfly Infestation shrank its owner's own Skeleton Ship)
             return valid[0] || null;
         default:
             return valid[0] || null;
@@ -138,8 +157,10 @@ function scoreEffects(P, effects, target, src) {
         if (e.t in sk) { score += sk[e.t]; continue; }
         if (e.t === 'cmd' && typeof CMD_SCORE !== 'undefined' && CMD_SCORE[e.id]) { score += CMD_SCORE[e.id](P, e, target, src); continue; } // commander precons (15d-cmdr-*.js)
         { const u = uldScore(P, e, O, target); if (u !== undefined) { score += u; continue; } } // the Uldaros Theorix deck (15c-uldaros-effects.js)
-        const t = needsTarget(e) ? target : null;
+        let t = needsTarget(e) ? target : null;
         if (needsTarget(e) && !t) return 0;
+        // A card with several targets: the one passed in is the first effect's. A player can't be another effect's creature, so that effect is scored on its own best target
+        if (t && !t.o && !t.item && t.p && !/^(any|player|opponent|opponents|playerOrPw|creatureOrPlayer)$/.test(e.target || '') && !e.tp) { t = aiPickTarget(P, e, src) || null; if (!t || !(t.o || t.item)) continue; }
         switch (e.t) {
             case 'dmg':
                 if (e.target === 'opponents' || (t && t.p)) score += O.life <= e.n ? 1000 : (G.phase === 'main2' && !O.bf.some(isCreature) ? 4 : 1);
@@ -148,7 +169,7 @@ function scoreEffects(P, effects, target, src) {
                     const theirs = O.bf.filter(isCreature).filter(kill).reduce((a, c) => a + creatureValue(c), 0);
                     const ours = e.target === 'allCreatures' ? P.bf.filter(isCreature).filter(kill).reduce((a, c) => a + creatureValue(c), 0) : 0;
                     score += theirs - ours > 5 ? theirs - ours : 0;
-                } else if (t && t.o) score += t.o.owner !== P.i && tou(t.o) - t.o.dmg <= e.n ? 6 + creatureValue(t.o) : 0;
+                } else if (t && t.o) score += t.o.owner !== P.i && (isPlaneswalker(t.o) && !isCreature(t.o) ? t.o.ctr.loyalty || 0 : tou(t.o) - t.o.dmg) <= e.n ? 6 + creatureValue(t.o) : 0;
                 break;
             case 'destroy': case 'exile': score += t && t.o && t.o.owner !== P.i && permValue(t.o) >= 4 ? 7 + permValue(t.o) : 0; break;
             case 'bounce': score += t && t.o.owner !== P.i && permValue(t.o) >= 6 ? 4 + permValue(t.o) / 2 : 0; break;
@@ -169,7 +190,13 @@ function scoreEffects(P, effects, target, src) {
             case 'tutor': score += 5; break;
             case 'regrow': score += P.gy.some(x => cardFits(x, e.what)) ? 5 + (e.bf ? 3 : 0) : 0; break;
             case 'artToken': score += 2 + e.n * 1.5; break;
-            case 'fight': score += t && t.o.owner !== P.i ? 6 + creatureValue(t.o) : 0; break;
+            case 'minusCounters': { // a counter that kills is removal; one that doesn't still shrinks the creature for good
+                if (!t || !t.o || t.o.owner === P.i || !isCreature(t.o)) break;
+                const left = tou(t.o) - (t.o.dmg || 0);
+                score += left <= (e.n || 1) ? 4 + creatureValue(t.o) : 2.5 + Math.min(3, creatureValue(t.o) * (e.n || 1) / Math.max(1, left) / 2);
+                break;
+            }
+            case 'fight': score += t && t.o && t.o.owner !== P.i ? 6 + creatureValue(t.o) : 0; break;
             case 'untap': score += 0.5; break;
             case 'proliferate': score += 2; break;
             case 'dig': score += 4; break;
@@ -393,13 +420,13 @@ function aiBestPlay(P) {
     if (!reserve && typeof tableReserve === 'function') reserve = tableReserve(P); // table sense (07i): mana up for a counterspell or a trick
     const faces = [];
     const libTop = P.library[P.library.length - 1];
-    for (const o of [...P.hand, ...P.command, ...P.gy.filter(x => Rx(x).flashback || mayhemOk(P, x) || gyCastOk(P, x) || x.gyCastTurn === G.turn || (Rx(x).gyCast && Rx(x).gyCast.exile) || castAsOk(P, x, 'blitz') || castAsOk(P, x, 'disturb') || castAsOk(P, x, 'retrace') || castAsOk(P, x, 'beam') || lockerOk(P, x)), ...P.exile.filter(x => x.playUntil >= G.turn || x.advReady || (x.foretoldTurn && x.foretoldTurn < G.turn) || (x.warpedTurn && x.warpedTurn < G.turn)), ...(libTop && ((P.bf.some(x => Rx(x).castTopCreatures) && Rx(libTop).kind === 'creature') || pitTop(P) === libTop || (typeof t2cZefOk === 'function' && t2cZefOk(P, libTop))) ? [libTop] : [])]) {
+    for (const o of [...P.hand, ...P.command, ...P.gy.filter(x => Rx(x).flashback || mayhemOk(P, x) || gyCastOk(P, x) || x.gyCastTurn === G.turn || (Rx(x).gyCast && Rx(x).gyCast.exile) || castAsOk(P, x, 'scScourge') || castAsOk(P, x, 'fdWurm') || castAsOk(P, x, 'k4Flash') || castAsOk(P, x, 'k4Helbrute') || castAsOk(P, x, 'blitz') || castAsOk(P, x, 'disturb') || castAsOk(P, x, 'retrace') || castAsOk(P, x, 'beam') || lockerOk(P, x)), ...P.exile.filter(x => x.playUntil >= G.turn || x.advReady || (x.foretoldTurn && x.foretoldTurn < G.turn) || (x.warpedTurn && x.warpedTurn < G.turn)), ...(libTop && ((P.bf.some(x => Rx(x).castTopCreatures) && Rx(libTop).kind === 'creature') || pitTop(P) === libTop || (typeof t2cZefOk === 'function' && t2cZefOk(P, libTop))) ? [libTop] : [])]) {
         faces.push([o, o.front || o.card]);
         if ((P.hand.includes(o) || P.command.includes(o)) && o.front && o.front.back && ['modal_dfc', 'adventure', 'split'].includes(o.front.layout) && rulesFor(o.front.back).kind !== 'land') faces.push([o, o.front.back]);
         if (P.hand.includes(o) && Rx(o).overload) faces.push([o, o.card, true]);
         if (P.hand.includes(o) && Rx(o).evoke && Rx(o).etb.length && !canPay(P, o)) faces.push([o, o.card, false, true]);
         if (Rx(o).alt && !canPay(P, o) && altOk(P, o)) faces.push([o, o.card, false, false, true]);
-        for (const md of ['warp', 'bestow', 'blitz', 'dash', 'impending', 'morph', 'disturb', 'retrace', 'beam', 'energy', 'dsLife', 'dsFree', 'dsAug', 'tdKotis', 'ffBanon', 'ffEdgar', 'escape']) if (castAsOk(P, o, md)) faces.push([o, o.card, false, false, false, md]);
+        for (const md of ['warp', 'bestow', 'blitz', 'dash', 'impending', 'morph', 'disturb', 'retrace', 'beam', 'energy', 'dsLife', 'dsFree', 'dsAug', 'tdKotis', 'ffBanon', 'ffEdgar', 'escape', 'scScourge', 'k4Flash', 'k4Helbrute', 'fdWurm']) if (castAsOk(P, o, md)) faces.push([o, o.card, false, false, false, md]);
     }
     for (const [o, face, ov, ev, alt, md] of faces) {
         o.card = face;
@@ -516,7 +543,7 @@ function aiPlayLand(P) {
     if (!lands.length) return;
     // The colors the hand still needs and the lands don't make
     const have = new Set(P.bf.filter(o => Rx(o).mana).flatMap(o => Rx(o).mana.colors));
-    const want = new Set(P.hand.filter(o => Rx(o).kind !== 'land').flatMap(o => COLORS.filter(c => Rx(o).cost[c] > 0)));
+    const want = new Set(P.hand.filter(o => Rx(o).kind !== 'land').flatMap(o => COLORS.filter(c => costHasColor(Rx(o).cost, c))));
     const score = l => (Rx(l).mana ? Rx(l).mana.colors.filter(c => want.has(c) && !have.has(c)).length * 3 + Rx(l).mana.colors.filter(c => want.has(c)).length : 0) - (Rx(l).entersTapped ? 1 : 0);
     const land = lands.sort((a, b) => score(b) - score(a))[0];
     playLand(P, land);
@@ -774,6 +801,7 @@ async function aiCombatRounds(P, attackers) {
         await combatWindow('Blockers declared'); // respond before damage
         if (G.over) return false;
         G.phase = 'combatDamage';
+        if (typeof bandChoices === 'function') await bandChoices();
         combatDamage(P);
         await settle();
         renderGame();

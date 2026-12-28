@@ -45,7 +45,7 @@ Object.assign(TRIG_FN, {
     j_cascadeCast: (o, ctx) => ctx.P.i === o.owner && Rx(ctx.o).kw.has('cascade'),
     j_orahDies: (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && hasType(ctx.o, 'Cleric'),
     j_insects: (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner && hasType(x, 'Insect')),
-    j_enchAttack: (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner && (/\bEnchantment\b/.test(x.card.type) || allPerms().some(a => a.attachedTo === x.uid && /\bAura\b/.test(a.card.type)))),
+    j_enchAttack: (o, ctx) => (ctx.list || []).some(x => x.owner === o.owner && (/\bEnchantment\b/.test(x.card.type) || attachmentsOf(x.uid).some(a => /\bAura\b/.test(a.card.type)))),
     j_vogar: (o, ctx) => G.active === o.owner && !!ctx.o && ctx.o !== o,
     j_edea: (o, ctx) => !!ctx.o && ctx.o.owner === o.owner && ctx.o.realOwner !== undefined && ctx.o.realOwner !== o.owner && !ctx.o.token && ((ctx.o.j_edeaOwner = ctx.o.realOwner) !== undefined)
 });
@@ -130,7 +130,7 @@ Object.assign(CMD, {
     },
     // Toshiro Umezawa: cast target instant card from your graveyard (exiled instead of going to the graveyard)
     async j_toshiro(P, e, t, src) {
-        const pool = P.gy.filter(c => /\bInstant\b/.test(c.card.type) && Rx(c).support !== 'none' && canPay(P, c));
+        const pool = gsT(P.gy).filter(c => /\bInstant\b/.test(c.card.type) && Rx(c).support !== 'none' && canPay(P, c));
         const c = await pickOwn(P, pool, `${src.card.name}: cast an instant card from your graveyard?`, { optional: true }); if (!c) return;
         await gCastFromGy(P, P, c, src, true);
     },
@@ -256,7 +256,7 @@ Object.assign(CMD, {
     // Orah, Skyclave Hierophant
     async j_orah(P, e, t, src) {
         const d = G.ctxRaw && G.ctxRaw.o; if (!d) return; const lim = d.card.cmc || 0;
-        const pool = P.gy.filter(c => jIsCreatureCard(c) && /\bCleric\b/.test(c.card.type) && (c.card.cmc || 0) < lim && Rx(c).support !== 'none');
+        const pool = gsT(P.gy).filter(c => jIsCreatureCard(c) && /\bCleric\b/.test(c.card.type) && (c.card.cmc || 0) < lim && Rx(c).support !== 'none');
         const c = await pickOwn(P, pool, `${src.card.name}: return a Cleric card with lesser mana value to the battlefield`, { optional: false });
         if (!c) return; pull(P.gy, c); putOntoBattlefield(P, c); log(`${c.card.name} returns to the battlefield.`);
     },
@@ -264,7 +264,7 @@ Object.assign(CMD, {
     j_vrestin(P, e, t, src) { ((G.ctxRaw && G.ctxRaw.list) || []).filter(x => x.owner === P.i && hasType(x, 'Insect') && onBf(x.uid)).forEach(x => putCounters(x, 1, P)); },
     // Kestia, the Cultivator: draw a card for each enchanted creature or enchantment creature that attacks
     j_kestia(P, e, t, src) {
-        const n = ((G.ctxRaw && G.ctxRaw.list) || []).filter(x => x.owner === P.i && (/\bEnchantment\b/.test(x.card.type) || allPerms().some(a => a.attachedTo === x.uid && /\bAura\b/.test(a.card.type)))).length;
+        const n = ((G.ctxRaw && G.ctxRaw.list) || []).filter(x => x.owner === P.i && (/\bEnchantment\b/.test(x.card.type) || attachmentsOf(x.uid).some(a => /\bAura\b/.test(a.card.type)))).length;
         if (n) drawCards(P, n);
     },
     // Pia Nalaar: target artifact creature gets +1/+0 until end of turn

@@ -140,7 +140,7 @@ FR_MULTI.p2mirage = {
 // ---- The CMD effects ----
 Object.assign(CMD, {
     // Treasury Thrull
-    p2_thrull(P, e, t, src) { const pre = slPre('p2_thrull'); const c = pre ? pre.v : null; if (!c || !P.gy.includes(c)) return; pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : `${P.name}'s`} hand.`); },
+    p2_thrull(P, e, t, src) { const pre = slPre('p2_thrull'); const c = pre ? pre.v : null; if (!c || !gsT(P.gy).includes(c)) return; pull(P.gy, c); P.hand.push(c); log(`${c.card.name} returns to ${you(P) ? 'your' : `${P.name}'s`} hand.`); },
     // Crystal Chimes
     p2_chimes(P, e, t, src) { const cs = P.gy.filter(c => /\bEnchantment\b/.test(c.card.type)); cs.forEach(c => { pull(P.gy, c); P.hand.push(c); }); log(`${P.name} ${you(P) ? 'return' : 'returns'} ${cs.length} enchantment card${cs.length === 1 ? '' : 's'} to ${you(P) ? 'your' : 'their'} hand.`); },
     // Grave Peril
@@ -177,7 +177,7 @@ Object.assign(CMD, {
     // Selesnya Eulogist
     async p2_eulogist(P, e, t, src) {
         const pre = slPre('p2_eulogist'); const c = pre ? pre.v : null;
-        if (c) { const X = G.players.find(y => y.gy.includes(c)); if (X) { pull(X.gy, c); X.exile.push(c); log(`${c.card.name} is exiled from a graveyard.`); } }
+        if (c) { const X = G.players.find(y => gsT(y.gy).includes(c)); if (X) { pull(X.gy, c); X.exile.push(c); log(`${c.card.name} is exiled from a graveyard.`); } }
         await applyChoiceEffect(P, { t: 'populate' }, src, null);
     },
     // Tahngarth, First Mate: the attacking opponent gains control of it until end of combat and it attacks a player you choose
@@ -205,7 +205,7 @@ Object.assign(CMD, {
     p2_rescuer(P, e, t, src) {
         const x = t && t.o; if (!x || !onBf(x.uid)) return;
         x.p2Prot = G.turn;
-        allPerms().filter(a => a.attachedTo === x.uid && a.owner !== x.owner).forEach(a => { a.attachedTo = null; log(`${a.card.name} is no longer attached to ${x.card.name}.`); });
+        attachmentsOf(x.uid).filter(a => a.owner !== x.owner).forEach(a => { a.attachedTo = null; log(`${a.card.name} is no longer attached to ${x.card.name}.`); });
         log(`${x.card.name} gains protection from each of ${you(P) ? 'your' : `${P.name}'s`} opponents until end of turn.`);
     },
     // Ghired's Belligerence: whenever a creature dealt damage this way dies this turn, populate
@@ -267,7 +267,7 @@ Object.assign(CMD, {
 // ---- Choices made as the ability goes on the stack ----
 Object.assign(PRE_CMD, {
     async p2_thrull(P, src) {
-        const pool = P.gy.filter(c => /\b(?:Artifact|Creature|Enchantment)\b/.test(c.card.type)); if (!pool.length) return false;
+        const pool = gsT(P.gy).filter(c => /\b(?:Artifact|Creature|Enchantment)\b/.test(c.card.type)); if (!pool.length) return false;
         const c = await pickCard(P, pool, `${src.card.name}: you may return a target artifact, creature, or enchantment card from your graveyard to your hand`, { optional: true });
         return c || false;
     },
@@ -278,15 +278,15 @@ Object.assign(PRE_CMD, {
         return c || false;
     },
     async p2_covenant(P, src) { const ps = G.players.filter(X => !X.out); return ps.length <= 1 ? ps[0] : (await frPickPlayer(P, `${src.card.name}: choose target player (exile the creature cards from their graveyard)`, ps)) || P; },
-    async p2_eulogist(P, src) { const pool = G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))); if (!pool.length) return false; return await pickCard(P, pool, `${src.card.name}: choose a target creature card in a graveyard`, { required: true }); },
+    async p2_eulogist(P, src) { const pool = G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))); if (!pool.length) return false; return await pickCard(P, pool, `${src.card.name}: choose a target creature card in a graveyard`, { required: true }); },
     async p2_marionette(P, src) { const fs = foes(P); return fs.length <= 1 ? fs[0] : (await frPickPlayer(P, `${src.card.name}: choose target opponent`, fs)) || fs[0]; },
     async p2_tawnosCopy(P, src) { const pool = P.bf.filter(x => x.token && p2IsArt(x)); if (!pool.length) return null; return (await pickCard(P, pool, `${src.card.name}: choose up to one target artifact token you control`, { optional: true })) || null; }
 });
 Object.assign(AI_PRE, {
-    p2_thrull: P => P.gy.filter(c => /\b(?:Artifact|Creature|Enchantment)\b/.test(c.card.type)).sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a))[0] || null,
+    p2_thrull: P => gsT(P.gy).filter(c => /\b(?:Artifact|Creature|Enchantment)\b/.test(c.card.type)).sort((a, b) => aiKeepValue(P, b) - aiKeepValue(P, a))[0] || null,
     p2_karmic: P => { const by = G.p1Raw && G.p1Raw.by; const V = by !== undefined ? G.players[by] : null; return V ? V.bf.filter(x => slLegal(P, x)).sort((a, b) => permValue(b) - permValue(a))[0] || null : null; },
     p2_covenant: P => { const ps = G.players.filter(X => !X.out); return ps.slice().sort((a, b) => b.gy.filter(c => /\bCreature\b/.test(c.card.type)).length - a.gy.filter(c => /\bCreature\b/.test(c.card.type)).length || (a === P ? 1 : 0) - (b === P ? 1 : 0))[0] || P; },
-    p2_eulogist: P => G.players.flatMap(X => X.gy.filter(c => /\bCreature\b/.test(c.card.type))).sort((a, b) => (a.owner === P.i ? 1 : 0) - (b.owner === P.i ? 1 : 0) || (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
+    p2_eulogist: P => G.players.flatMap(X => gsT(X.gy).filter(c => /\bCreature\b/.test(c.card.type))).sort((a, b) => (a.owner === P.i ? 1 : 0) - (b.owner === P.i ? 1 : 0) || (b.card.cmc || 0) - (a.card.cmc || 0))[0] || null,
     p2_marionette: P => foes(P).slice().sort((a, b) => a.life - b.life)[0] || null,
     p2_tawnosCopy: P => P.bf.filter(x => x.token && p2IsArt(x)).sort((a, b) => permValue(b) - permValue(a))[0] || null
 });
@@ -295,7 +295,7 @@ Object.assign(AI_PRE, {
 Object.assign(CMD_SCORE, {
     p2_thrull: () => 2, p2_chimes: P => (P.gy.some(c => /\bEnchantment\b/.test(c.card.type)) ? 3 : 0), p2_gravePeril: () => 5, p2_karmic: () => 4, p2_covenant: () => 4,
     p2_experience: () => 1, p2_daxosSpirit: P => ((P.exp || 0) >= 2 ? 3 : 0), p2_sculpture: () => 3, p2_hellion: P => { const mine = P.bf.filter(p0IsLand).length; const max = Math.max(...G.players.filter(X => !X.out).map(X => X.bf.filter(p0IsLand).length)); return mine < max ? 3 : 0; },
-    p2_eulogist: P => (G.players.some(X => X.gy.some(c => /\bCreature\b/.test(c.card.type))) && P.bf.some(x => x.token && isCreature(x)) ? 3 : 0),
+    p2_eulogist: P => (G.players.some(X => gsT(X.gy).some(c => /\bCreature\b/.test(c.card.type))) && P.bf.some(x => x.token && isCreature(x)) ? 3 : 0),
     p2_tahngarth: () => 0, p2_flamerush: () => 4, p2_rescuer: () => 2,
     p2_belligerence: () => 0, p2_flowering: P => (P.bf.some(x => x.token && isCreature(x)) ? 6 : 0), p2_mirage: P => Math.min(9, foes(P).flatMap(F => F.bf.filter(isCreature)).length * 2),
     p2_freshMeat: P => 2 * ((G.p2Died && G.p2Died.turn === G.turn && G.p2Died.by[P.i]) || 0),

@@ -1,0 +1,72 @@
+1 Abrade
+1 Altar of Dementia
+1 Arcane Signet
+1 Beetleback Chief
+1 Blade of Selves
+1 Blasphemous Act
+1 Blasting Station
+1 Brash Taunter
+1 Broadside Bombardiers
+1 Buried Ruin
+1 Castle Embereth
+1 Chain Reaction
+1 Chaos Warp
+1 Combustible Gearhulk
+1 Commander's Sphere
+1 Dark-Dweller Oracle
+1 Dragon Fodder
+1 Etali, Primal Storm
+1 Faithless Looting
+1 Feldon of the Third Path
+1 Fire Diamond
+1 Fling
+1 Forgotten Cave
+1 Goblin Bombardment
+1 Goblin Chieftain
+1 Goblin Chirurgeon
+1 Goblin Matron
+1 Goblin Warchief
+1 Great Furnace
+1 Grenzo, Havoc Raiser
+1 Hangarback Walker
+1 Helm of the Host
+1 High Market
+1 Hordeling Outburst
+1 Impact Tremors
+1 Inferno Titan
+1 Jaxis, the Troublemaker
+1 Kazuul's Fury // Kazuul's Cliffs
+1 Krenko's Command
+1 Krenko, Mob Boss
+1 Lightning Bolt
+1 Loyal Apprentice
+1 Makeshift Munitions
+1 Meteor Golem
+1 Mimic Vat
+1 Mind Stone
+1 Mirage Mirror
+1 Mogg War Marshal
+1 Muxus, Goblin Grandee
+1 Outpost Siege
+1 Pashalik Mons
+1 Path of Ancestry
+1 Pia Nalaar
+1 Pia and Kiran Nalaar
+1 Purphoros, God of the Forge
+1 Sculpting Steel
+1 Siege-Gang Commander
+1 Siege-Gang Lieutenant
+1 Skirk Prospector
+1 Skullclamp
+1 Sol Ring
+1 Solemn Simulacrum
+1 Steel Hellkite
+1 Swiftfoot Boots
+1 Terror of the Peaks
+1 Trading Post
+1 War Room
+1 Warstorm Surge
+1 Wurmcoil Engine
+30 Mountain
+
+1 Tuktuk the Explorer

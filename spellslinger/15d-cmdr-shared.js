@@ -57,7 +57,7 @@ Object.assign(CMD, {
         const l = G.lastFetched; if (!l || !onBf(l.uid)) return;
         if (P.bf.filter(x => /\bLand\b/.test(x.card.type)).length >= 4) { l.tapped = false; log(`${l.card.name} untaps.`); }
     },
-    async scryCommanderCasts(P) { const n = commanderCasts(P); if (n > 0) await applyEffect(P, { t: 'scry', n }, null, null); },
+    async scryCommanderCasts(P, e, t, src) { const n = commanderCasts(P); if (n > 0) await applyEffect(P, { t: 'scry', n }, null, src); },
     // "Whenever you discard a card, you may exile that card from your graveyard (and play it)": Currency Converter, Containment Construct, Moonstone
     async exileDiscarded(P, e, t, src, O, name) {
         const x = G.ctxObj; if (!x || !P.gy.includes(x)) return;
@@ -155,7 +155,7 @@ function cmdBarredFrom(o, i) {
     if (!G || i == null) return false;
     if (o.ctr && o.ctr.vow > 0 && o.vowBy === i && o.vowBy !== o.owner) return true;
     const mine = allPerms().filter(a => a.owner === i && !lostAbilities(a));
-    if (mine.some(a => Rx(a).erietteBars) && allPerms().some(au => au.attachedTo === o.uid && au.owner === i && (hasType(au, 'Aura') || au.bestowed))) return true;
+    if (mine.some(a => Rx(a).erietteBars) && attachmentsOf(o.uid).some(au => au.owner === i && (hasType(au, 'Aura') || au.bestowed))) return true;
     if (hasType(o, 'Inkling') && mine.some(a => Rx(a).calligrapher)) return true;
     if (G.monarch === i && pow(o) <= 2 && mine.some(a => Rx(a).ramonda)) return true; // Queen Mother Ramonda
     { const X = G.players[o.owner]; if (X && X.noAttackVs && X.noAttackVs.against === i && G.turn <= X.noAttackVs.until) return true; } // Willie Lumpkin

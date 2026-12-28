@@ -91,7 +91,7 @@ clx('When ~ enters, sacrifice it unless you return an untapped Mountain you cont
 
 // ===== Counterpunch (CMD) =====
 clx('{G}: Target creature with a +1/+1 counter on it gains reach until end of turn.', (R, m, ctx) => { act(R, ctx.line, '{G}', [{ t: 'pump', p: 0, q: 0, kw: ['reach'], target: 'perm', filter: 'p3:p1Counter', good: true }]); });
-clx('{2}: ~ deals 1 damage to each creature with flying and each player. Any player may activate this ability.', (R, m, ctx) => { act(R, ctx.line, '{2}', [cmd('p3_squall')], a => { a.oppOnly = true; }); });
+clx('{2}: ~ deals 1 damage to each creature with flying and each player. Any player may activate this ability.', (R, m, ctx) => { act(R, ctx.line, '{2}', [cmd('p3_squall')], a => { a.anyPlayer = true; a.arnSquall = true; }); });
 clx('Whenever a creature you control enters, if that creature is 1/1, put two +1/+1 counters on it.', R => { R.trig.push({ ev: 'enters', fn: 'p3_my11Enters', effects: [cmd('p3_sigil')] }); });
 clx('Sacrifice a creature: Put X +1/+1 counters on ~, where X is the sacrificed creature\'s power.', (R, m, ctx) => { act(R, ctx.line, '{0}', [cmd('p3_vishGrow')], a => { a.cost.sacPerm = 'creature'; }); });
 clx('Remove all +1/+1 counters from ~: Target creature gets -1/-1 until end of turn for each +1/+1 counter removed this way.', (R, m, ctx) => { act(R, ctx.line, '{0}', [cmd('p3_vishKill', { target: 'creature', good: false })], a => { a.p3RemoveAll = true; }); });
