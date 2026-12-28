@@ -36,7 +36,8 @@
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
                     <strong style="font-family:var(--font-display,'Cinzel',serif);color:var(--gold,#e6be6c);letter-spacing:0.05em;">🎬 CREATOR STUDIO</strong>
                     <select id="csDeckPick" style="padding:5px 10px;border-radius:8px;background:#0a0d17;border:1px solid rgba(255,255,255,0.15);color:var(--text,#f3f1ea);font-size:0.8rem;"></select>
-                    <button type="button" class="btn small" onclick="creatorPushDeck()">📥 Send Commander + Top 4 to Slides</button>
+                    <button type="button" class="btn small primary" onclick="creatorPushDeckTech()">🎬 Generate Deck Tech Slides</button>
+                    <button type="button" class="btn small" onclick="creatorPushDeck()">📥 Top 5 Cards Only</button>
                 </div>
                 <a class="btn small" href="Creator_Slides.html" target="_blank" rel="noopener" style="text-decoration:none;">↗ Open Full Tab</a>
             </div>
@@ -55,6 +56,43 @@
         }
         sel.innerHTML = decks.map((d, i) => `<option value="${i}">${(d.name || 'Deck ' + (i + 1)).replace(/</g, '&lt;')}</option>`).join('');
     }
+
+    window.creatorPushDeckTech = function () {
+        const sel = document.getElementById('csDeckPick');
+        const fr = document.getElementById('creatorStudioFrame');
+        if (!sel || !fr || !fr.contentWindow || typeof profile === 'undefined' || !profile) return;
+        const d = (profile.decks || [])[Number(sel.value)];
+        if (!d) { if (typeof toast === 'function') toast('Pick a deck first.'); return; }
+        const serialize = (id, qty) => {
+            if (!id || typeof CARDS === 'undefined') return null;
+            const c = CARDS.get(id);
+            if (!c || !c.name) return null;
+            return {
+                name: c.name,
+                type: c.type || '',
+                cmc: Number(c.cmc) || 0,
+                mana: c.cost || c.mana || '',
+                text: c.text || '',
+                colors: c.ci || c.colors || [],
+                usd: c.usd ? parseFloat(c.usd) : null,
+                img: c.img || c.imgS || '',
+                qty: Number(qty) || 1
+            };
+        };
+        const cmd1 = serialize(d.commander, 1);
+        const cmd2 = serialize(d.commander2, 1);
+        const cards = [];
+        Object.entries(d.cards || {}).forEach(([id, q]) => {
+            const s = serialize(id, q);
+            if (s) cards.push(s);
+        });
+        if (!cmd1 && !cards.length) { if (typeof toast === 'function') toast('No cards loaded in that deck yet.'); return; }
+        fr.contentWindow.postMessage({
+            type: 'spellslinger:loadDeckTech',
+            deck: { name: d.name || 'Commander Deck', format: d.format || 'commander', commander: cmd1, commander2: cmd2, cards }
+        }, '*');
+        if (typeof toast === 'function') toast(`Building full Deck Tech presentation for ${d.name}...`);
+    };
 
     window.creatorPushDeck = function () {
         const sel = document.getElementById('csDeckPick');
