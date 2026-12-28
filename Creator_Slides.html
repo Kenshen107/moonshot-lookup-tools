@@ -319,6 +319,10 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
   box-shadow: 0 26px 70px rgba(0,0,0,0.88); max-height: 88vh; overflow-y: auto;
 }
 .thumb-card { max-width: 760px; }
+.up-list { max-height: 230px; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: #090d18; }
+.up-list button { padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: inherit; font-size: 0.78rem; cursor: pointer; }
+.up-list button.on { background: #7a2230; border-color: #e06c7c; color: #fff; }
+.up-pairs { font-size: 0.8rem; color: var(--muted); line-height: 1.5; max-height: 110px; overflow-y: auto; }
 .thumb-card canvas { width: 100%; height: auto; flex: none; border-radius: 8px; border: 1px solid var(--border); }
 .modal-card h2 { font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--gold); display: flex; justify-content: space-between; align-items: center; }
 
@@ -494,6 +498,20 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .syn-chip { padding: 0.3cqi 0.8cqi; border-radius: 0.6cqi; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f6; font-size: 1.05cqi; }
 .brand-mark { font-family: 'Cinzel', serif; font-size: 1.1cqi; color: rgba(230,190,108,0.85); letter-spacing: 0.08em; }
 
+/* Upgrade swap slide: card out, card in */
+.sw-row { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: center; gap: 3cqi; }
+.sw-col { display: flex; flex-direction: column; align-items: center; gap: 0.7cqi; transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22,1,0.36,1); }
+.sw-col img { display: block; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 4.5% / 3.3%; box-shadow: 0 1.2cqi 2.8cqi rgba(0,0,0,0.75); }
+.sw-col.wait { opacity: 0.14; transform: translateY(1.6cqi) scale(0.94); }
+body.presenting .sw-col.wait, body.stage-only .sw-col.wait { opacity: 0; }
+.sw-tag { font-family: 'Cinzel', serif; font-size: 2.1cqi; font-weight: 800; letter-spacing: 0.12em; padding: 0.2cqi 1.6cqi; border-radius: 0.8cqi; color: #fff; }
+.sw-tag.out { background: #8d2636; }
+.sw-tag.in { background: #1f6b45; }
+.sw-name { font-size: 1.45cqi; color: #e8edf9; font-weight: 700; text-align: center; max-width: 30cqi; }
+.sw-arrow { font-size: 4cqi; color: var(--gold); }
+.sw-note { font-size: 1.55cqi; color: #e8edf9; text-align: center; max-width: 80cqi; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .sw-col { transition: none; } }
+
 /* Card Images slide: pictures only */
 .slide-stage.images .slide-right { justify-content: flex-start; align-items: center; }
 .ci-title { font-family: 'Cinzel', serif; font-size: 2.75cqi; font-weight: 800; color: #fff; line-height: 1.1; height: 4cqi; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-shadow: 0 4px 18px rgba(0,0,0,0.6); }
@@ -656,6 +674,20 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
   </div>
 </div>
 
+<!-- Precon upgrade builder -->
+<div class="modal-bg" id="upModal" onclick="if(event.target===this)closeUpgradeBuilder()">
+  <div class="modal-card thumb-card">
+    <h2><span>🔧 Precon Upgrade Video</span><button class="btn small" onclick="closeUpgradeBuilder()">✕</button></h2>
+    <div class="field"><label for="upPrecon">Precon (newest first)</label><select id="upPrecon" onchange="upPickDeck(this.value)"></select></div>
+    <div class="field"><label for="upFind">Cards to cut: tap them in the list</label><input type="text" id="upFind" placeholder="Find a card in this precon" oninput="upRenderList()"></div>
+    <div class="up-list" id="upList"></div>
+    <div class="field"><label for="upAdds">Cards to add (one per line, in the same order as your cuts)</label><textarea id="upAdds" rows="6" placeholder="Rhystic Study&#10;Smothering Tithe" oninput="upAddsTyped()"></textarea></div>
+    <div class="up-pairs" id="upPairs"></div>
+    <div id="upMsg" style="font-size:0.8rem;color:var(--muted);min-height:1.2em;" role="status"></div>
+    <button class="btn gold" id="upBuild" onclick="buildUpgradeSlides()">🎬 Make the slides</button>
+  </div>
+</div>
+
 <!-- Unified Deck Loader Modal (Saved Decks + Paste List + Samples) -->
 <div class="modal-bg" id="deckModal" onclick="if(event.target===this)closeDeckModal()">
   <div class="modal-card">
@@ -672,6 +704,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <button class="btn" onclick="closeDeckModal(); openBulkModal();">📋 Paste Moxfield / MTGO List</button>
       <button class="btn" onclick="closeDeckModal(); addCustomSlide();">+ Add Blank Custom Slide</button>
       <button class="btn" onclick="closeDeckModal(); addImageSlide();">🖼️ Add Card Images Slide</button>
+      <button class="btn gold" onclick="closeDeckModal(); openUpgradeBuilder();">🔧 Precon Upgrade Video</button>
     </div>
     <div style="border-top:1px solid var(--border);padding-top:10px;">
       <div class="sec-title" style="margin-bottom:8px;"><span>⚡ Quick Demo Presets</span></div>
@@ -827,6 +860,11 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <button type="button" class="btn small gold" onclick="loadSlideImages()">🖼️ Show these cards</button>
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;"><input type="checkbox" id="edReveal" style="width:auto;" onchange="setReveal(this.checked); this.blur();"> Reveal one card at a time (→ or Space)</label>
             <div id="edCardsMsg" role="status" style="color:var(--muted);font-size:0.78rem;line-height:1.4;"></div>
+          </div>
+          <div class="field" id="edSwapField" style="display:none;">
+            <label for="edNote">Why this swap (shown on the slide)</label>
+            <textarea id="edNote" rows="3" placeholder="Your reason, in your words" oninput="updateField('note', this.value)"></textarea>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;"><input type="checkbox" id="edSwapReveal" style="width:auto;" onchange="setReveal(this.checked); this.blur();"> Show the new card on the next step (→ or Space)</label>
           </div>
           <div id="edTextFields" style="display:flex;flex-direction:column;gap:10px;">
           <div class="field"><label>Role / Theme Tags (comma)</label><input type="text" id="edRoles" placeholder="Card Draw, Synergy" oninput="updateField('roles', this.value)"></div>
@@ -1589,6 +1627,8 @@ function hasPopOut(s) { return !!s && (!s.kind || s.kind === 'card' || s.kind ==
 function applyStep(s) {
   if (!s) return;
   document.querySelectorAll('#slideStage .ci-grid img').forEach((img, i) => img.classList.toggle('wait', !!s.reveal && i >= (s.shown || 0)));
+  const inCol = document.querySelector('#slideStage .sw-col.in');
+  if (inCol) inCol.classList.toggle('wait', !!s.reveal && !s.shown);
   const spot = hasPopOut(s) && !!(STATE.spotlight || s.spot);
   $('slideStage').classList.toggle('spotlight', spot);
   if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', spot);
@@ -1597,10 +1637,11 @@ function applyStep(s) {
 function arriveOn(s, d) {
   if (!s) return;
   if (s.kind === 'images') s.shown = d < 0 ? (s.cards || []).length : 0;
+  if (s.kind === 'swap') s.shown = d < 0 ? 1 : 0;
   s.spot = hasPopOut(s) && d >= 0 && STATE.openSpot !== false;
 }
 function setReveal(on) {
-  const s = STATE.slides[STATE.active]; if (!s || s.kind !== 'images') return;
+  const s = STATE.slides[STATE.active]; if (!s || (s.kind !== 'images' && s.kind !== 'swap')) return;
   s.reveal = on; s.shown = 0;
   saveState(); applyStep(s); broadcastStage();
 }
@@ -1614,10 +1655,11 @@ function setOpenSpot(on) {
 function stepInside(d) {
   const s = STATE.slides[STATE.active];
   if (!s) return false;
-  if (s.kind === 'images') {
+  if (s.kind === 'images' || s.kind === 'swap') {
     if (!s.reveal) return false;
     const shown = (s.shown || 0) + d;
-    if (shown < 0 || shown > (s.cards || []).length) return false;
+    // a swap with no new card has nothing to reveal
+    if (shown < 0 || shown > (s.kind === 'swap' ? (s.add && s.cut ? 1 : 0) : (s.cards || []).length)) return false;
     s.shown = shown;
   } else {
     if (!hasPopOut(s) || STATE.openSpot === false || !!s.spot !== d > 0) return false;
@@ -1733,10 +1775,10 @@ function renderList() {
     const hdr = grp !== lastGrp ? `<div class="slide-group-hdr"><span>${esc(grp)}</span></div>` : '';
     lastGrp = grp;
     const isCard = !s.kind || s.kind === 'card' || s.kind === 'commander';
-    const first = s.kind === 'images' ? (s.cards || [])[0] : null;
+    const first = s.kind === 'images' ? (s.cards || [])[0] : s.kind === 'swap' ? (s.add || s.cut) : null;
     const thumb = first ? `<img src="${esc(first.img)}" alt="">` : s.kind === 'images' ? '<div class="ico-thumb">🖼️</div>' : isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="">` : `<div class="ico-thumb">${s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
-    const title = s.title || (s.sc ? s.sc.name : s.kind === 'images' ? 'Card images' : 'Slide');
-    const sub = s.kind === 'images' ? `${(s.cards || []).length} cards` : s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
+    const title = s.title || (s.sc ? s.sc.name : s.kind === 'images' ? 'Card images' : s.kind === 'swap' ? swapLabel(s) : 'Slide');
+    const sub = s.kind === 'images' ? `${(s.cards || []).length} cards` : s.kind === 'swap' ? (s.cut ? 'Out: ' + s.cut.name : 'New card') : s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
     return `${hdr}<div class="slide-item ${i === STATE.active ? 'active' : ''}" draggable="true" ondragstart="onSlideDragStart(${i},event)" ondragover="onSlideDragOver(this,event)" ondragleave="onSlideDragLeave(this)" ondrop="onSlideDrop(${i},this,event)" onclick="selectSlide(${i})">
       <span class="slide-num">${i + 1}</span>
       ${thumb}
@@ -1768,8 +1810,12 @@ function renderEditor() {
   $('edWhy').value = s.why || '';
   const isImg = s.kind === 'images';
   $('edImagesField').style.display = isImg ? '' : 'none';
-  $('edTextFields').style.display = isImg ? 'none' : 'flex';
-  $('btnRefreshNotes').style.display = isImg ? 'none' : '';
+  const isSwap = s.kind === 'swap';
+  $('edTextFields').style.display = isImg || isSwap ? 'none' : 'flex';
+  $('btnRefreshNotes').style.display = isImg || isSwap ? 'none' : '';
+  $('edSwapField').style.display = isSwap ? '' : 'none';
+  $('edNote').value = s.note || '';
+  $('edSwapReveal').checked = !!s.reveal;
   $('edCards').value = s.cardText || '';
   $('edReveal').checked = !!s.reveal;
   if (isImg) $('edCardsMsg').textContent = s.cardMsg || '';
@@ -1781,7 +1827,7 @@ function renderSlide() {
   queueMicrotask(fitPointBoxes);
   const stage = $('slideStage');
   const s = STATE.slides[STATE.active];
-  const fullCol = s && (s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group');
+  const fullCol = s && (s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group' || s.kind === 'swap');
   const tr = STATE.transition && STATE.transition !== 'none' ? ' anim-' + STATE.transition : '';
   stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (PAINTED_BG[STATE.theme] ? ' painted' : '') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '') + tr;
   if ($('navPos')) $('navPos').textContent = STATE.slides.length ? `${STATE.active + 1} / ${STATE.slides.length}` : '0 / 0';
@@ -1849,6 +1895,23 @@ function renderSlide() {
         <div class="ci-grid" style="max-height:${room}cqi;">
           ${cards.length ? cards.map((c, i) => `<img src="${esc(c.img)}" alt="${esc(c.name)}" class="${s.reveal && i >= (s.shown || 0) ? 'wait' : ''}" style="width:${w.toFixed(2)}cqi;">`).join('') : '<div class="ci-empty">Type card names under Cards on the right,<br>then click Show these cards.</div>'}
         </div>
+      </div>
+      ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
+    broadcastStage();
+    if (document.body.classList.contains('mode-teleprompter')) renderTeleprompter();
+    return;
+  }
+
+  if (s.kind === 'swap') {
+    const sides = [s.cut && ['out', 'CUT', s.cut], s.add && ['in', 'ADD', s.add]].filter(Boolean);
+    const w = STATE.showCam ? 21 : 25;
+    stage.innerHTML = `${backdropHTML(s.add || s.cut)}
+      <div class="slide-right" style="justify-content:flex-start;align-items:center;">
+        ${s.title ? `<div class="ci-title">${esc(s.title)}</div>` : ''}
+        <div class="sw-row">
+          ${sides.map(([cls, tag, c], i) => `${i ? '<div class="sw-arrow">➜</div>' : ''}<div class="sw-col ${cls}${cls === 'in' && s.cut && s.reveal && !s.shown ? ' wait' : ''}"><div class="sw-tag ${cls}">${tag}</div><img src="${esc(c.img)}" alt="${esc(c.name)}" style="width:${w}cqi;"><div class="sw-name">${esc(c.name)}${c.usd != null ? ' · $' + Number(c.usd).toFixed(2) : ''}</div></div>`).join('')}
+        </div>
+        ${s.note ? `<div class="sw-note"${STATE.showCam ? ' style="max-width:58cqi;"' : ''}>${esc(s.note)}</div>` : ''}
       </div>
       ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
     broadcastStage();
@@ -2069,6 +2132,7 @@ function defaultScriptForSlide(s) {
   const title = s.title || (s.sc ? s.sc.name : 'This Slide');
   const good = (s.good || '').split(/\r?\n/).filter(Boolean).slice(0, 3).join('. ');
   const why = (s.why || '').split(/\r?\n/).filter(Boolean).slice(0, 2).join('. ');
+  if (s.kind === 'swap') return `${s.cut ? 'We are cutting ' + s.cut.name + '. ' : ''}${s.add ? 'In comes ' + s.add.name + '.' : ''}${s.note ? '\n\n' + s.note : ''}`;
   if (s.kind === 'images') return `${s.title ? s.title + '.\n\n' : ''}${(s.cards || []).map(c => c.name).join(', ')}.`;
   if (s.kind === 'commander') {
     const decks = s.cmdEdh && s.cmdEdh.numDecks ? `It currently leads ${s.cmdEdh.numDecks.toLocaleString()} decks on EDHREC. ` : '';
@@ -2203,6 +2267,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') { e.preventDefault(); stepSlide(-1); }
   else if (e.key === 'Escape' && document.body.classList.contains('presenting')) togglePresent();
   else if (e.key === 'Escape' && $('deckModal').classList.contains('open')) closeDeckModal();
+  else if (e.key === 'Escape' && $('upModal').classList.contains('open')) closeUpgradeBuilder();
   else if (e.key === 's' || e.key === 'S') { e.preventDefault(); toggleSpotlight(); }
   else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); flipActiveCard(); }
   else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePresent(); }
@@ -2235,7 +2300,7 @@ async function exportSlidePNG() {
   const save = () => {
     const a = document.createElement('a');
     a.href = cv.toDataURL('image/png');
-    a.download = `${(s.rank || 'slide').replace(/[^a-z0-9]+/gi,'')}_${(s.title || (s.sc && s.sc.name) || 'slide').replace(/[^a-z0-9]+/gi,'_')}.png`;
+    a.download = `${(s.rank || 'slide').replace(/[^a-z0-9]+/gi,'')}_${(s.title || (s.sc && s.sc.name) || (s.kind === 'swap' && swapLabel(s)) || 'slide').replace(/[^a-z0-9]+/gi,'_')}.png`;
     a.click();
     setStatus('Exported 1920×1080 PNG!');
   };
@@ -2256,6 +2321,33 @@ async function exportSlidePNG() {
         } catch (e) {}
         x += w + gap;
       }
+    }
+    save();
+    return;
+  }
+  if (s.kind === 'swap') {
+    const sides = [s.cut && ['CUT', '#8d2636', s.cut], s.add && ['ADD', '#1f6b45', s.add]].filter(Boolean);
+    const w = 440, h = w * 88 / 63, gap = 200, x0 = 960 - (sides.length * w + (sides.length - 1) * gap) / 2;
+    ctx.textAlign = 'center';
+    if (s.title) { ctx.fillStyle = '#ffffff'; ctx.font = '800 58px Cinzel, Georgia, serif'; ctx.fillText(s.title, 960, 90, 1800); }
+    for (let i = 0; i < sides.length; i++) {
+      const [tag, color, c] = sides[i], x = x0 + i * (w + gap);
+      ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x + w / 2 - 90, 120, 180, 62, 14); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '800 40px Cinzel, Georgia, serif'; ctx.fillText(tag, x + w / 2, 165);
+      try {
+        const im = new Image(); im.crossOrigin = 'anonymous';
+        await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = c.img; });
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x, 200, w, h, 22); ctx.clip(); ctx.drawImage(im, x, 200, w, h); ctx.restore();
+      } catch (e) {}
+      ctx.fillStyle = '#e8edf9'; ctx.font = '700 30px Inter, sans-serif';
+      ctx.fillText(`${c.name}${c.usd != null ? ' · $' + Number(c.usd).toFixed(2) : ''}`, x + w / 2, 200 + h + 48, w + 150);
+    }
+    if (sides.length === 2) { ctx.fillStyle = '#e6be6c'; ctx.font = '80px sans-serif'; ctx.fillText('➜', 960, 200 + h / 2 + 28); }
+    if (s.note) {
+      ctx.fillStyle = '#e8edf9'; ctx.font = '500 32px Inter, sans-serif';
+      const words = s.note.split(/\s+/), lines = [''];
+      words.forEach(wd => { const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + wd : wd; if (ctx.measureText(t).width > 1600 && lines[lines.length - 1]) lines.push(wd); else lines[lines.length - 1] = t; });
+      lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, 960, 935 + i * 44, 1700));
     }
     save();
     return;
@@ -2342,7 +2434,12 @@ function copyYouTubeDesc() {
     ch.forEach(c => lines.push(`${fmtMMSS(c.sec)} ${c.label}`));
   } else {
     lines.push('', '📋 In this video:');
-    STATE.slides.forEach((s, i) => lines.push(`• ${s.rank ? s.rank + ' ' : ''}${s.title || (s.sc ? s.sc.name : 'Slide ' + (i + 1))}`));
+    STATE.slides.forEach((s, i) => lines.push(`• ${s.rank ? s.rank + ' ' : ''}${s.title || (s.sc ? s.sc.name : s.kind === 'swap' ? swapLabel(s) : 'Slide ' + (i + 1))}`));
+  }
+  const swaps = STATE.slides.filter(s => s.kind === 'swap');
+  if (swaps.length) {
+    lines.push('', '🔧 Upgrades:');
+    swaps.forEach(s => lines.push(`• ${s.cut ? 'Cut ' + s.cut.name : ''}${s.cut && s.add ? ' → ' : ''}${s.add ? 'Add ' + s.add.name : ''}`));
   }
   lines.push('', '🎮 Play & test this deck free in your browser: https://spellslingerduels.app/');
   navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus(ch.length ? '✅ Copied YouTube description with your timed chapters!' : '✅ Copied without chapter times. Run the ● timer while recording (3+ slides, 10s each) to get them.')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
@@ -2430,6 +2527,128 @@ async function openProjectFile(input) {
   } catch (e) {
     alert("That file isn't a Creator Studio project, so nothing was changed.");
   }
+}
+
+// ---- Precon upgrade builder: decklists from MTGJSON, cards and prices from Scryfall ----
+const MTGJSON_API = 'https://mtgjson.com/api/v5';
+let UP_PRECONS = null, UP_DECK = null, UP_CUTS = new Set(), UP_LOAD = 0, UP_BUSY = false;
+function swapLabel(s) { return s.add ? s.add.name : s.cut ? 'Cut ' + s.cut.name : 'Swap'; }
+function upSay(msg) { $('upMsg').textContent = msg; }
+function upRemember() {
+  STATE.upgrade = { file: UP_DECK ? UP_DECK.file : (STATE.upgrade && STATE.upgrade.file) || '', cuts: [...UP_CUTS], adds: $('upAdds').value };
+  saveState();
+}
+function upAddNames() { return $('upAdds').value.split(/\r?\n/).map(cardLineName).filter(Boolean); }
+async function openUpgradeBuilder() {
+  $('upModal').classList.add('open');
+  $('upAdds').value = (STATE.upgrade && STATE.upgrade.adds) || '';
+  upRenderPairs();
+  if (!UP_PRECONS) {
+    upSay('Loading the precon list...');
+    try {
+      const r = await fetch(`${MTGJSON_API}/DeckList.json`);
+      if (!r.ok) throw new Error(r.status);
+      UP_PRECONS = (await r.json()).data.filter(d => d.type === 'Commander Deck' && !/Collector/i.test(d.name))
+        .sort((a, b) => String(b.releaseDate || '').localeCompare(String(a.releaseDate || '')) || a.name.localeCompare(b.name));
+    } catch (e) { upSay("The precon list didn't load. Check your connection, then close this and open it again."); return; }
+    upSay('');
+  }
+  $('upPrecon').innerHTML = '<option value="">Choose a precon...</option>' + UP_PRECONS.map(d => `<option value="${esc(d.fileName)}">${esc(d.name)} (${esc(d.code)} · ${esc(String(d.releaseDate || '').slice(0, 4))})</option>`).join('');
+  const last = STATE.upgrade && STATE.upgrade.file;
+  if (last && UP_PRECONS.some(d => d.fileName === last)) { $('upPrecon').value = last; upPickDeck(last); }
+  else { UP_DECK = null; UP_CUTS = new Set(); upRenderList(); upRenderPairs(); }
+}
+function closeUpgradeBuilder() { $('upModal').classList.remove('open'); }
+async function upPickDeck(file) {
+  const load = ++UP_LOAD;
+  UP_DECK = null; UP_CUTS = new Set(); $('upFind').value = ''; upRenderList(); upRenderPairs();
+  if (!file) return;
+  upSay('Loading the decklist...');
+  try {
+    const r = await fetch(`${MTGJSON_API}/decks/${encodeURIComponent(file)}.json`);
+    if (!r.ok) throw new Error(r.status);
+    const d = (await r.json()).data;
+    if (load !== UP_LOAD) return;
+    const commanders = (d.commander || []).map(c => c.name);
+    const cards = [...new Set((d.mainBoard || []).map(c => c.name))].sort((a, b) => a.localeCompare(b));
+    const count = [...(d.commander || []), ...(d.mainBoard || [])].reduce((n, c) => n + (c.count || 1), 0);
+    UP_DECK = { file, name: d.name, commanders, cards, count };
+    if (STATE.upgrade && STATE.upgrade.file === file) UP_CUTS = new Set((STATE.upgrade.cuts || []).filter(n => cards.includes(n)));
+    upSay(''); upRenderList(); upRenderPairs(); upRemember();
+  } catch (e) { if (load === UP_LOAD) upSay("That decklist didn't load. Pick it again to retry."); }
+}
+function upRenderList() {
+  const box = $('upList'), q = $('upFind').value.trim().toLowerCase();
+  if (!UP_DECK) { box.innerHTML = '<span style="color:var(--muted);font-size:0.8rem;">Choose a precon to see its cards.</span>'; return; }
+  box.innerHTML = '';
+  UP_DECK.cards.filter(n => !q || n.toLowerCase().includes(q)).forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = n; b.className = UP_CUTS.has(n) ? 'on' : '';
+    b.setAttribute('aria-pressed', UP_CUTS.has(n));
+    b.onclick = () => {
+      if (!UP_CUTS.delete(n)) UP_CUTS.add(n);
+      b.className = UP_CUTS.has(n) ? 'on' : ''; b.setAttribute('aria-pressed', UP_CUTS.has(n));
+      upRenderPairs(); upRemember();
+    };
+    box.appendChild(b);
+  });
+}
+function upAddsTyped() { upRenderPairs(); upRemember(); }
+function upRenderPairs() {
+  const cuts = [...UP_CUTS], adds = upAddNames(), n = Math.max(cuts.length, adds.length);
+  const rows = [];
+  for (let i = 0; i < n; i++) rows.push(`${i + 1}. ${esc(cuts[i] || '(nothing cut)')} ➜ ${esc(adds[i] || '(nothing added)')}`);
+  const size = UP_DECK ? UP_DECK.count - cuts.length + adds.length : 100;
+  $('upPairs').innerHTML = rows.join('<br>') + (n && UP_DECK && size !== 100 ? `<br><b>The deck would have ${size} cards, not 100.</b>` : '');
+}
+// The picture from the usual lookup; the price is the cheapest paper printing
+async function upCard(name) {
+  const c = await fetchScryfallCard(name);
+  let usd = c.usd;
+  try {
+    await new Promise(r => setTimeout(r, 100));
+    const r = await fetch('https://api.scryfall.com/cards/search?q=' + encodeURIComponent(`!"${c.name}" prefer:usd-low game:paper`));
+    const hit = r.ok ? (await r.json()).data[0] : null;
+    if (hit && hit.prices && (hit.prices.usd || hit.prices.usd_foil)) usd = parseFloat(hit.prices.usd || hit.prices.usd_foil);
+  } catch (e) {}
+  return { name: c.name, img: c.img, artCrop: c.artCrop, usd };
+}
+async function buildUpgradeSlides() {
+  if (UP_BUSY) return;
+  const deck = UP_DECK, cuts = [...UP_CUTS], adds = upAddNames();
+  if (!deck) return upSay('Choose a precon first.');
+  if (!cuts.length && !adds.length) return upSay('Tap the cards to cut, or type the cards to add.');
+  UP_BUSY = true; $('upBuild').disabled = true;
+  try {
+    const found = new Map(), missed = [];
+    const names = [...new Set([...deck.commanders, ...cuts, ...adds])];
+    for (let i = 0; i < names.length; i++) {
+      upSay(`Loading ${i + 1} of ${names.length}: ${names[i]}`);
+      try { found.set(names[i], await upCard(names[i])); } catch (e) { missed.push(names[i]); }
+      await new Promise(r => setTimeout(r, 120));
+    }
+    if (missed.length) return upSay(`Couldn't load: ${missed.join(', ')}. Check the spelling and try again.`);
+    if (STATE.slides.length && !confirm(`Replace the ${STATE.slides.length} slides on screen with the upgrade slides? Save your project first if you want to keep them.`)) return upSay('Nothing was changed.');
+    const got = n => found.get(n);
+    const added = adds.map(got), priced = added.filter(c => c.usd != null);
+    const cost = priced.reduce((t, c) => t + c.usd, 0), unpriced = added.length - priced.length;
+    const costText = `about $${cost.toFixed(2)}${unpriced ? ` (${unpriced} with no price)` : ''}`;
+    const base = () => ({ id: Date.now() + Math.random(), group: '🔧 Upgrades', rank: '' });
+    const slides = [{ ...base(), kind: 'images', title: `${deck.name}: Upgrade Guide`, cardText: deck.commanders.join('\n'), cards: deck.commanders.map(got) }];
+    for (let i = 0; i < Math.max(cuts.length, adds.length); i++) {
+      slides.push({ ...base(), kind: 'swap', title: `Swap ${i + 1} of ${Math.max(cuts.length, adds.length)}`, cut: cuts[i] ? got(cuts[i]) : null, add: adds[i] ? got(adds[i]) : null, note: '', reveal: true, shown: 0 });
+    }
+    if (added.length) slides.push({ ...base(), kind: 'images', title: `${added.length} card${added.length === 1 ? '' : 's'} coming in · ${costText}`, cardText: adds.join('\n'), cards: added });
+    if (cuts.length) slides.push({ ...base(), kind: 'images', title: `${cuts.length} card${cuts.length === 1 ? '' : 's'} coming out`, cardText: cuts.join('\n'), cards: cuts.map(got) });
+    STATE.title = `${deck.name} — Precon Upgrade`;
+    $('deckTitle').value = STATE.title;
+    STATE.slides = slides; STATE.active = 0; STATE.groupFilter = 'ALL';
+    STATE.deckMeta = null; STATE.fullDeck = null; STATE.chapters = [];
+    upRemember(); renderAll();
+    if (document.body.classList.contains('mode-overview')) setWorkspaceMode('slides');
+    closeUpgradeBuilder();
+    setStatus(`✅ ${slides.length} upgrade slides made. New cards cost ${costText}.`);
+  } finally { UP_BUSY = false; $('upBuild').disabled = false; }
 }
 
 // ---- Thumbnail maker (1280×720, the size YouTube asks for) ----
