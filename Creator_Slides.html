@@ -83,6 +83,22 @@ body { background: var(--bg); color: var(--text); font-family: 'Inter', system-u
 .menu-pop button:hover { background: rgba(255,255,255,0.08); }
 .menu-pop hr { border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 4px 0; }
 
+/* Narrow screens: the top bar wraps onto its own rows instead of piling up */
+@media (max-width: 1100px) {
+  .studio-bar { height: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 10px; }
+  .bar-left { flex: 1 1 100%; }
+  .title-input { flex: 1; max-width: none; }
+  .bar-right { flex: 1; flex-wrap: wrap; }
+}
+@media (max-width: 920px) {
+  /* one column here, so the side-pane switches have nothing to do */
+  #btnToggleLeft, #btnToggleRight { display: none; }
+  .mode-seg { flex: 1 1 100%; }
+  .mode-btn { flex: 1; padding: 8px 4px; }
+  .studio-bar .btn { padding: 8px 10px; }
+  .bar-right { justify-content: space-between; }
+}
+
 select, input[type="text"], textarea {
   padding: 7px 10px; border-radius: 8px; background: #080b13; border: 1px solid rgba(255,255,255,0.12);
   color: var(--text); font-size: 0.81rem; font-family: inherit; width: 100%; transition: border-color 0.14s;
