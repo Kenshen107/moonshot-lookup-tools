@@ -124,6 +124,20 @@ textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
 .slide-stage.theme-crimson .slide-backdrop::after { background: linear-gradient(135deg, rgba(28,8,14,0.75), rgba(12,5,8,0.92)); }
 .slide-stage.theme-emerald .slide-backdrop::after { background: linear-gradient(135deg, rgba(6,24,16,0.75), rgba(5,12,9,0.92)); }
 .slide-stage.theme-clean .slide-backdrop { display: none; }
+@keyframes prismaticFlow {
+  0%   { background-position: 0% 50%; }
+  25%  { background-position: 50% 100%; }
+  50%  { background-position: 100% 50%; }
+  75%  { background-position: 50% 0%; }
+  100% { background-position: 0% 50%; }
+}
+.slide-stage.theme-prismatic {
+  background: linear-gradient(125deg, #0b1630, #1f1038, #2b1124, #281d0b, #0c241b, #0b1d33, #0b1630);
+  background-size: 400% 400%;
+  animation: prismaticFlow 28s ease-in-out infinite;
+}
+.slide-stage.theme-prismatic .slide-backdrop { opacity: 0.34; }
+.slide-stage.theme-prismatic .slide-backdrop::after { background: linear-gradient(135deg, rgba(7,9,18,0.42), rgba(7,9,18,0.74)); }
 
 .slide-left { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.85cqi; position: relative; z-index: 2; }
 .slide-card-frame {
@@ -342,6 +356,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
   <div class="bar-acts">
     <input type="text" id="deckTitle" value="Commander Deck Tech" style="width:240px;" oninput="saveState(); renderSlide();" title="Video / Presentation Title">
     <select id="themeSel" onchange="saveState(); renderSlide();">
+      <option value="prismatic">🌈 Theme: Prismatic Flow (Slow Fade)</option>
       <option value="obsidian">Theme: Aether Obsidian</option>
       <option value="gold">Theme: Arcane Gold</option>
       <option value="crimson">Theme: Crimson Boss</option>
@@ -351,6 +366,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
     <button class="btn cyan" id="viewModeBtn" onclick="toggleOverviewMode()">🃏 100-Card Board</button>
     <button class="btn cyan" onclick="exportSlidePNG()">🖼️ 1080p PNG</button>
     <button class="btn green" onclick="copyYouTubeDesc()">📋 YT Description</button>
+    <button class="btn" onclick="resetStudio()" title="Clear all slides and start fresh">🗑️ Reset</button>
     <button class="btn gold" onclick="togglePresent()">▶ Present (16:9)</button>
   </div>
 </header>
@@ -392,6 +408,16 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
 
 <div class="workspace">
   <aside class="sidebar">
+    <div id="savedDecksBox" style="display:none;padding:10px;border-radius:10px;background:#0b0f1b;border:1px solid rgba(230,190,108,0.28);">
+      <div class="sec-title" style="margin-bottom:6px;"><span>📂 Your Saved Decks</span><button class="btn small" onclick="refreshSavedDecks()">↻</button></div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <select id="localDeckPick"></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="btn gold small" onclick="loadLocalSavedDeck('summary')">🎬 Top-5 Tech</button>
+          <button class="btn cyan small" onclick="loadLocalSavedDeck('all')">📚 All Cards</button>
+        </div>
+      </div>
+    </div>
     <div>
       <div class="sec-title">
         <span>1. Add Card / Custom Slide</span>
@@ -1234,7 +1260,6 @@ function renderSlide() {
   const synList = (s.edh && s.edh.topCommanders || []).slice(0, 3).map(c => `<span class="syn-chip">👑 ${esc(c.name)}</span>`).join('');
   const cardSyn = (s.edh && s.edh.topSynergies || []).slice(0, 2).map(c => `<span class="syn-chip">⚡ ${esc(c.name)}</span>`).join('');
 
-  const oracleHTML = s.sc.oracle ? `<div class="showcase-band"><h4>📖 Card Rules Text (Mobile-Readable)</h4><div class="oracle-big">${esc(s.sc.oracle)}</div></div>` : '';
   stage.innerHTML = `${backdropHTML(s.sc)}
     <div class="slide-left">
       <div class="slide-card-frame">${img ? `<img src="${esc(img)}" alt="${esc(s.sc.name)}">` : ''}</div>
@@ -1251,11 +1276,10 @@ function renderSlide() {
         <div class="stat-card ac-green"><div class="sk">💵 Current Price</div><div class="sv green">${esc(priceMain)}</div><div class="ss">${esc(priceSub)}</div></div>
         <div class="stat-card ac-gold"><div class="sk">${saltLbl}</div><div class="sv gold">${esc(saltMain)}</div><div class="ss">${esc(saltSub)}</div></div>
       </div>
-      <div class="points-grid">
+      <div class="points-grid" style="flex:1;min-height:0;">
         <div class="point-box"><div><h3>${esc(headL)}</h3><ul>${goodPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div></div>
         <div class="point-box"><div><h3>${esc(headR)}</h3><ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div></div>
       </div>
-      ${oracleHTML}
       ${STATE.showSyn ? `<div class="syn-footer"><div class="syn-chips">${synList}${cardSyn}</div><span class="brand-mark">SPELLSLINGERDUELS.APP</span></div>` : ''}
     </div>
     ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
@@ -1346,7 +1370,40 @@ function copyYouTubeDesc() {
   navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus('✅ Copied YouTube description + chapters!')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
 }
 
+function resetStudio() {
+  if ((STATE.slides.length || STATE.fullDeck) && !confirm('Clear all current slides and the 100-card board to start fresh?')) return;
+  STATE.slides = [];
+  STATE.active = 0;
+  STATE.groupFilter = 'ALL';
+  STATE.deckMeta = null;
+  STATE.fullDeck = null;
+  STATE.ovCustomCols = {};
+  STATE.ovExtraGroups = [];
+  STATE.title = 'Commander Deck Tech';
+  $('deckTitle').value = STATE.title;
+  saveState();
+  renderAll();
+  if (document.body.classList.contains('mode-overview')) renderOverview();
+  setStatus('Studio reset — ready for a new video!');
+}
+
+let SAVED_DECKS = [];
+function refreshSavedDecks() {
+  try { SAVED_DECKS = JSON.parse(localStorage.getItem('spellslingerSavedDecksForStudioV1') || '[]') || []; } catch (e) { SAVED_DECKS = []; }
+  const box = $('savedDecksBox'), sel = $('localDeckPick');
+  if (!box || !sel) return;
+  if (!SAVED_DECKS.length) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  sel.innerHTML = SAVED_DECKS.map((d, i) => `<option value="${i}">${esc(d.name || ('Deck ' + (i + 1)))} (${(d.cards || []).reduce((a, c) => a + (c.qty || 1), 0) + (d.commander ? 1 : 0)} cards)</option>`).join('');
+}
+function loadLocalSavedDeck(mode) {
+  const sel = $('localDeckPick'); if (!sel) return;
+  const d = SAVED_DECKS[Number(sel.value)];
+  if (d) buildCommanderDeckTech(d, mode || 'summary');
+}
+
 loadState();
+refreshSavedDecks();
 renderAll();
 
 // ---- Full 100-Card Auto-Sort & Drag-and-Drop Overview Board ----

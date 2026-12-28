@@ -46,7 +46,32 @@
         else anchor.appendChild(sec);
     }
 
+    function serializeDeckForStudio(d) {
+        const serialize = (id, qty) => {
+            if (!id || typeof CARDS === 'undefined') return null;
+            const c = CARDS.get(id);
+            if (!c || !c.name) return null;
+            return {
+                name: c.name, type: c.type || '', cmc: Number(c.cmc) || 0, mana: c.cost || c.mana || '',
+                text: c.text || '', colors: c.ci || c.colors || [], usd: c.usd ? parseFloat(c.usd) : null,
+                img: c.img || c.imgS || '', set: c.setName || c.set || '', artist: c.artist || '', qty: Number(qty) || 1
+            };
+        };
+        const cards = [];
+        Object.entries(d.cards || {}).forEach(([id, q]) => { const s = serialize(id, q); if (s) cards.push(s); });
+        return { name: d.name || 'Commander Deck', format: d.format || 'commander', commander: serialize(d.commander, 1), commander2: serialize(d.commander2, 1), cards };
+    }
+
+    function syncSavedDecksToStorage() {
+        if (typeof profile === 'undefined' || !profile || !Array.isArray(profile.decks)) return;
+        try {
+            const list = profile.decks.map(serializeDeckForStudio).filter(d => d.commander || d.cards.length);
+            localStorage.setItem('spellslingerSavedDecksForStudioV1', JSON.stringify(list));
+        } catch (e) {}
+    }
+
     function populateDeckSelect() {
+        syncSavedDecksToStorage();
         const sel = document.getElementById('csDeckPick');
         if (!sel || typeof profile === 'undefined' || !profile) return;
         const decks = (profile.decks || []).slice();
@@ -58,42 +83,15 @@
     }
 
     window.creatorPushDeckTech = function (mode) {
+        syncSavedDecksToStorage();
         const sel = document.getElementById('csDeckPick');
         const fr = document.getElementById('creatorStudioFrame');
         if (!sel || !fr || !fr.contentWindow || typeof profile === 'undefined' || !profile) return;
         const d = (profile.decks || [])[Number(sel.value)];
         if (!d) { if (typeof toast === 'function') toast('Pick a deck first.'); return; }
-        const serialize = (id, qty) => {
-            if (!id || typeof CARDS === 'undefined') return null;
-            const c = CARDS.get(id);
-            if (!c || !c.name) return null;
-            return {
-                name: c.name,
-                type: c.type || '',
-                cmc: Number(c.cmc) || 0,
-                mana: c.cost || c.mana || '',
-                text: c.text || '',
-                colors: c.ci || c.colors || [],
-                usd: c.usd ? parseFloat(c.usd) : null,
-                img: c.img || c.imgS || '',
-                set: c.setName || c.set || '',
-                artist: c.artist || '',
-                qty: Number(qty) || 1
-            };
-        };
-        const cmd1 = serialize(d.commander, 1);
-        const cmd2 = serialize(d.commander2, 1);
-        const cards = [];
-        Object.entries(d.cards || {}).forEach(([id, q]) => {
-            const s = serialize(id, q);
-            if (s) cards.push(s);
-        });
-        if (!cmd1 && !cards.length) { if (typeof toast === 'function') toast('No cards loaded in that deck yet.'); return; }
-        fr.contentWindow.postMessage({
-            type: 'spellslinger:loadDeckTech',
-            mode: mode || 'summary',
-            deck: { name: d.name || 'Commander Deck', format: d.format || 'commander', commander: cmd1, commander2: cmd2, cards }
-        }, '*');
+        const deck = serializeDeckForStudio(d);
+        if (!deck.commander && !deck.cards.length) { if (typeof toast === 'function') toast('No cards loaded in that deck yet.'); return; }
+        fr.contentWindow.postMessage({ type: 'spellslinger:loadDeckTech', mode: mode || 'summary', deck }, '*');
         if (typeof toast === 'function') toast(mode === 'all' ? `Grouping all cards in ${d.name} by theme...` : `Building Deck Tech presentation for ${d.name}...`);
     };
 
