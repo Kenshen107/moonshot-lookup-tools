@@ -12,7 +12,7 @@ let AUTOPLAY = new URLSearchParams(location.search).has('autoplay'); // testing:
 
 function makeObj(card, owner, extra) {
     // counters: net +1/+1 (negative = -1/-1; the two cancel, rule 704.5q); ctr: other named counters
-    const o = Object.assign({ uid: uidSeq++, card, front: card, owner, tapped: false, sick: true, dmg: 0, counters: 0, ctr: {}, tp: 0, tq: 0, tkw: [], attachedTo: null, dt: false, token: false, isCommander: false }, extra || {});
+    const o = Object.assign({ uid: uidSeq++, card, front: card, owner, tapped: false, sick: true, dmg: 0, counters: 0, ctr: {}, tp: 0, tq: 0, tkw: [], attachedTo: null, dt: false, token: false, isCommander: false, etbDue: !!(extra && extra.token) }, extra || {});
     { let at = o.attachedTo; Object.defineProperty(o, 'attachedTo', { enumerable: true, configurable: true, get() { return at; }, set(v) { if (v !== at) { at = v; attVer++; } } }); } // attachments are looked up by host (attachmentsOf), so changes are counted
     return o;
 }
@@ -474,6 +474,17 @@ function addNamedCounter(o, kind, n) {
 }
 // +1/+1 counters a permanent enters with go through the same replacement effects (Hardened Scales, Doubling Season...)
 function addEtbCounters(o, n) { if (!(n > 0)) return; o.counters += n + counterExtra(o, n); }
+// "Enters with N counters" for a permanent that was put onto the battlefield without being cast (reanimated, fetched, flickered, a token copy): resetObj marks the card
+// (etbDue), the cast path clears the mark and counts for itself, and anything else is counted as it enters (fire) or at the next state check (sba). X, mana spent and kicker are 0 here.
+function etbLate(o) {
+    if (!o || !o.etbDue || !onBf(o.uid)) return;
+    o.etbDue = false;
+    const r = Rx(o), P = G.players[o.owner];
+    if (typeof r.etbCounters === 'number') addEtbCounters(o, r.etbCounters);
+    if (r.etbCountersPer) addEtbCounters(o, countFn(r.etbCountersPer)(o));
+    if (r.etbCountersIf && condOk(r.etbCountersIf.cond, P, o)) addEtbCounters(o, r.etbCountersIf.n);
+    if (r.bloodthirst && foes(P).some(F => F.lostTurn === G.turn)) addEtbCounters(o, r.bloodthirst);
+}
 function putCounters(o, n, by) {
     if (!o || n <= 0 || !onBf(o.uid)) return 0;
     const X = G.players[o.owner];
@@ -502,6 +513,7 @@ function tokenCopyOf(P, card, opts = {}) {
     const c = { ...card, id: `token-${uidSeq}`, name: card.name, fullName: `${card.name} (token)` };
     if (opts.p !== undefined) { c.power = String(opts.p); c.toughness = String(opts.q); }
     const tok = makeObj(c, P.i, { token: true });
+    tok.etbDue = true;
     if (opts.tapped) tok.tapped = true;
     P.bf.push(tok);
     G.lastMade = tok;
@@ -549,7 +561,7 @@ function removeFromZones(o) {
         if (i >= 0) { P[z].splice(i, 1); if (z === 'gy') gyLeft(P, o); return; }
     }
 }
-function resetObj(o) { Object.assign(o, { usedOnce: {}, actTurn: {}, actCount: {}, cmdSeenZone: null, enchOnly: false, tapped: false, sick: true, dmg: 0, counters: 0, ctr: {}, tp: 0, tq: 0, tkw: [], attachedTo: null, dt: false, kicked: false, sagaDone: false, bestowed: false, blitzed: false, warpExile: 0, saddledTurn: 0, saddlers: null, prepared: false, level: 1, wasCast: false, impending: false, manifest: false }); }
+function resetObj(o) { Object.assign(o, { usedOnce: {}, actTurn: {}, actCount: {}, cmdSeenZone: null, enchOnly: false, tapped: false, sick: true, dmg: 0, counters: 0, ctr: {}, tp: 0, tq: 0, tkw: [], attachedTo: null, dt: false, kicked: false, sagaDone: false, bestowed: false, blitzed: false, warpExile: 0, saddledTurn: 0, saddlers: null, prepared: false, level: 1, wasCast: false, impending: false, manifest: false, etbDue: true }); }
 // A commander that would go to the graveyard or exile goes back to the command zone.
 function leaveBattlefield(o, zone) {
     const wasOn = !!(G && onBf(o.uid));
@@ -729,6 +741,7 @@ function damage(target, n, src) {
 // State-based actions: lethal damage, 0 toughness, loose Auras, losing.
 function sba() {
     if (!G || G.over) return;
+    for (const P of G.players) for (const o of P.bf) if (o.etbDue) etbLate(o);
     lifeWatch();
     discardWatch();
     let changed = true, rounds = 0;
@@ -2219,6 +2232,7 @@ async function resolveTop() {
             resetObj(o);
             o.card = face;
             o.advReady = false;
+            o.etbDue = false; // counted below, with what was paid
             o.kicked = item.kicked; o.kickN = item.kickN || 0;
             if (o.owner !== item.P.i) { o.realOwner = o.realOwner ?? o.owner; o.owner = item.P.i; } // cast from someone else's zone: the caster controls it
             item.P.bf.push(o);
@@ -4719,7 +4733,7 @@ function canBlock(b, atk) {
     if (has(atk, 'skulk') && pow(b) > pow(atk)) return false;
     if (atk.hasteBlockOnly === G.turn && !has(b, 'haste')) return false; // Speed, Young Avenger
     for (const [kw, land] of [['swampwalk', 'Swamp'], ['islandwalk', 'Island'], ['forestwalk', 'Forest'], ['mountainwalk', 'Mountain'], ['plainswalk', 'Plains']])
-        if (has(atk, kw) && ctrl(b).bf.some(l => new RegExp(`\\b${land}\\b`).test(l.card.type))) return false;
+        if (has(atk, kw) && ctrl(b).bf.some(l => new RegExp(`\\b${land}\\b`).test(l.card.type)) && !allPerms().some(x => Rx(x).lgWalkOff && Rx(x).lgWalkOff.includes(kw) && !lostAbilities(x))) return false; // Great Wall, Undertow...
     if (has(atk, 'nonbasic landwalk') && ctrl(b).bf.some(l => /\bLand\b/.test(l.card.type) && !/\bBasic\b/.test(l.card.type))) return false;
     return true;
 }
@@ -4866,6 +4880,7 @@ function combatDamage(A) {
             if (keep.length < events.length) { log('Some combat damage is prevented.'); events.splice(0, events.length, ...keep); }
         }
         G.combatDmgStep = (G.combatDmgStep || 0) + 1;
+        if (typeof miZombieMill === 'function') miZombieMill(events); // Undead Alchemist: a Zombie's combat damage to a player becomes milling
         G.inCombatDamage = true;
         events.forEach(([src, t, n]) => damage(t, n, src));
         G.inCombatDamage = false;
@@ -5609,6 +5624,7 @@ function endFriendGame(winner, reason) {
         const name = G.hotseat.accounts[P.i];
         const prof = name === accounts.current ? profile : store.get(`profile:${name}`, null);
         if (!prof) return '';
+        upgradeProfile(prof);
         const won = winner === P.i, coins = winner === null ? REWARDS.loss : won ? (G.format === 'commander' ? REWARDS.winCommander : REWARDS.win) : REWARDS.loss;
         if (won) prof.wins++; else prof.losses++;
         prof.coins += coins;

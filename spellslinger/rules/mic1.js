@@ -1,0 +1,56 @@
+// Spellslinger Duels - rules pack mic1 (2026-12-27): Innistrad: Midnight Hunt Commander, Coven Counters and Undead Unleashed (MIC). Engine: 15zz-mic1.js (CMD ids start with mi_).
+// Line text uses the reader's "~" form; "97" stands for X.
+const miAct = (R, line, cost, effects, patch) => act(R, line, cost, effects, patch);
+
+// ===== Coven Counters =====
+clx('\u2022 Khans \u2014 At the beginning of combat on your turn, put two +1/+1 counters on target creature you control.', R => { R.trig.push({ ev: 'combat', fn: 'mi_siegeKhans', effects: [cmd('mi_counters2', { target: 'perm', filter: 'creature', mine: true, good: true })] }); });
+clx('\u2022 Dragons \u2014 At the beginning of combat on each opponent\'s turn, tap target creature that player controls.', R => { R.trig.push({ ev: 'combat', who: 'each', fn: 'mi_siegeDragons', effects: [cmd('mi_siegeTap')] }); });
+clx('Whenever ~ attacks, create a 2/2 green Wolf creature token that\'s tapped and attacking for each creature card in your graveyard.', R => { R.trig.push({ ev: 'attacks', fn: 'mi_selfAttacks', effects: [cmd('mi_cagebreakers')] }); });
+clx('{2}{B}, Sacrifice two other creatures: Destroy target creature.', (R, m, ctx) => { miAct(R, ctx.line, '{2}{B}', [{ t: 'destroy', target: 'perm', filter: 'creature' }], a => { a.cost.sacOthers = 2; }); });
+clx('Human creatures you control have protection from creatures of the chosen type.', R => { R.miRiders = true; });
+clx('When ~ enters, exile all Zombies, then return all Human creature cards from your graveyard to the battlefield.', R => { R.etb.push(cmd('mi_angel')); });
+clx('{T}: Add three mana of any one color. Spend this mana only to cast creature spells.', R => { R.mana = { colors: [...COLORS], n: 3, onlyType: 'Creature' }; });
+clx('When ~ enters, other Humans you control get +1/+1 and gain lifelink until end of turn.', R => { R.etb.push(cmd('mi_heron')); });
+clx('Outlast {1}{W}', (R, m, ctx) => { miAct(R, ctx.line, '{1}{W}, {T}', [{ t: 'counters', n: 1, target: 'self' }], a => { a.sorcery = true; }); });
+clx('Each creature you control with a +1/+1 counter on it has first strike.', R => { R.miBond = true; });
+clx('Distribute three +1/+1 counters among one, two, or three target creatures, then double the number of +1/+1 counters on each of those creatures.', R => { R.spell = [cmd('mi_biogenic')]; });
+clx('Other Humans you control get +1/+1 for each counter on ~.', R => { R.miKyler = true; });
+clx('For each different power among creatures on the battlefield, choose a creature with that power. Destroy each creature not chosen this way.', R => { R.spell = [cmd('mi_judgment')]; });
+clx('Nonlegendary creatures enchanted player controls have base power and toughness 3/3 and lose all creature types.', R => { R.etb.push(cmd('sx_enchantChoose', { curse: true })); R.miConform = true; });
+clx('When ~ dies, return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is ~\'s power. Exile ~.', R => { R.trig.push({ ev: 'dies', effects: [cmd('mi_rescuer')] }); });
+clx('Whenever ~ enters or attacks, choose any number of creatures with different powers. Those creatures gain double strike until end of turn.', R => { R.trig.push({ ev: 'enters', fn: 'mi_selfEnters', effects: [cmd('mi_doubleStrike')] }, { ev: 'attacks', fn: 'mi_selfAttacks', effects: [cmd('mi_doubleStrike')] }); });
+clx('At the beginning of combat on your turn, if you control three or more creatures with different powers, creatures you control gain indestructible until end of turn.', R => { R.trig.push({ ev: 'combat', fn: 'mi_coven', effects: [cmd('mi_indestructible')] }); });
+clx('When ~ enters, exile a card from the top of your library face down for each opponent you have.', R => { R.etb.push(cmd('mi_wallEnter')); });
+clx('At the beginning of your end step, if you control three or more creatures with different powers, put a card exiled with ~ into its owner\'s hand.', R => { R.trig.push({ ev: 'end', who: 'your', fn: 'mi_coven', effects: [cmd('mi_wallEnd')] }); });
+clx('Search your library for up to X basic land cards, where X is the number of different powers among creatures you control. Put those cards onto the battlefield tapped, then shuffle.', R => { R.spell = [cmd('mi_harvest')]; });
+clx('Whenever a nontoken creature enchanted player controls dies, exile it and you create a 1/2 green Spider creature token with reach.', R => { R.etb.push(cmd('sx_enchantChoose', { curse: true })); R.trig.push({ ev: 'dies', fn: 'mi_hostCreatureDies', effects: [cmd('mi_webs')] }); });
+clx('Remove a +1/+1 counter from ~: Prevent all damage that would be dealt this turn to another target creature with a +1/+1 counter on it.', (R, m, ctx) => { miAct(R, ctx.line, '{0}', [cmd('mi_kurbis', { target: 'perm', filter: 'mi:counter', notSelf: true, good: true })], a => { a.cost.removeP1 = 1; }); });
+clx('At the beginning of combat on your turn, choose any number of creatures with different powers. Each of them gets +X/+X and gains vigilance until end of turn, where X is ~\'s power.', R => { R.trig.push({ ev: 'combat', fn: 'mi_always', effects: [cmd('mi_zealot')] }); });
+clx('At the beginning of combat on your turn, if you control three or more creatures with different powers, creatures you control get +1/+0 until end of turn.', R => { R.trig.push({ ev: 'combat', fn: 'mi_coven', effects: [cmd('mi_wardens')] }); });
+
+clx('Kurbis enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.', R => { R.etbCounters = 'spent'; });
+
+// ===== Undead Unleashed =====
+clx('{2}{U}, {T}, Exile a creature card from your graveyard: Create a 2/2 black Zombie creature token, then put a +1/+1 counter on each Zombie creature you control.', (R, m, ctx) => { miAct(R, ctx.line, '{2}{U}, {T}', [cmd('mi_runebinder')], a => { a.scExileCreature = true; }); });
+clx('{2}{U}, {T}: Each player mills three cards. Exile up to two creature cards put into graveyards this way. Create an X/X blue Zombie creature token, where X is the total power of the cards exiled this way.', (R, m, ctx) => { miAct(R, ctx.line, '{2}{U}, {T}', [cmd('mi_geralf')]); });
+clx('If a Zombie you control would deal combat damage to a player, instead that player mills that many cards.', R => { R.miAlchemist = true; });
+clx('Whenever a creature card is put into an opponent\'s graveyard from their library, exile that card and create a 2/2 black Zombie creature token.', R => { R.trig.push({ ev: 'milled', fn: 'mi_oppMilled', effects: [cmd('mi_alchemist')] }); });
+clx('Whenever you sacrifice a creature, target opponent sacrifices a creature of their choice.', R => { R.trig.push({ ev: 'sacrificed', fn: 'mi_mySacCreature', effects: [cmd('mi_deathfang')] }); });
+clx('Exile 97 target creature cards from your graveyard. For each card exiled this way, create a token that\'s a copy of that card, except it\'s a 4/4 black Zombie.', R => { R.miHour = true; R.spell = [cmd('mi_hour', { n: 97 })]; });
+clx('Target player creates 97 2/2 black Zombie creature tokens, then up to one target creature gets -1/-1 until end of turn for each Zombie that player controls.', R => { R.spell = [cmd('mi_salvation', { n: 97 })]; });
+clx('You may pay {0} rather than pay the mana cost for Zombie creature spells you cast.', R => { R.miRooftop = true; });
+clx('{3}, {T}, Sacrifice another Zombie: Create two tokens that are copies of the sacrificed creature.', (R, m, ctx) => { miAct(R, ctx.line, '{3}, {T}', [cmd('mi_cleaver')], a => { a.cost.sacPerm = 'another Zombie'; a.miCopySac = true; }); });
+clx('At the beginning of enchanted player\'s upkeep, that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard.', R => { R.etb.push(cmd('sx_enchantChoose', { curse: true })); R.trig.push({ ev: 'upkeep', who: 'each', fn: 'sx_hostActive', effects: [cmd('mi_unbinding')] }); });
+clx('Sacrifice 97 Zombies, then reveal cards from the top of your library until you reveal a number of Zombie creature cards equal to the number of Zombies sacrificed this way. Put those cards onto the battlefield and the rest on the bottom of your library in a random order.', R => { R.spell = [cmd('mi_laboratory', { n: 97 })]; });
+clx('Whenever one or more Zombies you control deal combat damage to one or more of your opponents, you may draw cards equal to the number of opponents dealt damage this way. If you do, discard that many cards.', R => { R.trig.push({ ev: 'hitPlayer', fn: 'mi_zombieHit', effects: [cmd('mi_hordewing')] }); });
+clx('At the beginning of your upkeep, each player mills three cards. You may exile a creature card from among the cards milled this way. If you do, ~ becomes a copy of that card, except it has this ability.', R => { R.trig.push({ ev: 'upkeep', who: 'your', effects: [cmd('mi_shadowKin')] }); });
+clx('Whenever a land enchanted player controls enters, you create a 2/2 black Zombie creature token with decayed.', R => { R.etb.push(cmd('sx_enchantChoose', { curse: true })); R.trig.push({ ev: 'landfall', fn: 'mi_hostLand', effects: [cmd('mi_restless')] }); });
+clx('For each player, choose a creature card in that player\'s graveyard. Put those cards onto the battlefield under your control. They\'re black Zombies in addition to their other colors and types and they gain decayed.', R => { R.spell = [cmd('mi_ghouls')]; });
+clx('As an additional cost to cast ~, you may exile any number of creature cards from your graveyard. ~ costs {2} less to cast for each card exiled this way.', R => { R.miGorex = true; });
+clx('Whenever ~ attacks or dies, choose a card at random exiled with ~ and put that card into its owner\'s hand.', R => { R.trig.push({ ev: 'attacks', fn: 'mi_selfAttacks', effects: [cmd('mi_gorexHand')] }, { ev: 'dies', effects: [cmd('mi_gorexHand')] }); });
+clx('Whenever you sacrifice another creature, exile it. If that creature was a token, put a +1/+1 counter on ~.', R => { R.trig.push({ ev: 'sacrificed', fn: 'mi_mySacOther', effects: [cmd('mi_geistcatch')] }); });
+clx('When ~ leaves the battlefield, return each card exiled with it to the battlefield under your control.', R => { R.trig.push({ ev: 'leaves', fn: 'mi_selfLeaves', effects: [cmd('mi_geistReturn')] }); });
+clx('When ~ enters, you may sacrifice up to three Zombies. When you sacrifice one or more Zombies this way, each opponent sacrifices that many creatures of their choice.', R => { R.etb.push(cmd('mi_rotbelly')); });
+clx('{2}{B}, {T}, Sacrifice a creature: Return a Zombie creature card at random from your graveyard to the battlefield. Activate only during your turn and only if there are at least three Zombie creature cards in your graveyard.', (R, m, ctx) => { miAct(R, ctx.line, '{2}{B}, {T}', [cmd('mi_tyrant')], a => { a.cost.sacCreature = true; a.miTyrant = true; }); });
+clx('Whenever another Zombie you control dies, if it didn\'t have decayed, create a 2/2 black Zombie creature token with decayed.', R => { R.trig.push({ ev: 'dies', fn: 'mi_wilhelt', effects: [cmd('mi_wilhelt')] }); });
+clx('At the beginning of your end step, you may sacrifice a Zombie. If you do, draw a card.', R => { R.trig.push({ ev: 'end', who: 'your', effects: [cmd('mi_wilheltEnd')] }); });
