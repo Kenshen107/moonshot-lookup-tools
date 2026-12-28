@@ -18,6 +18,7 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             const old = DRAFT_SETS.filter(s => s.phantom);
             ok('seven old sets', old.map(s => s.code).join() === 'lea,leb,2ed,arn,atq,3ed,leg', old.map(s => s.code).join());
             ok('standard entry, not vintage prices', old.every(s => draftEntry(s) === 300));
+            profile.draft = null; // a saved draft from an earlier run would hide the set tiles
             await renderDraft();
             const html = $('draftArea').textContent;
             ok('tiles name the flip cards', html.includes('Chaos Orb') && html.includes('Falling Star'));
