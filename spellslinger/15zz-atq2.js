@@ -300,7 +300,7 @@ Object.assign(CMD, {
         if (!X || X.out || !X.exile.includes(x)) return; // a token, or it has left exile
         pull(X.exile, x); putOntoBattlefield(X, x, true);
         if (!onBf(x.uid)) return;
-        x.tapped = true; x.counters = rec.counters; Object.assign(x.ctr, rec.ctr);
+        x.tapped = true; x.counters += rec.counters; for (const [k, v] of Object.entries(rec.ctr)) x.ctr[k] = (x.ctr[k] || 0) + v; // on top of any it enters with
         for (const a of rec.auras) {
             const Y = G.players[a.owner];
             if (!Y || Y.out || !Y.exile.includes(a.o)) continue;
