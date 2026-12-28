@@ -417,7 +417,7 @@ async function mulligan(P) {
             showModal(`<h2>Your opening hand</h2>
                 <div class="mull-coach ${coachCls}">${coachTxt}</div>
                 <p class="note">${P.mulligans ? (mullBottom(P) ? `Mulligan ${P.mulligans}: you'll put ${mullBottom(P)} card${mullBottom(P) === 1 ? '' : 's'} on the bottom if you keep.` : `Free mulligan: keep all seven of this new hand, or mulligan again.`) : G.players.length > 2 ? 'Keep these seven, or take a free mulligan (a new seven, nothing on the bottom).' : 'Keep these seven, or shuffle and draw a new seven (and put one on the bottom).'}</p>
-                <div class="hand mull-hand">${P.hand.map(o => `<span class="hc">${o.card.imgS || o.card.img ? `<img src="${o.card.imgS || o.card.img}" alt="${esc(o.card.name)}">` : `<span class="noimg">${esc(o.card.name)}</span>`}</span>`).join('')}</div>
+                <div class="hand mull-hand">${P.hand.map(o => `<span class="hc">${o.card.img || o.card.imgS ? `<img src="${o.card.img || o.card.imgS}" alt="${esc(o.card.name)}">` : `<span class="noimg">${esc(o.card.name)}</span>`}</span>`).join('')}</div>
                 <div class="mull-actions"><button class="btn primary" id="keepBtn">✔ Keep ${P.hand.length - mullBottom(P)}</button><button class="btn" id="mullBtn" ${P.mulligans >= 4 ? 'disabled' : ''}>↻ Mulligan</button></div>`);
             $('keepBtn').onclick = () => resolve('keep');
             $('mullBtn').onclick = () => resolve('mull');
@@ -433,7 +433,7 @@ async function mulligan(P) {
         await new Promise(resolve => {
             const draw = () => {
                 showModal(`<h2>Put ${mullBottom(P)} on the bottom</h2><p class="note">Tap cards to choose (${picked.size}/${mullBottom(P)}).</p>
-                    <div class="hand mull-hand">${P.hand.map(o => `<button class="hc${picked.has(o.uid) ? ' chosen' : ''}" data-uid="${o.uid}">${o.card.imgS || o.card.img ? `<img src="${o.card.imgS || o.card.img}" alt="${esc(o.card.name)}">` : `<span class="noimg">${esc(o.card.name)}</span>`}</button>`).join('')}</div>
+                    <div class="hand mull-hand">${P.hand.map(o => `<button class="hc${picked.has(o.uid) ? ' chosen' : ''}" data-uid="${o.uid}">${o.card.img || o.card.imgS ? `<img src="${o.card.img || o.card.imgS}" alt="${esc(o.card.name)}">` : `<span class="noimg">${esc(o.card.name)}</span>`}</button>`).join('')}</div>
                     <div class="mull-actions"><button class="btn primary" id="bottomBtn" ${picked.size === mullBottom(P) ? '' : 'disabled'}>Done</button></div>`);
                 document.querySelectorAll('#modalHost .hc').forEach(b => b.onclick = () => {
                     const u = Number(b.dataset.uid);
