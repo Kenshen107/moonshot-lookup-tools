@@ -95,6 +95,20 @@ const CF = {
             if (c) putOntoBattlefield(P, c, true);
         })
     ],
+    // The same header with four modes and another name
+    'Rootcast Apprenticeship': [
+        cfPerm('Put two +1/+1 counters on target creature', isCreature, (P, src, left) => { const c = cfBest(left.filter(x => x.owner === P.i)); return c ? { c, v: 5 } : null; }, async (P, src, c) => { putCounters(c, 2, P); }),
+        cfPerm('Create a token that\'s a copy of target token you control', (c, P) => !!c.token && c.owner === P.i,
+            (P, src, left) => { const c = cfBest(left); return c ? { c, v: permValue(c) } : null; }, async (P, src, c) => { tokenCopyOf(P, c.card); }),
+        { label: 'Target player creates a 1/1 green Squirrel', t: 'player', ai: P => ({ c: P, v: 3 }), run: async (P, src, F) => { await applyEffect(F, { t: 'token', n: 1, p: 1, q: 1, name: 'green Squirrel', kw: [] }, null, src); } },
+        { label: 'Target opponent sacrifices a nontoken artifact of their choice', t: 'player', ok: (F, P) => F !== P,
+            ai: P => { const F = foes(P).find(X => sacCandidates(X, null, 'artifact').some(x => !x.token)); return F ? { c: F, v: 5 } : null; },
+            run: async (P, src, F) => {
+                const pool = sacCandidates(F, null, 'artifact').filter(x => !x.token); if (!pool.length) return;
+                const x = await pickOwn(F, pool, `${src.card.name}: sacrifice a nontoken artifact`, { rank: (a, b) => permValue(a) - permValue(b) }); if (!x) return;
+                log(`${F.name} ${you(F) ? 'sacrifice' : 'sacrifices'} ${x.card.name}.`); fire('sacrificed', { o: x }); dieOrLeave(x, 'gy');
+            } }
+    ],
     'Verdant Confluence': [
         cfPerm('Put two +1/+1 counters on target creature', isCreature, (P, src, left) => { const c = cfBest(left.filter(x => x.owner === P.i)); return c ? { c, v: 5 } : null; }, async (P, src, c) => { putCounters(c, 2, P); }),
         cfGy('Return target permanent card from your graveyard to your hand', c => !/\b(Instant|Sorcery)\b/.test(c.card.type), async (P, src, c) => cfReturn(P, c)),
@@ -113,7 +127,7 @@ function cfLegal(P, src, mode, c) {
     if (!c) return false;
     if (mode.t === 'perm') return onBf(c.uid) && mode.ok(c, P) && targetStillOk({ o: c }, { P, o: src });
     if (mode.t === 'gy') return !gsOn() && P.gy.includes(c) && mode.ok(c);
-    if (mode.t === 'player') return !c.out && validTargets(P, { target: 'player' }, src).some(t => t.p === c);
+    if (mode.t === 'player') return !c.out && (!mode.ok || mode.ok(c, P)) && validTargets(P, { target: 'player' }, src).some(t => t.p === c);
     if (mode.t === 'spell') return G.stack.includes(c) && c.o !== src && (c.kind === 'spell' || !!c.copy);
     return G.stack.includes(c) && c.kind === 'trigger' && !c.copy; // an activated or triggered ability
 }

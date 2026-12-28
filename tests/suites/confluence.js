@@ -1,7 +1,7 @@
 // The twelve Confluences (2026-12-27): every card's own three modes, 15zz-confluence.js.
 'use strict';
 const { launch, openTestPage, installHelpers, formatChecks, printResults, writeOut } = require('../lib/harness');
-const CARDS = ["Brokers Confluence", "Cabaretti Confluence", "Cosmium Confluence", "Eldrazi Confluence", "Fiery Confluence", "Maestros Confluence", "Mystic Confluence", "Obscura Confluence", "Righteous Confluence", "Riveteers Confluence", "Verdant Confluence", "Wretched Confluence"];
+const CARDS = ["Rootcast Apprenticeship", "Brokers Confluence", "Cabaretti Confluence", "Cosmium Confluence", "Eldrazi Confluence", "Fiery Confluence", "Maestros Confluence", "Mystic Confluence", "Obscura Confluence", "Righteous Confluence", "Riveteers Confluence", "Verdant Confluence", "Wretched Confluence"];
 const EXTRA = ["Grizzly Bears", "Hill Giant", "Serra Angel", "Sol Ring", "Island", "Forest", "Swamp", "Mountain", "Plains", "Lightning Bolt", "Divination", "Pacifism", "Ground Seal", "Captivating Cave", "Prodigal Sorcerer"];
 (async () => {
     const h = await launch({ profileDir: undefined });
@@ -29,7 +29,7 @@ const EXTRA = ["Grizzly Bears", "Hill Giant", "Serra Angel", "Sol Ring", "Island
             const gy = (P, n) => { const o = makeObj(C[n], P.i); P.gy.push(o); return o; };
             const cast = async (n, t, P) => { const o = hand(P || A, n); pull((P || A).hand, o); await resolveEffects(P || A, Rx(o).spell, t || null, o); await flush(); return o; };
             const CONF = cards;
-            ok('each has three modes of its own', CONF.every(n => CF[n] && CF[n].length === 3), CONF.filter(n => !CF[n]));
+            ok('each has modes of its own', CONF.every(n => CF[n] && CF[n].length === (n === 'Rootcast Apprenticeship' ? 4 : 3)), CONF.filter(n => !CF[n]));
             const go = async (n, plan, who) => { const P = who || A; const c = hand(P, n); pull(P.hand, c); G.curMulti = { cmd: { sv_confluence: plan } }; await CMD.sv_confluence(P, {}, null, c); G.curMulti = null; await flush(); return c; };
             const x3 = (m, c) => [{ m, c }, { m, c }, { m, c }];
             const spellItem = (n, P) => { const o = makeObj(C[n], P.i); const it = { id: stackSeq++, kind: 'spell', o, P, name: n }; G.stack.push(it); return it; };
@@ -47,6 +47,7 @@ const EXTRA = ["Grizzly Bears", "Hill Giant", "Serra Angel", "Sol Ring", "Island
             await run1('Riveteers', async () => { const land = gy(A, 'Mountain'), b = put(A, 'Grizzly Bears'), e = put(B, 'Prodigal Sorcerer'); const n = A.hand.length; await go('Riveteers Confluence', [{ m: 0, c: null }, { m: 1, c: null }, { m: 2, c: null }]); ok('Riveteers: draw and lose 1', A.life === 19 && A.hand.length === n + 1); ok('Riveteers: hits only the others', onBf(b.uid) && b.dmg === 0 && !onBf(e.uid)); ok('Riveteers: a land from the graveyard, tapped', land.tapped && onBf(land.uid)); });
             await run1('Verdant', async () => { const b = put(A, 'Grizzly Bears'), r = gy(A, 'Sol Ring'); lib(A, 'Forest'); await go('Verdant Confluence', [{ m: 0, c: b }, { m: 1, c: r }, { m: 2, c: null }]); ok('Verdant: counters, a card back, a basic', b.counters === 2 && A.hand.includes(r) && A.bf.some(x => x.card.name === 'Forest' && x.tapped)); });
             await run1('Wretched', async () => { const g = put(B, 'Grizzly Bears'), d = gy(A, 'Hill Giant'); await go('Wretched Confluence', [{ m: 0, c: B }, { m: 1, c: g }, { m: 2, c: d }]); ok('Wretched: all three', B.life === 19 && !onBf(g.uid) && A.hand.includes(d)); });
+            await run1('Rootcast', async () => { const b = put(A, 'Grizzly Bears'), s = put(B, 'Sol Ring'); await go('Rootcast Apprenticeship', [{ m: 0, c: b }, { m: 2, c: A }, { m: 3, c: B }]); const sq = A.bf.find(x => x.token); ok('Rootcast: counters, a Squirrel, an artifact sacrificed', b.counters === 2 && !!sq && !onBf(s.uid)); await go('Rootcast Apprenticeship', x3(1, sq)); ok('Rootcast: copies a token three times', A.bf.filter(x => x.token).length === 4, A.bf.filter(x => x.token).length); ok('Rootcast: you are not an opponent', !cfLegal(A, hand(A, 'Rootcast Apprenticeship'), CF['Rootcast Apprenticeship'][3], A)); });
             // targets
             await run1('fizzle', async () => { const g = put(B, 'Hill Giant'); leaveBattlefield(g, 'gy'); const n = A.hand.length; await go('Mystic Confluence', [{ m: 1, c: g }, { m: 2, c: null }, { m: 2, c: null }]); ok('every target gone: the whole spell does nothing', A.hand.length === n, A.hand.length); });
             await run1('partial', async () => { const g = put(B, 'Hill Giant'), h = put(B, 'Grizzly Bears'); leaveBattlefield(g, 'gy'); const n = A.hand.length; await go('Mystic Confluence', [{ m: 1, c: g }, { m: 1, c: h }, { m: 2, c: null }]); ok('one target left: the rest still happens', B.hand.includes(h) && A.hand.length === n + 1); });
