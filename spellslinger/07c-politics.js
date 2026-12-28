@@ -59,7 +59,7 @@ const talkSeen = new Map();
 const pol = () => (G.pol = G.pol || { talk: 0, arch: 0, hits: {}, worst: {}, outAt: [], steals: 0 });
 // Live rooms (G.hotseat.live) talk too since 2026-12-10 (bot chat, docs/spellslinger-bot-chat-plan.md). The rule must not read the page: every browser has to decide the same, because
 // whether a bot offers a deal to a person changes the game. What only one browser sees (the bubble) is held back in botSay.
-function talkOn() { if (AUTOPLAY || (typeof window !== 'undefined' && window.__LAB) || !G || G.over) return false; if (G.hotseat) return !!G.hotseat.live; return !$('game').classList.contains('hidden'); }
+function talkOn() { if (AUTOPLAY || (typeof window !== 'undefined' && window.__LAB) || !G || G.over) return false; if (G.hotseat) return !!(G.hotseat.live || G.hotseat.theater); return !$('game').classList.contains('hidden'); }
 // A bot says something: it goes in the log, and a bubble with its mood pops up near the top of the table.
 // `key` limits repeats: the same bot says the same kind of thing at most once every few turns.
 function botSay(P, mood, text, key) {

@@ -5830,3 +5830,76 @@ select.dch-hidden { position: absolute !important; width: 1px !important; height
 }
 @media (max-width: 760px) { .dch-tools .btn { padding: 6px 10px; font-size: 0.85rem; } .dch-tools .dch-row { margin: 6px 0; } }
 #view-play .play-mine .opp-grid.deck-pick { grid-template-columns: minmax(0, 1fr); max-width: 420px; }
+
+/* ---- Two-faced cards in the deck builder (04l-card-faces.js) ---- */
+.cf-wrap, .mx-vcw { position: relative; }
+.cf-wrap > .ctile { width: 100%; }
+.mx-vcw + .mx-vcw { margin-top: -118%; }
+.mx-vcw:hover, .mx-vcw:focus-within { z-index: 2; }
+.cf-btn { position: absolute; z-index: 3; top: 42px; right: 8px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--gold); background: color-mix(in srgb, var(--bg-canvas) 84%, transparent); color: var(--gold); font-size: 1.1rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.cf-btn:hover, .cf-btn[aria-pressed="true"] { background: var(--gold); color: var(--bg-canvas); }
+.cf-btn:focus-visible { outline: 2px solid var(--brand-light); outline-offset: 2px; }
+.mx-preview, .sheet.card-sheet .cs-art { position: relative; }
+.mx-preview { position: sticky; }
+.mx-vcw > .cf-btn { top: 6px; right: 34px; width: 26px; height: 26px; font-size: 0.95rem; }
+.mx-row .cf-btn.cf-row { position: static; width: 24px; height: 24px; flex: none; font-size: 0.85rem; border-color: var(--border); color: var(--text-soft); background: none; }
+.mx-row .cf-btn.cf-row[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+img.cf-down { transform: rotate(180deg) !important; }
+img.cf-side { transform: rotate(90deg) scale(0.72) !important; }
+.cf-more { font-weight: 600; font-size: 0.8em; color: var(--gold); cursor: help; }
+.cf-half { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.cf-half h4 { margin: 0; }
+.cv-bar3 { fill: color-mix(in srgb, var(--chart-bar-2) 25%, transparent); stroke: var(--chart-bar-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.lg.cv3 { background: color-mix(in srgb, var(--chart-bar-2) 25%, transparent); outline: 1px dashed var(--chart-bar-2); }
+
+/* ---- Bot Theater and the recording screen (16s-theater.js) ---- */
+:root { --rec-chroma: #00b140; } /* the green OBS keys out: a fixed colour on purpose */
+body { --rec-w: clamp(230px, 21vw, 380px); }
+body[data-rail="right"] #game { right: var(--rec-w); width: auto; }
+body[data-rail="left"] #game { left: var(--rec-w); width: auto; }
+#recRail { position: fixed; top: 0; bottom: 0; right: 0; width: var(--rec-w); z-index: calc(var(--z-game) + 1); display: flex; flex-direction: column; gap: 12px; padding: 12px; box-sizing: border-box; background: var(--bg-canvas); border-left: 1px solid var(--border); overflow: hidden; }
+body[data-rail="left"] #recRail { right: auto; left: 0; border-left: 0; border-right: 1px solid var(--border); }
+#recSpotBox { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+#recSpotBox img, #recSpotBox .noimg { width: min(100%, 26vh); aspect-ratio: 63 / 88; border-radius: 4.75% / 3.5%; flex: none; }
+#recSpotBox .noimg, #recSpotFloat .noimg { display: grid; place-items: center; text-align: center; padding: 10px; border: 1px solid var(--border); background: var(--bg-inset); box-sizing: border-box; }
+.rec-cap { width: 100%; padding-top: 8px; text-align: center; }
+.rec-cap span { display: block; color: var(--text-soft); font-size: 0.9rem; }
+.rec-cap strong { font-size: 1.15rem; color: var(--text-heading); }
+.rec-cap p { margin: 6px 0 0; font-size: 0.92rem; line-height: 1.4; text-align: left; white-space: pre-line; color: var(--text-primary); }
+#recHands { flex: none; display: grid; gap: 8px; }
+.rec-hand { min-width: 0; }
+.rec-hn { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-heading); white-space: nowrap; overflow: hidden; }
+.rec-hand.out { opacity: 0.45; }
+.rec-hc { --cw: min(54px, 5.4vh); display: flex; height: calc(var(--cw) * 1.4); }
+.rec-hc button { padding: 0; border: 0; background: none; cursor: pointer; flex: 0 1 var(--cw); min-width: 0; }
+.rec-hc button:last-child { flex-shrink: 0; }
+.rec-hc img, .rec-hc .noimg { width: var(--cw); max-width: none; aspect-ratio: 63 / 88; border-radius: 4px; display: block; box-shadow: -2px 0 4px color-mix(in srgb, var(--bg-canvas) 70%, transparent); }
+.rec-hc .noimg { font-size: 0.55rem; overflow: hidden; border: 1px solid var(--border); background: var(--bg-panel-raised); color: var(--text-primary); box-sizing: border-box; }
+#recCam { flex: none; aspect-ratio: 16 / 9; border: 2px solid var(--gold); border-radius: var(--radius-md); display: grid; place-items: center; color: var(--text-muted); background: var(--bg-inset); }
+#recRail[data-cam="green"] #recCam { background: var(--rec-chroma); border-color: var(--rec-chroma); border-radius: 0; color: transparent; }
+#recRail[data-cam="off"] #recCam { display: none; }
+body.rec-clean #recCam span { visibility: hidden; }
+#recSpotFloat { position: absolute; right: 16px; top: 50%; translate: 0 -50%; width: min(290px, 30vw); z-index: var(--z-banner); pointer-events: none; padding: 10px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--bg-canvas) 88%, transparent); border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border)); }
+#recSpotFloat img, #recSpotFloat .noimg { width: 100%; aspect-ratio: 63 / 88; border-radius: 4.75% / 3.5%; display: block; }
+#recSpotFloat .rec-cap p { display: none; }
+#recSpotBox.pop img, #recSpotBox.pop .noimg, #recSpotFloat.pop { animation: rec-pop 0.32s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes rec-pop { from { opacity: 0; transform: scale(0.86); } }
+body.rec-spot #actBanner .act-cards { display: none; }
+body[data-rail="left"] .card-peek.left { left: calc(var(--rec-w) + 14px); }
+body[data-rail="right"] .card-peek:not(.left) { right: calc(var(--rec-w) + 14px); }
+.rec-panel { display: grid; gap: 14px; }
+.rec-panel .note { margin: 2px 0 6px; }
+/* A clean screen keeps the cards, life totals and the buttons you need to play, and drops everything else */
+body.rec-clean .hand-tools, body.rec-clean #logWrap, body.rec-clean .board-btn, body.rec-clean .bar-more, body.rec-clean #game .deckname, body.rec-clean #liveDock, body.rec-clean .hc .sup, body.rec-clean #tutBubble { display: none !important; }
+body.rec-clean .card-peek { display: none; }
+/* Watching: no hand tools, no turn button, no deals */
+body.rec-theater .hand-tools, body.rec-theater #logWrap, body.rec-theater #turnBtn, body.rec-theater .mid-controls, body.rec-theater .bar-more, body.rec-theater .gm-btn, body.rec-theater .pod-utils, body.rec-theater #liveDock, body.rec-theater .hc .sup { display: none !important; }
+#theaterBar { position: absolute; right: 10px; bottom: 10px; z-index: var(--z-banner); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 6px 8px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--bg-panel) 94%, transparent); transition: opacity 0.3s; }
+#theaterBar select { max-width: 10.5em; } #theaterBar .th-speed { width: 4.2em; }
+body.rec-theater #meBar .board-btn { display: none; }
+body.rec-idle #theaterBar { opacity: 0; pointer-events: none; }
+body.rec-idle #game, body.rec-idle #game * { cursor: none !important; }
+.th-win { width: min(230px, 50vw); border-radius: 4.75% / 3.5%; display: block; margin: 8px auto; }
+@media (max-width: 999px) { body.rec-theater #game { bottom: 0; padding-bottom: 96px; box-sizing: border-box; } #theaterBar { left: 0; right: 0; bottom: 0; max-width: none; border-radius: 0; justify-content: center; } #recSpotFloat { width: min(190px, 42vw); right: 8px; } }
+@media (prefers-reduced-motion: reduce) { #recSpotBox.pop img, #recSpotBox.pop .noimg, #recSpotFloat.pop { animation: none; } }
+@media (max-height: 940px) { #recSpotBox .rec-cap p { display: none; } }

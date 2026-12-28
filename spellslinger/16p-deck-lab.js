@@ -314,7 +314,9 @@
             id: c.id, name: c.name, isLand, entersTapped,
             cmc: pips.cmc, req: pips.req,
             prod, isRamp, rampAmt, rampCols,
-            isSpell: !isLand
+            isSpell: !isLand,
+            // A land on the back of a spell (MDFC): the simulated player may play it as its land for the turn
+            landBack: typeof cfLandBack === 'function' && cfLandBack(c) ? { prod: cfBackLandColors(c), entersTapped: /enters (?:the battlefield )?tapped/i.test(c.back.text || '') && !/unless|pay 3 life|pay 2 life/i.test(c.back.text || '') } : null
         };
     }
 
@@ -379,7 +381,7 @@
             for (let attempt = 0; attempt <= 2; attempt++) {
                 lib = shuffle(list);
                 hand = lib.splice(0, 7);
-                const lands = hand.filter(c => c.isLand).length;
+                const lands = hand.filter(c => c.isLand || c.landBack).length;
                 if ((lands >= 2 && lands <= 5) || attempt === 2) {
                     if (attempt === 0) keepFirst++;
                     break;
@@ -413,8 +415,10 @@
                 const landIdx = hand.findIndex(c => c.isLand && !c.entersTapped);
                 const anyLandIdx = landIdx >= 0 ? landIdx : hand.findIndex(c => c.isLand);
                 let tappedPenalty = 0;
-                if (anyLandIdx >= 0) {
-                    const L = hand.splice(anyLandIdx, 1)[0];
+                // No real land to play: use a spell with a land on the back (the cheapest one, keeping the big spells)
+                const mdfcIdx = anyLandIdx >= 0 ? -1 : hand.reduce((b, c, i) => c.landBack && (b < 0 || c.cmc < hand[b].cmc) ? i : b, -1);
+                if (anyLandIdx >= 0 || mdfcIdx >= 0) {
+                    const card = hand.splice(anyLandIdx >= 0 ? anyLandIdx : mdfcIdx, 1)[0], L = card.isLand ? card : card.landBack;
                     landsInPlay++;
                     if (L.entersTapped) tappedPenalty = 1;
                     L.prod.forEach(col => { if (sources[col] !== undefined) sources[col]++; });

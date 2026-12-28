@@ -528,11 +528,12 @@ function showCardSheet(id, actionsHTML = '') {
             <div class="sheet card-sheet" role="dialog" aria-label="${esc(card.name)}">
                 <span class="sheet-handle phone-only" aria-hidden="true"></span>
                 <button type="button" class="sheet-x" onclick="closeSheet()" aria-label="Close">✕</button>
-                <div class="cs-art">${(card.img || (typeof aetherTokenImg === 'function' && aetherTokenImg(card))) ? `<img src="${card.img || aetherTokenImg(card)}" alt="${esc(card.name)}" onclick="this.classList.toggle('zoomed')" title="Tap to zoom card art">` : `<div class="noimg">${esc(card.name)}</div>`}</div>
+                <div class="cs-art">${cfFlipBtn(card)}${(card.img || (typeof aetherTokenImg === 'function' && aetherTokenImg(card))) ? `<img ${card.img ? cfImgAttrs(card) : `src="${aetherTokenImg(card)}"`} alt="${esc(card.name)}" onclick="this.classList.toggle('zoomed')" title="Tap to zoom card art">` : `<div class="noimg">${esc(card.name)}</div>`}</div>
                 <div class="cs-body">
                     <div class="cs-head"><h3>${esc(card.fullName)}</h3>${cost}</div>
                     ${meta ? `<div class="cs-meta">${meta}</div>` : ''}
                     ${cardTextHTML(card)}
+                    ${cfOtherHalfHTML(card)}
                     ${sup}
                     <div id="kwHelp"></div>
                 </div>
@@ -1230,11 +1231,12 @@ function renderCollection() {
     $('collectionGrid').innerHTML = (list.length ? list.map(c => {
         const owned = editing.starter ? '' : profile.collection[c.id] || 0;
         const used = inDeckCount(c.id);
-        return `<button type="button" class="ctile${owned !== '' && used >= owned ? ' dim' : ''}" onclick="collectionClick('${c.id}')" onmouseenter="mxHover('${c.id}')" title="${esc(c.name)}">
-            ${c.imgS || c.img ? `<img src="${c.img || c.imgS}" alt="${esc(c.name)}" loading="lazy">` : `<div class="noimg">${esc(c.name)}</div>`}
+        const tile = `<button type="button" class="ctile${owned !== '' && used >= owned ? ' dim' : ''}" onclick="collectionClick('${c.id}')" onmouseenter="mxHover('${c.id}')" title="${esc(c.name)}">
+            ${c.imgS || c.img ? `<img ${cfImgAttrs(c)} alt="${esc(c.name)}" loading="lazy">` : `<div class="noimg">${esc(c.name)}</div>`}
             ${owned !== '' ? `<span class="cnt">${used}/${owned}</span>` : ''}
             <span class="meta">${esc(c.name)}<br>${supportBadge(c)}</span>
         </button>`;
+        return cfFlipKind(c) ? `<div class="cf-wrap">${tile}${cfFlipBtn(c)}</div>` : tile;
     }).join('') : `<p class="note">${all.length ? 'No cards match these filters.' : 'No cards yet - open packs to fill your collection.'}</p>`)
         + (hidden ? `<p class="note" style="grid-column:1/-1;">${hidden} more card${hidden === 1 ? '' : 's'} the game doesn't fully automate yet. <button type="button" class="linkish" onclick="setAutoFilter('')">Show them</button></p>` : '');
 }
@@ -1408,8 +1410,10 @@ function renderPreview() {
     const c = CARDS.get(BXS.hover) || CARDS.get(editing.commander) || first;
     if (!c) { el.innerHTML = '<div class="note">Point at a card to see it here.</div>'; return; }
     const R = rulesFor(c);
-    el.innerHTML = `${c.img ? `<img src="${c.img}" alt="${esc(c.fullName)}">` : `<div class="noimg">${esc(c.fullName)}</div>`}
-        <div class="mx-pv-meta"><strong>${esc(c.fullName)}</strong>
+    const second = cfSecondSpell(c);
+    el.innerHTML = `${c.img ? `<img ${cfImgAttrs(c)} alt="${esc(c.fullName)}">` : `<div class="noimg">${esc(c.fullName)}</div>`}${cfFlipBtn(c)}
+        <div class="mx-pv-meta"><strong data-cf-name="${esc(c.id)}">${esc(cfOn(c) && cfFlipKind(c) === 'turn' ? c.back.name : c.fullName)}</strong>
+            ${cfLandBack(c) ? '<div class="note">Spell or land: counts as both</div>' : second ? `<div class="note">${esc(second.label)}: ${esc(second.face.name)} ${costHTML(second.face.cost)}</div>` : ''}
             <div class="note">${esc(c.setName || '')}${c.rarity ? ` · ${esc(c.rarity)}` : ''}</div>
             <div class="mx-pv-price">${c.usd ? usd(+c.usd) : '<span class="note">No price</span>'} ${isBasic(c) ? '' : supportBadge(c)}</div>
             ${R.why && !isBasic(c) ? `<div class="note">${esc(R.why)}</div>` : ''}</div>`;
@@ -1438,14 +1442,15 @@ function bxSort(a, b) {
 }
 function bxRowHTML(c, n, isCmd) {
     const sup = isBasic(c) ? 'full' : rulesFor(c).support;
-    if (BX.view === 'visual') return `<button type="button" class="mx-vc" onmouseenter="mxHover('${c.id}')" onclick="mxRowMenu('${c.id}')" aria-label="${n} ${esc(c.fullName)}">
-        ${c.img || c.imgS ? `<img src="${c.img || c.imgS}" alt="" loading="lazy">` : `<span class="noimg">${esc(c.fullName)}</span>`}${n > 1 ? `<span class="mx-vq">×${n}</span>` : ''}${sup !== 'full' ? `<span class="badge sup-${sup} mx-vs">${sup === 'none' ? '!' : '~'}</span>` : ''}</button>`;
+    if (BX.view === 'visual') return `<div class="mx-vcw"><button type="button" class="mx-vc" onmouseenter="mxHover('${c.id}')" onclick="mxRowMenu('${c.id}')" aria-label="${n} ${esc(c.fullName)}">
+        ${c.img || c.imgS ? `<img ${cfImgAttrs(c)} alt="" loading="lazy">` : `<span class="noimg">${esc(c.fullName)}</span>`}${n > 1 ? `<span class="mx-vq">×${n}</span>` : ''}${sup !== 'full' ? `<span class="badge sup-${sup} mx-vs">${sup === 'none' ? '!' : '~'}</span>` : ''}</button>${cfFlipBtn(c)}</div>`;
     return `<div class="mx-row" onmouseenter="mxHover('${c.id}')">
         <span class="n">${n}</span>
         <button type="button" class="nm" onclick="mxRowMenu('${c.id}')">${esc(c.fullName)}</button>
         ${typeof deckLabCardBadge === 'function' ? deckLabCardBadge(editing, c) : ''}
         ${sup !== 'full' ? `<span class="badge sup-${sup}" title="${sup === 'none' ? 'Not yet castable' : 'Partly automated'}">${sup === 'none' ? '!' : '~'}</span>` : ''}
         ${typeof synBadge === 'function' ? synBadge(c, isCmd) : ''}
+        ${cfFlipBtn(c, 'cf-row')}
         ${costHTML(c.cost)}
         ${isCmd ? '' : `<span class="mx-q"><button type="button" onclick="removeFromDeck('${c.id}')" aria-label="Remove one ${esc(c.name)}">−</button><button type="button" onclick="addToDeck('${c.id}')" aria-label="Add one ${esc(c.name)}">+</button></span>`}
         <button type="button" class="mx-menu" onclick="mxRowMenu('${c.id}')" aria-label="More for ${esc(c.name)}">▾</button>
@@ -1485,12 +1490,14 @@ function renderDeckPanel() {
     const entries = Object.entries(d.cards).map(([id, n]) => ({ c: CARDS.get(id), n })).filter(e => e.c);
     const probs = deckProblems(d);
     const cmd = d.commander && CARDS.get(d.commander), cmd2 = d.commander2 && CARDS.get(d.commander2);
+    const landAll = [...entries, ...[cmd, cmd2].filter(Boolean).map(c => ({ c, n: 1 }))];
     const groups = bxGroups().map(([k, label]) => {
         const rows = entries.filter(e => bxGroupOf(e.c) === k).sort(bxSort);
         if (!rows.length) return '';
         const n = rows.reduce((a, r) => a + r.n, 0);
         const value = rows.reduce((a, r) => a + (+r.c.usd || 0) * r.n, 0);
-        return `<section class="mx-group"><h3>${label} <span class="mx-gn">(${n})</span><span class="mx-gv">${value ? usd(value) : ''}</span></h3><div class="${BX.view === 'visual' ? 'mx-stack' : 'mx-rows'}">${rows.map(({ c, n }) => bxRowHTML(c, n)).join('')}</div></section>`;
+        const more = BX.group === 'type' || k === 'land' ? cfTypeExtra(k === 'land' ? landAll : entries, k) : null;
+        return `<section class="mx-group"><h3>${label} <span class="mx-gn">(${n})</span>${more ? ` <span class="cf-more" title="${esc(more.title)}">${more.text}</span>` : ''}<span class="mx-gv">${value ? usd(value) : ''}</span></h3><div class="${BX.view === 'visual' ? 'mx-stack' : 'mx-rows'}">${rows.map(({ c, n }) => bxRowHTML(c, n)).join('')}</div></section>`;
     }).join('');
     const tokens = deckTokens([...entries, ...(cmd ? [{ c: cmd, n: 1 }] : []), ...(cmd2 ? [{ c: cmd2, n: 1 }] : [])]);
     const sup = typeof deckSupportSummary === 'function' ? deckSupportSummary(d) : null;
@@ -1531,7 +1538,7 @@ function renderBuilderStats(entries, cmd, cmd2) {
         <div class="panel mx-stat mx-stat-wide"><h3>📐 Hypergeometric calculator</h3><div id="mxHyper">${mxHyperHTML()}</div></div>`;
 }
 function mxCurveHTML(all) {
-    const perm = Array(8).fill(0), spl = Array(8).fill(0);
+    const perm = Array(8).fill(0), spl = Array(8).fill(0), sec = Array(8).fill(0);
     let n = 0, mv = 0;
     all.forEach(({ c, n: q }) => {
         const k = rulesFor(c).kind;
@@ -1539,9 +1546,12 @@ function mxCurveHTML(all) {
         const i = Math.min(7, Math.round(c.cmc));
         (['instant', 'sorcery'].includes(k) ? spl : perm)[i] += q;
         n += q; mv += c.cmc * q;
+        const s = cfSecondSpell(c);
+        if (s) sec[Math.min(7, s.cmc)] += q;
     });
+    const secTotal = sec.reduce((a, b) => a + b, 0);
     const W = 300, H = 150, padB = 18, padT = 16, slot = W / 8, bw = Math.min(26, slot - 8);
-    const max = Math.max(1, ...perm.map((v, i) => v + spl[i]));
+    const max = Math.max(1, ...perm.map((v, i) => v + spl[i] + sec[i]));
     const sy = v => (v / max) * (H - padB - padT);
     const seg = (x, yBase, h, round, cls) => {
         if (h <= 0) return '';
@@ -1550,26 +1560,26 @@ function mxCurveHTML(all) {
     };
     const cols = perm.map((p, i) => {
         const s = spl[i], x = i * slot + (slot - bw) / 2, base = H - padB;
-        const hp = sy(p), hs = sy(s), gap = p && s ? 2 : 0;
+        const x2 = sec[i], hp = sy(p), hs = sy(s), h2 = sy(x2), gap = p && s ? 2 : 0;
         const label = i === 7 ? '7+' : String(i);
         const sel = BXS.curveSel === i;
-        return `<g class="cv-col${sel ? ' sel' : ''}" onclick="bxCurvePick(${i})" role="button" tabindex="0" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); bxCurvePick(${i}); }" aria-label="Mana value ${label}: ${p} permanent${p === 1 ? '' : 's'}, ${s} spell${s === 1 ? '' : 's'}">
-            <title>Mana value ${label}: ${p} permanent${p === 1 ? '' : 's'}, ${s} instant${s === 1 ? '' : 's'}/sorcer${s === 1 ? 'y' : 'ies'}</title>
+        return `<g class="cv-col${sel ? ' sel' : ''}" onclick="bxCurvePick(${i})" role="button" tabindex="0" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); bxCurvePick(${i}); }" aria-label="Mana value ${label}: ${p} permanent${p === 1 ? '' : 's'}, ${s} spell${s === 1 ? '' : 's'}${x2 ? `, ${x2} second spell${x2 === 1 ? '' : 's'} on a card` : ''}">
+            <title>Mana value ${label}: ${p} permanent${p === 1 ? '' : 's'}, ${s} instant${s === 1 ? '' : 's'}/sorcer${s === 1 ? 'y' : 'ies'}${x2 ? `, plus ${x2} second spell${x2 === 1 ? '' : 's'} (Adventure, Omen, split...)` : ''}</title>
             <rect x="${i * slot}" y="0" width="${slot}" height="${H}" class="cv-hit"></rect>
-            ${seg(x, base, hp, !s, 'cv-bar')}${seg(x, base - hp - gap, hs - (gap && hs > gap ? 0 : 0), true, 'cv-bar2')}
-            ${p + s ? `<text x="${x + bw / 2}" y="${base - hp - hs - gap - 4}" class="cv-val">${p + s}</text>` : ''}
+            ${seg(x, base, hp, !s, 'cv-bar')}${seg(x, base - hp - gap, hs - (gap && hs > gap ? 0 : 0), true, 'cv-bar2')}${seg(x + 1, base - hp - hs - gap - 2, h2 - 2, true, 'cv-bar3')}
+            ${p + s + x2 ? `<text x="${x + bw / 2}" y="${base - hp - hs - gap - h2 - 4}" class="cv-val">${p + s}${x2 ? `+${x2}` : ''}</text>` : ''}
             <text x="${x + bw / 2}" y="${H - 4}" class="cv-axis">${label}</text></g>`;
     }).join('');
     const pick = BXS.curveSel;
-    const picked = pick === null ? [] : all.filter(({ c }) => rulesFor(c).kind !== 'land' && Math.min(7, Math.round(c.cmc)) === pick).sort((a, b) => a.c.name.localeCompare(b.c.name));
+    const picked = pick === null ? [] : all.filter(({ c }) => rulesFor(c).kind !== 'land' && (Math.min(7, Math.round(c.cmc)) === pick || (cfSecondSpell(c) && Math.min(7, cfSecondSpell(c).cmc) === pick))).sort((a, b) => a.c.name.localeCompare(b.c.name));
     return `<div class="mx-curve">
         <svg viewBox="0 0 ${W} ${H}" class="curve-svg" role="img" aria-label="Mana curve">
             <line x1="0" x2="${W}" y1="${H - padB}" y2="${H - padB}" class="cv-base"></line>${cols}</svg>
-        <div class="mx-legend note"><span><i class="lg cv1"></i>Permanents</span><span><i class="lg cv2"></i>Instants &amp; sorceries</span></div>
+        <div class="mx-legend note"><span><i class="lg cv1"></i>Permanents</span><span><i class="lg cv2"></i>Instants &amp; sorceries</span>${secTotal ? '<span title="The other half of Adventure, Omen, split, prepared and double-faced spells. They are options, not extra cards, so they stay out of the average."><i class="lg cv3"></i>Second spell on a card</span>' : ''}</div>
         <div class="note">Average mana value <strong>${n ? (mv / n).toFixed(2) : '0'}</strong> (nonland cards). ${pick === null ? 'Tap a bar to list its cards.' : ''}</div>
         ${pick !== null ? `<div class="mx-curve-pick"><div class="lane-label">Mana value ${pick === 7 ? '7+' : pick} (${picked.reduce((a, e) => a + e.n, 0)}) <button type="button" class="linkish" onclick="bxCurvePick(null)">close</button></div>
             ${picked.length ? picked.map(({ c, n }) => `<div class="mx-row" onmouseenter="mxHover('${c.id}')"><span class="n">${n}</span><button type="button" class="nm" onclick="mxRowMenu('${c.id}')">${esc(c.fullName)}</button>${costHTML(c.cost)}</div>`).join('') : '<p class="note">No cards.</p>'}</div>` : ''}
-        <details class="note"><summary>Curve as a table</summary><table class="pos-table"><tr><th></th>${perm.map((_, i) => `<th>${i === 7 ? '7+' : i}</th>`).join('')}</tr><tr><th>Permanents</th>${perm.map(v => `<td>${v}</td>`).join('')}</tr><tr><th>Spells</th>${spl.map(v => `<td>${v}</td>`).join('')}</tr></table></details>
+        <details class="note"><summary>Curve as a table</summary><table class="pos-table"><tr><th></th>${perm.map((_, i) => `<th>${i === 7 ? '7+' : i}</th>`).join('')}</tr><tr><th>Permanents</th>${perm.map(v => `<td>${v}</td>`).join('')}</tr><tr><th>Spells</th>${spl.map(v => `<td>${v}</td>`).join('')}</tr>${secTotal ? `<tr><th>Second spells</th>${sec.map(v => `<td>${v}</td>`).join('')}</tr>` : ''}</table></details>
     </div>`;
 }
 function bxCurvePick(i) { BXS.curveSel = BXS.curveSel === i ? null : i; renderDeckPanel(); }
@@ -1579,8 +1589,10 @@ function deckColorStats(all) {
     const sym = { W: 0, U: 0, B: 0, R: 0, G: 0 }, prod = { W: 0, U: 0, B: 0, R: 0, G: 0 };
     all.forEach(({ c, n }) => {
         const R = rulesFor(c);
-        if (R.kind !== 'land') (c.cost.match(/\{[^}]+\}/g) || []).forEach(t => COLORS.forEach(col => { if (t.includes(col)) sym[col] += n; }));
-        if (R.mana) COLORS.forEach(col => { if (R.mana.colors.includes(col)) prod[col] += n; });
+        const second = cfSecondSpell(c);
+        if (R.kind !== 'land') ((c.cost + (second ? second.face.cost : '')).match(/\{[^}]+\}/g) || []).forEach(t => COLORS.forEach(col => { if (t.includes(col)) sym[col] += n; }));
+        const makes = [...((R.mana && R.mana.colors) || []), ...cfBackLandColors(c)]; // a land on the back is a source too
+        COLORS.forEach(col => { if (makes.includes(col)) prod[col] += n; });
     });
     return { sym, prod };
 }
@@ -1595,14 +1607,14 @@ function mxColorsHTML(all) {
     const fill = Math.max(0, target - deckCount(editing));
     const allowed = cmd ? COLORS.filter(c => cmdCi.includes(c)) : COLORS;
     // Live Land Count Recommendation (scaled by format + average nonland mana value)
-    const curLands = all.filter(({ c }) => rulesFor(c).kind === 'land').reduce((a, e) => a + e.n, 0);
+    const landN = cfLandCount(all), curLands = landN.total;
     const nonLands = all.filter(({ c }) => rulesFor(c).kind !== 'land');
     const nlCount = nonLands.reduce((a, e) => a + e.n, 0);
     const avgMv = nlCount ? nonLands.reduce((a, e) => a + (e.c.cmc || 0) * e.n, 0) / nlCount : 2.8;
     const baseRec = editing.format === 'commander' ? 37 : editing.format === 'limited' ? 17 : editing.format === 'casual' ? 17 : 24;
     const recLands = Math.max(12, Math.min(44, Math.round(baseRec + (avgMv - 2.8) * (editing.format === 'commander' ? 2.2 : 1.5))));
     const landDiff = recLands - curLands;
-    const landTip = `<div class="land-rec ${Math.abs(landDiff) <= 2 ? 'ok' : 'warn'}">🗺️ Lands: <strong>${curLands}</strong> / ~${recLands} recommended${landDiff > 2 ? ` · add ~${landDiff} more` : landDiff < -2 ? ` · could cut ~${-landDiff}` : ' · looking balanced ✓'}</div>`;
+    const landTip = `<div class="land-rec ${Math.abs(landDiff) <= 2 ? 'ok' : 'warn'}">🗺️ Lands: <strong>${curLands}</strong>${landN.mdfc ? ` <span title="Modal double-faced cards with a land on the back">(${landN.lands} + ${landN.mdfc} MDFC)</span>` : ''} / ~${recLands} recommended${landDiff > 2 ? ` · add ~${landDiff} more` : landDiff < -2 ? ` · could cut ~${-landDiff}` : ' · looking balanced ✓'}</div>`;
     return `${cols.length ? cols.map(c => {
         const ps = pct(sym[c], ts), pp = pct(prod[c], tp), short = ts && pp + 10 < ps;
         return `<div class="mx-color">
@@ -1676,9 +1688,11 @@ function bxHgCounts(pool) {
     let lands = 0, creatures = 0, spells = 0, artifacts = 0;
     pool.forEach(c => {
         const k = rulesFor(c).kind;
+        const s2 = cfSecondSpell(c), spell2 = !!s2 && ['instant', 'sorcery'].includes(s2.kind);
+        if (cfLandBack(c)) lands++; // a spell with a land on the back answers both questions
         if (k === 'land') lands++;
-        else if (k === 'creature') creatures++;
-        else if (k === 'instant' || k === 'sorcery') spells++;
+        else if (k === 'creature') { creatures++; if (spell2) spells++; }
+        else if (k === 'instant' || k === 'sorcery' || spell2) spells++;
         else if (k === 'artifact') artifacts++;
     });
     return { lands, creatures, spells, artifacts };
@@ -1769,14 +1783,14 @@ function mxHyperHTML() {
 }
 function mxHandHTML() {
     const pool = bxPool();
-    const N = pool.length, L = pool.filter(c => rulesFor(c).kind === 'land').length;
+    const N = pool.length, L = pool.filter(cfPlaysAsLand).length;
     if (N < 7) return '<p class="note">Add at least 7 cards to deal a sample hand.</p>';
     const hand = BXS.hand;
-    const lands = hand.filter(c => rulesFor(c).kind === 'land').length;
-    const early = hand.filter(c => rulesFor(c).kind !== 'land' && (c.cmc || 0) <= 2).length;
+    const { total: lands, mdfc: handMdfc } = cfLandCount(hand.map(c => ({ c, n: 1 })));
+    const early = hand.filter(c => { const s = cfSecondSpell(c); return rulesFor(c).kind !== 'land' && ((c.cmc || 0) <= 2 || (s && s.cmc <= 2)); }).length;
     const draws = Math.max(0, hand.length - 7);
     const p24 = [2, 3, 4].reduce((a, k) => a + hyperPMF(N, L, 7, k), 0);
-    return `<div class="mx-hand">${hand.map((c, i) => `<button type="button" class="th-card" style="--i:${i}" onclick="showCardSheet('${c.id}')" onmouseenter="mxHover('${c.id}')" title="${esc(c.name)}">${c.imgS || c.img ? `<img src="${c.img || c.imgS}" alt="${esc(c.name)}">` : `<span class="noimg">${esc(c.name)}</span>`}</button>`).join('')}</div>
+    return `<div class="mx-hand">${hand.map((c, i) => `<button type="button" class="th-card" style="--i:${i}" onclick="showCardSheet('${c.id}')" onmouseenter="mxHover('${c.id}')" title="${esc(c.name)}">${c.imgS || c.img ? `<img ${cfImgAttrs(c)} alt="${esc(c.name)}">` : `<span class="noimg">${esc(c.name)}</span>`}</button>`).join('')}</div>
         <div class="row" style="margin-top:10px; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn small primary" onclick="bxDeal(true)">🃏 New 7</button>
             <button type="button" class="btn small" onclick="bxMulligan()">🔄 Mulligan${BXS.mull ? ` (${BXS.mull})` : ''}</button>
@@ -1784,7 +1798,7 @@ function mxHandHTML() {
             <button type="button" class="btn small gold" onclick="playtestDeck()">🧪 Playtest</button>
         </div>
         <div class="hg-hand-stats">
-            <span>🗺️ <strong>${lands}</strong> land${lands === 1 ? '' : 's'}</span>
+            <span>🗺️ <strong>${lands}</strong> land${lands === 1 ? '' : 's'}${handMdfc ? ` (${handMdfc} MDFC)` : ''}</span>
             <span>⚡ <strong>${early}</strong> turn 1–2 play${early === 1 ? '' : 's'}</span>
             ${BXS.mull ? `<span class="warn">Mulligan #${BXS.mull} (bottom ${BXS.mull})</span>` : ''}
             <span class="note">Avg opening lands: <strong>${(7 * L / N).toFixed(1)}</strong> · <strong>${Math.round(p24 * 100)}%</strong> hands have 2–4 lands</span>
@@ -1803,7 +1817,7 @@ function renderBuilderBar(entries, cmd, probs) {
         <span><strong>${deckCount(d)}</strong>${d.format === 'commander' ? '/100' : ''} ${d.format === 'commander' ? 'cards' : 'main deck'}</span>
         ${d.format === 'commander' ? `<span class="${cmd ? 'ok' : 'warn'}">Commander ${cmd ? '✓' : '✗'}</span>` : `<span class="note">${F.name} · ${F.size}+</span>`}
         <span class="mx-price" title="TCGplayer market prices from Scryfall">${usd(value)}</span>
-        <span class="mx-kinds note">${TYPE_GROUPS.filter(([k]) => kinds[k]).map(([k, l]) => `${l} ${kinds[k]}`).join(' · ')}</span>
+        <span class="mx-kinds note">${TYPE_GROUPS.map(([k, l]) => { const x = cfTypeExtra(entries, k); return kinds[k] || x ? `<span${x ? ` title="${esc(x.title)}"` : ''}>${l} ${kinds[k] || 0}${x ? ` ${x.text}` : ''}</span>` : ''; }).filter(Boolean).join(' · ')}</span>
         <span class="mx-bar-end">${(() => { const m = d.starter ? { need: [] } : deckMissing(d); const k = m.need.reduce((a, x) => a + x.n, 0); return k ? `<button type="button" class="btn small gold" onclick="buyMissing()" title="${cashOn() ? `Buy the ${k} cards this deck uses that you don't own, with shop cash (you have ${usd(profile.usd || 0)})` : `Add the ${k} cards this deck uses that you don't own (free in Sandbox)`}">${cashOn() ? `🛒 Buy missing (${k} · ${usd(m.cost)})` : `➕ Add missing (${k})`}</button>` : ''; })()}${probs.length ? `<span class="warn" title="${esc(probs.join('\n'))}">⚠ ${probs.length} to fix</span>` : '<span class="ok">✓ Ready</span>'}
         <button type="button" class="btn small primary" onclick="saveDeck()">💾 Save</button></span>`;
 }

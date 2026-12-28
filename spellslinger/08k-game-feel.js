@@ -537,6 +537,7 @@
                 <div><kbd>Shift+Enter</kbd><span>Toggle Auto-pass turn</span></div>
                 <div><kbd>Space</kbd><span>Skip opponent play-by-play</span></div>
                 <div><kbd>L</kbd><span>Open / close Game Log</span></div>
+                <div><kbd>C</kbd><span>Clean screen (for recording)</span></div>
                 <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd><span>Switch opponent seat (4P Pod)</span></div>
                 <div><kbd>Esc</kbd><span>Close sheet / modal</span></div>
             </div>

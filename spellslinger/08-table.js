@@ -404,6 +404,7 @@ function gameMenu() {
         <div class="seg" role="group" aria-label="Paying mana" style="width:100%;"><button type="button" style="flex:1; padding:10px;" data-mm="manual" aria-pressed="${manaMode === 'manual'}" onclick="setManaMode('manual'); gameMenu()">🖐 Tap lands myself</button><button type="button" style="flex:1; padding:10px;" data-mm="auto" aria-pressed="${manaMode === 'auto'}" onclick="setManaMode('auto'); gameMenu()">⚡ Auto-pay</button></div>
         <div class="seg" role="group" aria-label="Stops at the end of their turn" style="width:100%;"><button type="button" style="flex:1; padding:10px;" aria-pressed="${endStops === 'on'}" onclick="setEndStops('on'); gameMenu()" title="Ask me at the end of an opponent's turn when I can still cast an instant or use an ability">⏸ Ask at their end step</button><button type="button" style="flex:1; padding:10px;" aria-pressed="${endStops === 'off'}" onclick="setEndStops('off'); gameMenu()">⏩ Don't ask</button></div>
         ${speedToggleHTML('gameMenu()')}
+        <button class="btn" onclick="recPanel()">🎥 Recording screen</button>
         <p class="note">${esc(foe().deckName)}${foe().source ? ` · ${esc(foe().source)}` : ''}</p>
         <button class="btn danger" onclick="closeSheet(); concede()">${uiIco('act-concede', '🏳️', 18)} Concede</button>
         <button class="btn" onclick="forceExitGame()">🚪 Exit to menu (failsafe)</button></div>`);
@@ -428,7 +429,7 @@ function logSheet() {
 const ACT_MAJOR = /'s turn —|\b(?:casts?|plays?|activates?|attacks? with|equips?|crews?|cycles?|saddles?|foretells?|counters?)\b|^Blocks:|^No blocks/;
 const ACT_MS = 1700, ACT_QUICK_MS = 1200, ACT_SUB_MS = 900, ACT_MAX_SUBS = 5;
 let actQ = [], actCur = null, actTimer = null, actWaiters = [];
-function actOn() { return !AUTOPLAY && !!G && (!G.hotseat || (G.hotseat.live && !(typeof LIVE !== 'undefined' && LIVE.fast))) && !G.over && !$('game').classList.contains('hidden'); }
+function actOn() { return !AUTOPLAY && !!G && (!G.hotseat || G.hotseat.theater || (G.hotseat.live && !(typeof LIVE !== 'undefined' && LIVE.fast))) && !G.over && !$('game').classList.contains('hidden'); }
 const actBusy = () => actOn() && (!!actCur || actQ.length > 0);
 // The cards a line names, from every zone the players can see (longest names first)
 function actCards(msg) {
@@ -448,7 +449,7 @@ function actCards(msg) {
 function showActBanner(msg) {
     if (!actOn()) return;
     if (/^You (?:draw|tap|add)\b/.test(msg) || /^You /.test(msg) && !/\b(?:take|lose|are|discard|sacrifice)\b/.test(msg)) return;
-    const theirs = G.players[G.active] && G.players[G.active] !== me();
+    const theirs = (G.hotseat && G.hotseat.theater) || (G.players[G.active] && G.players[G.active] !== me()); // the Bot Theater shows everybody's plays
     const cards = actCards(msg);
     // On your own turn, only what the opponent does and what happens to you
     const others = G.players.filter(p => p !== me());
@@ -529,7 +530,7 @@ function decider() {
 }
 let coverWait = null;
 function handTo(P) {
-    if (!G || !G.hotseat || G.view === P.i) return Promise.resolve();
+    if (!G || !G.hotseat || G.hotseat.theater || G.view === P.i) return Promise.resolve();
     if (coverWait && coverWait.i === P.i) return coverWait.p;
     let done;
     const p = new Promise(r => { done = r; });
@@ -603,7 +604,7 @@ const PHASE_STOP_KEYS = ['upkeep', null, 'combat', null, 'end'];
 function phaseStripHTML() {
     if (G.over || G.phase === 'setup') return '';
     return `<ol class="phase-strip ${G.active === seatNow() ? 'mine' : 'theirs'}" aria-label="Turn ${G.turn}: ${G.active === seatNow() ? 'your turn' : `${esc(turnName())}'s turn`}">
-        <li class="whose">${G.active === seatNow() ? 'Your turn' : `${esc(turnName())}'s turn`}</li>${PHASE_STEPS.map(([label, ids], pi) => {
+        <li class="whose">${G.active === seatNow() && !(G.hotseat && G.hotseat.theater) ? 'Your turn' : `${esc(turnName())}'s turn`}</li>${PHASE_STEPS.map(([label, ids], pi) => {
             const sk = PHASE_STOP_KEYS[pi];
             const isNow = ids.includes(G.phase);
             const hasStop = !!(sk && typeof PHASE_STOPS !== 'undefined' && PHASE_STOPS[sk]);
