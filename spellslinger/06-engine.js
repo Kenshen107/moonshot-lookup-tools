@@ -1031,7 +1031,7 @@ function energyAltN(P) { const a = P.bf.find(x => Rx(x).energyAlt && !lostAbilit
 function energyAltOk(P, o) { const n = energyAltN(P); return !!n && (P.energy || 0) >= n && P.hand.includes(o) && !['instant', 'sorcery'].includes(Rx(o).kind) && !Rx(o).cost.x; }
 // "You may look at the top card of your library any time" (Fortune Teller's Talent, Case of the Locked Hothouse...): the top card is shown to its owner only (player report 2026-12-15)
 function mayLookTop(P) { return !!(P && P.library.length && P.bf.some(x => Rx(x).lookTop && !lostAbilities(x))); }
-function libTopForOwner(P, top) { try { return mayLookTop(P) || topCastOk(P, top) || pitTop(P) === top || (typeof extraLandZones === 'function' && extraLandZones(P).includes(top)); } catch (e) { return false; } }
+function libTopForOwner(P, top) { try { return mayLookTop(P) || topCastOk(P, top) || (typeof afGaleaOk === 'function' && afGaleaOk(P, top)) || pitTop(P) === top || (typeof extraLandZones === 'function' && extraLandZones(P).includes(top)); } catch (e) { return false; } }
 function pitTop(P) { const top = P.library[P.library.length - 1]; return top && P.bf.some(x => Rx(x).castTopSac && !lostAbilities(x)) && Rx(top).kind !== 'land' && P.bf.some(x => !/\bLand\b/.test(x.card.type)) ? top : null; }
 function castAsOk(P, o, mode) {
     const R = Rx(o);
@@ -1486,7 +1486,7 @@ function canCastNow(P, o) {
     if (G.active !== P.i && G.players[G.active].bf.some(x => Rx(x).noCastOnMyTurn && !lostAbilities(x))) return false;
     if (!P.hand.includes(o) && foes(P).some(F => F.bf.some(x => Rx(x).handOnly && !lostAbilities(x)))) return false;
     const flash = !!r.flash || P.flashTurn === G.turn || (P.svSorceryFlash && r.kind === 'sorcery') || P.bf.some(x => Rx(x).svFlashCreatures && !lostAbilities(x) && r.kind === 'creature') || (P.flashNext && P.flashNext.turn === G.turn && !!P.flashNext.type && hasType(o, P.flashNext.type)) || (r.slFlashPhoto && P.bf.some(x => x.owner === P.i)) || P.bf.some(x => !lostAbilities(x) && ((Rx(x).flashCond && condOk(Rx(x).flashCond, P, x)) || Rx(x).flashAll || (Rx(x).flashSpec && cmdFlashOk(x, o, P)) || (Rx(x).flashTypes && Rx(x).flashTypes.some(ty => new RegExp(`\\b${ty}\\b`).test(o.card.type))) || (Rx(x).svFlashColorless && (o.card.colors || []).length === 0 && Rx(o).kind !== 'land') || (Rx(x).slRadagast && P.slCreatureCastTurn !== G.turn && /\bCreature\b/.test(o.card.type)) || (Rx(x).svFlashNonCreature && !/\bCreature\b/.test(o.card.type) && Rx(o).kind !== 'land')));
-    const fromTop = ((r.kind === 'creature' || (r.kind === 'artifact' && typeof t2cZefOk === 'function' && t2cZefOk(P, o)) || (r.kind === 'enchantment' && typeof slHothouseOn === 'function' && slHothouseOn(P))) && P.library[P.library.length - 1] === o && topCastOk(P, o)) || pitTop(P) === o || (typeof svForgeOk === 'function' && svForgeOk(P, o));
+    const fromTop = ((r.kind === 'creature' || (r.kind === 'artifact' && typeof t2cZefOk === 'function' && t2cZefOk(P, o)) || (r.kind === 'enchantment' && typeof slHothouseOn === 'function' && slHothouseOn(P))) && P.library[P.library.length - 1] === o && topCastOk(P, o)) || pitTop(P) === o || (typeof svForgeOk === 'function' && svForgeOk(P, o)) || (typeof afGaleaOk === 'function' && afGaleaOk(P, o));
     if (o.castAs && !castAsOk(P, o, o.castAs)) return false;
     if (o.castAs === 'madness') return true;
     if (o.castAs === 'sneak') return G.active === P.i && G.phase === 'afterBlocks' && !G.stack.length && G.priority === null;
@@ -2218,7 +2218,7 @@ async function resolveTop() {
                     : await pickCard(item.P, item.P.bf.filter(isCreature), `${o.card.name}: encode it on a creature (cipher), or skip`);
                 if (host) { host.ciphered = [...(host.ciphered || []), o.front || o.card]; o.card = o.front || o.card; resetObj(o); item.P.exile.push(o); log(`${o.card.name} is encoded on ${host.card.name} (cipher).`); }
                 else moveSpellCard(o, 'gy');
-            } else { if (item.buyback) log(`${o.card.name} returns to its owner's hand (buyback).`); moveSpellCard(o, item.buyback || o.frToHand ? 'hand' : 'gy'); o.frToHand = false; }
+            } else { if (item.buyback) log(`${o.card.name} returns to its owner's hand (buyback).`); moveSpellCard(o, item.buyback || o.frToHand ? 'hand' : (typeof afRodExile === 'function' && afRodExile(o) ? 'exile' : 'gy')); o.frToHand = false; }
         } else if (r.svMoxRepl && !(await svMoxAsk(item.P, o))) {
             moveSpellCard(o, 'gy');
         } else {
