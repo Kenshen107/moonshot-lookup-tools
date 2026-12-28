@@ -52,7 +52,7 @@ clx("~ enters with a +1/+1 counter on it for each other red creature you control
 // Sami, Ship's Engineer
 clx("At the beginning of your end step, if you control two or more tapped creatures, create a tapped 2/2 colorless Robot artifact creature token.", (R, m, ctx) => { R.trig.push({ ev: 'end', fn: 'j_myEnd', effects: [cmd('j_sami')] }); });
 // Mai, Jaded Edge
-clx("{3}: Put a double strike counter on ~.", (R, m, ctx) => { act(R, ctx.line, '{3}', [cmd('j_mai')]); });
+clx("{3}: Put a double strike counter on ~.", (R, m, ctx) => { act(R, ctx.line, '{3}', [cmd('j_mai')], a => { a.onceEver = true; }); }); // exhaust
 // Rhino, Barreling Brute
 clx("Whenever ~ attacks, if you've cast a spell with mana value 4 or greater this turn, draw a card.", (R, m, ctx) => { R.trig.push({ ev: 'attacks', fn: 'j_selfAttacks', effects: [cmd('j_rhino')] }); R.trig.push({ ev: 'cast', fn: 'j_rhinoCast', filter: 'any', effects: [cmd('j_rhino')] }); });
 // Karvanista, Loyal Lupari // Lupari Shield

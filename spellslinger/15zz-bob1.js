@@ -197,3 +197,4 @@ Object.assign(AI_PRE, {
     bb_tinyDiscard(P) { return foes(P).filter(F => F.hand.length > 0); },
     bb_tinyMill(P) { return foes(P).filter(F => F.library.length > 0); }
 });
+TRIG_FN.miserSpell = (o, ctx) => !!ctx.P && ctx.P.i === o.owner && !!ctx.o && !/\b(Creature|Land)\b/.test(ctx.o.card.type); // Bone Miser

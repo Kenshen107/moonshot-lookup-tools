@@ -126,6 +126,47 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults } = req
         pickCard = async (P, list) => h2;
         try { await applyEffect(A, { t: 'handToBottom' }, null, makeObj(C['Opt'], 0)); } finally { pickCard = origPick2; delete window.__PICK_UI; }
         ok('handToBottom lets a human player pick which card to put on bottom', A.hand.includes(h1) && !A.hand.includes(h2) && A.library[0] === h2, { hand: A.hand.map(x => x.card.name), bottom: A.library[0] && A.library[0].card.name });
+        // Player reports of 2026-12 (second batch)
+        const D = await T.cards(['Sink into Stupor', 'Aid the Fallen', 'Chandra, Torch of Defiance', 'Kang the Conqueror', 'Island', 'Turbulent Moor', 'Koloth, Tribble Hunter', 'Grizzly Bears', 'Broadside Bombardiers', 'Mai, Jaded Edge', 'Varragoth, Bloodsky Sire']);
+        const drainAll = async () => { for (let i = 0; i < 40 && (G.stack.length || (G.trigQ || []).length); i++) { await settle(); if (G.stack.length) await resolveTop(); } };
+        [A, B] = await fresh();
+        let bears = T.put(B, D['Grizzly Bears']); for (let i = 0; i < 3; i++) T.put(A, D['Island']);
+        const stupor = makeObj(D['Sink into Stupor'], 0); A.hand.push(stupor); await castSpell(A, stupor); await drainAll();
+        ok('Sink into Stupor returns a permanent to hand', !B.bf.includes(bears) && B.hand.includes(bears));
+        [A, B] = await fresh();
+        A.gy.push(makeObj(D['Grizzly Bears'], 0), makeObj(D['Chandra, Torch of Defiance'], 0));
+        for (let i = 0; i < 2; i++) T.put(A, C['Swamp']);
+        const aid = makeObj(D['Aid the Fallen'], 0); A.hand.push(aid); aid.mode = [0, 1]; await castSpell(A, aid); await drainAll();
+        ok('Aid the Fallen with both modes returns both cards', A.hand.length === 2, A.hand.map(x => x.card.name));
+        [A, B] = await fresh();
+        const kang = T.put(A, D['Kang the Conqueror']); kang.enteredTurn = G.turn;
+        const pu = actsOf(kang).find(a => a.powerUp);
+        ok('Kang: power-up is once only and costs less the turn he entered', pu && actCost(kang, pu).generic === 3 && actCost(kang, pu).U === 1, pu && actCost(kang, pu));
+        for (const n of ['Broadside Bombardiers', 'Varragoth, Bloodsky Sire']) ok(`${n}: boast is once a turn after attacking`, rulesFor(D[n]).acts.some(a => a.once && a.onlyIf === '~ attacked this turn'));
+        ok('Mai: exhaust is once only', rulesFor(D['Mai, Jaded Edge']).acts.some(a => a.onceEver));
+        [A, B] = await fresh();
+        bears = T.put(B, D['Grizzly Bears']);
+        const item = { P: A, target: { o: bears } }; G.stack.push(item);
+        leaveBattlefield(bears, 'exile'); pull(B.exile, bears); putOntoBattlefield(B, bears);
+        ok('a blinked permanent is no longer the target (rule 400.7)', !targetStillOk(item.target, item));
+        // Three players: goad and the Turbulent lands
+        await newGame(T._decks[0], T._decks[1], null, [T._decks[1]]);
+        T.clear(); G.active = 1; G.turn = 5; G.phase = 'combat'; G.busy = false;
+        const [P0, P1, P2] = G.players;
+        const moor = makeObj(D['Turbulent Moor'], 0);
+        for (let i = 0; i < 4; i++) { T.put(P1, D['Island']); T.put(P2, D['Island']); }
+        ok('Turbulent Moor counts all opponents together (4 + 4 = 8)', landTappedOnEntry(P0, moor) === false);
+        T.put(P0, D['Koloth, Tribble Hunter']); G.stack.length = 0; G.trigQ = [];
+        const t1 = T.put(P1, D['Grizzly Bears']); t1.card = { ...t1.card, type: 'Token Creature — Tribble' };
+        G.defender = 0; t1.atkTo = 0; declareAttackers(P1, [t1]);
+        ok('a goaded Tribble attacks somebody other than Koloth\'s controller', t1.atkTo === 2 && G.defender === 2, { atkTo: t1.atkTo, d: G.defender, goaded: isGoaded(t1) });
+        // Bone Miser: one payoff per kind of card discarded
+        const E2 = await T.cards(['Bone Miser', 'Swamp', 'Grizzly Bears', 'Divination']);
+        T.clear(); G.active = 0; G.phase = 'main1'; G.players.forEach(X => { X.pool = []; });
+        const M = G.players[0]; T.put(M, E2['Bone Miser']); M.library.push(makeObj(E2['Swamp'], 0));
+        for (const n of ['Grizzly Bears', 'Swamp', 'Divination']) { const c = makeObj(E2[n], 0); M.gy.push(c); fire('discarded', { P: M, o: c }); }
+        await drainAll();
+        ok('Bone Miser: creature makes a Zombie, land adds {B}{B}, other card draws', M.bf.some(x => x.token && /Zombie/.test(x.card.name)) && (M.pool || []).join('') === 'BB' && M.hand.length === 1, { bf: M.bf.map(x => x.card.name), pool: M.pool, hand: M.hand.length });
         return out;
     });
     await h.close();

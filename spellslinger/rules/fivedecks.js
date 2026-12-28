@@ -64,7 +64,7 @@ clx('Whenever a creature deals combat damage to one of your opponents, its contr
 clx('{4}{B}{B}{B}, Discard X cards: Exile the top X cards of target opponent\'s library. You may play lands and cast spells from among cards exiled this way without paying their mana costs.', (R, m, ctx) => { act(R, ctx.line, '{4}{B}{B}{B}', [cmd('fr_gixUlt')]); });
 
 // ----- Kang the Conqueror deck -----
-clx('{5}{U}{U}{U}: Put a +1/+1 counter on ~. Take an extra turn after this one. During that turn, power-up abilities can\'t be activated.', (R, m, ctx) => { act(R, ctx.line, '{5}{U}{U}{U}', [{ t: 'counters', n: 1, target: 'self' }, { t: 'extraTurn' }]); });
+clx('{5}{U}{U}{U}: Put a +1/+1 counter on ~. Take an extra turn after this one. During that turn, power-up abilities can\'t be activated.', (R, m, ctx) => { act(R, ctx.line, '{5}{U}{U}{U}', [{ t: 'counters', n: 1, target: 'self' }, { t: 'extraTurn' }], a => { a.powerUp = true; }); });
 FR.push([/^put target spell or nonland permanent into its owner's library second from the top$/i, () => cmd('fr_commit', { target: 'spellOrPerm' })]);
 clx('During your turn, ~ costs {2}{U}{U} less to cast.', R => { R.freeOnTurn = true; });
 clx('End the turn.', R => { R.spell = [cmd('fr_endTurn')]; });

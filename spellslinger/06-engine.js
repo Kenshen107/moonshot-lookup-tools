@@ -558,6 +558,8 @@ function resetObj(o) { Object.assign(o, { usedOnce: {}, actTurn: {}, actCount: {
 // A commander that would go to the graveyard or exile goes back to the command zone.
 function leaveBattlefield(o, zone) {
     const wasOn = !!(G && onBf(o.uid));
+    // Rule 400.7: a permanent that leaves and comes back (a blink) is a new object, so what was aimed at it no longer is
+    if (wasOn) for (const it of G.stack) for (const t of [it.target, ...Object.values((it.multi && it.multi.tg) || {}).flat()]) if (t && t.o === o) t.stale = true;
     if (zone !== 'exile') o.paragonExile = false; // Serra Paragon's clause only matters when it dies
     if (wasOn && zone === 'gy' && !o.token && /\bEnchantment\b/.test(o.card.type)) fire('enchantToGy', { o }); // Starfield Mystic
     if (wasOn && zone === 'gy') G.permsToGy = { turn: G.turn, n: (G.permsToGy && G.permsToGy.turn === G.turn ? G.permsToGy.n : 0) + 1 }; // Gravestorm
@@ -1513,7 +1515,7 @@ function extraLandZones(P) {
 }
 
 // ---- Targets ----
-const TARGETED = ['any', 'creature', 'player', 'spell', 'perm', 'spellOrCreature'];
+const TARGETED = ['any', 'creature', 'player', 'spell', 'perm', 'spellOrCreature', 'spellOrPerm', 'myCreatureAbility']; // a kind missing here gets no target at all (Sink into Stupor, 2026-12-28)
 function needsTarget(e) { return TARGETED.includes(e.target); }
 function firstTargetEffect(o) {
     const r = Rx(o);
@@ -1581,7 +1583,7 @@ function sameTarget(a, b) {
 // A target is still legal if it's still there (CR 608.2b): a permanent on
 // the battlefield, a spell or ability on the stack, a player in the game.
 function targetStillOk(t, item) {
-    if (t.p) return true; if (t.item) return G.stack.includes(t.item); if (!onBf(t.o.uid)) return false;
+    if (t.p) return true; if (t.item) return G.stack.includes(t.item); if (t.stale || !onBf(t.o.uid)) return false;
     // Rule 608.2b: a target that has become illegal (hexproof, shroud or protection gained in response, e.g. Overprotect on the target of Swords) makes the spell or ability fizzle
     if (item && item.P && !item.noRecheck) { const o = t.o, src = item.o; if (has(o, 'shroud') || (has(o, 'hexproof') && !G.players[item.P.i].bf.includes(o)) || (src && src.card && protFrom(o, src))) return false; }
     return true;
@@ -1703,7 +1705,7 @@ function landTappedOnEntry(P, o) {
     if (d.has) return !P.bf.some(x => d.has.some(w => permHasTerms(x, w)));
     if (d.anyLife) return !living.some(X => X.life <= d.anyLife);
     if (d.opps) return living.length - 1 < d.opps;
-    if (d.oppLands) return !living.some(X => X !== P && X.bf.filter(isLand).length >= d.oppLands);
+    if (d.oppLands) return living.filter(X => X !== P).reduce((n, X) => n + X.bf.filter(isLand).length, 0) < d.oppLands; // all opponents' lands together (Turbulent lands, player report 2026-12-28)
     if (d.earlyTurn) return Math.ceil(G.turn / Math.max(1, living.length)) > d.earlyTurn;
     return false;
 }
@@ -4740,6 +4742,14 @@ function declareAttackers(P, list) {
     if (typeof tkAttackFilter === 'function') list = tkAttackFilter(P, list);
     if (G.players.length > 2 && (G.defender == null || G.players[G.defender].out)) G.defender = (aiPickDefender(P) || foes(P)[0]).i; // the player this attack goes at
     if (G.players.length > 2) list.forEach(o => { if (o.atkTo == null || !G.players[o.atkTo] || G.players[o.atkTo].out || o.atkTo === P.i) o.atkTo = G.defender; }); // each attacker has its own target player
+    if (G.players.length > 2 && typeof goadersOf === 'function' && list.length) {
+        list.forEach(o => {
+            const g = goadersOf(o); if (!g.has(o.atkTo)) return;
+            const alt = foes(P).filter(F => !g.has(F.i)).sort((a, b) => a.life - b.life)[0];
+            if (alt) { o.atkTo = alt.i; delete o.attackPW; log(`${o.card.name} is goaded: it attacks ${alt.name} instead.`); }
+        });
+        if (!list.some(o => o.atkTo === G.defender)) G.defender = list[0].atkTo;
+    }
     if (typeof cmdAttackFilter === 'function') list = cmdAttackFilter(P, list);
     if (typeof leaSanctuaryFilter === 'function') list = leaSanctuaryFilter(P, list);
     if (list.length === 1 && has(list[0], 'notalone')) { log(`${list[0].card.name} can't attack alone.`); list = []; }
