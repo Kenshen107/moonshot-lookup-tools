@@ -1993,6 +1993,7 @@ Bonds of Quicksilver
 Bone Devourer
 Bone Flute
 Bone Harvest
+Bone Miser
 Bone Picker
 Bone Pit Brute
 Bone Sabres
