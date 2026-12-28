@@ -220,6 +220,7 @@ def failed_quietly(out):
 
 
 def run_step_now(step, profile):
+    # each suite has its own browser profile, by name: it keeps its card cache between runs, and settings another suite leaves behind (larger text, a look) can't reach it
     env = dict(os.environ, TEST_PROFILE=profile)
     t0 = time.time()
     try:
@@ -260,10 +261,10 @@ def main():
 
     def work(item):
         i, step = item
-        ok, out, secs = run_step_now(step, f'ra{i}')
+        ok, out, secs = run_step_now(step, 'ra-' + re.sub(r'\W+', '-', step['name']))
         flaky, first = False, out
         if not ok:
-            ok2, out2, secs2 = run_step_now(step, f'ra{i}r')
+            ok2, out2, secs2 = run_step_now(step, 'ra-' + re.sub(r'\W+', '-', step['name']) + '-retry')
             if ok2:
                 ok, out, flaky, secs = True, out2, True, secs + secs2
             else:

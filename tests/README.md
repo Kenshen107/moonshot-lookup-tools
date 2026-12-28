@@ -54,7 +54,7 @@ Results are also written to `tests/.out/*.json` (not committed).
 - **Network.** The tests call Scryfall, MTGJSON and EDHREC for real, through the proxy when `HTTPS_PROXY` is set. A rate-limited or dropped request is retried. Cards are cached in the test browser profile (`tests/.cache/`, not committed), so a second run is faster. Claude's cloud environment cannot reach `data.scryfall.io`, so `fetch_cards.py` pages through the search API instead (about 200 requests).
 - **Test mode.** Tests that build their own board open the game with `window.__TEST` set. The served copy of the game is patched in memory (the repo's files are never changed) so that no turn starts by itself and `?autoplay` does not start its own background game. The patches are plain text matches in `lib/harness.js` (`patch()`) and are applied to every served `.html` and `.js` file, so they keep working now that the game is split into `spellslinger/*.js`; if code moves again, check that they still match.
 - **Another checkout.** `GAME_ROOT=/path/to/older/worktree python3 tests/run_all.py engine` runs the same tests against another copy of the game, for example `git worktree add /tmp/old <commit>`. Use it to see whether a change broke something.
-- Run suites one at a time: they share one browser profile (`TEST_PROFILE=name` gives a suite its own).
+- Run suites one at a time by hand: they share one browser profile (`TEST_PROFILE=name` gives a suite its own). `run_all.py` gives every suite its own, named after it.
 
 ## Known problems the tests report
 

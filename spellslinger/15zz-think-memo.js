@@ -35,9 +35,24 @@ let thinkMemo = null;
         if (T.mpv === permVer && T.mav === attVer) T.mana.set(o, { m, card: o.card, tapped: o.tapped });
         return m;
     };
+    // Whether a land or enchantment is a creature right now (a dozen layers, and isCreature asks it every time), the same way.
+    const landCr = leaLandCreature;
+    leaLandCreature = function (o) {
+        const T = thinkMemo;
+        if (!T || !o || !o.uid) return landCr.apply(this, arguments);
+        if (T.lpv !== permVer || T.lav !== attVer) { T.land.clear(); T.lpv = permVer; T.lav = attVer; }
+        const hit = T.land.get(o);
+        if (hit !== undefined && hit.card === o.card) {
+            if (window.__MEMO_CHECK) { const s = window.__MEMO_CHECK; s.n++; s.land = (s.land || 0) + 1; thinkMemo = null; const f = !!landCr.call(this, o); thinkMemo = T; if (f !== hit.y) { s.bad++; if (s.ex.length < 5) s.ex.push(['creature ' + o.card.name, f, hit.y]); } }
+            return hit.y;
+        }
+        const y = !!landCr.apply(this, arguments);
+        if (T.lpv === permVer && T.lav === attVer) T.land.set(o, { y, card: o.card });
+        return y;
+    };
     const thinking = f => function () {
         if (thinkMemo) return f.apply(this, arguments);
-        thinkMemo = { map: new Map(), pv: permVer, av: attVer, ck: null, mana: new Map(), mpv: permVer, mav: attVer };
+        thinkMemo = { map: new Map(), pv: permVer, av: attVer, ck: null, mana: new Map(), mpv: permVer, mav: attVer, land: new Map(), lpv: permVer, lav: attVer };
         try { return f.apply(this, arguments); } finally { thinkMemo = null; }
     };
     aiChooseAttackers = thinking(aiChooseAttackers);
