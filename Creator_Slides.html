@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spellslinger Creator Studio // Top-5 &amp; Card Breakdown Slides</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #070910; --panel: #0f1320; --panel2: #151b2d; --border: rgba(255,255,255,0.1);
+  --gold: #e6be6c; --cyan: #58a6ff; --green: #4ade80; --rose: #fb7185; --purple: #c084fc;
+  --text: #f3f1ea; --muted: #9aa3be;
+}
+body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Top Studio Bar */
+.studio-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 20px; background: #0b0e18; border-bottom: 1px solid rgba(230,190,108,0.25);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-family: 'Cinzel', serif; font-size: 1.15rem; letter-spacing: 0.06em; color: #fbf5e6; }
+.brand span { font-size: 0.72rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.12em; display: block; }
+.bar-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn {
+  padding: 7px 13px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06); color: var(--text); font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; font-family: inherit; transition: border-color 0.14s, background 0.14s;
+}
+.btn:hover { border-color: var(--gold); background: rgba(255,255,255,0.12); }
+.btn.gold { background: linear-gradient(180deg, #f1cb77, #c89235); color: #161005; border-color: #f7dc96; font-weight: 700; }
+.btn.cyan { background: rgba(88,166,255,0.16); border-color: rgba(88,166,255,0.42); color: #93c5fd; }
+.btn.green { background: rgba(74,222,128,0.16); border-color: rgba(74,222,128,0.42); color: #86efac; }
+.btn.small { padding: 4px 9px; font-size: 0.74rem; border-radius: 7px; }
+select, input[type="text"], textarea {
+  padding: 8px 11px; border-radius: 9px; background: #090c15; border: 1px solid rgba(255,255,255,0.15);
+  color: var(--text); font-size: 0.83rem; font-family: inherit;
+}
+textarea { width: 100%; resize: vertical; min-height: 62px; line-height: 1.45; }
+
+/* Workspace Split */
+.workspace { flex: 1; display: grid; grid-template-columns: 350px minmax(0, 1fr); min-height: 0; }
+@media (max-width: 1060px) { .workspace { grid-template-columns: 1fr; } }
+
+/* Left Editor Sidebar */
+.sidebar {
+  background: var(--panel); border-right: 1px solid var(--border); padding: 14px;
+  display: flex; flex-direction: column; gap: 14px; overflow-y: auto; max-height: calc(100vh - 60px);
+}
+.sec-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+.add-box { position: relative; display: flex; gap: 6px; }
+.add-box input { flex: 1; min-width: 0; }
+.ac-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 50;
+  background: #0d1220; border: 1px solid rgba(230,190,108,0.4); border-radius: 10px;
+  max-height: 220px; overflow-y: auto; box-shadow: 0 14px 32px rgba(0,0,0,0.75);
+}
+.ac-item { padding: 8px 12px; font-size: 0.82rem; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.ac-item:hover { background: rgba(230,190,108,0.15); color: #fff; }
+.ac-list:empty { display: none; }
+
+.slide-list { display: grid; gap: 7px; }
+.slide-item {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 10px;
+  background: #0b0f1b; border: 1px solid var(--border); cursor: pointer;
+}
+.slide-item.active { border-color: var(--gold); background: rgba(230,190,108,0.1); }
+.slide-item img { width: 32px; height: 44px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: #141928; }
+.slide-item-info { flex: 1; min-width: 0; }
+.slide-item-info strong { display: block; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slide-item-info span { font-size: 0.72rem; color: var(--muted); }
+.slide-item-btns { display: flex; gap: 3px; }
+.icon-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); width: 24px; height: 24px; border-radius: 6px; cursor: pointer; font-size: 0.72rem; }
+.icon-btn:hover { color: #fff; border-color: var(--gold); }
+
+.edit-panel { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.field label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chk-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); }
+.chk-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.status-msg { font-size: 0.78rem; color: var(--cyan); min-height: 18px; }
+
+/* Right Live Stage */
+.stage-wrap {
+  padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(circle at 50% 20%, #141c33 0%, #070910 72%);
+  overflow: auto;
+}
+.slide-nav { display: flex; align-items: center; gap: 12px; font-size: 0.84rem; color: var(--muted); }
+
+/* 16:9 Broadcast Slide */
+.slide-stage {
+  width: 100%; max-width: 1120px; aspect-ratio: 16 / 9; position: relative; overflow: hidden;
+  border-radius: 18px; border: 1px solid rgba(230,190,108,0.34);
+  box-shadow: 0 28px 70px rgba(0,0,0,0.82);
+  display: grid; grid-template-columns: 34% 1fr; gap: 28px; padding: 34px 38px;
+  background: radial-gradient(circle at 18% 35%, var(--glow, rgba(88,166,255,0.22)), transparent 55%),
+              linear-gradient(135deg, #0b1020 0%, #0e1529 52%, #080b14 100%);
+}
+.slide-stage.theme-gold { background: radial-gradient(circle at 18% 35%, rgba(230,190,108,0.24), transparent 55%), linear-gradient(135deg, #161108 0%, #1e170b 55%, #0c0904 100%); }
+.slide-stage.theme-crimson { background: radial-gradient(circle at 18% 35%, rgba(248,113,113,0.24), transparent 55%), linear-gradient(135deg, #180a0e 0%, #220d13 55%, #0c0608 100%); }
+.slide-stage.theme-emerald { background: radial-gradient(circle at 18% 35%, rgba(74,222,128,0.22), transparent 55%), linear-gradient(135deg, #081611 0%, #0d2219 55%, #050c09 100%); }
+.slide-stage.theme-clean { background: linear-gradient(135deg, #111827 0%, #0f172a 100%); }
+
+.slide-left { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; position: relative; z-index: 2; }
+.slide-card-frame { position: relative; width: 100%; max-width: 315px; aspect-ratio: 63 / 88; border-radius: 15px; overflow: hidden; box-shadow: 0 22px 48px rgba(0,0,0,0.75), 0 0 0 2px rgba(230,190,108,0.35); background: #0c101d; }
+.slide-card-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slide-rank {
+  position: absolute; top: 12px; left: 12px; z-index: 4;
+  padding: 5px 13px; border-radius: 999px; font-family: 'Cinzel', serif; font-weight: 800; font-size: 1.05rem;
+  background: linear-gradient(180deg, #f7dc96, #c89235); color: #160f04;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.65);
+}
+.slide-artist { font-size: 0.72rem; color: rgba(210,218,240,0.68); text-align: center; }
+
+.slide-right { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; gap: 12px; position: relative; z-index: 2; }
+.slide-kicker { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--gold); font-weight: 700; }
+.slide-title { font-family: 'Cinzel', serif; font-size: clamp(1.5rem, 2.5vw, 2.35rem); font-weight: 800; color: #fff; line-height: 1.08; margin-top: 2px; }
+.slide-sub { font-size: 0.88rem; color: #b5c0dc; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.role-pill { font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(88,166,255,0.16); border: 1px solid rgba(88,166,255,0.38); color: #a5d3ff; }
+
+/* Stat Strip */
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat-card {
+  padding: 10px 13px; border-radius: 12px; background: rgba(8,11,20,0.78);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.stat-card .sk { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 700; }
+.stat-card .sv { font-family: 'Cinzel', serif; font-size: clamp(1.05rem, 1.5vw, 1.4rem); font-weight: 800; color: #fff; margin-top: 2px; }
+.stat-card .sv.gold { color: var(--gold); }
+.stat-card .sv.green { color: var(--green); }
+.stat-card .sv.cyan { color: var(--cyan); }
+.stat-card .ss { font-size: 0.73rem; color: #9db0d4; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Talking Point Cards */
+.points-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; }
+.point-box {
+  padding: 12px 14px; border-radius: 12px; background: rgba(9,13,24,0.74);
+  border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 6px;
+}
+.point-box h3 { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); }
+.point-box ul { list-style: none; display: grid; gap: 5px; font-size: clamp(0.8rem, 1.05vw, 0.94rem); color: #e8edf9; line-height: 1.38; }
+.point-box li::before { content: "▸ "; color: var(--cyan); font-weight: 800; }
+
+/* EDHREC Synergy Footer */
+.syn-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.76rem; color: #b5c0dc; }
+.syn-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.syn-chip { padding: 3px 8px; border-radius: 7px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f6; font-size: 0.73rem; }
+.brand-mark { font-family: 'Cinzel', serif; font-size: 0.74rem; color: rgba(230,190,108,0.8); letter-spacing: 0.08em; }
+
+/* Optional Webcam Safe Zone */
+.cam-safe {
+  position: absolute; right: 18px; bottom: 18px; width: 210px; height: 118px; border-radius: 12px;
+  border: 2px dashed rgba(74,222,128,0.55); background: rgba(74,222,128,0.08);
+  display: flex; align-items: center; justify-content: center; font-size: 0.74rem; font-weight: 700; color: #86efac; z-index: 6;
+}
+.slide-stage.has-cam .points-grid { padding-bottom: 18px; }
+.slide-stage.has-cam .syn-footer { padding-right: 220px; }
+
+/* Fullscreen Presentation Mode */
+body.presenting .studio-bar, body.presenting .sidebar, body.presenting .slide-nav { display: none !important; }
+body.presenting .workspace { display: block; }
+body.presenting .stage-wrap { padding: 0; min-height: 100vh; background: #000; }
+body.presenting .slide-stage { max-width: 100vw; max-height: 100vh; width: min(100vw, calc(100vh * 16 / 9)); border-radius: 0; border: 0; }
+.present-hud {
+  display: none; position: fixed; top: 14px; right: 14px; z-index: 99; gap: 8px; opacity: 0.18; transition: opacity 0.2s;
+}
+.present-hud:hover { opacity: 1; }
+body.presenting .present-hud { display: flex; }
+</style>
+</head>
+<body>
+<header class="studio-bar">
+  <div class="brand">
+    <div>
+      <span>Spellslinger Creator Studio</span>
+      <h1>🎬 TOP-5 &amp; CARD BREAKDOWN SLIDES</h1>
+    </div>
+  </div>
+  <div class="bar-acts">
+    <input type="text" id="deckTitle" value="Top 5 Commander Staples You Should Be Playing" style="width:270px;" oninput="saveState(); renderSlide();" title="Video / Presentation Title">
+    <select id="themeSel" onchange="saveState(); renderSlide();">
+      <option value="obsidian">Theme: Aether Obsidian</option>
+      <option value="gold">Theme: Arcane Gold</option>
+      <option value="crimson">Theme: Crimson Boss</option>
+      <option value="emerald">Theme: Emerald Wilds</option>
+      <option value="clean">Theme: Clean Broadcast</option>
+    </select>
+    <button class="btn cyan" onclick="exportSlidePNG()">🖼️ Export 1080p PNG</button>
+    <button class="btn green" onclick="copyYouTubeDesc()">📋 Copy YT Description</button>
+    <button class="btn gold" onclick="togglePresent()">▶ Present (16:9)</button>
+  </div>
+</header>
+
+<div class="present-hud">
+  <button class="btn small" onclick="stepSlide(-1)">◀ Prev</button>
+  <button class="btn small" onclick="stepSlide(1)">Next ▶</button>
+  <button class="btn small gold" onclick="togglePresent()">✕ Exit (Esc)</button>
+</div>
+
+<div class="workspace">
+  <aside class="sidebar">
+    <div>
+      <div class="sec-title"><span>1. Add Cards (Scryfall + EDHREC)</span><button class="btn small" onclick="openBulkModal()">📋 Paste List</button></div>
+      <div class="add-box">
+        <input type="text" id="cardSearch" placeholder="Type any MTG card (e.g. Rhystic Study)..." autocomplete="off" oninput="onSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCardByName(this.value);}">
+        <button class="btn gold small" onclick="addCardByName(document.getElementById('cardSearch').value)">+ Add</button>
+        <div class="ac-list" id="acList"></div>
+      </div>
+      <div class="status-msg" id="statusMsg"></div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>2. Slides (<span id="slideCount">0</span>)</span><button class="btn small" onclick="loadSampleTop5()">✨ Load Sample Top 5</button></div>
+      <div class="slide-list" id="slideList"></div>
+    </div>
+
+    <div class="edit-panel" id="editPanel" style="display:none;">
+      <div class="sec-title"><span>3. Edit Active Slide</span><button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()">🔄 Flip Face</button></div>
+      <div class="field-row">
+        <div class="field"><label>Rank / Badge</label><input type="text" id="edRank" placeholder="#1" oninput="updateField('rank', this.value)"></div>
+        <div class="field"><label>Role Tags (comma)</label><input type="text" id="edRoles" placeholder="Card Draw, Tax" oninput="updateField('roles', this.value)"></div>
+      </div>
+      <div class="field">
+        <label>Why It's Good (one bullet per line)</label>
+        <textarea id="edGood" oninput="updateField('good', this.value)"></textarea>
+      </div>
+      <div class="field">
+        <label>Why Play It In Your Deck (one bullet per line)</label>
+        <textarea id="edWhy" oninput="updateField('why', this.value)"></textarea>
+      </div>
+      <div class="chk-row">
+        <label><input type="checkbox" id="chkCam" onchange="saveState(); renderSlide();"> 📷 Show Webcam Safe Box</label>
+        <label><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"> 🔗 Show EDHREC Synergies</label>
+      </div>
+    </div>
+  </aside>
+
+  <main class="stage-wrap">
+    <div class="slide-stage" id="slideStage"></div>
+    <div class="slide-nav">
+      <button class="btn small" onclick="stepSlide(-1)">◀ Previous</button>
+      <span id="navPos">Slide 0 / 0</span>
+      <button class="btn small" onclick="stepSlide(1)">Next ▶</button>
+      <span style="font-size:0.75rem;">Tip: Click <b>▶ Present (16:9)</b> for clean OBS recording · Use <b>← / →</b> arrows</span>
+    </div>
+  </main>
+</div>
+
+<script>
+const STORE_KEY = 'spellslingerCreatorSlidesV1';
+const CLOUD_BASE = 'https://cloud.spellslingerduels.app';
+const $ = id => document.getElementById(id);
+
+let STATE = {
+  title: 'Top 5 Commander Staples You Should Be Playing',
+  theme: 'obsidian',
+  showCam: false,
+  showSyn: true,
+  active: 0,
+  slides: []
+};
+
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (raw && Array.isArray(raw.slides)) Object.assign(STATE, raw);
+  } catch (e) {}
+  $('deckTitle').value = STATE.title;
+  $('themeSel').value = STATE.theme;
+  $('chkCam').checked = !!STATE.showCam;
+  $('chkSyn').checked = STATE.showSyn !== false;
+}
+function saveState() {
+  STATE.title = $('deckTitle').value;
+  STATE.theme = $('themeSel').value;
+  STATE.showCam = $('chkCam').checked;
+  STATE.showSyn = $('chkSyn').checked;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); } catch (e) {}
+}
+function setStatus(msg) { $('statusMsg').textContent = msg || ''; }
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function edhSlug(name) {
+  return String(name || '').split(' // ')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+// Auto-detect card roles & starter talking points from Oracle text + EDHREC stats
+function autoAnalyze(sc, edh) {
+  const txt = (sc.oracle || '').toLowerCase();
+  const roles = [];
+  if (/draw (a|two|three|x|\d+) card|whenever.*draw/.test(txt)) roles.push('Card Draw');
+  if (/add \{|search your library for.*land|treasure token/.test(txt)) roles.push('Ramp');
+  if (/destroy target|exile target|counter target/.test(txt)) roles.push('Interaction');
+  if (/destroy all|exile all|each creature gets -/.test(txt)) roles.push('Board Wipe');
+  if (/hexproof|indestructible|protection from|phase out/.test(txt)) roles.push('Protection');
+  if (/search your library for a/.test(txt) && !/basic land/.test(txt)) roles.push('Tutor');
+  if (/unless.*pays|spells.*cost \{?\d+\}? more|can't cast/.test(txt)) roles.push('Tax / Stax');
+  if (/create.*token/.test(txt)) roles.push('Token Engine');
+  if (/return.*from your graveyard/.test(txt)) roles.push('Recursion');
+  if (!roles.length) roles.push(sc.type.split('—')[0].trim() || 'Value');
+
+  const mv = sc.cmc || 0;
+  const good = [];
+  if (mv <= 2) good.push(`Ultra-efficient at ${mv} mana — comes down early and stays relevant all game.`);
+  else if (mv <= 4) good.push(`High impact for ${mv} mana — immediately shifts board or resource advantage.`);
+  else good.push(`Game-ending top-end threat at ${mv} mana that demands an answer.`);
+  if (roles.includes('Card Draw')) good.push('Keeps your hand full so you never run out of gas in long pods.');
+  if (roles.includes('Interaction')) good.push('Flexible answer that stops opponents before they can combo off.');
+  if (roles.includes('Ramp')) good.push('Accelerates your mana curve ahead of the entire table.');
+  if (roles.includes('Protection')) good.push('Blows out targeted removal or board wipes to save your board.');
+  if (edh && edh.pct >= 15) good.push(`Proven Commander staple — played in ${edh.pct.toFixed(1)}% of eligible EDHREC decks.`);
+  else if (edh && edh.numDecks >= 15000) good.push(`Battle-tested across ${edh.numDecks.toLocaleString()} EDHREC decks.`);
+
+  const why = [];
+  if (edh && edh.topCommanders && edh.topCommanders.length) {
+    why.push(`Shines alongside commanders like ${edh.topCommanders.slice(0, 2).map(c => c.name).join(' & ')}.`);
+  }
+  if (sc.usd && sc.usd <= 3) why.push(`Budget-friendly pickup (~$${sc.usd.toFixed(2)}) with way higher ceiling than its price tag.`);
+  else if (sc.usd && sc.usd >= 20) why.push(`Premium staple (~$${sc.usd.toFixed(2)}) — worth prioritizing if this color is your main deck.`);
+  else why.push('Slots cleanly into almost any deck in these colors without awkward build-around hoops.');
+  if (edh && edh.topSynergies && edh.topSynergies.length) {
+    why.push(`Pairs naturally with ${edh.topSynergies.slice(0, 2).map(c => c.name).join(' and ')}.`);
+  }
+  return { roles: roles.slice(0, 3).join(', '), good: good.slice(0, 3).join('\n'), why: why.slice(0, 3).join('\n') };
+}
+
+async function fetchScryfallCard(name) {
+  const r = await fetch('https://api.scryfall.com/cards/named?fuzzy=' + encodeURIComponent(name));
+  const j = await r.json();
+  if (!r.ok || j.object === 'error') throw new Error(j.details || 'Card not found on Scryfall');
+  const f0 = j.card_faces ? j.card_faces[0] : j;
+  const f1 = j.card_faces && j.card_faces[1] ? j.card_faces[1] : null;
+  const img0 = (f0.image_uris && (f0.image_uris.normal || f0.image_uris.large)) || (j.image_uris && (j.image_uris.normal || j.image_uris.large)) || '';
+  const img1 = f1 && f1.image_uris ? (f1.image_uris.normal || f1.image_uris.large || '') : '';
+  return {
+    name: j.name,
+    mana: f0.mana_cost || j.mana_cost || '',
+    cmc: j.cmc || 0,
+    type: f0.type_line || j.type_line || '',
+    oracle: f0.oracle_text || j.oracle_text || '',
+    artist: f0.artist || j.artist || '',
+    set: j.set_name || '',
+    year: (j.released_at || '').slice(0, 4),
+    colors: j.color_identity || [],
+    edhrecRank: j.edhrec_rank || null,
+    usd: j.prices && j.prices.usd ? parseFloat(j.prices.usd) : null,
+    usdFoil: j.prices && j.prices.usd_foil ? parseFloat(j.prices.usd_foil) : null,
+    img: img0,
+    imgBack: img1
+  };
+}
+
+async function fetchEdhrecCard(name) {
+  const slug = edhSlug(name);
+  const urls = [`${CLOUD_BASE}/c/edh/pages/cards/${slug}.json`, `https://json.edhrec.com/pages/cards/${slug}.json`];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) continue;
+      const j = await r.json();
+      const d = j.container && j.container.json_dict;
+      if (!d || !d.card) continue;
+      const c = d.card;
+      const lists = d.cardlists || [];
+      const topCmd = (lists.find(l => l.tag === 'topcommanders') || {}).cardviews || [];
+      const highLift = (lists.find(l => l.tag === 'highliftcards' || l.tag === 'topcards') || {}).cardviews || [];
+      return {
+        numDecks: c.num_decks || 0,
+        potentialDecks: c.potential_decks || 0,
+        pct: c.potential_decks ? (100 * c.num_decks / c.potential_decks) : 0,
+        salt: typeof c.salt === 'number' ? c.salt : null,
+        tcgPrice: c.prices && c.prices.tcgplayer ? c.prices.tcgplayer.price : null,
+        ckPrice: c.prices && c.prices.cardkingdom ? c.prices.cardkingdom.price : null,
+        topCommanders: topCmd.slice(0, 4).map(v => ({ name: v.name, decks: v.num_decks || 0 })),
+        topSynergies: highLift.slice(0, 4).map(v => ({ name: v.name, decks: v.num_decks || 0 }))
+      };
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function addCardByName(rawName, customRank) {
+  const name = String(rawName || '').trim();
+  if (!name) return;
+  $('acList').innerHTML = '';
+  setStatus(`Fetching Scryfall + EDHREC for "${name}"...`);
+  try {
+    const sc = await fetchScryfallCard(name);
+    const edh = await fetchEdhrecCard(sc.name);
+    const auto = autoAnalyze(sc, edh);
+    const rank = customRank || `#${STATE.slides.length + 1}`;
+    STATE.slides.push({
+      id: Date.now() + Math.random(),
+      rank,
+      sc,
+      edh,
+      flipped: false,
+      roles: auto.roles,
+      good: auto.good,
+      why: auto.why
+    });
+    STATE.active = STATE.slides.length - 1;
+    $('cardSearch').value = '';
+    setStatus(`Added ${sc.name}${edh ? ` (${edh.numDecks.toLocaleString()} EDHREC decks)` : ''}!`);
+    saveState();
+    renderAll();
+  } catch (e) {
+    setStatus('Error: ' + e.message);
+  }
+}
+
+let acTimer = null;
+function onSearchInput() {
+  clearTimeout(acTimer);
+  const q = $('cardSearch').value.trim();
+  if (q.length < 2) { $('acList').innerHTML = ''; return; }
+  acTimer = setTimeout(async () => {
+    try {
+      const r = await fetch('https://api.scryfall.com/cards/autocomplete?q=' + encodeURIComponent(q));
+      const j = await r.json();
+      $('acList').innerHTML = (j.data || []).slice(0, 8).map(n => `<div class="ac-item" onclick="addCardByName(${JSON.stringify(n).replace(/"/g,'&quot;')})">${esc(n)}</div>`).join('');
+    } catch (e) {}
+  }, 180);
+}
+
+async function openBulkModal() {
+  const raw = prompt('Paste card names (one per line, e.g. #5 down to #1):', 'Sol Ring\nRhystic Study\nSmothering Tithe\nSwords to Plowshares\nTeferi\'s Protection');
+  if (!raw) return;
+  const names = raw.split(/\r?\n/).map(s => s.replace(/^\s*(?:#?\d+[\.\)\-:]?\s*)/, '').trim()).filter(Boolean);
+  for (let i = 0; i < names.length; i++) {
+    await addCardByName(names[i], `#${names.length - i}`);
+  }
+}
+
+async function loadSampleTop5() {
+  STATE.slides = [];
+  const sample = ['Swords to Plowshares', 'Heroic Intervention', 'Smothering Tithe', 'Teferi\'s Protection', 'Rhystic Study'];
+  for (let i = 0; i < sample.length; i++) {
+    await addCardByName(sample[i], `#${5 - i}`);
+  }
+}
+
+function selectSlide(i) { STATE.active = i; saveState(); renderAll(); }
+function stepSlide(d) {
+  if (!STATE.slides.length) return;
+  STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length;
+  saveState(); renderAll();
+}
+function moveSlide(i, d, ev) {
+  ev.stopPropagation();
+  const j = i + d;
+  if (j < 0 || j >= STATE.slides.length) return;
+  const tmp = STATE.slides[i]; STATE.slides[i] = STATE.slides[j]; STATE.slides[j] = tmp;
+  STATE.active = j; saveState(); renderAll();
+}
+function removeSlide(i, ev) {
+  ev.stopPropagation();
+  STATE.slides.splice(i, 1);
+  if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1);
+  saveState(); renderAll();
+}
+function updateField(k, v) {
+  const s = STATE.slides[STATE.active]; if (!s) return;
+  s[k] = v; saveState(); renderSlide(); renderList();
+}
+function flipActiveCard() {
+  const s = STATE.slides[STATE.active]; if (!s || !s.sc.imgBack) return;
+  s.flipped = !s.flipped; saveState(); renderSlide();
+}
+
+function colorGlow(colors) {
+  const map = { W: 'rgba(250,235,175,0.24)', U: 'rgba(56,189,248,0.26)', B: 'rgba(168,85,247,0.26)', R: 'rgba(248,113,113,0.26)', G: 'rgba(74,222,128,0.24)' };
+  if (!colors || !colors.length) return 'rgba(148,163,184,0.22)';
+  if (colors.length > 1) return 'rgba(230,190,108,0.26)';
+  return map[colors[0]] || 'rgba(88,166,255,0.22)';
+}
+
+function renderList() {
+  $('slideCount').textContent = STATE.slides.length;
+  $('slideList').innerHTML = STATE.slides.map((s, i) => `
+    <div class="slide-item ${i === STATE.active ? 'active' : ''}" onclick="selectSlide(${i})">
+      <img src="${esc(s.sc.img)}" alt="">
+      <div class="slide-item-info">
+        <strong>${esc(s.rank)} · ${esc(s.sc.name)}</strong>
+        <span>${s.edh ? s.edh.numDecks.toLocaleString() + ' decks' : 'EDHREC —'} · ${s.sc.usd ? '$' + s.sc.usd.toFixed(2) : '—'}</span>
+      </div>
+      <div class="slide-item-btns">
+        <button class="icon-btn" onclick="moveSlide(${i},-1,event)" title="Move up">↑</button>
+        <button class="icon-btn" onclick="moveSlide(${i},1,event)" title="Move down">↓</button>
+        <button class="icon-btn" onclick="removeSlide(${i},event)" title="Remove">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderEditor() {
+  const s = STATE.slides[STATE.active];
+  $('editPanel').style.display = s ? 'grid' : 'none';
+  if (!s) return;
+  $('edRank').value = s.rank || '';
+  $('edRoles').value = s.roles || '';
+  $('edGood').value = s.good || '';
+  $('edWhy').value = s.why || '';
+  $('flipBtn').style.display = s.sc.imgBack ? '' : 'none';
+}
+
+function renderSlide() {
+  const stage = $('slideStage');
+  stage.className = 'slide-stage theme-' + STATE.theme + (STATE.showCam ? ' has-cam' : '');
+  const s = STATE.slides[STATE.active];
+  $('navPos').textContent = STATE.slides.length ? `Slide ${STATE.active + 1} / ${STATE.slides.length}` : 'Slide 0 / 0';
+  if (!s) {
+    stage.innerHTML = `<div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;">
+      <h2 style="font-family:'Cinzel',serif;font-size:1.8rem;color:var(--gold);">Build Your Top-5 Card Presentation</h2>
+      <p style="color:var(--muted);max-width:48ch;font-size:0.95rem;">Search any card on the left, paste a Top-5 list, or click <b>✨ Load Sample Top 5</b>. Live EDHREC deck counts, salt scores, prices, and top synergies are pulled automatically.</p>
+    </div>`;
+    return;
+  }
+  stage.style.setProperty('--glow', colorGlow(s.sc.colors));
+  const img = (s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img;
+  const roles = (s.roles || '').split(',').map(x => x.trim()).filter(Boolean);
+  const goodPts = (s.good || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const whyPts = (s.why || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const tcg = (s.edh && s.edh.tcgPrice) || s.sc.usd;
+  const ck = s.edh && s.edh.ckPrice;
+  const priceMain = tcg ? `$${Number(tcg).toFixed(2)}` : '—';
+  const priceSub = [ck ? `CK $${Number(ck).toFixed(2)}` : '', s.sc.usdFoil ? `Foil $${s.sc.usdFoil.toFixed(2)}` : ''].filter(Boolean).join(' · ') || 'Scryfall Market';
+  const edhMain = s.edh ? s.edh.numDecks.toLocaleString() : (s.sc.edhrecRank ? `Rank #${s.sc.edhrecRank}` : '—');
+  const edhSub = s.edh ? `${s.edh.pct.toFixed(1)}% of ${s.edh.potentialDecks.toLocaleString()} eligible` : 'EDHREC data unavailable';
+  const saltMain = s.edh && s.edh.salt != null ? `${s.edh.salt.toFixed(2)} / 4.0` : (s.sc.edhrecRank ? `#${s.sc.edhrecRank}` : '—');
+  const saltSub = s.sc.edhrecRank ? `EDHREC Rank #${s.sc.edhrecRank.toLocaleString()}` : 'Commander Salt Score';
+
+  const synList = (s.edh && s.edh.topCommanders && s.edh.topCommanders.length)
+    ? s.edh.topCommanders.slice(0, 3).map(c => `<span class="syn-chip">👑 ${esc(c.name)}</span>`).join('')
+    : '';
+  const cardSyn = (s.edh && s.edh.topSynergies && s.edh.topSynergies.length)
+    ? s.edh.topSynergies.slice(0, 2).map(c => `<span class="syn-chip">⚡ ${esc(c.name)}</span>`).join('')
+    : '';
+
+  stage.innerHTML = `
+    <div class="slide-left">
+      <div class="slide-card-frame">
+        ${s.rank ? `<div class="slide-rank">${esc(s.rank)}</div>` : ''}
+        <img src="${esc(img)}" alt="${esc(s.sc.name)}">
+      </div>
+      <div class="slide-artist">${s.sc.artist ? `Art by ${esc(s.sc.artist)}` : ''}${s.sc.set ? ` · ${esc(s.sc.set)} (${esc(s.sc.year)})` : ''}</div>
+    </div>
+    <div class="slide-right">
+      <div>
+        <div class="slide-kicker">
+          <span>${esc(STATE.title || 'Card Breakdown')}</span>
+          <span>${esc(s.sc.mana || '')}</span>
+        </div>
+        <div class="slide-title">${esc(s.sc.name)}</div>
+        <div class="slide-sub">
+          <span>${esc(s.sc.type)}</span>
+          ${roles.map(r => `<span class="role-pill">${esc(r)}</span>`).join('')}
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="sk">📊 EDHREC Decks</div>
+          <div class="sv cyan">${esc(edhMain)}</div>
+          <div class="ss">${esc(edhSub)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="sk">💵 Current Price</div>
+          <div class="sv green">${esc(priceMain)}</div>
+          <div class="ss">${esc(priceSub)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="sk">🧂 Salt / Rank</div>
+          <div class="sv gold">${esc(saltMain)}</div>
+          <div class="ss">${esc(saltSub)}</div>
+        </div>
+      </div>
+
+      <div class="points-grid">
+        <div class="point-box">
+          <h3>✨ Why It's Good</h3>
+          <ul>${goodPts.map(p => `<li>${esc(p)}</li>`).join('') || '<li>Add talking points in the editor...</li>'}</ul>
+        </div>
+        <div class="point-box">
+          <h3>🎯 Why Play It In Your Deck</h3>
+          <ul>${whyPts.map(p => `<li>${esc(p)}</li>`).join('') || '<li>Add deck-fit notes in the editor...</li>'}</ul>
+        </div>
+      </div>
+
+      ${STATE.showSyn ? `<div class="syn-footer">
+        <div class="syn-chips">${synList}${cardSyn}</div>
+        <span class="brand-mark">SPELLSLINGERDUELS.APP</span>
+      </div>` : ''}
+    </div>
+    ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
+}
+
+function renderAll() { renderList(); renderEditor(); renderSlide(); }
+
+function togglePresent() {
+  document.body.classList.toggle('presenting');
+  if (document.body.classList.contains('presenting') && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else if (!document.body.classList.contains('presenting') && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement || {}).tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { if (document.body.classList.contains('presenting')) { e.preventDefault(); stepSlide(1); } }
+  else if (e.key === 'ArrowLeft') { if (document.body.classList.contains('presenting')) { e.preventDefault(); stepSlide(-1); } }
+  else if (e.key === 'Escape' && document.body.classList.contains('presenting')) togglePresent();
+});
+
+// Export crisp 1920x1080 PNG of active slide via offscreen canvas
+async function exportSlidePNG() {
+  const s = STATE.slides[STATE.active];
+  if (!s) return;
+  setStatus('Rendering 1920×1080 PNG...');
+  const cv = document.createElement('canvas');
+  cv.width = 1920; cv.height = 1080;
+  const ctx = cv.getContext('2d');
+  // Background
+  const bg = ctx.createLinearGradient(0, 0, 1920, 1080);
+  if (STATE.theme === 'gold') { bg.addColorStop(0, '#161108'); bg.addColorStop(1, '#0c0904'); }
+  else if (STATE.theme === 'crimson') { bg.addColorStop(0, '#180a0e'); bg.addColorStop(1, '#0c0608'); }
+  else if (STATE.theme === 'emerald') { bg.addColorStop(0, '#081611'); bg.addColorStop(1, '#050c09'); }
+  else { bg.addColorStop(0, '#0b1020'); bg.addColorStop(1, '#080b14'); }
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1920, 1080);
+  // Card art (CORS-safe Scryfall image)
+  try {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = (s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img; });
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(78, 120, 520, 726, 26); ctx.clip();
+    ctx.drawImage(im, 78, 120, 520, 726);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(230,190,108,0.55)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect(78, 120, 520, 726, 26); ctx.stroke();
+  } catch (e) {}
+  // Rank badge
+  if (s.rank) {
+    ctx.fillStyle = '#e6be6c'; ctx.beginPath(); ctx.roundRect(102, 144, 120, 52, 26); ctx.fill();
+    ctx.fillStyle = '#160f04'; ctx.font = '800 30px Cinzel, Georgia, serif'; ctx.fillText(s.rank, 128, 180);
+  }
+  // Artist credit
+  ctx.fillStyle = 'rgba(210,218,240,0.72)'; ctx.font = '500 20px Inter, sans-serif';
+  ctx.fillText(`${s.sc.artist ? 'Art by ' + s.sc.artist : ''} · ${s.sc.set || ''}`, 78, 884);
+  // Right column
+  const rx = 656;
+  ctx.fillStyle = '#e6be6c'; ctx.font = '700 22px Inter, sans-serif';
+  ctx.fillText((STATE.title || 'CARD BREAKDOWN').toUpperCase(), rx, 142);
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 62px Cinzel, Georgia, serif';
+  ctx.fillText(s.sc.name, rx, 214, 1180);
+  ctx.fillStyle = '#b5c0dc'; ctx.font = '500 26px Inter, sans-serif';
+  ctx.fillText(`${s.sc.type}  ·  ${s.roles || ''}`, rx, 258, 1180);
+  // 3 stat boxes
+  const tcg = (s.edh && s.edh.tcgPrice) || s.sc.usd;
+  const stats = [
+    ['EDHREC DECKS', s.edh ? s.edh.numDecks.toLocaleString() : '—', s.edh ? `${s.edh.pct.toFixed(1)}% of eligible` : '', '#58a6ff'],
+    ['CURRENT PRICE', tcg ? `$${Number(tcg).toFixed(2)}` : '—', s.sc.usdFoil ? `Foil $${s.sc.usdFoil.toFixed(2)}` : 'Market', '#4ade80'],
+    ['SALT / RANK', s.edh && s.edh.salt != null ? `${s.edh.salt.toFixed(2)} / 4.0` : '—', s.sc.edhrecRank ? `EDHREC #${s.sc.edhrecRank}` : '', '#e6be6c']
+  ];
+  stats.forEach(([k, v, sub, col], idx) => {
+    const bx = rx + idx * 400;
+    ctx.fillStyle = 'rgba(15,20,34,0.9)'; ctx.beginPath(); ctx.roundRect(bx, 296, 380, 142, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#9aa3be'; ctx.font = '700 18px Inter, sans-serif'; ctx.fillText(k, bx + 22, 334);
+    ctx.fillStyle = col; ctx.font = '800 40px Cinzel, Georgia, serif'; ctx.fillText(v, bx + 22, 388, 336);
+    ctx.fillStyle = '#9db0d4'; ctx.font = '500 20px Inter, sans-serif'; ctx.fillText(sub, bx + 22, 420, 336);
+  });
+  // Two talking point boxes
+  const wrap = (text, x, y, maxW, lh) => {
+    const words = text.split(' '); let line = '';
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, y); line = w; y += lh; }
+      else line = test;
+    }
+    if (line) { ctx.fillText(line, x, y); y += lh; }
+    return y;
+  };
+  const boxes = [
+    ["WHY IT'S GOOD", (s.good || '').split(/\r?\n/).filter(Boolean), rx],
+    ['WHY PLAY IT IN YOUR DECK', (s.why || '').split(/\r?\n/).filter(Boolean), rx + 600]
+  ];
+  boxes.forEach(([head, pts, bx]) => {
+    ctx.fillStyle = 'rgba(12,17,30,0.88)'; ctx.beginPath(); ctx.roundRect(bx, 468, 580, 440, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#e6be6c'; ctx.font = '700 22px Inter, sans-serif'; ctx.fillText(head, bx + 26, 512);
+    ctx.fillStyle = '#e8edf9'; ctx.font = '500 25px Inter, sans-serif';
+    let cy = 560;
+    pts.forEach(p => { cy = wrap('▸ ' + p, bx + 26, cy, 528, 35) + 14; });
+  });
+  // Footer
+  ctx.fillStyle = 'rgba(230,190,108,0.85)'; ctx.font = '700 22px Cinzel, Georgia, serif';
+  ctx.fillText('SPELLSLINGERDUELS.APP', 1530, 1020);
+  const a = document.createElement('a');
+  a.href = cv.toDataURL('image/png');
+  a.download = `${(s.rank || 'slide').replace(/[^a-z0-9]+/gi,'')}_${s.sc.name.replace(/[^a-z0-9]+/gi,'_')}.png`;
+  a.click();
+  setStatus(`Exported 1920×1080 PNG for ${s.sc.name}!`);
+}
+
+function copyYouTubeDesc() {
+  if (!STATE.slides.length) return;
+  const lines = [
+    STATE.title || 'Top Commander Cards',
+    '',
+    '📋 Featured Cards (Live EDHREC & Prices):',
+    ...STATE.slides.map((s, i) => {
+      const tcg = (s.edh && s.edh.tcgPrice) || s.sc.usd;
+      const decks = s.edh ? `${s.edh.numDecks.toLocaleString()} EDHREC decks (${s.edh.pct.toFixed(1)}%)` : '';
+      const price = tcg ? `$${Number(tcg).toFixed(2)}` : '';
+      return `${s.rank || ('#' + (i + 1))} ${s.sc.name} — ${[decks, price].filter(Boolean).join(' · ')}`;
+    }),
+    '',
+    '⏱️ Chapters:',
+    '0:00 Intro',
+    ...STATE.slides.map((s, i) => `${i + 1}:00 ${s.rank || ('#' + (i + 1))} ${s.sc.name}`),
+    '',
+    '🎮 Play & test these decks free in your browser: https://spellslingerduels.app/'
+  ];
+  navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus('✅ Copied YouTube description + chapters to clipboard!')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
+}
+
+loadState();
+renderAll();
+</script>
+</body>
+</html>
