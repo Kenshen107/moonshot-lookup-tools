@@ -1053,7 +1053,8 @@ function backdropHTML(sc) {
 }
 
 function edhSlug(name) {
-  return String(name || '').split(' // ')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // EDHREC drops punctuation instead of turning it into a dash: Hunter's Prowess is hunters-prowess
+  return String(name || '').split(' // ')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’‘"“”,.!?:]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 const ARCHETYPE_RULES = [
   { name: 'Aristocrats', emoji: '🩸', pitch: 'Sacrifices creatures for value and drains the whole table on death triggers.', re: /sacrifice a creature|whenever.*dies|blood artist|zulaport|cruel celebrant|ashnod's altar|phyrexian altar/i },

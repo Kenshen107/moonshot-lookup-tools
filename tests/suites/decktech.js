@@ -125,6 +125,7 @@ const COMBOS = { container: { json_dict: { cardlists: [
     await failAdd(); await fr.evaluate(() => { STATE.slides[1]._enriching = true; saveState(); }); edhUp = true; // the old saved mark
     await fr.evaluate(() => { location.reload(); }).catch(() => {}); await page.waitForTimeout(1200);
     ok('a saved slide gets it when the Studio opens again', await got(), await box());
+    ok('EDHREC addresses drop punctuation', await fr.evaluate(() => ["Hunter's Prowess", 'Lifestream’s Blessing', "Jace, Vryn's Prodigy // Jace, Telepath Unbound", 'Kaboom!', 'Lim-Dûl the Necromancer'].map(edhSlug).join()) === 'hunters-prowess,lifestreams-blessing,jace-vryns-prodigy,kaboom,lim-dul-the-necromancer');
     await page.selectOption('#csDeckPick', '2'); await page.click('#csTechBtn'); await page.waitForTimeout(150);
     ok('a deck without a commander is refused with a reason', /no commander/.test(await page.evaluate(() => document.body.textContent)));
     await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(200);
