@@ -505,6 +505,24 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .syn-chip { padding: 0.3cqi 0.8cqi; border-radius: 0.6cqi; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f6; font-size: 1.05cqi; }
 .brand-mark { font-family: 'Cinzel', serif; font-size: 1.1cqi; color: rgba(230,190,108,0.85); letter-spacing: 0.08em; }
 
+/* Mouse effects: card tilt and shine, notes that follow the mouse, laser and pen */
+.slide-left, .slide-card-stack, .ci-grid, .sw-col { perspective: 95cqi; }
+.slide-card-frame, .ci-grid img, .sw-col img { rotate: var(--tilt, none); }
+.slide-card-frame::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--shine, 0);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,0.34), rgba(255,255,255,0.1) 32%, transparent 62%);
+}
+.point-box li { transition: opacity 0.2s, color 0.2s, text-shadow 0.2s; }
+.slide-stage.pointing .point-box li { opacity: 0.32; }
+.slide-stage.pointing .point-box li.lit { opacity: 1; color: #fff; text-shadow: 0 0 1.4cqi rgba(230,190,108,0.75); }
+.slide-stage.pointing .point-box li.warn.lit { color: #ffd9a0; }
+.ink-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
+.slide-stage.tool-laser, .slide-stage.tool-laser * { cursor: none; }
+.slide-stage.tool-pen, .slide-stage.tool-pen * { cursor: crosshair; }
+.slide-stage.tool-pen { touch-action: none; user-select: none; }
+.pen-color { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; }
+.pen-color.on { border-color: #fff; box-shadow: 0 0 0 2px var(--cyan); }
+
 /* Upgrade swap slide: card out, card in */
 .sw-row { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: center; gap: 3cqi; }
 .sw-col { display: flex; flex-direction: column; align-items: center; gap: 0.7cqi; transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22,1,0.36,1); }
@@ -733,6 +751,9 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
 <div class="present-hud">
   <button class="btn small" onclick="stepSlide(-1)">◀ Prev</button>
   <button class="btn small" onclick="toggleSpotlight()">🔍 Spotlight</button>
+  <button class="btn small" data-tool="laser" onclick="setTool('laser')">🔴 Laser (L)</button>
+  <button class="btn small" data-tool="pen" onclick="setTool('pen')">✏️ Draw (D)</button>
+  <button class="btn small" onclick="clearInk()">🧽 Clear (C)</button>
   <button class="btn small" onclick="stepSlide(1)">Next ▶</button>
   <button class="btn small gold" onclick="togglePresent()">✕ Exit (Esc)</button>
 </div>
@@ -836,6 +857,8 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <span class="dock-sep"></span>
       <button class="btn small" id="btnSpotlight" onclick="toggleSpotlight()" title="Zoom & highlight the card art for viewers (S)">🔍 Spotlight</button>
       <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()" title="Keep the other side in front (F). Hovering the card shows it for a moment.">🔄 Flip</button>
+      <button class="btn small" data-tool="laser" onclick="setTool('laser')" title="Laser pointer: a glowing trail that fades (L)">🔴 Laser</button>
+      <button class="btn small" data-tool="pen" onclick="setTool('pen')" title="Draw on the slide (D). Z takes back the last mark, C clears. Marks go away on the next slide.">✏️ Draw</button>
       <span class="dock-sep"></span>
       <button class="btn small" id="recTimerBtn" onclick="toggleRecTimer()" title="Start/Stop Recording Timer — auto-stamps YouTube chapters as you advance slides!"><span class="rec-dot"></span><span id="recTimerTxt">00:00</span></button>
     </div>
@@ -935,6 +958,9 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
           <label>Broadcast Overlays</label>
           <div class="chk-row">
             <label><span>🔍 Card slides open popped out</span><input type="checkbox" id="chkSpot" checked onchange="setOpenSpot(this.checked); this.blur();"></label>
+            <label><span>✨ Cards lean toward the mouse</span><input type="checkbox" id="chkTilt" checked onchange="setFx('fxTilt', this.checked); this.blur();"></label>
+            <label><span>🔦 Notes light up under the mouse</span><input type="checkbox" id="chkFollow" checked onchange="setFx('fxFollow', this.checked); this.blur();"></label>
+            <label style="cursor:default;"><span>✏️ Pen color</span><span id="penColors" style="display:flex;gap:7px;"></span></label>
             <label><span>📷 Webcam Safe Zone</span><input type="checkbox" id="chkCam" onchange="saveState(); renderSlide();"></label>
             <label><span>🔗 EDHREC Synergy Footer</span><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"></label>
           </div>
@@ -943,6 +969,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
           <b style="color:#93c5fd;">⌨️ Pro Keyboard Shortcuts</b><br>
           <b>← / →</b> Prev / Next slide · <b>S</b> Spotlight card<br>
           <b>F</b> Flip DFC · <b>P</b> Present 16:9 · <b>/</b> Quick search<br>
+          <b>L</b> Laser pointer · <b>D</b> Draw · <b>Z</b> Undo mark · <b>C</b> Clear marks<br>
           <b>[ / ]</b> Hide left or right panel
         </div>
       </div>
@@ -1014,6 +1041,9 @@ function applyStateToControls() {
   if ($('chkCam')) $('chkCam').checked = !!STATE.showCam;
   if ($('chkSyn')) $('chkSyn').checked = STATE.showSyn !== false;
   if ($('chkSpot')) $('chkSpot').checked = STATE.openSpot !== false;
+  if ($('chkTilt')) $('chkTilt').checked = STATE.fxTilt !== false;
+  if ($('chkFollow')) $('chkFollow').checked = STATE.fxFollow !== false;
+  syncTools();
   syncStyleControls();
 }
 function saveState() {
@@ -2456,7 +2486,7 @@ function cardFrameHTML(s) {
   const f = (img, cls, alt) => `<div class="slide-card-frame${cls}">${img ? `<img src="${esc(img)}" alt="${esc(alt)}">` : ''}</div>`;
   const names = s.sc.name.split(' // ');
   if (!s.sc.imgBack) return f(s.sc.img, '', s.sc.name);
-  return `<div class="slide-card-stack${!!s.flipped !== PEEK ? ' swapped' : ''}" onpointermove="if (event.pointerType === 'mouse') setPeek(true)" onpointerleave="setPeek(false)">${f(s.sc.img, '', names[0])}${f(s.sc.imgBack, ' back', names[1] || 'Back of ' + names[0])}</div>`;
+  return `<div class="slide-card-stack${!!s.flipped !== PEEK ? ' swapped' : ''}">${f(s.sc.img, '', names[0])}${f(s.sc.imgBack, ' back', names[1] || 'Back of ' + names[0])}</div>`;
 }
 function applySides(s) {
   const st = document.querySelector('#slideStage .slide-card-stack');
@@ -2467,6 +2497,153 @@ function setPeek(on) {
   PEEK = on; applySides(STATE.slides[STATE.active]);
   if (STAGE_CH && !IS_STAGE_ONLY) STAGE_CH.postMessage({ type: 'peek', on }); // the pop-out window has no mouse over it while you record
 }
+// ---- Mouse effects on the slide: card tilt, notes that follow the mouse, laser pointer and pen ----
+// Positions are shares of the slide, so the pop-out window (sent the same thing) draws them at its own size.
+const NOTE_LINES = '#slideStage .point-box li, #slideStage .ratio-row', TILT_CARDS = '#slideStage .slide-card-stack, #slideStage .slide-left > .slide-card-frame, #slideStage .ci-grid img, #slideStage .sw-col img';
+const PEN_COLORS = ['#ffd166', '#ff4d5e', '#4cc9f0', '#ffffff'];
+const CALM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+let TOOL = '', INK = [], INK_SLIDE = null, DRAWING = null, TRAIL = [], LASER = null, MOUSE_RAF = 0;
+const TILT = { i: -1, x: 0, y: 0, tx: 0, ty: 0, el: null }; // x / y: where the mouse is on the card, -0.5 to 0.5
+function readMouse(e) {
+  const st = $('slideStage').getBoundingClientRect(), m = { tilt: null, note: -1, laser: null };
+  if (e.clientX < st.left || e.clientX > st.right || e.clientY < st.top || e.clientY > st.bottom) return m;
+  if (TOOL === 'laser') m.laser = [(e.clientX - st.left) / st.width, (e.clientY - st.top) / st.height];
+  if (STATE.fxTilt !== false && !CALM.matches) {
+    const inside = (el, pad) => { const b = el.getBoundingClientRect(), u = (e.clientX - b.left) / b.width, v = (e.clientY - b.top) / b.height; return u >= -pad && u <= 1 + pad && v >= -pad && v <= 1 + pad ? [Math.min(1, Math.max(0, u)) - 0.5, Math.min(1, Math.max(0, v)) - 0.5] : null; };
+    const cards = [...document.querySelectorAll(TILT_CARDS)];
+    // the card already tilting keeps a small margin, so it can't flicker at its edge
+    for (const i of [TILT.i, ...cards.keys()]) {
+      const c = cards[i]; if (!c || c.closest('.wait')) continue;
+      const at = inside(c, i === TILT.i ? 0.03 : 0); if (at) { m.tilt = { i, x: at[0], y: at[1] }; break; }
+    }
+  }
+  if (STATE.fxFollow !== false && !$('slideStage').classList.contains('spotlight')) {
+    const lines = [...document.querySelectorAll(NOTE_LINES)], on = e.target.closest && e.target.closest('.point-box li, .ratio-row');
+    m.note = on ? lines.indexOf(on) : e.target.closest && e.target.closest('.point-box ul, .ratio-list') ? lines.findIndex(x => x.classList.contains('lit')) : -1; // between two lines the last one stays lit
+  }
+  return m;
+}
+function applyMouse(m) {
+  const lines = document.querySelectorAll(NOTE_LINES);
+  lines.forEach((x, i) => x.classList.toggle('lit', i === m.note));
+  $('slideStage').classList.toggle('pointing', m.note >= 0 && m.note < lines.length);
+  const el = m.tilt ? document.querySelectorAll(TILT_CARDS)[m.tilt.i] : null;
+  if (el && el !== TILT.el) { restTilt(); TILT.el = el; TILT.x = TILT.y = 0; }
+  TILT.i = el ? m.tilt.i : -1; TILT.tx = el ? m.tilt.x : 0; TILT.ty = el ? m.tilt.y : 0;
+  LASER = m.laser;
+  if (LASER) TRAIL.push([LASER[0], LASER[1], performance.now()]);
+  if (!MOUSE_RAF) MOUSE_RAF = requestAnimationFrame(mouseFrame);
+}
+function restTilt() { if (TILT.el) ['--tilt', '--shine', '--gx', '--gy'].forEach(k => TILT.el.style.removeProperty(k)); TILT.el = null; }
+function mouseFrame(now) {
+  MOUSE_RAF = 0;
+  let busy = false;
+  if (TILT.el) {
+    TILT.x += (TILT.tx - TILT.x) * 0.16; TILT.y += (TILT.ty - TILT.y) * 0.16;
+    const far = Math.hypot(TILT.tx - TILT.x, TILT.ty - TILT.y) > 0.002, h = Math.hypot(TILT.x, TILT.y);
+    if (TILT.i < 0 && !far) restTilt();
+    else {
+      const st = TILT.el.style;
+      st.setProperty('--tilt', h > 0.001 ? `${(-TILT.y).toFixed(4)} ${TILT.x.toFixed(4)} 0 ${(h * 17).toFixed(2)}deg` : 'none');
+      st.setProperty('--gx', ((TILT.x + 0.5) * 100).toFixed(1) + '%'); st.setProperty('--gy', ((TILT.y + 0.5) * 100).toFixed(1) + '%');
+      const was = +st.getPropertyValue('--shine') || 0, shine = was + ((TILT.i < 0 ? 0 : 1) - was) * 0.16;
+      st.setProperty('--shine', shine.toFixed(3));
+      busy = far || (TILT.i >= 0 && shine < 0.98);
+    }
+  }
+  if (TRAIL.length || LASER) { TRAIL = TRAIL.filter(p => now - p[2] < 650); drawInk(); busy = busy || TRAIL.length > 0; }
+  if (busy && !MOUSE_RAF) MOUSE_RAF = requestAnimationFrame(mouseFrame);
+}
+function sendMouse(m) { applyMouse(m); if (STAGE_CH && !IS_STAGE_ONLY) STAGE_CH.postMessage({ type: 'mouse', m }); }
+function sendInk() { if (STAGE_CH && !IS_STAGE_ONLY) STAGE_CH.postMessage({ type: 'ink', ink: INK, slide: INK_SLIDE }); }
+
+// The layer everything is drawn on. A redraw of the slide wipes it, so it goes back on top; marks belong to one slide
+function mountInk() {
+  const s = STATE.slides[STATE.active], stage = $('slideStage');
+  if ((s ? s.id : null) !== INK_SLIDE) { INK = []; DRAWING = null; TRAIL = []; INK_SLIDE = s ? s.id : null; }
+  let cv = stage.querySelector('.ink-layer');
+  if (!cv) { cv = document.createElement('canvas'); cv.className = 'ink-layer'; stage.appendChild(cv); }
+  syncTools(); drawInk();
+}
+function drawInk() {
+  const cv = document.querySelector('#slideStage .ink-layer'); if (!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (!W) return;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const c = cv.getContext('2d'); c.clearRect(0, 0, W, H); c.lineCap = c.lineJoin = 'round';
+  INK.forEach(k => {
+    const P = k.pts.map(p => [p[0] * W, p[1] * H]);
+    c.strokeStyle = k.color; c.lineWidth = W * 0.0048; c.shadowColor = 'rgba(0,0,0,0.75)'; c.shadowBlur = W * 0.005;
+    c.beginPath(); c.moveTo(P[0][0], P[0][1]);
+    if (P.length < 3) c.lineTo(P[P.length - 1][0] + 0.01, P[P.length - 1][1]);
+    else { for (let i = 1; i < P.length - 1; i++) c.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); c.lineTo(P[P.length - 1][0], P[P.length - 1][1]); }
+    c.stroke();
+  });
+  c.shadowBlur = 0; c.lineCap = 'butt'; // round ends would overlap and look like beads
+  const now = performance.now();
+  for (let i = 1; i < TRAIL.length; i++) {
+    const life = Math.max(0, 1 - (now - TRAIL[i][2]) / 650);
+    c.strokeStyle = `rgba(255,60,80,${(life * 0.75).toFixed(3)})`; c.lineWidth = W * 0.0075 * life + 0.5;
+    c.beginPath(); c.moveTo(TRAIL[i - 1][0] * W, TRAIL[i - 1][1] * H); c.lineTo(TRAIL[i][0] * W, TRAIL[i][1] * H); c.stroke();
+  }
+  if (LASER) {
+    const x = LASER[0] * W, y = LASER[1] * H, R = W * 0.016, g = c.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.22, 'rgba(255,90,105,1)'); g.addColorStop(0.45, 'rgba(255,40,70,0.45)'); g.addColorStop(1, 'rgba(255,40,70,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill();
+  }
+}
+// Hand-drawn lines and loops are tidied: nearly straight becomes straight, nearly round becomes an oval. Anything else stays as drawn
+function tidyStroke(pts) {
+  const P = pts.map(p => [p[0] * 16, p[1] * 9]), n = P.length, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  if (n < 4) return pts;
+  const A = P[0], B = P[n - 1], ab = d(A, B), len = P.reduce((t, p, i) => t + (i ? d(p, P[i - 1]) : 0), 0);
+  if (ab > 0.5 && P.every(p => Math.abs((B[0] - A[0]) * (A[1] - p[1]) - (A[0] - p[0]) * (B[1] - A[1])) / ab < ab * 0.045) && len < ab * 1.15) {
+    const flat = Math.abs(B[1] - A[1]) < ab * 0.06, y = (pts[0][1] + pts[n - 1][1]) / 2; // an underline comes out level
+    return flat ? [[pts[0][0], y], [pts[n - 1][0], y]] : [pts[0], pts[n - 1]];
+  }
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+  if (ab < len * 0.18 && rx > 0.15 && ry > 0.15 && P.every(p => Math.abs(Math.hypot((p[0] - cx) / rx, (p[1] - cy) / ry) - 1) < 0.27))
+    return Array.from({ length: 49 }, (_, i) => [(cx + rx * Math.cos(i / 48 * 2 * Math.PI)) / 16, (cy + ry * Math.sin(i / 48 * 2 * Math.PI)) / 9]);
+  return pts;
+}
+function setTool(t) {
+  TOOL = TOOL === t ? '' : t; DRAWING = null;
+  sendMouse({ tilt: null, note: -1, laser: null }); TRAIL = []; drawInk();
+  syncTools();
+  setStatus(TOOL === 'laser' ? '🔴 Laser on. Press L to turn it off.' : TOOL === 'pen' ? '✏️ Draw on the slide. Z takes back a mark, C clears, D turns it off.' : '');
+}
+function syncTools() {
+  const st = $('slideStage'); if (st) { st.classList.toggle('tool-laser', TOOL === 'laser'); st.classList.toggle('tool-pen', TOOL === 'pen'); }
+  document.querySelectorAll('[data-tool]').forEach(b => { b.classList.toggle('cyan', b.dataset.tool === TOOL); b.setAttribute('aria-pressed', b.dataset.tool === TOOL); });
+  if ($('penColors')) $('penColors').innerHTML = PEN_COLORS.map((c, i) => `<button type="button" class="pen-color${c === penColor() ? ' on' : ''}" style="background:${c}" aria-label="Pen color ${['gold', 'red', 'blue', 'white'][i]}" onclick="setPenColor(${i})"></button>`).join('');
+}
+function penColor() { return PEN_COLORS.includes(STATE.penColor) ? STATE.penColor : PEN_COLORS[0]; }
+function setPenColor(i) { STATE.penColor = PEN_COLORS[i]; saveState(); syncTools(); }
+function setFx(k, on) { STATE[k] = on; saveState(); sendMouse({ tilt: null, note: -1, laser: null }); }
+function clearInk() { INK = []; DRAWING = null; drawInk(); sendInk(); }
+function undoInk() { INK.pop(); DRAWING = null; drawInk(); sendInk(); }
+(function wireStage() {
+  const st = $('slideStage'); if (!st) return;
+  const at = e => { const b = st.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))]; };
+  st.addEventListener('pointerdown', e => {
+    if (TOOL !== 'pen' || e.button) return;
+    e.preventDefault(); st.setPointerCapture(e.pointerId);
+    DRAWING = { color: penColor(), pts: [at(e)] }; INK.push(DRAWING); drawInk(); sendInk();
+  });
+  st.addEventListener('pointermove', e => {
+    if (TOOL === 'pen') { // the card and notes hold still while you draw on them
+      if (DRAWING) { const p = at(e), q = DRAWING.pts[DRAWING.pts.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.002) { DRAWING.pts.push(p); drawInk(); sendInk(); } }
+      return;
+    }
+    if (e.pointerType !== 'mouse') return;
+    setPeek(!!e.target.closest('.slide-card-stack'));
+    sendMouse(readMouse(e));
+  });
+  const end = () => { if (!DRAWING) return; DRAWING.pts = tidyStroke(DRAWING.pts); DRAWING = null; drawInk(); sendInk(); };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  st.addEventListener('pointerleave', () => { if (TOOL === 'pen') return; setPeek(false); sendMouse({ tilt: null, note: -1, laser: null }); });
+  window.addEventListener('resize', drawInk);
+})();
 function hasPopOut(s) { return !!s && (!s.kind || s.kind === 'card' || s.kind === 'commander'); }
 function applyStep(s) {
   if (!s) return;
@@ -2672,7 +2849,7 @@ function renderEditor() {
 }
 
 function renderSlide() {
-  queueMicrotask(fitPointBoxes);
+  queueMicrotask(fitPointBoxes); queueMicrotask(mountInk);
   const stage = $('slideStage');
   const s = STATE.slides[STATE.active];
   const fullCol = s && (s.tech || s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group' || s.kind === 'swap');
@@ -3192,6 +3369,11 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && $('upModal').classList.contains('open')) closeUpgradeBuilder();
   else if (e.key === 's' || e.key === 'S') { e.preventDefault(); toggleSpotlight(); }
   else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); flipActiveCard(); }
+  else if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; // leave copy, undo and the like to the browser
+  else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); setTool('laser'); }
+  else if (e.key === 'd' || e.key === 'D') { e.preventDefault(); setTool('pen'); }
+  else if (e.key === 'c' || e.key === 'C') { e.preventDefault(); clearInk(); }
+  else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); undoInk(); }
   else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePresent(); }
   else if (e.key === '[') { e.preventDefault(); togglePane('left'); }
   else if (e.key === ']') { e.preventDefault(); togglePane('right'); }
@@ -3919,6 +4101,8 @@ if (IS_STAGE_ONLY) {
   if (STAGE_CH) {
     STAGE_CH.onmessage = ev => {
       const d = ev && ev.data;
+      if (d && d.type === 'mouse') { applyMouse(d.m); return; }
+      if (d && d.type === 'ink') { INK = d.ink; INK_SLIDE = d.slide; drawInk(); return; }
       if (d && d.type === 'peek') { PEEK = !!d.on; applySides(STATE.slides[0]); return; }
       if (!d || d.type !== 'sync' || !d.state) return;
       STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition;
@@ -3934,7 +4118,7 @@ if (IS_STAGE_ONLY) {
   }
   _renderSlideCore();
 } else {
-  if (STAGE_CH) STAGE_CH.onmessage = ev => { if (ev && ev.data && ev.data.type === 'hello') broadcastStage(); };
+  if (STAGE_CH) STAGE_CH.onmessage = ev => { if (ev && ev.data && ev.data.type === 'hello') { broadcastStage(); sendInk(); } };
   STATE.slides.forEach(upgradeOldNotes);
   renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]);
 }
