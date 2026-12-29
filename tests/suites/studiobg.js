@@ -67,7 +67,7 @@ open(r'${at('art-inbox/studio')}/broken.jpg','w').write('no')`]);
     ok('Export still saves a PNG', !!dl); await page.bringToFront();
     await (await page.$('#slideStage')).screenshot({ path: OUT('studiobg-slide.png') }); await page.selectOption('#bgGroup', ''); await page.waitForTimeout(300); await page.screenshot({ path: OUT('studiobg-page.png') });
     await page.click('#bgNote button'); ok('"Use the deck\'s" takes it off again', /studio\/pic-1\.webp/.test(await bg()) && await page.evaluate(() => !STATE.slides[1].bg));
-    // Two-sided cards: both sides on the slide, hovering brings the other one forward, here and in the pop-out
+    // Two-sided cards: both sides on the slide, a click brings the other one forward, here and in the pop-out
     await page.evaluate(() => {
       const pic = (n, c) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880"><rect width="630" height="880" rx="30" fill="#111"/><rect x="28" y="28" width="574" height="824" rx="14" fill="${c}"/><rect x="40" y="42" width="550" height="56" rx="20" fill="#eee"/><text x="60" y="82" font-size="36" font-family="serif">${n}</text></svg>`);
       const sc = { name: 'Disciple of Freyalise // Garden of Freyalise', type: 'Creature — Elf Druid', mana: '{3}{G}{G}{G}', cmc: 6, oracle: 'x', artist: 'A', set: 'S', colors: ['G'], backChecked: true };
@@ -81,10 +81,13 @@ open(r'${at('art-inbox/studio')}/broken.jpg','w').write('no')`]);
     await (await page.$('#slideStage')).screenshot({ path: OUT('studio-mdfc.png') });
     const st0 = await page.locator('.slide-card-stack').boundingBox();
     await page.mouse.move(st0.x + st0.width / 2, st0.y + st0.height / 2, { steps: 3 }); await page.waitForTimeout(450);
-    ok('hovering brings the back forward, in the pop-out too', await face(page) === 'back' && await face(stage) === 'back', [await face(page), await face(stage)]);
-    await (await page.$('#slideStage')).screenshot({ path: OUT('studio-mdfc-hover.png') });
-    await page.mouse.move(st0.x + 4, st0.y + st0.height - 4, { steps: 4 }); ok('the whole card area counts, no flicker at the edges', await face(page) === 'back');
-    await page.mouse.move(5, 5); await page.waitForTimeout(100); ok('moving away puts it back', await face(page) === 'front' && await face(stage) === 'front');
+    ok('hovering over the card changes nothing', await face(page) === 'front' && await face(stage) === 'front', [await face(page), await face(stage)]);
+    await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(450);
+    ok('a click brings the back forward, in the pop-out too', await face(page) === 'back' && await face(stage) === 'back', [await face(page), await face(stage)]);
+    await (await page.$('#slideStage')).screenshot({ path: OUT('studio-mdfc-flipped.png') });
+    await page.mouse.move(5, 5); await page.waitForTimeout(150); ok('and it stays when the mouse leaves', await face(page) === 'back');
+    await page.mouse.click(st0.x + st0.width / 2, st0.y + st0.height / 2); await page.waitForTimeout(450); ok('a second click brings the front back', await face(page) === 'front' && await face(stage) === 'front');
+    await page.mouse.move(5, 5);
     await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('f'); await page.waitForTimeout(100); ok('F keeps the back in front, in the pop-out too', await face(page) === 'back' && await face(stage) === 'back');
     await page.evaluate(() => { toggleSpotlight(); }); await page.waitForTimeout(450);
     ok('popped out it still fits on the slide', await page.evaluate(() => { const st = $('slideStage').getBoundingClientRect(); return [...document.querySelectorAll('.slide-card-frame')].every(x => { const r = x.getBoundingClientRect(); return r.top >= st.top && r.bottom <= st.bottom && r.left >= st.left; }); }));

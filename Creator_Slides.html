@@ -496,7 +496,7 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 }
 .slide-card-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Two-sided cards: the other side peeks out behind, high enough to read its name. Only the cards move, so the hover area stays put */
-.slide-card-stack { position: relative; width: 100%; max-width: 30.8cqi; aspect-ratio: 30.8 / 44; transition: transform 0.28s cubic-bezier(0.22,1,0.36,1); }
+.slide-card-stack { cursor: pointer; position: relative; width: 100%; max-width: 30.8cqi; aspect-ratio: 30.8 / 44; transition: transform 0.28s cubic-bezier(0.22,1,0.36,1); }
 .slide-card-stack .slide-card-frame { position: absolute; left: 0; bottom: 0; width: 90.5%; max-width: none; pointer-events: none; z-index: 2; transition: transform 0.34s cubic-bezier(0.22,1,0.36,1), filter 0.34s, box-shadow 0.28s; }
 .slide-card-stack:not(.swapped) .slide-card-frame.back, .slide-card-stack.swapped .slide-card-frame:not(.back) { transform: translate(10.5%, -12.6%); z-index: 1; filter: brightness(0.72); }
 .slide-stage.spotlight .slide-card-stack { transform: scale(1.13) translateX(2.4cqi); z-index: 12; }
@@ -1254,7 +1254,7 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
       <button class="btn small" onclick="stepSlide(1)" title="Next slide (→)">▶</button>
       <span class="dock-sep"></span>
       <button class="btn small" id="btnSpotlight" onclick="toggleSpotlight()" title="Zoom & highlight the card art for viewers (S)">🔍 Spotlight</button>
-      <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()" title="Keep the other side in front (F). Hovering the card shows it for a moment.">🔄 Flip</button>
+      <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()" title="Show the other side (F, or click the card)">🔄 Flip</button>
       <button class="btn small" id="btnZoom" onclick="toggleZoom()" title="Zoom in on the card's rules text (T)">🔎 Text</button>
       <button class="btn small" id="btnBanner" onclick="toggleBanner()" title="Slide in a name banner (B)">🏷️ Banner</button>
       <button class="btn small" id="btnVertical" onclick="setVideoOpt('vertical', !STATE.vertical)" title="Switch between wide and vertical 9:16 for Shorts">📱 9:16</button>
@@ -3524,22 +3524,16 @@ async function loadSlideImages() {
 
 // In-slide steps: card slides open popped out, image slides can reveal one card at a time.
 // These only switch classes, so the slide transition doesn't replay.
-// Two-sided cards show both sides. Flip (F) keeps the other side in front; hovering brings it forward for as long as the mouse is there
-let PEEK = false;
+// Two-sided cards show both sides. A click on the card, or Flip (F), brings the other side forward and it stays; hovering does nothing
 function cardFrameHTML(s) {
   const f = (img, cls, alt) => `<div class="slide-card-frame${cls}">${img ? `<img src="${esc(img)}" alt="${esc(alt)}">` : ''}</div>`;
   const names = s.sc.name.split(' // ');
   if (!s.sc.imgBack) return f(s.sc.img, '', s.sc.name);
-  return `<div class="slide-card-stack${!!s.flipped !== PEEK ? ' swapped' : ''}">${f(s.sc.img, '', names[0])}${f(s.sc.imgBack, ' back', names[1] || 'Back of ' + names[0])}</div>`;
+  return `<div class="slide-card-stack${s.flipped ? ' swapped' : ''}">${f(s.sc.img, '', names[0])}${f(s.sc.imgBack, ' back', names[1] || 'Back of ' + names[0])}</div>`;
 }
 function applySides(s) {
   const st = document.querySelector('#slideStage .slide-card-stack');
-  if (st) st.classList.toggle('swapped', !!(s && s.flipped) !== PEEK);
-}
-function setPeek(on) {
-  if (PEEK === on) return;
-  PEEK = on; applySides(STATE.slides[STATE.active]);
-  if (STAGE_CH && !IS_STAGE_ONLY) STAGE_CH.postMessage({ type: 'peek', on }); // the pop-out window has no mouse over it while you record
+  if (st) st.classList.toggle('swapped', !!(s && s.flipped));
 }
 // ---- Mouse effects on the slide: card tilt, notes that follow the mouse, laser pointer and pen ----
 // Positions are shares of the slide, so the pop-out window (sent the same thing) draws them at its own size.
@@ -3680,12 +3674,13 @@ function undoInk() { INK.pop(); DRAWING = null; drawInk(); sendInk(); }
       return;
     }
     if (e.pointerType !== 'mouse') return;
-    setPeek(!!e.target.closest('.slide-card-stack'));
     sendMouse(readMouse(e));
   });
   const end = () => { if (!DRAWING) return; DRAWING.pts = tidyStroke(DRAWING.pts); DRAWING = null; drawInk(); sendInk(); };
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
-  st.addEventListener('pointerleave', () => { if (TOOL === 'pen') return; setPeek(false); sendMouse({ tilt: null, note: -1, laser: null }); });
+  st.addEventListener('pointerleave', () => { if (TOOL === 'pen') return; sendMouse({ tilt: null, note: -1, laser: null }); });
+  // The pop-out window follows the main one, so only the main stage answers clicks
+  st.addEventListener('click', e => { if (TOOL !== 'pen' && !IS_STAGE_ONLY && e.target.closest('.slide-card-stack')) flipActiveCard(); });
   window.addEventListener('resize', drawInk);
 })();
 function hasPopOut(s) { return !!s && (!s.kind || s.kind === 'card' || s.kind === 'commander'); }
@@ -3702,7 +3697,6 @@ function applyStep(s) {
 }
 // Set where a slide starts when you land on it (d < 0 means stepping backwards)
 function arriveOn(s, d) {
-  setPeek(false);
   VX_ZOOM = false;
   if (!s) return;
   if (s.countNum) s.counted = d < 0;
@@ -3909,7 +3903,7 @@ async function drawStrip(ctx, s, x, width) {
   }
   stripGroups(s).forEach(([head, , list], i) => { label(head, x, 956 + i * 44); ctx.fillStyle = '#e8edf9'; ctx.font = '500 20px Inter, sans-serif'; ctx.fillText(list.join('  ·  '), x + 320, 956 + i * 44, width - 320); });
 }
-function flipActiveCard() { const s = STATE.slides[STATE.active]; if (!s || !s.sc || !s.sc.imgBack) return; s.flipped = !s.flipped; setPeek(false); saveState(); applySides(s); broadcastStage(); }
+function flipActiveCard() { const s = STATE.slides[STATE.active]; if (!s || !s.sc || !s.sc.imgBack) return; s.flipped = !s.flipped; saveState(); applySides(s); broadcastStage(); }
 
 function colorGlow(colors) {
   const map = { W: 'rgba(250,235,175,0.24)', U: 'rgba(56,189,248,0.26)', B: 'rgba(168,85,247,0.26)', R: 'rgba(248,113,113,0.26)', G: 'rgba(74,222,128,0.24)' };
@@ -5744,7 +5738,6 @@ if (IS_STAGE_ONLY) {
       if (d && d.type === 'mouse') { applyMouse(d.m); return; }
       if (d && d.type === 'ink') { INK = d.ink; INK_SLIDE = d.slide; drawInk(); return; }
       if (d && d.type === 'video') { takeVideo(d.v); fitPointBoxes(); return; }
-      if (d && d.type === 'peek') { PEEK = !!d.on; applySides(STATE.slides[0]); return; }
       if (!d || d.type !== 'sync' || !d.state) return;
       STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition;
       STATE.spotlight = d.state.spotlight; STATE.showCam = d.state.showCam; STATE.showSyn = d.state.showSyn;
