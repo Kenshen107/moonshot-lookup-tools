@@ -528,6 +528,14 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 
 .syn-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8cqi; padding-top: 0.8cqi; border-top: 1px solid rgba(255,255,255,0.1); font-size: 1.1cqi; color: #b5c0dc; }
 .syn-chips { display: flex; flex-wrap: wrap; gap: 0.6cqi; align-items: center; }
+/* The strip under a card's notes: labelled names, or pictures of cards in the deck that work with it */
+.syn-groups { display: flex; flex-wrap: wrap; gap: 0.5cqi 1.6cqi; align-items: center; }
+.syn-group { display: flex; flex-wrap: wrap; gap: 0.6cqi; align-items: center; }
+.syn-label { color: var(--gold); font-size: 0.95cqi; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.pair-card { display: flex; align-items: center; gap: 0.6cqi; padding: 0.3cqi 0.8cqi 0.3cqi 0.3cqi; border-radius: 0.6cqi; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f6; font-size: 1.05cqi; max-width: 17cqi; }
+.pair-card img { width: 3.4cqi; height: 4.75cqi; object-fit: cover; border-radius: 0.3cqi; flex: none; }
+.pair-list { display: flex; flex-direction: column; gap: 6px; }
+.pair-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; }
 .syn-chip { padding: 0.3cqi 0.8cqi; border-radius: 0.6cqi; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f6; font-size: 1.05cqi; }
 .brand-mark { font-family: 'Cinzel', serif; font-size: 1.1cqi; color: rgba(230,190,108,0.85); letter-spacing: 0.08em; }
 
@@ -929,6 +937,23 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <div id="edCardsMsg" role="status" style="color:var(--muted);font-size:0.78rem;line-height:1.4;"></div>
           </div>
           <div id="techPanel" style="display:none;flex-direction:column;gap:10px;"></div>
+          <div class="field" id="edStripField" style="display:none;">
+            <label for="edStrip">Strip under the notes (this slide)</label>
+            <select id="edStrip" onchange="setStrip(this.value)">
+              <option value="names">Commanders and often played with</option>
+              <option value="deck">Works with, in this deck</option>
+              <option value="off">No strip</option>
+            </select>
+            <div id="edPairs" style="display:none;flex-direction:column;gap:6px;">
+              <div class="pair-list" id="edPairList"></div>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="edPairAdd" list="pairNames" placeholder="Type a card from your list" aria-label="Card to add to the strip" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addPair(); }">
+                <datalist id="pairNames"></datalist>
+                <button type="button" class="btn small gold" onclick="addPair()">Add</button>
+              </div>
+              <div id="edPairMsg" role="status" style="color:var(--muted);font-size:0.78rem;line-height:1.4;"></div>
+            </div>
+          </div>
           <div class="field" id="edSwapField" style="display:none;">
             <label for="edNote">Why this swap (shown on the slide)</label>
             <textarea id="edNote" rows="3" placeholder="Your reason, in your words" oninput="updateField('note', this.value)"></textarea>
@@ -992,7 +1017,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <label><span>🔦 Notes light up under the mouse</span><input type="checkbox" id="chkFollow" checked onchange="setFx('fxFollow', this.checked); this.blur();"></label>
             <label style="cursor:default;"><span>✏️ Pen color</span><span id="penColors" style="display:flex;gap:7px;"></span></label>
             <label><span>📷 Webcam Safe Zone</span><input type="checkbox" id="chkCam" onchange="saveState(); renderSlide();"></label>
-            <label><span>🔗 EDHREC Synergy Footer</span><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"></label>
+            <label><span>🔗 Strip under card notes</span><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"></label>
           </div>
         </div>
         <div style="padding:10px;border-radius:9px;background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.22);font-size:0.74rem;line-height:1.45;color:#cbd5e1;">
@@ -2841,6 +2866,97 @@ function stepSlide(d) { if (!STATE.slides.length || stepInside(d)) return; STATE
 function moveSlide(i, d, ev) { ev.stopPropagation(); const j = i + d; if (j < 0 || j >= STATE.slides.length) return; const tmp = STATE.slides[i]; STATE.slides[i] = STATE.slides[j]; STATE.slides[j] = tmp; STATE.active = j; saveState(); renderAll(); }
 function removeSlide(i, ev) { if (ev) ev.stopPropagation(); STATE.slides.splice(i, 1); if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1); saveState(); renderAll(); }
 function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; if (s.tech && k === 'title') s.tech.kicker = v; if (k === 'good' || k === 'why') { s._userEdited = true; s.spot = false; } saveState(); if (k === 'cardText') return; renderSlide(); renderList(); }
+// ---- The strip under a card's notes (2026-12-29, owner: label the names, allow removing it, or list cards from the deck) ----
+const PAIR_MAX = 4;
+const stripSlide = s => !!s && !s.tech && !!s.sc && (!s.kind || s.kind === 'card');
+const stripMode = s => s.strip === 'deck' || s.strip === 'off' ? s.strip : 'names';
+// The cards you can pick from: the loaded deck, and any card with its own slide
+function pairPool() {
+  const pool = new Map();
+  const add = c => { if (c && c.name && !pool.has(c.name.toLowerCase())) pool.set(c.name.toLowerCase(), { name: c.name, img: c.img || '' }); };
+  ((STATE.fullDeck && STATE.fullDeck.cards) || []).forEach(add);
+  STATE.slides.forEach(x => { if (x.sc) add(x.sc); (x.cards || []).forEach(add); });
+  return pool;
+}
+// A first guess: EDHREC's partners for this card that are really in your list
+function suggestPairs(s) {
+  const pool = pairPool(), own = (s.sc.name || '').toLowerCase(), e = s.edh || {};
+  return [...(e.topSynergies || []), ...(e.topCommanders || [])].map(x => pool.get((x.name || '').toLowerCase()))
+    .filter((c, i, all) => c && c.name.toLowerCase() !== own && all.indexOf(c) === i).slice(0, PAIR_MAX);
+}
+function setStrip(mode) {
+  const s = STATE.slides[STATE.active]; if (!stripSlide(s)) return;
+  s.strip = mode;
+  if (mode === 'deck' && !s.pairs) { const found = suggestPairs(s); if (found.length) s.pairs = found; }
+  if (mode !== 'off' && STATE.showSyn === false) { STATE.showSyn = true; if ($('chkSyn')) $('chkSyn').checked = true; }
+  saveState(); renderSlide(); renderEditor();
+}
+function addPair() {
+  const s = STATE.slides[STATE.active]; if (!stripSlide(s)) return;
+  const typed = ($('edPairAdd').value || '').trim().toLowerCase(), pool = pairPool(), msg = $('edPairMsg'), have = s.pairs || [];
+  if (!typed) return;
+  const near = [...pool.keys()].filter(k => k.startsWith(typed));
+  const c = pool.get(typed) || (near.length === 1 ? pool.get(near[0]) : null);
+  if (!c) { msg.textContent = near.length ? 'More than one card starts like that. Keep typing.' : 'That card is not in your list. Load the deck or give it a slide first.'; return; }
+  if (have.some(p => p.name === c.name)) { msg.textContent = c.name + ' is already there.'; return; }
+  if (have.length >= PAIR_MAX) { msg.textContent = `The strip holds ${PAIR_MAX} cards. Take one out first.`; return; }
+  s.pairs = [...have, c]; $('edPairAdd').value = '';
+  saveState(); renderSlide(); renderEditor();
+}
+function removePair(i) {
+  const s = STATE.slides[STATE.active]; if (!stripSlide(s)) return;
+  s.pairs = (s.pairs || []).filter((_, n) => n !== i);
+  saveState(); renderSlide(); renderEditor();
+}
+function renderStripEditor(s) {
+  const show = stripSlide(s);
+  $('edStripField').style.display = show ? '' : 'none';
+  if (!show) return;
+  const mode = stripMode(s), pairs = s.pairs || [];
+  $('edStrip').value = mode;
+  $('edPairs').style.display = mode === 'deck' ? 'flex' : 'none';
+  $('edPairList').innerHTML = pairs.map((c, i) => `<div class="pair-row"><span>${esc(c.name)}</span><button type="button" class="btn small" onclick="removePair(${i})" aria-label="Remove ${escA(c.name)}">✕</button></div>`).join('');
+  $('pairNames').innerHTML = [...pairPool().values()].map(c => `<option value="${escA(c.name)}"></option>`).join('');
+  $('edPairMsg').textContent = pairs.length ? '' : 'No cards yet, so this slide shows no strip. Add up to four.';
+}
+// What the strip holds: [label, names] groups, or the chosen cards
+function stripGroups(s) {
+  const e = s.edh || {}, names = (list, n) => (list || []).slice(0, n).map(c => c.name);
+  return [['Commanders that play this', '👑', names(e.topCommanders, 3)], ['Often played with', '⚡', names(e.topSynergies, 2)]].filter(g => g[2].length);
+}
+function stripHtml(s) {
+  const mode = stripMode(s);
+  if (!STATE.showSyn || mode === 'off') return '';
+  let body;
+  if (mode === 'deck') {
+    const pairs = s.pairs || [];
+    if (!pairs.length) return '';
+    body = `<div class="syn-group"><span class="syn-label">Works with, in this deck</span>${pairs.map(c => `<span class="pair-card">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}">` : ''}<span>${esc(c.name)}</span></span>`).join('')}</div>`;
+  } else body = stripGroups(s).map(([label, icon, list]) => `<div class="syn-group"><span class="syn-label">${label}</span>${list.map(n => `<span class="syn-chip">${icon} ${esc(n)}</span>`).join('')}</div>`).join('');
+  return `<div class="syn-footer"><div class="syn-groups">${body}</div><span class="brand-mark">SPELLSLINGERDUELS.APP</span></div>`;
+}
+// The same strip on the exported picture
+async function drawStrip(ctx, s, x, width) {
+  const mode = stripMode(s);
+  if (!STATE.showSyn || mode === 'off' || !stripSlide(s)) return;
+  const label = (text, lx, ly) => { ctx.fillStyle = '#e6be6c'; ctx.font = '700 18px Inter, sans-serif'; ctx.fillText(text.toUpperCase(), lx, ly); };
+  if (mode === 'deck') {
+    const pairs = s.pairs || [];
+    if (!pairs.length) return;
+    label('Works with, in this deck', x, 946);
+    const each = width / PAIR_MAX;
+    for (let i = 0; i < pairs.length; i++) {
+      const cx = x + i * each; let tx = cx;
+      if (pairs[i].img) { try { const im = await mustPic(pairs[i].img); ctx.drawImage(im, cx, 958, 66, 92); tx = cx + 76; } catch (e) {} }
+      ctx.fillStyle = '#e8edf9'; ctx.font = '500 20px Inter, sans-serif';
+      const room = cx + each - tx - 12, lines = [''];
+      pairs[i].name.split(' ').forEach(w => { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (ctx.measureText(t).width > room && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; });
+      lines.slice(0, 3).forEach((l, n, all) => ctx.fillText(l, tx, 1010 - (all.length - 1) * 12 + n * 24, room));
+    }
+    return;
+  }
+  stripGroups(s).forEach(([head, , list], i) => { label(head, x, 956 + i * 44); ctx.fillStyle = '#e8edf9'; ctx.font = '500 20px Inter, sans-serif'; ctx.fillText(list.join('  ·  '), x + 320, 956 + i * 44, width - 320); });
+}
 function flipActiveCard() { const s = STATE.slides[STATE.active]; if (!s || !s.sc || !s.sc.imgBack) return; s.flipped = !s.flipped; setPeek(false); saveState(); applySides(s); broadcastStage(); }
 
 function colorGlow(colors) {
@@ -2924,6 +3040,7 @@ function renderEditor() {
   $('techPanel').style.display = s.tech ? 'flex' : 'none';
   if (s.tech) renderTechEditor(s.tech);
   $('edCards').value = s.cardText || '';
+  renderStripEditor(s);
   $('edReveal').checked = !!s.reveal;
   if (isImg) $('edCardsMsg').textContent = s.cardMsg || '';
   if ($('edScript')) $('edScript').value = s.script || '';
@@ -3127,8 +3244,6 @@ function renderSlide() {
   const saltMain = s.cmdSyn != null ? `+${Math.round(s.cmdSyn * 100)}%` : (s.edh && s.edh.salt != null ? `${s.edh.salt.toFixed(2)} / 4.0` : '—');
   const saltLbl = s.cmdSyn != null ? '⚡ Commander Synergy' : '🧂 Salt / Rank';
   const saltSub = s.cmdSyn != null ? `with ${s.cmdName || 'Commander'}` : (s.sc.edhrecRank ? `EDHREC Rank #${s.sc.edhrecRank.toLocaleString()}` : 'Salt Score');
-  const synList = (s.edh && s.edh.topCommanders || []).slice(0, 3).map(c => `<span class="syn-chip">👑 ${esc(c.name)}</span>`).join('');
-  const cardSyn = (s.edh && s.edh.topSynergies || []).slice(0, 2).map(c => `<span class="syn-chip">⚡ ${esc(c.name)}</span>`).join('');
 
   stage.innerHTML = `${backdropHTML(s.sc)}
     <div class="slide-left">
@@ -3150,7 +3265,7 @@ function renderSlide() {
         <div class="point-box"><div><h3>${esc(headL)}</h3><ul>${goodPts.map(ptLi).join('')}</ul></div></div>
         <div class="point-box"><div><h3>${esc(headR)}</h3><ul>${whyPts.map(ptLi).join('')}</ul></div></div>
       </div>
-      ${STATE.showSyn ? `<div class="syn-footer"><div class="syn-chips">${synList}${cardSyn}</div><span class="brand-mark">SPELLSLINGERDUELS.APP</span></div>` : ''}
+      ${stripHtml(s)}
     </div>
     ${STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : ''}`;
 }
@@ -3700,6 +3815,7 @@ async function exportSlidePNG() {
   });
   ctx.fillStyle = 'rgba(230,190,108,0.85)'; ctx.font = '700 22px Cinzel, Georgia, serif';
   ctx.fillText('SPELLSLINGERDUELS.APP', 1530, 1025);
+  await drawStrip(ctx, s, rx, 1530 - rx - 24);
   save();
 }
 
