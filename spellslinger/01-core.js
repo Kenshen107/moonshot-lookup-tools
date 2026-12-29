@@ -232,7 +232,14 @@ async function sfJSON(url, opts) {
 }
 
 // ---- Card cache: only the fields the game needs, saved between visits ----
+// Scryfall's older card pictures (small, large, art_crop, border_crop JPEGs) stop on 2027-01-01; "normal" lives on under another name
+// (scryfall.com/blog/new-webp-images-jpeg-deprecations-237). Old addresses, saved ones too, are rewritten to the files that stay.
+const PIC_RE = /^https:\/\/cards\.scryfall\.io\/([a-z_]+)\/((?:front|back)\/[^?.]+)\.(?:jpg|png|webp)(\?.*)?$/;
+const PIC_NEW = { small: 'thumb', normal: 'grid', large: 'display', png: 'display', art_crop: 'art', border_crop: 'crop' };
+function newPic(u) { const m = PIC_RE.exec(u || ''); return m && PIC_NEW[m[1]] ? `https://cards.scryfall.io/${PIC_NEW[m[1]]}/${m[2]}.webp${m[3] || ''}` : u || null; }
+function picUri(uris, size) { return uris ? newPic(uris[PIC_NEW[size]] || uris[size] || uris.jpeg) : null; } // size by its old name
 const CARDS = new Map(Object.entries(store.get('cards', {})));
+CARDS.forEach(c => [c, c && c.back].forEach(f => { if (f) { f.img = newPic(f.img); f.imgS = newPic(f.imgS); } }));
 let cardsDirty = false;
 function persistCards() {
     if (!cardsDirty) return;
@@ -259,7 +266,7 @@ function slimFace(c, face, n) {
         id: n ? `${c.id}-b` : c.id, name: face.name || c.name, fullName: c.name, cost: face.mana_cost || (n ? '' : c.mana_cost) || '',
         cmc: ['split', 'adventure', 'modal_dfc'].includes(c.layout) ? manaValueOf(face.mana_cost) : (c.cmc || 0),
         type: face.type_line || c.type_line || '', text: face.oracle_text || '', power: face.power, toughness: face.toughness,
-        colors: face.colors || c.colors || [], ci: c.color_identity || [], img: img.normal || null, imgS: img.small || null,
+        colors: face.colors || c.colors || [], ci: c.color_identity || [], img: picUri(img, 'normal'), imgS: picUri(img, 'small'),
         rarity: c.rarity, set: c.set, num: c.collector_number, setName: c.set_name, layout: c.layout, loyalty: face.loyalty ?? c.loyalty,
         defense: face.defense ?? c.defense,
         legal: { modern: L.modern, commander: L.commander },

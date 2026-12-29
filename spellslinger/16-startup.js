@@ -63,4 +63,15 @@ async function autoTest() {
     }
 }
 
+// A card picture that doesn't load tries the other files Scryfall keeps before anything else reacts to it
+document.addEventListener('error', e => {
+    const im = e.target; if (!im || im.tagName !== 'IMG') return;
+    const m = PIC_RE.exec(im.getAttribute('src') || ''); if (!m || /^(art|art_crop|crop|border_crop)$/.test(m[1])) return;
+    const tried = (im.dataset.tried || '').split(' ').concat(m[1]), next = ['grid', 'display', 'normal'].find(s => !tried.includes(s));
+    im.dataset.tried = next ? tried.join(' ') : '';
+    if (!next) return;
+    e.stopImmediatePropagation();
+    im.src = `https://cards.scryfall.io/${next}/${m[2]}.${next === 'normal' ? 'jpg' : 'webp'}${m[3] || ''}`;
+}, true);
+
 init();
