@@ -385,6 +385,13 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
   background: #0c101d;
 }
 .slide-card-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Two-sided cards: the other side peeks out behind, high enough to read its name. Only the cards move, so the hover area stays put */
+.slide-card-stack { position: relative; width: 100%; max-width: 30.8cqi; aspect-ratio: 30.8 / 44; transition: transform 0.28s cubic-bezier(0.22,1,0.36,1); }
+.slide-card-stack .slide-card-frame { position: absolute; left: 0; bottom: 0; width: 90.5%; max-width: none; pointer-events: none; z-index: 2; transition: transform 0.34s cubic-bezier(0.22,1,0.36,1), filter 0.34s, box-shadow 0.28s; }
+.slide-card-stack:not(.swapped) .slide-card-frame.back, .slide-card-stack.swapped .slide-card-frame:not(.back) { transform: translate(10.5%, -12.6%); z-index: 1; filter: brightness(0.72); }
+.slide-stage.spotlight .slide-card-stack { transform: scale(1.13) translateX(2.4cqi); z-index: 12; }
+.slide-stage.spotlight .slide-card-stack:not(.swapped) .slide-card-frame:not(.back), .slide-stage.spotlight .slide-card-stack.swapped .slide-card-frame.back { transform: none; z-index: 2; }
+.slide-stage.spotlight .slide-card-stack:not(.swapped) .slide-card-frame.back, .slide-stage.spotlight .slide-card-stack.swapped .slide-card-frame:not(.back) { transform: translate(10.5%, -12.6%); z-index: 1; box-shadow: 0 2.2cqi 5cqi rgba(0,0,0,0.85), 0 0 0 2px rgba(230,190,108,0.48); }
 .slide-rank {
   display: inline-block; padding: 0.3cqi 1.15cqi; border-radius: 999px; font-family: 'Cinzel', serif; font-weight: 800; font-size: 1.45cqi;
   background: linear-gradient(180deg, #f7dc96, #c89235); color: #160f04;
@@ -828,7 +835,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <button class="btn small" onclick="stepSlide(1)" title="Next slide (→)">▶</button>
       <span class="dock-sep"></span>
       <button class="btn small" id="btnSpotlight" onclick="toggleSpotlight()" title="Zoom & highlight the card art for viewers (S)">🔍 Spotlight</button>
-      <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()" title="Flip double-faced card (F)">🔄 Flip</button>
+      <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()" title="Keep the other side in front (F). Hovering the card shows it for a moment.">🔄 Flip</button>
       <span class="dock-sep"></span>
       <button class="btn small" id="recTimerBtn" onclick="toggleRecTimer()" title="Start/Stop Recording Timer — auto-stamps YouTube chapters as you advance slides!"><span class="rec-dot"></span><span id="recTimerTxt">00:00</span></button>
     </div>
@@ -2184,14 +2191,16 @@ async function fetchEdhrecCommander(name) {
 // Lazy-enrich a card slide with live Scryfall + EDHREC when viewed. A slide whose EDHREC lookup failed tries again each time it is opened.
 const ENRICHING = new WeakSet(); // not kept on the slide: a saved "loading" mark would stop it ever trying again
 async function enrichSlideIfNeeded(s) {
-  if (!s || s.kind !== 'card' || (s._enriched && s.edh) || ENRICHING.has(s) || !s.sc) return;
+  if (!s || s.kind !== 'card' || ENRICHING.has(s) || !s.sc) return;
+  const needBack = / \/\/ /.test(s.sc.name) && !s.sc.imgBack && !s.sc.backChecked; // full-deck slides start with the front picture only
+  if (s._enriched && s.edh && !needBack) return;
   ENRICHING.add(s);
   try {
     const [sc, edh] = await Promise.all([
-      s.sc.artist && s.sc.img ? Promise.resolve(s.sc) : fetchScryfallCard(s.sc.name).catch(() => s.sc),
-      fetchEdhrecCard(s.sc.name).catch(() => null)
+      s.sc.artist && s.sc.img && !needBack ? Promise.resolve(s.sc) : fetchScryfallCard(s.sc.name).then(c => Object.assign(c, { backChecked: true })).catch(() => s.sc),
+      s._enriched && s.edh ? Promise.resolve(s.edh) : fetchEdhrecCard(s.sc.name).catch(() => null)
     ]);
-    if (s._enriched && !edh) return; // still no numbers: leave the slide as it is
+    if (s._enriched && !edh && !sc.imgBack) return; // still no numbers: leave the slide as it is
     s.sc = Object.assign({}, s.sc, sc);
     if (edh) s.edh = edh;
     if (!s._userEdited) {
@@ -2441,18 +2450,37 @@ async function loadSlideImages() {
 
 // In-slide steps: card slides open popped out, image slides can reveal one card at a time.
 // These only switch classes, so the slide transition doesn't replay.
+// Two-sided cards show both sides. Flip (F) keeps the other side in front; hovering brings it forward for as long as the mouse is there
+let PEEK = false;
+function cardFrameHTML(s) {
+  const f = (img, cls, alt) => `<div class="slide-card-frame${cls}">${img ? `<img src="${esc(img)}" alt="${esc(alt)}">` : ''}</div>`;
+  const names = s.sc.name.split(' // ');
+  if (!s.sc.imgBack) return f(s.sc.img, '', s.sc.name);
+  return `<div class="slide-card-stack${!!s.flipped !== PEEK ? ' swapped' : ''}" onpointermove="if (event.pointerType === 'mouse') setPeek(true)" onpointerleave="setPeek(false)">${f(s.sc.img, '', names[0])}${f(s.sc.imgBack, ' back', names[1] || 'Back of ' + names[0])}</div>`;
+}
+function applySides(s) {
+  const st = document.querySelector('#slideStage .slide-card-stack');
+  if (st) st.classList.toggle('swapped', !!(s && s.flipped) !== PEEK);
+}
+function setPeek(on) {
+  if (PEEK === on) return;
+  PEEK = on; applySides(STATE.slides[STATE.active]);
+  if (STAGE_CH && !IS_STAGE_ONLY) STAGE_CH.postMessage({ type: 'peek', on }); // the pop-out window has no mouse over it while you record
+}
 function hasPopOut(s) { return !!s && (!s.kind || s.kind === 'card' || s.kind === 'commander'); }
 function applyStep(s) {
   if (!s) return;
   document.querySelectorAll('#slideStage .ci-grid img').forEach((img, i) => img.classList.toggle('wait', !!s.reveal && i >= (s.shown || 0)));
   const inCol = document.querySelector('#slideStage .sw-col.in');
   if (inCol) inCol.classList.toggle('wait', !!s.reveal && !s.shown);
+  applySides(s);
   const spot = hasPopOut(s) && !!(STATE.spotlight || s.spot);
   $('slideStage').classList.toggle('spotlight', spot);
   if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', spot);
 }
 // Set where a slide starts when you land on it (d < 0 means stepping backwards)
 function arriveOn(s, d) {
+  setPeek(false);
   if (!s) return;
   if (s.kind === 'images') s.shown = d < 0 ? (s.cards || []).length : 0;
   if (s.kind === 'swap') s.shown = d < 0 ? 1 : 0;
@@ -2555,7 +2583,7 @@ function stepSlide(d) { if (!STATE.slides.length || stepInside(d)) return; STATE
 function moveSlide(i, d, ev) { ev.stopPropagation(); const j = i + d; if (j < 0 || j >= STATE.slides.length) return; const tmp = STATE.slides[i]; STATE.slides[i] = STATE.slides[j]; STATE.slides[j] = tmp; STATE.active = j; saveState(); renderAll(); }
 function removeSlide(i, ev) { if (ev) ev.stopPropagation(); STATE.slides.splice(i, 1); if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1); saveState(); renderAll(); }
 function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; if (s.tech && k === 'title') s.tech.kicker = v; if (k === 'good' || k === 'why') { s._userEdited = true; s.spot = false; } saveState(); if (k === 'cardText') return; renderSlide(); renderList(); }
-function flipActiveCard() { const s = STATE.slides[STATE.active]; if (!s || !s.sc || !s.sc.imgBack) return; s.flipped = !s.flipped; saveState(); renderSlide(); }
+function flipActiveCard() { const s = STATE.slides[STATE.active]; if (!s || !s.sc || !s.sc.imgBack) return; s.flipped = !s.flipped; setPeek(false); saveState(); applySides(s); broadcastStage(); }
 
 function colorGlow(colors) {
   const map = { W: 'rgba(250,235,175,0.24)', U: 'rgba(56,189,248,0.26)', B: 'rgba(168,85,247,0.26)', R: 'rgba(248,113,113,0.26)', G: 'rgba(74,222,128,0.24)' };
@@ -2675,13 +2703,12 @@ function renderSlide() {
   const headR = s.headR || '🎯 Why Play It In Your Deck';
 
   if (s.kind === 'commander') {
-    const img = (s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img;
     const ce = s.cmdEdh || {}, an = s.analysis || {};
     const top5 = (an.top5 || []).slice(0, 5);
     const sigHTML = top5.length ? `<div class="showcase-band"><h4>🔥 Top Signature Synergy Cards In This 99</h4><div class="sig-row">${top5.map(c => `<div class="sig-card">${c.img ? `<img src="${esc(c.img)}" alt="">` : ''}<div class="sig-card-txt"><strong>${esc(c.name)}</strong><span>${c.syn != null ? '+' + Math.round(c.syn * 100) + '% syn' : (c.usd ? '$' + c.usd.toFixed(2) : '')}</span></div></div>`).join('')}</div></div>` : '';
     stage.innerHTML = `${backdropHTML(s.sc)}
       <div class="slide-left">
-        <div class="slide-card-frame"><img src="${esc(img)}" alt="${esc(s.sc.name)}"></div>
+        ${cardFrameHTML(s)}
         <div class="slide-artist">${s.sc.artist ? `Art by ${esc(s.sc.artist)}` : ''}${s.sc.set ? ` · ${esc(s.sc.set)}` : ''}</div>
       </div>
       <div class="slide-right">
@@ -2824,7 +2851,6 @@ function renderSlide() {
   }
 
   // Standard Card Breakdown Slide
-  const img = (s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img;
   const tcg = (s.edh && s.edh.tcgPrice) || s.sc.usd;
   const ck = s.edh && s.edh.ckPrice;
   const priceMain = tcg ? `$${Number(tcg).toFixed(2)}` : '—';
@@ -2840,7 +2866,7 @@ function renderSlide() {
 
   stage.innerHTML = `${backdropHTML(s.sc)}
     <div class="slide-left">
-      <div class="slide-card-frame">${img ? `<img src="${esc(img)}" alt="${esc(s.sc.name)}">` : ''}</div>
+      ${cardFrameHTML(s)}
       <div class="slide-artist">${s.sc.artist ? `Art by ${esc(s.sc.artist)}` : ''}${s.sc.set ? ` · ${esc(s.sc.set)}` : ''}</div>
     </div>
     <div class="slide-right">
@@ -3259,10 +3285,18 @@ async function exportSlidePNG() {
   const rx = hasCard ? 656 : 86, fullW = hasCard ? 1180 : 1748;
   if (hasCard && s.sc && s.sc.img) {
     try {
-      const im = new Image(); im.crossOrigin = 'anonymous';
-      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = (s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img; });
-      ctx.save(); ctx.beginPath(); ctx.roundRect(78, 120, 520, 726, 26); ctx.clip(); ctx.drawImage(im, 78, 120, 520, 726); ctx.restore();
-      ctx.strokeStyle = 'rgba(230,190,108,0.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(78, 120, 520, 726, 26); ctx.stroke();
+      const side = async (src, x, y, w, h, dim) => {
+        const im = new Image(); im.crossOrigin = 'anonymous';
+        await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = src; });
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 26); ctx.clip(); ctx.drawImage(im, x, y, w, h);
+        if (dim) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x, y, w, h); }
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(230,190,108,0.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(x, y, w, h, 26); ctx.stroke();
+      };
+      if (s.sc.imgBack) { // both sides, like on the slide
+        await side(s.flipped ? s.sc.img : s.sc.imgBack, 128, 120, 470, 656, true).catch(() => {});
+        await side(s.flipped ? s.sc.imgBack : s.sc.img, 78, 190, 470, 656);
+      } else await side(s.sc.img, 78, 120, 520, 726);
       ctx.fillStyle = 'rgba(210,218,240,0.72)'; ctx.font = '500 22px Inter, sans-serif';
       ctx.fillText(`${s.sc.artist ? 'Art by ' + s.sc.artist : ''} · ${s.sc.set || ''}`, 78, 886);
     } catch (e) {}
@@ -3885,10 +3919,11 @@ if (IS_STAGE_ONLY) {
   if (STAGE_CH) {
     STAGE_CH.onmessage = ev => {
       const d = ev && ev.data;
+      if (d && d.type === 'peek') { PEEK = !!d.on; applySides(STATE.slides[0]); return; }
       if (!d || d.type !== 'sync' || !d.state) return;
       STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition;
       STATE.spotlight = d.state.spotlight; STATE.showCam = d.state.showCam; STATE.showSyn = d.state.showSyn;
-      const next = d.state.slide, key = x => JSON.stringify([d.state.title, d.state.theme, d.state.showCam, d.state.showSyn, Object.assign({}, x, { shown: 0, spot: false })]);
+      const next = d.state.slide, key = x => JSON.stringify([d.state.title, d.state.theme, d.state.showCam, d.state.showSyn, Object.assign({}, x, { shown: 0, spot: false, flipped: false })]);
       const onlyStep = next && key(next) === stageKey;
       stageKey = next ? key(next) : '';
       STATE.slides = next ? [next] : [];
