@@ -1362,7 +1362,7 @@ function cardNotes(sc) {
     K('indestructible', 6, 'Indestructible: damage and "destroy" effects don\'t kill it.');
     if (f.kw.has('indestructible') && !con.some(x => /toughness loss/.test(x.s))) C(4, 'Exile, bounce, sacrifice and toughness loss still get around indestructible.');
     if (f.kw.has('deathtouch')) G(5, 'Deathtouch: it can trade with a creature of any size, so people don\'t like attacking into it.');
-    K('lifelink', 4, 'Lifelink: every hit pads your life total.');
+    K('lifelink', 4, 'Lifelink: every hit pads your life total, which buys you time and can be spent as a resource.');
     K('vigilance', 3, 'Vigilance: it can attack and still be there to block.');
     K('flying', 4, 'Flying: most creatures can\'t block it.');
     K('menace', 3, 'Menace: it takes two creatures to block it.');
@@ -1580,6 +1580,24 @@ function cardNotes(sc) {
     if (has(/loses? all abilities[^.]*base power and toughness/)) G(9, 'Shrinks a whole attack and switches off every ability on those creatures for the turn.'.replace('a whole attack', /target player/.test(t) ? 'a whole team' : 'its target').replace('every ability on those creatures', /target player/.test(t) ? 'its abilities' : 'its abilities'));
     if (f.instant && has(/destroy up to two target|destroy two target/)) G(8, 'Two answers from one card.');
   }
+  // A sacrifice paid as a cost (Momentous Fall): it happens while you cast the spell, so nobody can respond to it
+  if (f.spell && has(/as an additional cost to cast ~, (?:you may )?sacrifice [^.]*\bcreatures?\b/)) {
+    G(9, 'The sacrifice is a cost, paid as you cast it. Nobody can respond by removing that creature first.');
+    if (f.instant) G(8, 'Cast it in response to removal: that creature was leaving anyway, and now you get paid for it.');
+    F(9, 'Sets off "when this dies" abilities right when you need them.');
+  }
+  // Life gain is always worth a mention, even as a bonus
+  const gains = f.lines.map(l => l.replace(/\bif you would gain life[^.]*\.?|\b(?:whenever|when|if) you gain(?:ed)? [^,.]*,?/g, '')).join('\n').match(/(?:^|[^a-z])(?:you (?:may )?gain|(?:and|then|,) gain|you [^.\n]*? and gain) (\d+|x|half x|twice x|that much|twice that much)? ?life(?: equal to ([^.\n]*)| for each [^.\n]*)?/);
+  let life = '';
+  if (gains) {
+    const n = Number(gains[1]), by = gains[2] || '';
+    life = /toughness/.test(by) ? 'The life gain is no small bonus: 8 toughness is 8 life, to survive on or to spend.'
+      : f.modal && f.lines.some(l => /^•/.test(l) && l.includes('gain')) ? 'The life gain option matters too: life keeps you in the game, and you can spend it as a resource.'
+      : n > 0 && n < 3 ? `The ${n} life adds up. A higher life total buys you time, and you can spend it as a resource.`
+      : n > 0 ? `${n} life is a real bonus: it buys you time, and you can spend it as a resource.`
+      : 'The life gain can be big. A high life total buys you time, and you can spend it as a resource.';
+  } else if (has(/(?:equipped creature|enchanted creature|creatures you control|target creature)[^.\n]* (?:has|have|gains?) [^.\n]*lifelink/)) life = 'Lifelink turns damage into life, which buys you time and can be spent as a resource.';
+  if (life) G(5, life);
   // --- Costs and catches ---
   if ((m = t.match(/as an additional cost to cast ~, ([^.]*)/)) && !/^(?:you may|choose|behold|reveal)/.test(m[1])) C(8, `Extra cost: ${plainSymbols(m[1].toUpperCase().match(/\{[^}]+\}/) ? m[1].replace(/\{[^}]+\}/g, z => z.toUpperCase()) : m[1]).replace(/~/g, 'this').replace(/\bx\b/g, 'X')}. You don't get that back if the spell is countered.`);
   if (has(/you lose (?:half your life|life equal to|\d+ life|x life)|pay (?:\d+|x|any amount of|half your) life/) && !has(/ward—pay|as an additional cost|if you don't, it enters tapped/)) C(6, 'It costs you life, so keep an eye on your total.');
@@ -1592,7 +1610,8 @@ function cardNotes(sc) {
   if (f.instant && !good.some(x => /Instant/.test(x.s)) && !has(/counter target/) && !/^add \{/.test(t)) G(4, 'Instant: you can cast it on any player\'s turn, even in response to something.');
   if (N >= 6 && !f.x && !has(/costs? \{?[^.]*less|without paying|affinity|convoke|cycling|foretell|delve/)) C(N >= 7 ? 7 : 5, `${N} mana is usually your whole turn.`);
   const top = (a, n) => a.sort((x, y) => y.p - x.p).slice(0, n).map(x => x.s);
-  return { good: top(good, 4), fit: top(fit, 2).filter(x => x), con: top(con, 3), facts: f };
+  const best = top(good, 4); if (life && !best.includes(life)) best[best.length - 1] = life; // life gain always gets its line
+  return { good: best, fit: top(fit, 2).filter(x => x), con: top(con, 3), facts: f };
 }
 // The commander's own cost reduction, only when it plainly applies to this card
 function commanderDiscountNote(sc, cmdSc, cmdName) {
@@ -1636,7 +1655,7 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   if (/without paying (its|their) mana cost|\bcascade\b|\bdiscover\b|\bparadigm\b/.test(txt)) roles.push('Free Spells');
   if (/\bparadigm\b|\brebound\b|at the beginning of (your|each) (upkeep|first main|combat|end step)/.test(txt)) roles.push('Repeatable Engine');
   if (/start your engines|max speed|your speed/.test(txt)) roles.push('Speed Engine');
-  if (/draw (a|two|three|four|x|\d+) card|whenever.*draw|exile.*top.*you may (play|cast)/.test(txt)) roles.push('Card Advantage');
+  if (/draw (a|two|three|four|x|\d+) card|draw cards equal to|whenever.*draw|exile.*top.*you may (play|cast)/.test(txt)) roles.push('Card Advantage');
   if (/add \{|search your library for.*land|treasure token|cost \{[^}]+\} less/.test(txt)) roles.push('Ramp');
   if (/destroy target|exile target|counter target|return target.*to its owner's hand/.test(txt)) roles.push('Interaction');
   if (/destroy all|exile all|each creature gets -|damage to each creature/.test(txt)) roles.push('Board Wipe');
@@ -1682,9 +1701,9 @@ function applyAutoNotes(s, auto) {
   if (!s.headL || OLD_HEADS.includes(s.headL)) s.headL = auto.headL;
   if (!s.headR || OLD_HEADS.includes(s.headR)) s.headR = auto.headR;
 }
-// Slides saved when the left box only repeated the card's text, and never edited, get the new notes
+// Saved slides nobody edited get today's notes: the ones that only repeated the card's text, and any the generator wrote since
 function upgradeOldNotes(s) {
-  if (!s || s.kind !== 'card' || !s.sc || s._userEdited || !s.good || s.good !== cardTextBullets(s.sc.oracle || s.sc.text).join('\n')) return;
+  if (!s || s.kind !== 'card' || !s.sc || s._userEdited || !s.good || (s.headR !== HEAD_FIT && s.good !== cardTextBullets(s.sc.oracle || s.sc.text).join('\n'))) return;
   applyAutoNotes(s, autoAnalyzeCard(s.sc, s.edh, s.cmdName, s.cmdSyn, getStudioDeckCtx()));
 }
 const ptLi = p => /^⚠️/.test(p) ? `<li class="warn">${esc(p)}</li>` : `<li>${esc(p)}</li>`;
