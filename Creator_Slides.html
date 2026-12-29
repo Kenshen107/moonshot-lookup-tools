@@ -1314,6 +1314,7 @@ function cardNotes(sc) {
     const n = noteN(m[1]);
     if (/each player (?:discards|shuffles)[^.]*draws|discards? (?:their|your) hand/.test(t)) G(8, `Trades a worn-out hand for ${n} fresh cards.`);
     else if (/discard (a|two|three) card|put (a|two|three) cards? from your hand/.test(t)) G(7, `Sees ${n} new cards and lets you get rid of the ones you don't need.`);
+    else if (/as an additional cost to cast ~, sacrifice/.test(t)) G(9, `${n} new cards${N ? ` for ${N} mana` : ''}. Pay with a token, or something you were about to lose anyway, and you come out ahead.`);
     else G(9, `${n} cards for one: you come out ${n - 1} ahead${N ? `, for ${f.x ? 'X plus some' : N} mana` : ''}.`);
   } else if (f.spell && !f.modal && has(/(^|[.\n] ?)draw a card\.?($|\n)/) && f.lines.join(' ').length > 25) G(6, 'It draws a card to replace itself, so casting it never leaves you short a card.');
   if (perm && !f.land) {
@@ -1670,8 +1671,27 @@ function cardNotes(sc) {
       : 'The life gain can be big. A high life total buys you time, and you can spend it as a resource.';
   } else if (has(/(?:equipped creature|enchanted creature|creatures you control|target creature)[^.\n]* (?:has|have|gains?) [^.\n]*lifelink/)) life = 'Lifelink turns damage into life, which buys you time and can be spent as a resource.';
   if (life) G(5, life);
+  // --- Efficiency: what a low mana cost buys you ---
+  const extra = (t.match(/as an additional cost to cast ~, ([^.]*)/) || [])[1] || '', sacDraw = f.spell && /^sacrifice (?:a|another) creature$/.test(extra) && has(/draw cards equal to (?:the sacrificed creature's|that creature's|its) power/);
+  if (f.spell && N > 0 && N <= 3 && !f.x && !/\{/.test(extra)) {
+    const only = `Only ${N} mana`, per = 6 / N, wipe = has(/(?:destroy|exile) all (?:nonland |other )?(?:creatures|permanents)|damage to each (?:other )?creature|(?:all|each) (?:other )?creatures? gets? -/);
+    if (good.some(x => /^The draw scales with power/.test(x.s))) {
+      G(10, `Very efficient: a 6-power creature is 6 cards for ${N} mana. That's ${per} card${per > 1 ? 's' : ''} per mana.`);
+      if (N <= 2) G(9.5, `${only}, so it doesn't take your whole turn. Refill your hand, then keep casting with the mana you have left.`);
+    } else if (good.some(x => /^The more creatures it counts, the more cards/.test(x.s))) G(8.5, `${only}: with 6 creatures that's 6 cards, or ${per} per mana.`);
+    else if (wipe) G(7.5, `Cheap for a board wipe: later in the game you can cast it and still put something down afterward.`);
+    else if (N <= 2 && has(/return target creature card from (?:your|a) graveyard to the battlefield|put target creature card from a graveyard onto the battlefield/) && !has(/mana value (?:\d|x)|with power/)) G(9.5, `${only}, no matter how expensive the creature is. An 8-mana creature for ${N} puts you ${8 - N} mana ahead.`);
+    else if (N <= 2 && killOk && !f.modal && !/^land/.test(kill[2]) && !/mana value \d or less|total power/.test(kill[3]) && !has(/return (?:it|that card|them|those cards)[^.]*to the battlefield/)) G(7.5, `${only}, so you can answer a much bigger play and still have mana for your own.`);
+    else if (N <= 2 && f.instant && has(/^counter target/m)) G(7.5, `${only} to hold up, so you can build your board and still have it ready.`);
+    else if (N <= 2 && isTutor({ type: sc.type, text: sc.oracle || sc.text }) && has(/put (?:it|that card|them|those cards) into your hand/)) G(7.5, `${only}, so later in the game you can find a card and cast it the same turn.`);
+    else if (N <= 2 && !extra && good.some(x => /cards for one: you come out/.test(x.s))) G(7.5, `${only}, so you can draw and still cast something else the same turn.`);
+  }
+  if (sacDraw) {
+    F(11, f.sorcery ? 'Attack first, then cast it in your second main phase. The creature gets its hit in and still turns into cards.' : 'Attack or block first, then cast it after damage. The creature does its job and still turns into cards.');
+    C(9, `You spend two cards, this and the creature, so it takes 3 power or more to come out ahead. If it gets countered, you lose both.`);
+  }
   // --- Costs and catches ---
-  if ((m = t.match(/as an additional cost to cast ~, ([^.]*)/)) && !/^(?:you may|choose|behold|reveal)/.test(m[1])) C(8, `Extra cost: ${plainSymbols(m[1].toUpperCase().match(/\{[^}]+\}/) ? m[1].replace(/\{[^}]+\}/g, z => z.toUpperCase()) : m[1]).replace(/~/g, 'this').replace(/\bx\b/g, 'X')}. You don't get that back if the spell is countered.`);
+  if (!sacDraw && (m = t.match(/as an additional cost to cast ~, ([^.]*)/)) && !/^(?:you may|choose|behold|reveal)/.test(m[1])) C(8, `Extra cost: ${plainSymbols(m[1].toUpperCase().match(/\{[^}]+\}/) ? m[1].replace(/\{[^}]+\}/g, z => z.toUpperCase()) : m[1]).replace(/~/g, 'this').replace(/\bx\b/g, 'X')}. You don't get that back if the spell is countered.`);
   if (has(/you lose (?:half your life|life equal to|\d+ life|x life)|pay (?:\d+|x|any amount of|half your) life/) && !has(/ward—pay|as an additional cost|if you don't, it enters tapped/)) C(6, 'It costs you life, so keep an eye on your total.');
   if (has(/at the beginning of your upkeep,[^.]*(?:sacrifice ~ unless|you lose|deals \d+ damage to you)/)) C(8, 'It costs you something every upkeep.');
   if (has(/each player (?:may )?(?:draws?|searches|creates|puts a land)|whenever a player [^.]*that player (?:may )?draws?/)) { C(8, 'Everyone at the table benefits, not only you.'); F(4, 'Good for making friends, or if you use the extra better than they do.'); }
