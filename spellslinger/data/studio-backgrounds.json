@@ -83,6 +83,1914 @@
     0.65
    ],
    "from": "5dea9486ee45"
+  },
+  {
+   "id": "annihilation-black-lichen-marsh-bea-0",
+   "name": "Annihilation Black Lichen Marsh Bea 0",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-black-lichen-marsh-bea-0.webp?v=25ee82",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-black-lichen-marsh-bea-0.webp?v=28b535",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "024f4b7e512d"
+  },
+  {
+   "id": "annihilation-black-lichen-marsh-bea-1",
+   "name": "Annihilation Black Lichen Marsh Bea 1",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-black-lichen-marsh-bea-1.webp?v=fe435c",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-black-lichen-marsh-bea-1.webp?v=3ee72a",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "edb77df81a17"
+  },
+  {
+   "id": "annihilation-blue-sea-glass-wolf-u-1",
+   "name": "Annihilation Blue Sea Glass Wolf U 1",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-blue-sea-glass-wolf-u-1.webp?v=8c04c3",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-blue-sea-glass-wolf-u-1.webp?v=ae9ead",
+   "dim": [
+    0.41,
+    0.66
+   ],
+   "from": "a8098d52996a"
+  },
+  {
+   "id": "annihilation-green-blooming-stag-g-0",
+   "name": "Annihilation Green Blooming Stag G 0",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-green-blooming-stag-g-0.webp?v=c4f87d",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-green-blooming-stag-g-0.webp?v=eab5fa",
+   "dim": [
+    0.28,
+    0.53
+   ],
+   "from": "276726e7dbc6"
+  },
+  {
+   "id": "annihilation-green-blooming-stag-g-1",
+   "name": "Annihilation Green Blooming Stag G 1",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-green-blooming-stag-g-1.webp?v=913f28",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-green-blooming-stag-g-1.webp?v=570f6f",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "e8a710970459"
+  },
+  {
+   "id": "annihilation-red-obsidian-crystal-o-1",
+   "name": "Annihilation Red Obsidian Crystal O 1",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-red-obsidian-crystal-o-1.webp?v=f7f33a",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-red-obsidian-crystal-o-1.webp?v=a008e6",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "bb8af24e5a2f"
+  },
+  {
+   "id": "annihilation-red-obsidian-crystal-o-2",
+   "name": "Annihilation Red Obsidian Crystal O 2",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-red-obsidian-crystal-o-2.webp?v=e32ef6",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-red-obsidian-crystal-o-2.webp?v=4b2a64",
+   "dim": [
+    0.4,
+    0.65
+   ],
+   "from": "9d740b66e4b7"
+  },
+  {
+   "id": "annihilation-simic-coral-lattice-cr-0",
+   "name": "Annihilation Simic Coral Lattice Cr 0",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-simic-coral-lattice-cr-0.webp?v=e7d4e9",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-simic-coral-lattice-cr-0.webp?v=645e4c",
+   "dim": [
+    0.3,
+    0.55
+   ],
+   "from": "14b8080570fc"
+  },
+  {
+   "id": "annihilation-simic-coral-lattice-cr-1",
+   "name": "Annihilation Simic Coral Lattice Cr 1",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-simic-coral-lattice-cr-1.webp?v=71e96f",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-simic-coral-lattice-cr-1.webp?v=bff51b",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "a2f8df82fa38"
+  },
+  {
+   "id": "annihilation-white-twin-necked-hero-1",
+   "name": "Annihilation White Twin Necked Hero 1",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-white-twin-necked-hero-1.webp?v=b234ae",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-white-twin-necked-hero-1.webp?v=d556e3",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "cd7f0593e069"
+  },
+  {
+   "id": "annihilation-white-twin-necked-hero-3",
+   "name": "Annihilation White Twin Necked Hero 3",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/annihilation-white-twin-necked-hero-3.webp?v=b67cb7",
+   "thumb": "spellslinger/art/studio/thumbs/annihilation-white-twin-necked-hero-3.webp?v=04e83b",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "c1212c94666a"
+  },
+  {
+   "id": "exotic-black-5-legged-swamp-crane-b-0",
+   "name": "Exotic Black 5 Legged Swamp Crane B 0",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-black-5-legged-swamp-crane-b-0.webp?v=8436c6",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-black-5-legged-swamp-crane-b-0.webp?v=7d5884",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "33d4c13f1558"
+  },
+  {
+   "id": "exotic-black-5-legged-swamp-crane-b-1",
+   "name": "Exotic Black 5 Legged Swamp Crane B 1",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-black-5-legged-swamp-crane-b-1.webp?v=110491",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-black-5-legged-swamp-crane-b-1.webp?v=215de4",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "a91c1bb0f67c"
+  },
+  {
+   "id": "exotic-blue-multi-winged-seabirds-u-0",
+   "name": "Exotic Blue Multi Winged Seabirds U 0",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-blue-multi-winged-seabirds-u-0.webp?v=e9f424",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-blue-multi-winged-seabirds-u-0.webp?v=c58f9c",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "00e83c2411fc"
+  },
+  {
+   "id": "exotic-blue-multi-winged-seabirds-u-2",
+   "name": "Exotic Blue Multi Winged Seabirds U 2",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-blue-multi-winged-seabirds-u-2.webp?v=c5ce94",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-blue-multi-winged-seabirds-u-2.webp?v=ff821f",
+   "dim": [
+    0.41,
+    0.66
+   ],
+   "from": "25d782e5e9e8"
+  },
+  {
+   "id": "exotic-golgarisimic-fungal-elk-cryp-0",
+   "name": "Exotic GolgariSimic Fungal Elk Cryp 0",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-golgarisimic-fungal-elk-cryp-0.webp?v=358686",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-golgarisimic-fungal-elk-cryp-0.webp?v=f47042",
+   "dim": [
+    0.29,
+    0.54
+   ],
+   "from": "bc9bcdac24fc"
+  },
+  {
+   "id": "exotic-golgarisimic-fungal-elk-cryp-1",
+   "name": "Exotic GolgariSimic Fungal Elk Cryp 1",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-golgarisimic-fungal-elk-cryp-1.webp?v=13efff",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-golgarisimic-fungal-elk-cryp-1.webp?v=1ff110",
+   "dim": [
+    0.3,
+    0.55
+   ],
+   "from": "092f23bf93f7"
+  },
+  {
+   "id": "exotic-golgarisimic-fungal-elk-cryp-3",
+   "name": "Exotic GolgariSimic Fungal Elk Cryp 3",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-golgarisimic-fungal-elk-cryp-3.webp?v=de4f6d",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-golgarisimic-fungal-elk-cryp-3.webp?v=a51644",
+   "dim": [
+    0.3,
+    0.55
+   ],
+   "from": "6c90c540a00c"
+  },
+  {
+   "id": "exotic-green-branching-antler-stag-0",
+   "name": "Exotic Green Branching Antler Stag 0",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-green-branching-antler-stag-0.webp?v=14560d",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-green-branching-antler-stag-0.webp?v=d92f35",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "b46227131fff"
+  },
+  {
+   "id": "exotic-green-branching-antler-stag-3",
+   "name": "Exotic Green Branching Antler Stag 3",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-green-branching-antler-stag-3.webp?v=fe2203",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-green-branching-antler-stag-3.webp?v=0f36ec",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "df7699716242"
+  },
+  {
+   "id": "exotic-red-obsidian-hollow-rib-crow-0",
+   "name": "Exotic Red Obsidian Hollow Rib Crow 0",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-red-obsidian-hollow-rib-crow-0.webp?v=b1ffad",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-red-obsidian-hollow-rib-crow-0.webp?v=807265",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "9fa6c0451a0a"
+  },
+  {
+   "id": "exotic-red-obsidian-hollow-rib-crow-3",
+   "name": "Exotic Red Obsidian Hollow Rib Crow 3",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-red-obsidian-hollow-rib-crow-3.webp?v=64f9dd",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-red-obsidian-hollow-rib-crow-3.webp?v=03cf58",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "3162b271af1a"
+  },
+  {
+   "id": "exotic-white-porcelain-long-neck-0",
+   "name": "Exotic White Porcelain & Long Neck 0",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-white-porcelain-long-neck-0.webp?v=52bdaa",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-white-porcelain-long-neck-0.webp?v=4da1d5",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "fae8bfe683eb"
+  },
+  {
+   "id": "exotic-white-porcelain-long-neck-1",
+   "name": "Exotic White Porcelain & Long Neck 1",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-white-porcelain-long-neck-1.webp?v=217d65",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-white-porcelain-long-neck-1.webp?v=278034",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "fa41e24263ae"
+  },
+  {
+   "id": "exotic-white-porcelain-long-neck-2",
+   "name": "Exotic White Porcelain & Long Neck 2",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-white-porcelain-long-neck-2.webp?v=258657",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-white-porcelain-long-neck-2.webp?v=2aea5b",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "9c9df9f50b84"
+  },
+  {
+   "id": "exotic-white-porcelain-long-neck-3",
+   "name": "Exotic White Porcelain & Long Neck 3",
+   "group": "Annihilation Wildlife",
+   "src": "spellslinger/art/studio/exotic-white-porcelain-long-neck-3.webp?v=2f721f",
+   "thumb": "spellslinger/art/studio/thumbs/exotic-white-porcelain-long-neck-3.webp?v=bc99f9",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "4dd27d0e1409"
+  },
+  {
+   "id": "camo-5-color-flooded-twilight-lake-0",
+   "name": "Camo 5 Color Flooded Twilight Lake 0",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-5-color-flooded-twilight-lake-0.webp?v=783fc7",
+   "thumb": "spellslinger/art/studio/thumbs/camo-5-color-flooded-twilight-lake-0.webp?v=b2f22b",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "ef294e9e4185"
+  },
+  {
+   "id": "camo-5-color-flooded-twilight-lake-2",
+   "name": "Camo 5 Color Flooded Twilight Lake 2",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-5-color-flooded-twilight-lake-2.webp?v=bd708e",
+   "thumb": "spellslinger/art/studio/thumbs/camo-5-color-flooded-twilight-lake-2.webp?v=c227fd",
+   "dim": [
+    0.37,
+    0.62
+   ],
+   "from": "b222baa2394a"
+  },
+  {
+   "id": "camo-5-color-flooded-twilight-lake-3",
+   "name": "Camo 5 Color Flooded Twilight Lake 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-5-color-flooded-twilight-lake-3.webp?v=97a699",
+   "thumb": "spellslinger/art/studio/thumbs/camo-5-color-flooded-twilight-lake-3.webp?v=8b7c7e",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "eee5d4ea0c45"
+  },
+  {
+   "id": "camo-azorius-flooded-sky-aqueduct-w-0",
+   "name": "Camo Azorius Flooded Sky Aqueduct W 0",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-azorius-flooded-sky-aqueduct-w-0.webp?v=23ef60",
+   "thumb": "spellslinger/art/studio/thumbs/camo-azorius-flooded-sky-aqueduct-w-0.webp?v=4b42d5",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "96cad88a642f"
+  },
+  {
+   "id": "camo-azorius-flooded-sky-aqueduct-w-3",
+   "name": "Camo Azorius Flooded Sky Aqueduct W 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-azorius-flooded-sky-aqueduct-w-3.webp?v=13223d",
+   "thumb": "spellslinger/art/studio/thumbs/camo-azorius-flooded-sky-aqueduct-w-3.webp?v=762f66",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "f6daa73bbbc9"
+  },
+  {
+   "id": "camo-blue-drowned-coastal-pier-u-0",
+   "name": "Camo Blue Drowned Coastal Pier U 0",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-blue-drowned-coastal-pier-u-0.webp?v=20d8d7",
+   "thumb": "spellslinger/art/studio/thumbs/camo-blue-drowned-coastal-pier-u-0.webp?v=6e6b99",
+   "dim": [
+    0.41,
+    0.66
+   ],
+   "from": "879cc3227689"
+  },
+  {
+   "id": "camo-blue-drowned-coastal-pier-u-2",
+   "name": "Camo Blue Drowned Coastal Pier U 2",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-blue-drowned-coastal-pier-u-2.webp?v=9094fe",
+   "thumb": "spellslinger/art/studio/thumbs/camo-blue-drowned-coastal-pier-u-2.webp?v=113125",
+   "dim": [
+    0.44,
+    0.69
+   ],
+   "from": "b45e0dcd0c06"
+  },
+  {
+   "id": "camo-blue-drowned-coastal-pier-u-3",
+   "name": "Camo Blue Drowned Coastal Pier U 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-blue-drowned-coastal-pier-u-3.webp?v=0dfaaa",
+   "thumb": "spellslinger/art/studio/thumbs/camo-blue-drowned-coastal-pier-u-3.webp?v=dc04ae",
+   "dim": [
+    0.41,
+    0.66
+   ],
+   "from": "244170db0dcb"
+  },
+  {
+   "id": "camo-boros-cloud-citadel-ramparts-r-1",
+   "name": "Camo Boros Cloud Citadel Ramparts R 1",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-boros-cloud-citadel-ramparts-r-1.webp?v=434990",
+   "thumb": "spellslinger/art/studio/thumbs/camo-boros-cloud-citadel-ramparts-r-1.webp?v=df8082",
+   "dim": [
+    0.4,
+    0.65
+   ],
+   "from": "d881e58ddc57"
+  },
+  {
+   "id": "camo-boros-cloud-citadel-ramparts-r-3",
+   "name": "Camo Boros Cloud Citadel Ramparts R 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-boros-cloud-citadel-ramparts-r-3.webp?v=47eeae",
+   "thumb": "spellslinger/art/studio/thumbs/camo-boros-cloud-citadel-ramparts-r-3.webp?v=354899",
+   "dim": [
+    0.38,
+    0.63
+   ],
+   "from": "27ab19dda9a0"
+  },
+  {
+   "id": "camo-colorless-bismuth-monoliths-c-2",
+   "name": "Camo Colorless Bismuth Monoliths C 2",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-colorless-bismuth-monoliths-c-2.webp?v=bf3b23",
+   "thumb": "spellslinger/art/studio/thumbs/camo-colorless-bismuth-monoliths-c-2.webp?v=10673c",
+   "dim": [
+    0.41,
+    0.66
+   ],
+   "from": "c59100841354"
+  },
+  {
+   "id": "camo-colorless-bismuth-monoliths-c-3",
+   "name": "Camo Colorless Bismuth Monoliths C 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-colorless-bismuth-monoliths-c-3.webp?v=ea2a49",
+   "thumb": "spellslinger/art/studio/thumbs/camo-colorless-bismuth-monoliths-c-3.webp?v=6084a3",
+   "dim": [
+    0.4,
+    0.65
+   ],
+   "from": "029b6fa8221d"
+  },
+  {
+   "id": "camo-green-flooded-redwood-tarn-g-1",
+   "name": "Camo Green Flooded Redwood Tarn G 1",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-green-flooded-redwood-tarn-g-1.webp?v=5ad638",
+   "thumb": "spellslinger/art/studio/thumbs/camo-green-flooded-redwood-tarn-g-1.webp?v=977ee3",
+   "dim": [
+    0.29,
+    0.54
+   ],
+   "from": "1ba098b776c6"
+  },
+  {
+   "id": "camo-gruul-blighted-pine-valley-rg-1",
+   "name": "Camo Gruul Blighted Pine Valley RG 1",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-gruul-blighted-pine-valley-rg-1.webp?v=b03585",
+   "thumb": "spellslinger/art/studio/thumbs/camo-gruul-blighted-pine-valley-rg-1.webp?v=ea2cb0",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "b97b27450553"
+  },
+  {
+   "id": "camo-izzet-storm-glass-observatory-2",
+   "name": "Camo Izzet Storm Glass Observatory 2",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-izzet-storm-glass-observatory-2.webp?v=23fed0",
+   "thumb": "spellslinger/art/studio/thumbs/camo-izzet-storm-glass-observatory-2.webp?v=e6d2ac",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "7b04ac5f7656"
+  },
+  {
+   "id": "camo-izzet-storm-glass-observatory-3",
+   "name": "Camo Izzet Storm Glass Observatory 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-izzet-storm-glass-observatory-3.webp?v=3fb618",
+   "thumb": "spellslinger/art/studio/thumbs/camo-izzet-storm-glass-observatory-3.webp?v=87be9d",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "fe6c8b334979"
+  },
+  {
+   "id": "camo-orzhov-flooded-gothic-basilica-2",
+   "name": "Camo Orzhov Flooded Gothic Basilica 2",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-orzhov-flooded-gothic-basilica-2.webp?v=51e436",
+   "thumb": "spellslinger/art/studio/thumbs/camo-orzhov-flooded-gothic-basilica-2.webp?v=14072a",
+   "dim": [
+    0.27,
+    0.52
+   ],
+   "from": "9f54f6ca1af1"
+  },
+  {
+   "id": "camo-orzhov-flooded-gothic-basilica-3",
+   "name": "Camo Orzhov Flooded Gothic Basilica 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-orzhov-flooded-gothic-basilica-3.webp?v=71749d",
+   "thumb": "spellslinger/art/studio/thumbs/camo-orzhov-flooded-gothic-basilica-3.webp?v=3dc813",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "a98c9158da53"
+  },
+  {
+   "id": "camo-rakdos-flooded-iron-amphitheat-0",
+   "name": "Camo Rakdos Flooded Iron Amphitheat 0",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-rakdos-flooded-iron-amphitheat-0.webp?v=fa0961",
+   "thumb": "spellslinger/art/studio/thumbs/camo-rakdos-flooded-iron-amphitheat-0.webp?v=e8a048",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "9d190d921203"
+  },
+  {
+   "id": "camo-rakdos-flooded-iron-amphitheat-2",
+   "name": "Camo Rakdos Flooded Iron Amphitheat 2",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-rakdos-flooded-iron-amphitheat-2.webp?v=8436d9",
+   "thumb": "spellslinger/art/studio/thumbs/camo-rakdos-flooded-iron-amphitheat-2.webp?v=4b9431",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "64fd353a29c6"
+  },
+  {
+   "id": "camo-red-flooded-volcanic-basalt-r-0",
+   "name": "Camo Red Flooded Volcanic Basalt R 0",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-red-flooded-volcanic-basalt-r-0.webp?v=19d6a9",
+   "thumb": "spellslinger/art/studio/thumbs/camo-red-flooded-volcanic-basalt-r-0.webp?v=e20069",
+   "dim": [
+    0.38,
+    0.63
+   ],
+   "from": "ace2773bd411"
+  },
+  {
+   "id": "camo-red-flooded-volcanic-basalt-r-3",
+   "name": "Camo Red Flooded Volcanic Basalt R 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-red-flooded-volcanic-basalt-r-3.webp?v=0b46ce",
+   "thumb": "spellslinger/art/studio/thumbs/camo-red-flooded-volcanic-basalt-r-3.webp?v=5c788a",
+   "dim": [
+    0.37,
+    0.62
+   ],
+   "from": "fddb238d47a7"
+  },
+  {
+   "id": "camo-selesnya-pale-birch-orchard-gw-1",
+   "name": "Camo Selesnya Pale Birch Orchard GW 1",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-selesnya-pale-birch-orchard-gw-1.webp?v=215ccb",
+   "thumb": "spellslinger/art/studio/thumbs/camo-selesnya-pale-birch-orchard-gw-1.webp?v=78481a",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "df4538c58290"
+  },
+  {
+   "id": "camo-selesnya-pale-birch-orchard-gw-3",
+   "name": "Camo Selesnya Pale Birch Orchard GW 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-selesnya-pale-birch-orchard-gw-3.webp?v=0086e8",
+   "thumb": "spellslinger/art/studio/thumbs/camo-selesnya-pale-birch-orchard-gw-3.webp?v=d88f31",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "554b0a7c28c6"
+  },
+  {
+   "id": "camo-simic-kelp-coral-ruins-gu-3",
+   "name": "Camo Simic Kelp & Coral Ruins GU 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/camo-simic-kelp-coral-ruins-gu-3.webp?v=e12e06",
+   "thumb": "spellslinger/art/studio/thumbs/camo-simic-kelp-coral-ruins-gu-3.webp?v=7709f3",
+   "dim": [
+    0.41,
+    0.66
+   ],
+   "from": "be2c540d4e0c"
+  },
+  {
+   "id": "mirror-black-still-cypress-bog-b-0",
+   "name": "Mirror Black Still Cypress Bog B 0",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/mirror-black-still-cypress-bog-b-0.webp?v=18e353",
+   "thumb": "spellslinger/art/studio/thumbs/mirror-black-still-cypress-bog-b-0.webp?v=56498e",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "0d839c30f172"
+  },
+  {
+   "id": "mirror-black-still-cypress-bog-b-2",
+   "name": "Mirror Black Still Cypress Bog B 2",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/mirror-black-still-cypress-bog-b-2.webp?v=41d9d5",
+   "thumb": "spellslinger/art/studio/thumbs/mirror-black-still-cypress-bog-b-2.webp?v=344ec7",
+   "dim": [
+    0.37,
+    0.62
+   ],
+   "from": "d8bdc06b5730"
+  },
+  {
+   "id": "mirror-black-still-cypress-bog-b-3",
+   "name": "Mirror Black Still Cypress Bog B 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/mirror-black-still-cypress-bog-b-3.webp?v=bafff6",
+   "thumb": "spellslinger/art/studio/thumbs/mirror-black-still-cypress-bog-b-3.webp?v=0daa43",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "c9bdc94051d1"
+  },
+  {
+   "id": "spindly-blue-drowned-pier-u-3",
+   "name": "Spindly Blue Drowned Pier U 3",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/spindly-blue-drowned-pier-u-3.webp?v=6d5c1f",
+   "thumb": "spellslinger/art/studio/thumbs/spindly-blue-drowned-pier-u-3.webp?v=5f2940",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "a8cf6e856b19"
+  },
+  {
+   "id": "spindly-dimir-flooded-midnight-cana-1",
+   "name": "Spindly Dimir Flooded Midnight Cana 1",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/spindly-dimir-flooded-midnight-cana-1.webp?v=291b62",
+   "thumb": "spellslinger/art/studio/thumbs/spindly-dimir-flooded-midnight-cana-1.webp?v=b33db3",
+   "dim": [
+    0.38,
+    0.63
+   ],
+   "from": "e04b8993b7ba"
+  },
+  {
+   "id": "spindly-dimir-flooded-midnight-cana-2",
+   "name": "Spindly Dimir Flooded Midnight Cana 2",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/spindly-dimir-flooded-midnight-cana-2.webp?v=afa22a",
+   "thumb": "spellslinger/art/studio/thumbs/spindly-dimir-flooded-midnight-cana-2.webp?v=3c13a0",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "161ed3889ddd"
+  },
+  {
+   "id": "spindly-golgari-flooded-mossy-crypt-0",
+   "name": "Spindly Golgari Flooded Mossy Crypt 0",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/spindly-golgari-flooded-mossy-crypt-0.webp?v=b7b3fc",
+   "thumb": "spellslinger/art/studio/thumbs/spindly-golgari-flooded-mossy-crypt-0.webp?v=7e33e7",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "f61e9dcffc81"
+  },
+  {
+   "id": "spindly-golgari-flooded-mossy-crypt-1",
+   "name": "Spindly Golgari Flooded Mossy Crypt 1",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/spindly-golgari-flooded-mossy-crypt-1.webp?v=229445",
+   "thumb": "spellslinger/art/studio/thumbs/spindly-golgari-flooded-mossy-crypt-1.webp?v=069eae",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "f03d4dd9695d"
+  },
+  {
+   "id": "spindly-green-flooded-redwood-bog-g-0",
+   "name": "Spindly Green Flooded Redwood Bog G 0",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/spindly-green-flooded-redwood-bog-g-0.webp?v=4dfa18",
+   "thumb": "spellslinger/art/studio/thumbs/spindly-green-flooded-redwood-bog-g-0.webp?v=ff5885",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "f9d53b9d5540"
+  },
+  {
+   "id": "spindly-green-flooded-redwood-bog-g-1",
+   "name": "Spindly Green Flooded Redwood Bog G 1",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/spindly-green-flooded-redwood-bog-g-1.webp?v=0defa2",
+   "thumb": "spellslinger/art/studio/thumbs/spindly-green-flooded-redwood-bog-g-1.webp?v=1eadf1",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "2030778ada93"
+  },
+  {
+   "id": "spindly-red-flooded-ash-spire-mire-2",
+   "name": "Spindly Red Flooded Ash Spire Mire 2",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/spindly-red-flooded-ash-spire-mire-2.webp?v=147b8a",
+   "thumb": "spellslinger/art/studio/thumbs/spindly-red-flooded-ash-spire-mire-2.webp?v=9ff265",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "38b72830ec34"
+  },
+  {
+   "id": "spindly-white-flooded-alabaster-rui-1",
+   "name": "Spindly White Flooded Alabaster Rui 1",
+   "group": "Camo Watchers",
+   "src": "spellslinger/art/studio/spindly-white-flooded-alabaster-rui-1.webp?v=5313b3",
+   "thumb": "spellslinger/art/studio/thumbs/spindly-white-flooded-alabaster-rui-1.webp?v=576742",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "8d5c4b8100d7"
+  },
+  {
+   "id": "watcher-v1-black-slender-swamp-b-0",
+   "name": "Watcher v1 Black Slender Swamp B 0",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-black-slender-swamp-b-0.webp?v=8f89e8",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-black-slender-swamp-b-0.webp?v=230861",
+   "dim": [
+    0.27,
+    0.52
+   ],
+   "from": "e76a5bff3ccf"
+  },
+  {
+   "id": "watcher-v1-black-slender-swamp-b-1",
+   "name": "Watcher v1 Black Slender Swamp B 1",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-black-slender-swamp-b-1.webp?v=b1997c",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-black-slender-swamp-b-1.webp?v=5d031e",
+   "dim": [
+    0.27,
+    0.52
+   ],
+   "from": "2208ce74d65d"
+  },
+  {
+   "id": "watcher-v1-blue-cosmic-abyss-u-2",
+   "name": "Watcher v1 Blue Cosmic Abyss U 2",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-blue-cosmic-abyss-u-2.webp?v=da1d19",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-blue-cosmic-abyss-u-2.webp?v=e742e5",
+   "dim": [
+    0.3,
+    0.55
+   ],
+   "from": "42b3bc2a0ece"
+  },
+  {
+   "id": "watcher-v1-green-wendigo-forest-g-0",
+   "name": "Watcher v1 Green Wendigo Forest G 0",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-green-wendigo-forest-g-0.webp?v=e67630",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-green-wendigo-forest-g-0.webp?v=40a28c",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "a534b5947daa"
+  },
+  {
+   "id": "watcher-v1-green-wendigo-forest-g-1",
+   "name": "Watcher v1 Green Wendigo Forest G 1",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-green-wendigo-forest-g-1.webp?v=77924a",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-green-wendigo-forest-g-1.webp?v=d58fb7",
+   "dim": [
+    0.26,
+    0.51
+   ],
+   "from": "0d57793913ab"
+  },
+  {
+   "id": "watcher-v1-green-wendigo-forest-g-2",
+   "name": "Watcher v1 Green Wendigo Forest G 2",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-green-wendigo-forest-g-2.webp?v=d993bc",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-green-wendigo-forest-g-2.webp?v=bed163",
+   "dim": [
+    0.28,
+    0.53
+   ],
+   "from": "32dfd37a59af"
+  },
+  {
+   "id": "watcher-v1-red-volcanic-skinwalker-1",
+   "name": "Watcher v1 Red Volcanic Skinwalker 1",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-red-volcanic-skinwalker-1.webp?v=b4c8fe",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-red-volcanic-skinwalker-1.webp?v=0781f2",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "24ec22d5512b"
+  },
+  {
+   "id": "watcher-v1-red-volcanic-skinwalker-2",
+   "name": "Watcher v1 Red Volcanic Skinwalker 2",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-red-volcanic-skinwalker-2.webp?v=ddf25f",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-red-volcanic-skinwalker-2.webp?v=5d14bf",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "313b1742d3b6"
+  },
+  {
+   "id": "watcher-v1-void-mirror-eclipse-cb-0",
+   "name": "Watcher v1 Void Mirror Eclipse CB 0",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-void-mirror-eclipse-cb-0.webp?v=c9a163",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-void-mirror-eclipse-cb-0.webp?v=64d476",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "394f5cf65c29"
+  },
+  {
+   "id": "watcher-v1-void-mirror-eclipse-cb-1",
+   "name": "Watcher v1 Void Mirror Eclipse CB 1",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-void-mirror-eclipse-cb-1.webp?v=7b1927",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-void-mirror-eclipse-cb-1.webp?v=77ad7c",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "a19fdfb28ed7"
+  },
+  {
+   "id": "watcher-v1-white-uncanny-cathedral-0",
+   "name": "Watcher v1 White Uncanny Cathedral 0",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v1-white-uncanny-cathedral-0.webp?v=29f24a",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v1-white-uncanny-cathedral-0.webp?v=786bb4",
+   "dim": [
+    0.42,
+    0.67
+   ],
+   "from": "8a524e6e1dc7"
+  },
+  {
+   "id": "watcher-v2-black-swamp-mirror-dread-0",
+   "name": "Watcher v2 Black Swamp Mirror Dread 0",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v2-black-swamp-mirror-dread-0.webp?v=0732b6",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v2-black-swamp-mirror-dread-0.webp?v=14299a",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "0f7b09669b57"
+  },
+  {
+   "id": "watcher-v2-black-swamp-mirror-dread-2",
+   "name": "Watcher v2 Black Swamp Mirror Dread 2",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v2-black-swamp-mirror-dread-2.webp?v=9ff844",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v2-black-swamp-mirror-dread-2.webp?v=a206d9",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "41fa9b0658a5"
+  },
+  {
+   "id": "watcher-v2-black-swamp-mirror-dread-3",
+   "name": "Watcher v2 Black Swamp Mirror Dread 3",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v2-black-swamp-mirror-dread-3.webp?v=2aa782",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v2-black-swamp-mirror-dread-3.webp?v=29d858",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "d44fb819f459"
+  },
+  {
+   "id": "watcher-v2-green-forest-megalophobi-2",
+   "name": "Watcher v2 Green Forest Megalophobi 2",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v2-green-forest-megalophobi-2.webp?v=1191da",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v2-green-forest-megalophobi-2.webp?v=6324d2",
+   "dim": [
+    0.29,
+    0.54
+   ],
+   "from": "e575ea1860ff"
+  },
+  {
+   "id": "watcher-v2-green-forest-megalophobi-3",
+   "name": "Watcher v2 Green Forest Megalophobi 3",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v2-green-forest-megalophobi-3.webp?v=84a5a0",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v2-green-forest-megalophobi-3.webp?v=155c8e",
+   "dim": [
+    0.3,
+    0.55
+   ],
+   "from": "ca2b3f79b845"
+  },
+  {
+   "id": "watcher-v2-red-volcanic-ash-colossu-0",
+   "name": "Watcher v2 Red Volcanic Ash Colossu 0",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v2-red-volcanic-ash-colossu-0.webp?v=a1b587",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v2-red-volcanic-ash-colossu-0.webp?v=ed9a2f",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "d26ceb23fd3a"
+  },
+  {
+   "id": "watcher-v2-red-volcanic-ash-colossu-1",
+   "name": "Watcher v2 Red Volcanic Ash Colossu 1",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v2-red-volcanic-ash-colossu-1.webp?v=db4027",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v2-red-volcanic-ash-colossu-1.webp?v=fed3b8",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "3acd0d82d7cb"
+  },
+  {
+   "id": "watcher-v2-red-volcanic-ash-colossu-2",
+   "name": "Watcher v2 Red Volcanic Ash Colossu 2",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v2-red-volcanic-ash-colossu-2.webp?v=640fbf",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v2-red-volcanic-ash-colossu-2.webp?v=c39c81",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "1ce179efcdbd"
+  },
+  {
+   "id": "watcher-v2-white-alabaster-cathedra-0",
+   "name": "Watcher v2 White Alabaster Cathedra 0",
+   "group": "Classic Watchers",
+   "src": "spellslinger/art/studio/watcher-v2-white-alabaster-cathedra-0.webp?v=5077d1",
+   "thumb": "spellslinger/art/studio/thumbs/watcher-v2-white-alabaster-cathedra-0.webp?v=f50426",
+   "dim": [
+    0.4,
+    0.65
+   ],
+   "from": "47ebe5d8aa03"
+  },
+  {
+   "id": "form-dissolving-bear-dark-cypress-b-0",
+   "name": "Form Dissolving Bear Dark Cypress B 0",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-bear-dark-cypress-b-0.webp?v=c36953",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-bear-dark-cypress-b-0.webp?v=d2780e",
+   "dim": [
+    0.38,
+    0.63
+   ],
+   "from": "96755876e7be"
+  },
+  {
+   "id": "form-dissolving-bear-dark-cypress-b-1",
+   "name": "Form Dissolving Bear Dark Cypress B 1",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-bear-dark-cypress-b-1.webp?v=43824c",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-bear-dark-cypress-b-1.webp?v=93d639",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "167429a62532"
+  },
+  {
+   "id": "form-dissolving-bear-dark-cypress-b-2",
+   "name": "Form Dissolving Bear Dark Cypress B 2",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-bear-dark-cypress-b-2.webp?v=df9e03",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-bear-dark-cypress-b-2.webp?v=7b2ad5",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "bb97086ba7f4"
+  },
+  {
+   "id": "form-dissolving-bear-dark-cypress-b-3",
+   "name": "Form Dissolving Bear Dark Cypress B 3",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-bear-dark-cypress-b-3.webp?v=e80dc5",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-bear-dark-cypress-b-3.webp?v=ba0f9d",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "9a95732d71cb"
+  },
+  {
+   "id": "form-dissolving-bear-light-birch-ma-0",
+   "name": "Form Dissolving Bear Light Birch Ma 0",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-bear-light-birch-ma-0.webp?v=a50427",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-bear-light-birch-ma-0.webp?v=bc2489",
+   "dim": [
+    0.47,
+    0.72
+   ],
+   "from": "326a6046000f"
+  },
+  {
+   "id": "form-dissolving-bear-light-birch-ma-1",
+   "name": "Form Dissolving Bear Light Birch Ma 1",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-bear-light-birch-ma-1.webp?v=c81e5a",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-bear-light-birch-ma-1.webp?v=d0803d",
+   "dim": [
+    0.4,
+    0.65
+   ],
+   "from": "e1bf2f52c7cf"
+  },
+  {
+   "id": "form-dissolving-bear-light-birch-ma-2",
+   "name": "Form Dissolving Bear Light Birch Ma 2",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-bear-light-birch-ma-2.webp?v=5b1bdf",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-bear-light-birch-ma-2.webp?v=101c94",
+   "dim": [
+    0.46,
+    0.71
+   ],
+   "from": "a37f5ceccd50"
+  },
+  {
+   "id": "form-dissolving-bear-light-birch-ma-3",
+   "name": "Form Dissolving Bear Light Birch Ma 3",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-bear-light-birch-ma-3.webp?v=629a36",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-bear-light-birch-ma-3.webp?v=e9107b",
+   "dim": [
+    0.42,
+    0.67
+   ],
+   "from": "983c1b184f9a"
+  },
+  {
+   "id": "form-dissolving-heron-dark-obsidian-0",
+   "name": "Form Dissolving Heron Dark Obsidian 0",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-heron-dark-obsidian-0.webp?v=da5bda",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-heron-dark-obsidian-0.webp?v=d57cd3",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "578223f3d465"
+  },
+  {
+   "id": "form-dissolving-heron-dark-obsidian-1",
+   "name": "Form Dissolving Heron Dark Obsidian 1",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-heron-dark-obsidian-1.webp?v=0c96d3",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-heron-dark-obsidian-1.webp?v=f7a744",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "c8f46245f255"
+  },
+  {
+   "id": "form-dissolving-heron-dark-obsidian-2",
+   "name": "Form Dissolving Heron Dark Obsidian 2",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-heron-dark-obsidian-2.webp?v=d45996",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-heron-dark-obsidian-2.webp?v=c29e1c",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "e297d95bcd9c"
+  },
+  {
+   "id": "form-dissolving-heron-light-cathedr-0",
+   "name": "Form Dissolving Heron Light Cathedr 0",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-heron-light-cathedr-0.webp?v=589fba",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-heron-light-cathedr-0.webp?v=9fda7c",
+   "dim": [
+    0.44,
+    0.69
+   ],
+   "from": "59c903544aeb"
+  },
+  {
+   "id": "form-dissolving-heron-light-cathedr-1",
+   "name": "Form Dissolving Heron Light Cathedr 1",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-heron-light-cathedr-1.webp?v=15f255",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-heron-light-cathedr-1.webp?v=8f7c88",
+   "dim": [
+    0.42,
+    0.67
+   ],
+   "from": "6e5fd25451e2"
+  },
+  {
+   "id": "form-dissolving-heron-light-cathedr-2",
+   "name": "Form Dissolving Heron Light Cathedr 2",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-heron-light-cathedr-2.webp?v=135142",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-heron-light-cathedr-2.webp?v=3e88fa",
+   "dim": [
+    0.42,
+    0.67
+   ],
+   "from": "a4f9c6f9b97b"
+  },
+  {
+   "id": "form-dissolving-stag-dark-redwood-g-0",
+   "name": "Form Dissolving Stag Dark Redwood G 0",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-stag-dark-redwood-g-0.webp?v=481ec9",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-stag-dark-redwood-g-0.webp?v=d29175",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "cfa26f03a041"
+  },
+  {
+   "id": "form-dissolving-stag-dark-redwood-g-1",
+   "name": "Form Dissolving Stag Dark Redwood G 1",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-stag-dark-redwood-g-1.webp?v=02c03e",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-stag-dark-redwood-g-1.webp?v=bd8cd4",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "739aa154f6e0"
+  },
+  {
+   "id": "form-dissolving-stag-dark-redwood-g-2",
+   "name": "Form Dissolving Stag Dark Redwood G 2",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-stag-dark-redwood-g-2.webp?v=68c065",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-stag-dark-redwood-g-2.webp?v=44bdc2",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "c1c2a22e141a"
+  },
+  {
+   "id": "form-dissolving-stag-light-meadow-g-2",
+   "name": "Form Dissolving Stag Light Meadow G 2",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-stag-light-meadow-g-2.webp?v=b65bae",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-stag-light-meadow-g-2.webp?v=8ea741",
+   "dim": [
+    0.5,
+    0.72
+   ],
+   "from": "bf041744c8f4"
+  },
+  {
+   "id": "form-dissolving-stag-light-meadow-g-3",
+   "name": "Form Dissolving Stag Light Meadow G 3",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-stag-light-meadow-g-3.webp?v=45329f",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-stag-light-meadow-g-3.webp?v=6cbc60",
+   "dim": [
+    0.5,
+    0.72
+   ],
+   "from": "1b23b595a110"
+  },
+  {
+   "id": "form-dissolving-wolf-dark-tidepools-1",
+   "name": "Form Dissolving Wolf Dark Tidepools 1",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-wolf-dark-tidepools-1.webp?v=733f8a",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-wolf-dark-tidepools-1.webp?v=529392",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "9529414cb3fa"
+  },
+  {
+   "id": "form-dissolving-wolf-dark-tidepools-2",
+   "name": "Form Dissolving Wolf Dark Tidepools 2",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-wolf-dark-tidepools-2.webp?v=1089cb",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-wolf-dark-tidepools-2.webp?v=857229",
+   "dim": [
+    0.45,
+    0.7
+   ],
+   "from": "1fe2014471b8"
+  },
+  {
+   "id": "form-dissolving-wolf-dark-tidepools-3",
+   "name": "Form Dissolving Wolf Dark Tidepools 3",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-wolf-dark-tidepools-3.webp?v=585163",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-wolf-dark-tidepools-3.webp?v=d339c7",
+   "dim": [
+    0.44,
+    0.69
+   ],
+   "from": "341074a22eb0"
+  },
+  {
+   "id": "form-dissolving-wolf-light-salt-fla-2",
+   "name": "Form Dissolving Wolf Light Salt Fla 2",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-wolf-light-salt-fla-2.webp?v=570477",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-wolf-light-salt-fla-2.webp?v=0b5688",
+   "dim": [
+    0.48,
+    0.72
+   ],
+   "from": "68bc9b5a6f5f"
+  },
+  {
+   "id": "form-dissolving-wolf-light-salt-fla-3",
+   "name": "Form Dissolving Wolf Light Salt Fla 3",
+   "group": "Form Dissolving",
+   "src": "spellslinger/art/studio/form-dissolving-wolf-light-salt-fla-3.webp?v=5295c9",
+   "thumb": "spellslinger/art/studio/thumbs/form-dissolving-wolf-light-salt-fla-3.webp?v=a733bd",
+   "dim": [
+    0.5,
+    0.72
+   ],
+   "from": "edbbc78ecc98"
+  },
+  {
+   "id": "antique-oil-abyssal-sea-cliff-watch-1",
+   "name": "Antique Oil Abyssal Sea Cliff Watch 1",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/antique-oil-abyssal-sea-cliff-watch-1.webp?v=5a6591",
+   "thumb": "spellslinger/art/studio/thumbs/antique-oil-abyssal-sea-cliff-watch-1.webp?v=af2471",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "8d275b611ad9"
+  },
+  {
+   "id": "antique-oil-abyssal-sea-cliff-watch-3",
+   "name": "Antique Oil Abyssal Sea Cliff Watch 3",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/antique-oil-abyssal-sea-cliff-watch-3.webp?v=9f8f0c",
+   "thumb": "spellslinger/art/studio/thumbs/antique-oil-abyssal-sea-cliff-watch-3.webp?v=751f06",
+   "dim": [
+    0.33,
+    0.58
+   ],
+   "from": "254560743b14"
+  },
+  {
+   "id": "antique-oil-cypress-coral-bear-bg-3",
+   "name": "Antique Oil Cypress Coral Bear BG 3",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/antique-oil-cypress-coral-bear-bg-3.webp?v=70e2ab",
+   "thumb": "spellslinger/art/studio/thumbs/antique-oil-cypress-coral-bear-bg-3.webp?v=9c6e7d",
+   "dim": [
+    0.25,
+    0.5
+   ],
+   "from": "a9364cda5642"
+  },
+  {
+   "id": "antique-oil-pale-birch-watcher-gw-1",
+   "name": "Antique Oil Pale Birch Watcher GW 1",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/antique-oil-pale-birch-watcher-gw-1.webp?v=8fd70e",
+   "thumb": "spellslinger/art/studio/thumbs/antique-oil-pale-birch-watcher-gw-1.webp?v=b09367",
+   "dim": [
+    0.43,
+    0.68
+   ],
+   "from": "ea4a7e7d9b6f"
+  },
+  {
+   "id": "antique-oil-pale-birch-watcher-gw-3",
+   "name": "Antique Oil Pale Birch Watcher GW 3",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/antique-oil-pale-birch-watcher-gw-3.webp?v=495513",
+   "thumb": "spellslinger/art/studio/thumbs/antique-oil-pale-birch-watcher-gw-3.webp?v=2de07b",
+   "dim": [
+    0.41,
+    0.66
+   ],
+   "from": "773f4d42ee54"
+  },
+  {
+   "id": "antique-oil-salt-flat-tide-wolf-uw-1",
+   "name": "Antique Oil Salt Flat Tide Wolf UW 1",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/antique-oil-salt-flat-tide-wolf-uw-1.webp?v=de341c",
+   "thumb": "spellslinger/art/studio/thumbs/antique-oil-salt-flat-tide-wolf-uw-1.webp?v=d37eed",
+   "dim": [
+    0.5,
+    0.72
+   ],
+   "from": "a9eb7c8bab70"
+  },
+  {
+   "id": "goya-coastal-wolf-fog-watcher-u-0",
+   "name": "Goya Coastal Wolf & Fog Watcher U 0",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-coastal-wolf-fog-watcher-u-0.webp?v=88784b",
+   "thumb": "spellslinger/art/studio/thumbs/goya-coastal-wolf-fog-watcher-u-0.webp?v=785513",
+   "dim": [
+    0.4,
+    0.65
+   ],
+   "from": "00242ee2d1ab"
+  },
+  {
+   "id": "goya-coastal-wolf-fog-watcher-u-1",
+   "name": "Goya Coastal Wolf & Fog Watcher U 1",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-coastal-wolf-fog-watcher-u-1.webp?v=265bd4",
+   "thumb": "spellslinger/art/studio/thumbs/goya-coastal-wolf-fog-watcher-u-1.webp?v=e867b5",
+   "dim": [
+    0.49,
+    0.72
+   ],
+   "from": "a0045d1b12d5"
+  },
+  {
+   "id": "goya-coastal-wolf-fog-watcher-u-3",
+   "name": "Goya Coastal Wolf & Fog Watcher U 3",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-coastal-wolf-fog-watcher-u-3.webp?v=adfd33",
+   "thumb": "spellslinger/art/studio/thumbs/goya-coastal-wolf-fog-watcher-u-3.webp?v=28165d",
+   "dim": [
+    0.4,
+    0.65
+   ],
+   "from": "2bc364bc082a"
+  },
+  {
+   "id": "goya-marsh-bear-cypress-watcher-b-0",
+   "name": "Goya Marsh Bear & Cypress Watcher B 0",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-marsh-bear-cypress-watcher-b-0.webp?v=794381",
+   "thumb": "spellslinger/art/studio/thumbs/goya-marsh-bear-cypress-watcher-b-0.webp?v=e5712d",
+   "dim": [
+    0.28,
+    0.53
+   ],
+   "from": "edf8ebdb0a15"
+  },
+  {
+   "id": "goya-marsh-bear-cypress-watcher-b-1",
+   "name": "Goya Marsh Bear & Cypress Watcher B 1",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-marsh-bear-cypress-watcher-b-1.webp?v=e42fb6",
+   "thumb": "spellslinger/art/studio/thumbs/goya-marsh-bear-cypress-watcher-b-1.webp?v=f96730",
+   "dim": [
+    0.25,
+    0.5
+   ],
+   "from": "0a642b29ebb3"
+  },
+  {
+   "id": "goya-marsh-bear-cypress-watcher-b-2",
+   "name": "Goya Marsh Bear & Cypress Watcher B 2",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-marsh-bear-cypress-watcher-b-2.webp?v=7026c5",
+   "thumb": "spellslinger/art/studio/thumbs/goya-marsh-bear-cypress-watcher-b-2.webp?v=05f2d5",
+   "dim": [
+    0.26,
+    0.51
+   ],
+   "from": "5595191d1d4f"
+  },
+  {
+   "id": "goya-mutated-stag-tree-watcher-g-0",
+   "name": "Goya Mutated Stag & Tree Watcher G 0",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-mutated-stag-tree-watcher-g-0.webp?v=634232",
+   "thumb": "spellslinger/art/studio/thumbs/goya-mutated-stag-tree-watcher-g-0.webp?v=19bbdd",
+   "dim": [
+    0.22,
+    0.47
+   ],
+   "from": "3162e1404e86"
+  },
+  {
+   "id": "goya-mutated-stag-tree-watcher-g-1",
+   "name": "Goya Mutated Stag & Tree Watcher G 1",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-mutated-stag-tree-watcher-g-1.webp?v=17825c",
+   "thumb": "spellslinger/art/studio/thumbs/goya-mutated-stag-tree-watcher-g-1.webp?v=14f2e2",
+   "dim": [
+    0.29,
+    0.54
+   ],
+   "from": "9c5ae6d2e5d2"
+  },
+  {
+   "id": "goya-pale-daylight-birch-watcher-3",
+   "name": "Goya Pale Daylight Birch & Watcher 3",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-pale-daylight-birch-watcher-3.webp?v=6c892c",
+   "thumb": "spellslinger/art/studio/thumbs/goya-pale-daylight-birch-watcher-3.webp?v=a12c75",
+   "dim": [
+    0.5,
+    0.72
+   ],
+   "from": "7c25dc0ae8e5"
+  },
+  {
+   "id": "goya-twin-heron-archway-watcher-w-3",
+   "name": "Goya Twin Heron & Archway Watcher W 3",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-twin-heron-archway-watcher-w-3.webp?v=377509",
+   "thumb": "spellslinger/art/studio/thumbs/goya-twin-heron-archway-watcher-w-3.webp?v=56b667",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "54d2919ec211"
+  },
+  {
+   "id": "goya-volcanic-crows-ruin-doorway-0",
+   "name": "Goya Volcanic Crows & Ruin Doorway 0",
+   "group": "Goya Fear Oil",
+   "src": "spellslinger/art/studio/goya-volcanic-crows-ruin-doorway-0.webp?v=08e427",
+   "thumb": "spellslinger/art/studio/thumbs/goya-volcanic-crows-ruin-doorway-0.webp?v=87a52e",
+   "dim": [
+    0.3,
+    0.55
+   ],
+   "from": "139e2545defa"
+  },
+  {
+   "id": "hidden-5-color-prismatic-mirror-lak-0",
+   "name": "Hidden 5 Color Prismatic Mirror Lak 0",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-5-color-prismatic-mirror-lak-0.webp?v=0d7542",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-5-color-prismatic-mirror-lak-0.webp?v=5acc7f",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "0884e89a52de"
+  },
+  {
+   "id": "hidden-5-color-prismatic-mirror-lak-1",
+   "name": "Hidden 5 Color Prismatic Mirror Lak 1",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-5-color-prismatic-mirror-lak-1.webp?v=37ad7d",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-5-color-prismatic-mirror-lak-1.webp?v=79c3d3",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "c5be634c4ce9"
+  },
+  {
+   "id": "hidden-5-color-prismatic-mirror-lak-2",
+   "name": "Hidden 5 Color Prismatic Mirror Lak 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-5-color-prismatic-mirror-lak-2.webp?v=7d7080",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-5-color-prismatic-mirror-lak-2.webp?v=cd24c5",
+   "dim": [
+    0.42,
+    0.67
+   ],
+   "from": "4863d52b09da"
+  },
+  {
+   "id": "hidden-5-color-prismatic-mirror-lak-3",
+   "name": "Hidden 5 Color Prismatic Mirror Lak 3",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-5-color-prismatic-mirror-lak-3.webp?v=8d886e",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-5-color-prismatic-mirror-lak-3.webp?v=de4b49",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "52157822c899"
+  },
+  {
+   "id": "hidden-black-cypress-shadow-b-2",
+   "name": "Hidden Black Cypress Shadow B 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-black-cypress-shadow-b-2.webp?v=ffac9c",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-black-cypress-shadow-b-2.webp?v=a7a5b5",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "72de1ed2e049"
+  },
+  {
+   "id": "hidden-blue-mist-cliff-waterfall-u-3",
+   "name": "Hidden Blue Mist Cliff Waterfall U 3",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-blue-mist-cliff-waterfall-u-3.webp?v=920a9e",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-blue-mist-cliff-waterfall-u-3.webp?v=3db490",
+   "dim": [
+    0.41,
+    0.66
+   ],
+   "from": "94753c471e06"
+  },
+  {
+   "id": "hidden-boros-cloud-citadel-rw-3",
+   "name": "Hidden Boros Cloud Citadel RW 3",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-boros-cloud-citadel-rw-3.webp?v=dd14ce",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-boros-cloud-citadel-rw-3.webp?v=19ff05",
+   "dim": [
+    0.5,
+    0.72
+   ],
+   "from": "76ccea5576f5"
+  },
+  {
+   "id": "hidden-dimir-midnight-canal-archway-0",
+   "name": "Hidden Dimir Midnight Canal Archway 0",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-dimir-midnight-canal-archway-0.webp?v=acaae9",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-dimir-midnight-canal-archway-0.webp?v=a11b46",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "10a7ce1b4e76"
+  },
+  {
+   "id": "hidden-golgari-crypt-root-bg-1",
+   "name": "Hidden Golgari Crypt Root BG 1",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-golgari-crypt-root-bg-1.webp?v=e5e0e6",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-golgari-crypt-root-bg-1.webp?v=cfc9f3",
+   "dim": [
+    0.31,
+    0.56
+   ],
+   "from": "724cf7f140ed"
+  },
+  {
+   "id": "hidden-green-bark-knot-redwood-g-0",
+   "name": "Hidden Green Bark Knot Redwood G 0",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-green-bark-knot-redwood-g-0.webp?v=a80d32",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-green-bark-knot-redwood-g-0.webp?v=d4e719",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "2a44d021be7f"
+  },
+  {
+   "id": "hidden-green-bark-knot-redwood-g-3",
+   "name": "Hidden Green Bark Knot Redwood G 3",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-green-bark-knot-redwood-g-3.webp?v=b93e5b",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-green-bark-knot-redwood-g-3.webp?v=e9ae5f",
+   "dim": [
+    0.29,
+    0.54
+   ],
+   "from": "a5c98b6cecf1"
+  },
+  {
+   "id": "hidden-izzet-storm-spire-ur-3",
+   "name": "Hidden Izzet Storm Spire UR 3",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-izzet-storm-spire-ur-3.webp?v=20f8c0",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-izzet-storm-spire-ur-3.webp?v=e2c098",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "c06f1b9f6f75"
+  },
+  {
+   "id": "hidden-orzhov-basilica-alcove-wb-3",
+   "name": "Hidden Orzhov Basilica Alcove WB 3",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-orzhov-basilica-alcove-wb-3.webp?v=e56565",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-orzhov-basilica-alcove-wb-3.webp?v=8ba950",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "b6b1f554a533"
+  },
+  {
+   "id": "hidden-red-volcanic-smoke-spire-r-2",
+   "name": "Hidden Red Volcanic Smoke Spire R 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-red-volcanic-smoke-spire-r-2.webp?v=3aaf61",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-red-volcanic-smoke-spire-r-2.webp?v=7d4cad",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "99f5868b925c"
+  },
+  {
+   "id": "hidden-selesnya-alabaster-grove-gw-2",
+   "name": "Hidden Selesnya Alabaster Grove GW 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-selesnya-alabaster-grove-gw-2.webp?v=708b1f",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-selesnya-alabaster-grove-gw-2.webp?v=34ca3a",
+   "dim": [
+    0.4,
+    0.65
+   ],
+   "from": "8595ecf857ca"
+  },
+  {
+   "id": "hidden-white-cathedral-pillar-shado-2",
+   "name": "Hidden White Cathedral Pillar Shado 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/hidden-white-cathedral-pillar-shado-2.webp?v=3c2232",
+   "thumb": "spellslinger/art/studio/thumbs/hidden-white-cathedral-pillar-shado-2.webp?v=75a1db",
+   "dim": [
+    0.43,
+    0.68
+   ],
+   "from": "3dd6fdd4ffa1"
+  },
+  {
+   "id": "painterly-azorius-impossible-arches-2",
+   "name": "Painterly Azorius Impossible Arches 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-azorius-impossible-arches-2.webp?v=d37d72",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-azorius-impossible-arches-2.webp?v=d04aed",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "413a54a4cb25"
+  },
+  {
+   "id": "painterly-blue-upward-waterfall-cli-1",
+   "name": "Painterly Blue Upward Waterfall Cli 1",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-blue-upward-waterfall-cli-1.webp?v=f342aa",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-blue-upward-waterfall-cli-1.webp?v=c8d8e8",
+   "dim": [
+    0.46,
+    0.71
+   ],
+   "from": "8c64cecf3cc6"
+  },
+  {
+   "id": "painterly-boros-double-sun-fortress-1",
+   "name": "Painterly Boros Double Sun Fortress 1",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-boros-double-sun-fortress-1.webp?v=971e77",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-boros-double-sun-fortress-1.webp?v=76fe20",
+   "dim": [
+    0.43,
+    0.68
+   ],
+   "from": "3ea9f0f04350"
+  },
+  {
+   "id": "painterly-dimir-wrong-reflection-ca-0",
+   "name": "Painterly Dimir Wrong Reflection Ca 0",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-dimir-wrong-reflection-ca-0.webp?v=d8f04b",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-dimir-wrong-reflection-ca-0.webp?v=8ce246",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "98c7311320d5"
+  },
+  {
+   "id": "painterly-dimir-wrong-reflection-ca-2",
+   "name": "Painterly Dimir Wrong Reflection Ca 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-dimir-wrong-reflection-ca-2.webp?v=fd55a7",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-dimir-wrong-reflection-ca-2.webp?v=c13d40",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "e1b5fac843d5"
+  },
+  {
+   "id": "painterly-golgari-breathing-crypt-b-0",
+   "name": "Painterly Golgari Breathing Crypt B 0",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-golgari-breathing-crypt-b-0.webp?v=9b2e88",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-golgari-breathing-crypt-b-0.webp?v=5c6375",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "d66b91163983"
+  },
+  {
+   "id": "painterly-gruul-bending-forest-volc-0",
+   "name": "Painterly Gruul Bending Forest Volc 0",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-gruul-bending-forest-volc-0.webp?v=ccaf97",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-gruul-bending-forest-volc-0.webp?v=d067c2",
+   "dim": [
+    0.28,
+    0.53
+   ],
+   "from": "f73d8f24feba"
+  },
+  {
+   "id": "painterly-gruul-bending-forest-volc-3",
+   "name": "Painterly Gruul Bending Forest Volc 3",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-gruul-bending-forest-volc-3.webp?v=7a958a",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-gruul-bending-forest-volc-3.webp?v=099b88",
+   "dim": [
+    0.3,
+    0.55
+   ],
+   "from": "54ce79a1cae7"
+  },
+  {
+   "id": "painterly-gruul-primordial-volcano-2",
+   "name": "Painterly Gruul Primordial Volcano 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-gruul-primordial-volcano-2.webp?v=e0f14c",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-gruul-primordial-volcano-2.webp?v=52ac59",
+   "dim": [
+    0.29,
+    0.54
+   ],
+   "from": "c54e717e2791"
+  },
+  {
+   "id": "painterly-izzet-frozen-lightning-sp-0",
+   "name": "Painterly Izzet Frozen Lightning Sp 0",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-izzet-frozen-lightning-sp-0.webp?v=8fd8ff",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-izzet-frozen-lightning-sp-0.webp?v=5d2731",
+   "dim": [
+    0.38,
+    0.63
+   ],
+   "from": "564d8ac646e8"
+  },
+  {
+   "id": "painterly-izzet-frozen-lightning-sp-3",
+   "name": "Painterly Izzet Frozen Lightning Sp 3",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-izzet-frozen-lightning-sp-3.webp?v=2b017b",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-izzet-frozen-lightning-sp-3.webp?v=74bf14",
+   "dim": [
+    0.36,
+    0.61
+   ],
+   "from": "acfc4fbbb2c3"
+  },
+  {
+   "id": "painterly-orzhov-wrong-shadow-basil-0",
+   "name": "Painterly Orzhov Wrong Shadow Basil 0",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-orzhov-wrong-shadow-basil-0.webp?v=426c65",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-orzhov-wrong-shadow-basil-0.webp?v=0257dd",
+   "dim": [
+    0.37,
+    0.62
+   ],
+   "from": "7c3301fcf623"
+  },
+  {
+   "id": "painterly-orzhov-wrong-shadow-basil-1",
+   "name": "Painterly Orzhov Wrong Shadow Basil 1",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-orzhov-wrong-shadow-basil-1.webp?v=0a0457",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-orzhov-wrong-shadow-basil-1.webp?v=457224",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "780738711c64"
+  },
+  {
+   "id": "painterly-orzhov-wrong-shadow-basil-2",
+   "name": "Painterly Orzhov Wrong Shadow Basil 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-orzhov-wrong-shadow-basil-2.webp?v=1503c9",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-orzhov-wrong-shadow-basil-2.webp?v=521287",
+   "dim": [
+    0.32,
+    0.57
+   ],
+   "from": "48bf67f4e4ff"
+  },
+  {
+   "id": "painterly-rakdos-frozen-ember-chasm-1",
+   "name": "Painterly Rakdos Frozen Ember Chasm 1",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-rakdos-frozen-ember-chasm-1.webp?v=3f0132",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-rakdos-frozen-ember-chasm-1.webp?v=9b0fee",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "3773e1da32e9"
+  },
+  {
+   "id": "painterly-rakdos-frozen-ember-chasm-2",
+   "name": "Painterly Rakdos Frozen Ember Chasm 2",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-rakdos-frozen-ember-chasm-2.webp?v=7f7ac3",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-rakdos-frozen-ember-chasm-2.webp?v=ab050c",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "2544e2961ba3"
+  },
+  {
+   "id": "painterly-selesnya-praying-orchard-3",
+   "name": "Painterly Selesnya Praying Orchard 3",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-selesnya-praying-orchard-3.webp?v=833309",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-selesnya-praying-orchard-3.webp?v=d0dce7",
+   "dim": [
+    0.39,
+    0.64
+   ],
+   "from": "44107c06d2e8"
+  },
+  {
+   "id": "painterly-simic-underwater-sanctuar-0",
+   "name": "Painterly Simic Underwater Sanctuar 0",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-simic-underwater-sanctuar-0.webp?v=655bf9",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-simic-underwater-sanctuar-0.webp?v=62c29f",
+   "dim": [
+    0.35,
+    0.6
+   ],
+   "from": "8f16d0ea7767"
+  },
+  {
+   "id": "painterly-simic-underwater-sanctuar-1",
+   "name": "Painterly Simic Underwater Sanctuar 1",
+   "group": "Hidden Pareidolia",
+   "src": "spellslinger/art/studio/painterly-simic-underwater-sanctuar-1.webp?v=1e1206",
+   "thumb": "spellslinger/art/studio/thumbs/painterly-simic-underwater-sanctuar-1.webp?v=6b8c1e",
+   "dim": [
+    0.34,
+    0.59
+   ],
+   "from": "f57258f3de64"
   }
  ],
  "removed": []
