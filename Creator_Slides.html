@@ -1638,7 +1638,7 @@ function noteModes(sc) {
     return { cost, text: x, ...modeSay(x) };
   });
   if (modes.length < 2) return null;
-  modes.forEach((x, i) => { if (modes.some((y, j) => j !== i && y.v(1) === x.v(1)) || /^target [^.]* cards?\.?$/i.test(x.text)) x.odd = true; });
+  modes.forEach((x, i) => { if (modes.some((y, j) => j !== i && y.v(1) === x.v(1)) || /^target (?!player|opponent)[^.]* cards?\.?$/i.test(x.text)) x.odd = true; });
   const rest = lines.filter((l, i) => i < at || i >= end), extra = rest.join('\n');
   const n = modes.length, W = { one: 1, two: 2, three: 3, four: 4 }, siege = /^as .* enters, choose/.test(h);
   let m, max = 1, min = 1;
@@ -1664,7 +1664,7 @@ function modeSay(text) {
   let m;
   if ((m = t.match(/^until the end of your next turn, whenever you cast a spell, this deals (\d+) damage to up to one target creature/))) return out('kill', `Every spell you cast this turn and next also shoots a creature for ${m[1]}.`, 'turn your spells into removal');
   // Things that only happen later or repeatedly (Sieges) are best left in the card's words
-  if (/^(?:whenever|when|at the beginning|until|if|each )/.test(t) && !/^each (?:opponent|player)/.test(t)) return out('other', own, low);
+  if (/^(?:whenever|when|at the beginning|until|if|each )/.test(t) && !/^each (?:opponent|player|creature deals)/.test(t)) return out('other', own, low);
   if ((m = t.match(/^put (a|two|three|x) \+1\/\+1 counters? on (?:a|target|up to one target) creature(?: you control)?\.?(?: (?:it|that creature) gains ([^.]*?) until end of turn)?/)) && !/deals damage|fights/.test(t)) {
     const kw = m[2] || '', w = [/trample/.test(kw) && 'push damage through blockers', /vigilance/.test(kw) && 'still be there to block', /flying/.test(kw) && 'fly over blockers', /indestructible/.test(kw) && 'survive damage and "destroy" effects', /haste/.test(kw) && 'attack right away', /hexproof/.test(kw) && 'dodge targeted removal', /lifelink/.test(kw) && 'gain life from the damage'].filter(Boolean);
     const c = m[1] === 'a' ? 1 : noteN(m[1]);
@@ -1712,12 +1712,12 @@ function modeSay(text) {
     const s1 = `${m[3]} ${who}`.trim(), body = x ? `X ${s1}s` : c === 1 ? `a ${s1}` : `${m[1]} ${s1}s`;
     return out('token', `${capFirst(body)}${kw ? ` with ${kw}` : ''}: ${c > 1 || x ? 'bodies' : 'a body'} to attack, block or sacrifice.`, n => x ? low : c * n === 1 ? `make a ${s1}` : `make ${word(c * n)} ${s1}s`, { always: true, makesToken: true });
   }
-  if ((m = t.match(/^search your library for ([^,.]*)/))) {
+  if ((m = t.match(/^search your library for ([^,.]*?)(?= and reveal|[,.]| then)/))) {
     const w = m[1], basic = /basic land/.test(w), any = /^a card$/.test(w);
     if (/into your graveyard/.test(t)) return out('tutor', 'Puts any card you want in your graveyard, ready to bring back.', 'put a card from your library into your graveyard');
     return out('tutor', basic ? 'Makes sure you hit your next land.' : any ? 'Finds the exact card you need.' : `Finds ${w.replace(/ card$/, '')} from anywhere in your deck.`, basic ? 'fetch a basic land' : `search for ${w}`, { always: basic });
   }
-  if ((m = t.match(/^(?:this deals|deal) (\d+|x) damage to (any target|target creature or planeswalker|target creature|target player or planeswalker|target player|target opponent|each opponent|each creature|each player|up to one target creature)\b([^.]*)/))) {
+  if ((m = t.match(/^(?:this deals|this creature deals|deal) (\d+|x) damage to (any target|target creature or planeswalker|target creature|target player or planeswalker|target player|target opponent|each opponent|each creature|each player|up to one target creature)\b([^.]*)/))) {
     const d = m[1].toUpperCase(), to = m[2], flat = to + m[3];
     const s1 = /each opponent/.test(to) ? `${d} damage to every opponent at once, and nobody can block it.` : /each creature/.test(to) ? `Sweeps small creatures: ${d} damage to each one.` : to === 'any target' ? `${d} damage anywhere: finish a player, a creature or a planeswalker.` : /player|opponent/.test(to) ? `${d} damage straight to the face to close out a game.` : `Kills a creature with toughness ${d} or less.`;
     if (!m[3] || /each creature/.test(to)) return out(/each creature/.test(to) ? 'sweep' : 'burn', s1.replace(': ' + d + ' damage to each one', m[3] ? `: ${d} damage to ${flat}` : `: ${d} damage to each one`), n => /each/.test(to) && d !== 'X' ? `deal ${Number(d) * n} damage to ${flat}` : times(`deal ${d} damage to ${to === 'any target' ? 'any target' : to.replace(/^up to one target|^target/, 'a')}`)(n), { con: /each creature/.test(to) && !/opponents? controls?|target player|don't control/.test(m[3]) ? 'The damage mode hits your own creatures too.' : '' });
@@ -1775,7 +1775,8 @@ function modeSay(text) {
   if (/^exile (?:another )?target (?:nontoken )?(?:creature|permanent|nonland permanent|artifact or creature)[^.]*\. return (?:it|that card|that creature)|^exile (?:another )?target [^.]*, then return (?:it|that card)/.test(t)) return out('blink', 'Leaves and comes back: its "when this enters" ability happens again.', 'blink a permanent'.replace('permanent', /creature/.test(first) && !/permanent/.test(first) ? 'creature' : 'permanent'));
   if ((m = t.match(/^(?:this(?: creature)?|it) fights (?:up to one |another )?target/))) return out('kill', 'It fights a creature, so it doubles as removal.', low);
   if (/^(?:you may )?put (?:a|up to two) (creature|land) cards? from your hand onto the battlefield/.test(t)) return out('cheat', /land card/.test(t) ? 'An extra land, on top of your normal land for the turn.' : 'Skips the mana cost of the biggest creature in your hand.'.replace('creature', /two/.test(t) ? 'creatures' : 'creature'), low);
-  if (/^put a \+1\/\+1 counter on this creature/.test(t)) return out('pump', 'It grows, and the counter stays.', low);
+  if ((m = t.match(/^put (a|two|three) \+1\/\+1 counters? on (?:this creature|this)\b/))) return out('pump', m[1] === 'a' ? 'It grows, and the counter stays.' : `It grows by ${m[1]}, and the counters stay.`, 'make it bigger');
+  if (/^each creature deals 1 damage to its controller/.test(t)) return out('drain', 'Punishes a wide board: 20 creatures is 20 damage to their controller.', 'have every creature hit its controller', { con: 'Your own creatures hit you too.' });
   if (/^(double|triple) target creature's power/.test(t)) return out('pump', `${capFirst(t.split(' ')[0])}s your biggest threat, which can take out a player in one hit.`, low);
   if (/^creatures (?:you control )?can't be blocked this turn/.test(t)) return out('pump', 'Everything gets through: count your power, because this can end a game.', 'make the team unblockable', { con: /you control/.test(t) ? '' : 'Unblockable counts for everyone\'s creatures this turn.' });
   if ((m = t.match(/^gain control of (?:all|each) creatures? [^.]*until end of turn/))) return out('steal', 'Borrow their creatures for one big attack, and leave them with nothing to block.'.replace(', and leave them with nothing to block', ', and those can\'t block you'), low);
@@ -1828,6 +1829,28 @@ function modeCombos(M, base) {
   if (M.max === 2 || M.max >= n) modes.forEach((a, i) => { const x = a.text.match(/^(Destroy|Exile) all (\w+) with (?:mana value|power) (\d+) or less/i); if (x && modes.some(b => new RegExp(`^${x[1]} all ${x[2]} with (?:mana value|power) ${Number(x[3]) + 1} or greater`, 'i').test(b.text))) out.splice(1, 0, `Take both ${x[2].replace(/s$/, '')} modes and every one of them is gone.`); });
   return out.filter(Boolean);
 }
+// The job a mode does in a deck. A modal card is strong because one slot covers several of these.
+function modeRole(m, instant) {
+  const t = m.text.toLowerCase(), v = m.v(1), h = m.hits || '';
+  switch (m.k) {
+    case 'kill': return h === 'artifact' || h === 'enchantment' ? h + ' removal' : /^artifact(?: or|s? and\/or) enchantments?$/.test(h) ? 'artifact and enchantment removal' : h === 'land' ? 'land destruction' : h === 'planeswalker' ? 'planeswalker removal' : /permanent|,| or /.test(h) ? 'all-purpose removal' : /noncreature/.test(t) ? 'noncreature removal' : 'creature removal';
+    case 'burn': return /target creature|each creature/.test(t) && !/or planeswalker/.test(t) ? 'creature removal' : /or planeswalker/.test(t) && /creature/.test(t) ? 'creature removal' : 'direct damage';
+    case 'pump': return /^(?:give|grow) the (?:whole )?team|team unblockable/.test(v) ? 'a team boost' : instant ? 'a combat trick' : 'a creature boost';
+    case 'tap': return /can't block/.test(t) ? 'a way past blockers' : /lose all abilities/.test(t) ? 'an ability shutdown' : 'a way to freeze their creatures';
+    case 'tutor': return /land/.test(t) && !/creature or land/.test(t) ? 'a land search' : 'a tutor';
+    case 'cheat': return /land card/.test(t) && !/creature/.test(t) ? 'an extra land' : 'a way to skip mana costs';
+    case 'untap': return /additional combat/.test(t) ? 'an extra combat' : 'an untap trick';
+    case 'token': return /^two|^three|^four|^x/i.test(m.s) || /creates? (?:two|three|four|five|x)\b/.test(t) ? 'extra creatures' : 'an extra creature';
+    default: return { sweep: 'a board wipe', counter: 'a counterspell', draw: 'card draw', protect: 'protection', ramp: 'extra mana', bounce: 'a bounce spell', bounceall: 'a board reset', reanimate: 'reanimation', regrow: 'graveyard recovery', copy: 'a copy effect', life: 'life gain', edict: 'a forced sacrifice', discard: 'hand disruption', gyhate: 'graveyard hate', fog: 'a fog', drain: 'life loss for opponents', spellcopy: 'a spell copy', redirect: 'a redirect', counters: 'counter growth', select: 'card selection', mill: 'mill', steal: 'theft', blink: 'a blink', goad: 'goad' }[m.k] || '';
+  }
+}
+function modeRoles(M, instant) {
+  const all = M.modes.map(m => modeRole(m, instant)), roles = [...new Set(all.filter(Boolean))], known = all.every(Boolean), w = k => MODE_WORD[k] || k;
+  const list = roles.length < 3 ? roles.join(' and ') : roles.slice(0, -1).join(', ') + ' and ' + roles[roles.length - 1];
+  if (roles.length > 1) return known ? `${capFirst(w(roles.length))} jobs in one card: ${list}.` : `Several jobs in one card: ${roles.join(', ')} and more.`;
+  if (known && roles.length) return roles[0] === 'a board wipe' ? 'A board wipe you can aim: pick the one that hurts them most and you least.' : `Every mode is ${roles[0]}, but each one covers a different situation, so it fits more often.`;
+  return `${capFirst(w(M.n))} different effects in one card: you pick the one that fits the moment.`;
+}
 function modalNotes(sc, M) {
   const { modes, n } = M, base = cardNotes({ ...sc, oracle: M.rest, text: '' }), f = base.facts, good = [], fit = [], con = [];
   const paw = m => M.budget ? '🐾'.repeat((m.cost.match(/P/g) || []).length) + ' ' : m.cost ? `${M.kind === 'tiered' ? '' : '+'}${m.cost.replace(/[{}]/g, '')}: ` : '';
@@ -1848,8 +1871,19 @@ function modalNotes(sc, M) {
     if (modes.some((a, i) => a.makesToken && modes.slice(i + 1).some(b => b.k === 'bounceall' && /nontoken/.test(b.text)))) good.push('Tokens you make first stay on the board when everything else goes back to hand.');
   }
   fit.push(...modeCombos(M, manaMv(f.cost)));
-  const always = modes.find(m => m.always && !/^target opponent/i.test(m.text));
-  if (M.max === 1 && !M.siege && M.kind === 'choose' && always && !always.odd && M.spell) fit.push(`Never stuck in your hand: you can always ${always.v(1)}.`);
+  const single = M.max === 1 && !M.budget && !M.siege && !M.random, roles = modeRoles(M, /instant/i.test(String(sc.type || '').split('//')[0]));
+  if (single && !M.once) {
+    // What makes a "choose one" card strong: one slot, several roles, picked when you know what you need
+    const always = modes.find(m => m.always && !m.odd && !/^target opponent/i.test(m.text)), answer = modes.find(m => !m.odd && /^(?:kill|counter|bounce|edict|sweep)$/.test(m.k));
+    const lines = [roles, 'That flexibility is its strength: a card that did only one of these could be useless at the wrong time. This one adapts.'];
+    if (M.kind === 'choose' && always && answer && always !== answer) lines[1] = `Need an answer? ${capFirst(answer.v(1))}. Nothing to answer? ${capFirst(always.v(1))}.`;
+    else if (M.kind === 'choose' && always && M.spell) lines[1] = `Never stuck in your hand: you can always ${always.v(1)}.`;
+    else if (!M.spell && M.triggered) lines.pop(); // the "choose again" line below says it better
+    if (!/jobs in one card/.test(roles) && !/^(?:Need|Never)/.test(lines[1] || '')) lines.length = 1;
+    fit.unshift(...lines);
+  } else if (M.once || M.random) fit.unshift(roles);
+  else if (!M.siege && fit.length < 4) fit.unshift(roles);
+  else if (!M.siege && good.length < 5) good.unshift(roles);
   if (!M.spell && M.triggered && !M.once && !M.random) fit.push('You choose again every time it triggers, so it always fits the moment.');
   if (!M.spell) fit.push(...base.fit.slice(0, 1));
   if (M.random) con.push('The mode is random, so you can\'t count on the one you need.');
@@ -1857,10 +1891,9 @@ function modalNotes(sc, M) {
   if (M.once && !/this turn/.test(M.head)) con.push('Each mode works only once.'); else if (M.once) con.push('Each mode works once per turn.');
   const big = base.con.filter(x => /whole turn/.test(x)); con.push(...big);
   modes.forEach(m => { if (m.con && !con.includes(m.con)) con.push(m.con); });
-  if (M.spell && M.max === 1 && !M.bonus && !M.escalate && !M.entwine && M.kind === 'choose') con.push('You only get one mode per cast.');
+  if (M.spell && M.max === 1 && !M.bonus && !M.escalate && !M.entwine && M.kind === 'choose') con.push('One mode per cast, so know which job you need it for.');
   if (M.kind === 'tiered') con.push('You pay for one mode only, so bigger effects cost more.');
-  if (M.spell && modes.every(m => /\btarget (?!player|opponent)/.test(m.text))) con.push('Every mode needs a target, so it can sit in your hand.');
-  if (!fit.length && !M.siege && !M.random && !M.once) fit.push(`${capFirst(MODE_WORD[n] || String(n))} options in one card slot: you pick when you need it, not when you build the deck.`);
+  if (M.spell && modes.every(m => /\btarget (?!player|opponent)/.test(m.text))) con.push('Every mode needs a target, so it still wants something worth pointing at.');
   const inst = base.good.find(x => /^Instant/.test(x)); if (inst && good.length < 5) good.push(inst);
   base.con.forEach(x => { if (!con.includes(x)) con.push(x); });
   return { good, fit, con: con.slice(0, 3), facts: f, modal: M };
