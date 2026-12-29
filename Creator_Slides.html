@@ -1294,6 +1294,7 @@ function refreshActiveCardNotes() {
   saveState();
   renderAll();
   setStatus(`✨ Refreshed mechanical & Commander synergy notes for ${s.sc.name}!`);
+  enrichSlideIfNeeded(s); // fetches the EDHREC numbers if they are missing
 }
 
 async function fetchScryfallCard(name, id) {
@@ -1375,15 +1376,17 @@ async function fetchEdhrecCommander(name) {
   return null;
 }
 
-// Lazy-enrich active card slide with live Scryfall + EDHREC when viewed in Full Deck Mode
+// Lazy-enrich a card slide with live Scryfall + EDHREC when viewed. A slide whose EDHREC lookup failed tries again each time it is opened.
+const ENRICHING = new WeakSet(); // not kept on the slide: a saved "loading" mark would stop it ever trying again
 async function enrichSlideIfNeeded(s) {
-  if (!s || s.kind !== 'card' || s._enriched || s._enriching || !s.sc) return;
-  s._enriching = true;
+  if (!s || s.kind !== 'card' || (s._enriched && s.edh) || ENRICHING.has(s) || !s.sc) return;
+  ENRICHING.add(s);
   try {
     const [sc, edh] = await Promise.all([
       s.sc.artist && s.sc.img ? Promise.resolve(s.sc) : fetchScryfallCard(s.sc.name).catch(() => s.sc),
       fetchEdhrecCard(s.sc.name).catch(() => null)
     ]);
+    if (s._enriched && !edh) return; // still no numbers: leave the slide as it is
     s.sc = Object.assign({}, s.sc, sc);
     if (edh) s.edh = edh;
     if (!s._userEdited) {
@@ -1395,7 +1398,7 @@ async function enrichSlideIfNeeded(s) {
     s._enriched = true;
     saveState();
     if (STATE.slides[STATE.active] === s) { renderEditor(); renderSlide(); }
-  } finally { s._enriching = false; }
+  } finally { ENRICHING.delete(s); }
 }
 
 function setDeckBoard(deck, cmdSc, cmdEdh, analysis) {
@@ -2022,8 +2025,9 @@ function renderSlide() {
   const ck = s.edh && s.edh.ckPrice;
   const priceMain = tcg ? `$${Number(tcg).toFixed(2)}` : '—';
   const priceSub = [ck ? `CK $${Number(ck).toFixed(2)}` : '', s.sc.usdFoil ? `Foil $${s.sc.usdFoil.toFixed(2)}` : ''].filter(Boolean).join(' · ') || 'Scryfall Market';
-  const edhMain = s.edh ? s.edh.numDecks.toLocaleString() : (s._enriching ? 'Loading...' : (s.sc.edhrecRank ? `Rank #${s.sc.edhrecRank}` : '—'));
-  const edhSub = s.edh ? `${s.edh.pct.toFixed(1)}% of ${s.edh.potentialDecks.toLocaleString()} eligible` : 'EDHREC Decks';
+  const edhMain = s.edh ? s.edh.numDecks.toLocaleString() : (ENRICHING.has(s) ? 'Loading...' : (s.sc.edhrecRank ? `#${s.sc.edhrecRank.toLocaleString()}` : '—'));
+  const edhLbl = s.edh || !s.sc.edhrecRank ? 'EDHREC Decks' : 'EDHREC Rank'; // a rank is not a deck count
+  const edhSub = s.edh ? `${s.edh.pct.toFixed(1)}% of ${s.edh.potentialDecks.toLocaleString()} eligible` : (s.sc.edhrecRank ? 'Popularity rank' : 'No deck numbers');
   const saltMain = s.cmdSyn != null ? `+${Math.round(s.cmdSyn * 100)}%` : (s.edh && s.edh.salt != null ? `${s.edh.salt.toFixed(2)} / 4.0` : '—');
   const saltLbl = s.cmdSyn != null ? '⚡ Commander Synergy' : '🧂 Salt / Rank';
   const saltSub = s.cmdSyn != null ? `with ${s.cmdName || 'Commander'}` : (s.sc.edhrecRank ? `EDHREC Rank #${s.sc.edhrecRank.toLocaleString()}` : 'Salt Score');
@@ -2042,7 +2046,7 @@ function renderSlide() {
         <div class="slide-sub"><span>${esc(s.sc.type)}</span>${roles.map(r => `<span class="role-pill">${esc(r)}</span>`).join('')}</div>
       </div>
       <div class="stat-grid">
-        <div class="stat-card ac-cyan"><div class="sk">📊 EDHREC Decks</div><div class="sv cyan">${esc(edhMain)}</div><div class="ss">${esc(edhSub)}</div></div>
+        <div class="stat-card ac-cyan"><div class="sk">📊 ${edhLbl}</div><div class="sv cyan">${esc(edhMain)}</div><div class="ss">${esc(edhSub)}</div></div>
         <div class="stat-card ac-green"><div class="sk">💵 Current Price</div><div class="sv green">${esc(priceMain)}</div><div class="ss">${esc(priceSub)}</div></div>
         <div class="stat-card ac-gold"><div class="sk">${saltLbl}</div><div class="sv gold">${esc(saltMain)}</div><div class="ss">${esc(saltSub)}</div></div>
       </div>
@@ -3015,7 +3019,7 @@ if (IS_STAGE_ONLY) {
   _renderSlideCore();
 } else {
   if (STAGE_CH) STAGE_CH.onmessage = ev => { if (ev && ev.data && ev.data.type === 'hello') broadcastStage(); };
-  renderAll();
+  renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]);
 }
 
 // ---- Full 100-Card Auto-Sort & Drag-and-Drop Overview Board ----

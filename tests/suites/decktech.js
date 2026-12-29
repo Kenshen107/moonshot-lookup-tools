@@ -111,6 +111,20 @@ const COMBOS = { container: { json_dict: { cardlists: [
     ok('Deck Tech (Top 5) still works', await fr.evaluate(() => STATE.slides.length === 9 && !STATE.slides.some(s => s.tech) && $('techPanel').style.display === 'none'), await fr.evaluate(() => STATE.slides.map(s => s.kind)));
     await page.click('text=📚 Full Deck'); await fr.waitForFunction(() => STATE.slides.length > 40, null, { timeout: 30000 }).catch(() => {});
     ok('Full Deck still works', await fr.evaluate(() => STATE.slides.length > 40));
+    // 7. A failed EDHREC lookup: labelled as a rank, tried again on opening, on Refresh Notes and after a reload; typed notes stay
+    const box = () => fr.evaluate(() => document.querySelector('.stat-card.ac-cyan').textContent), got = () => fr.waitForFunction(() => /123,456/.test(document.querySelector('.stat-card.ac-cyan').textContent), null, { timeout: 8000 }).then(() => true, () => false);
+    const failAdd = async () => { edhUp = false; await fr.evaluate(async () => { STATE.slides = []; await addCardByName('Sol Ring'); await addCardByName('Cultivate'); STATE.slides.forEach(s => { s.sc.edhrecRank = 2599; }); renderAll(); }); };
+    await failAdd(); const rank = await box();
+    ok('without deck numbers the box says it is a rank', /EDHREC Rank/.test(rank) && /#2,599/.test(rank) && !/EDHREC Decks/.test(rank), rank);
+    await fr.evaluate(() => { updateField('good', 'My own words'); return enrichSlideIfNeeded(STATE.slides[1]); });
+    ok('a retry that fails changes nothing', (await box()) === rank && await fr.evaluate(() => STATE.slides[1].good === 'My own words'));
+    edhUp = true; await fr.evaluate(() => { selectSlide(0); selectSlide(1); });
+    ok('opening the slide gets the deck count and keeps typed notes', await got() && /EDHREC Decks/.test(await box()) && await fr.evaluate(() => STATE.slides[1].good === 'My own words'), await box());
+    await failAdd(); edhUp = true; await fr.evaluate(() => refreshActiveCardNotes());
+    ok('Refresh Notes gets it too', await got(), await box());
+    await failAdd(); await fr.evaluate(() => { STATE.slides[1]._enriching = true; saveState(); }); edhUp = true; // the old saved mark
+    await fr.evaluate(() => { location.reload(); }).catch(() => {}); await page.waitForTimeout(1200);
+    ok('a saved slide gets it when the Studio opens again', await got(), await box());
     await page.selectOption('#csDeckPick', '2'); await page.click('#csTechBtn'); await page.waitForTimeout(150);
     ok('a deck without a commander is refused with a reason', /no commander/.test(await page.evaluate(() => document.body.textContent)));
     await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(200);
