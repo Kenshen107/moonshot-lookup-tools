@@ -125,7 +125,23 @@ const COMBOS = { container: { json_dict: { cardlists: [
     await failAdd(); await fr.evaluate(() => { STATE.slides[1]._enriching = true; saveState(); }); edhUp = true; // the old saved mark
     await fr.evaluate(() => { location.reload(); }).catch(() => {}); await page.waitForTimeout(1200);
     ok('a saved slide gets it when the Studio opens again', await got(), await box());
+    // 8. Card notes: what a card does for you and its downsides, never the card's text read back; EDHREC addresses drop apostrophes
     ok('EDHREC addresses drop punctuation', await fr.evaluate(() => ["Hunter's Prowess", 'Lifestream’s Blessing', "Jace, Vryn's Prodigy // Jace, Telepath Unbound", 'Kaboom!', 'Lim-Dûl the Necromancer'].map(edhSlug).join()) === 'hunters-prowess,lifestreams-blessing,jace-vryns-prodigy,kaboom,lim-dul-the-necromancer');
+    const PROWESS = { name: "Hunter's Prowess", type: 'Sorcery', mana: '{4}{G}', cmc: 5, oracle: 'Until end of turn, target creature gets +3/+3 and gains trample and "Whenever this creature deals combat damage to a player, draw that many cards."', img: 'x', artist: 'y', usd: 0.35, colors: ['G'] };
+    const notes = c => fr.evaluate(c => { const a = autoAnalyzeCard(c, null, '', null, { deckNames: new Set() }); return { good: a.good, why: a.why, headL: a.headL }; }, c);
+    let nt = await notes(PROWESS);
+    ok('a pump spell: damage through blockers, draw that grows with the hit', /trample push damage through blockers/.test(nt.good) && /5 damage is 5 cards/.test(nt.good) && !/Until end of turn/.test(nt.good), nt.good);
+    ok('and its downside: sorcery speed, no combat tricks', /⚠️ Sorcery speed:.*No combat tricks/.test(nt.why), nt.why);
+    nt = await notes({ name: 'Counterspell', type: 'Instant', mana: '{U}{U}', cmc: 2, oracle: 'Counter target spell.' });
+    ok('an instant is never called sorcery speed', /Stops a spell/.test(nt.good) && !/orcery/.test(nt.good + nt.why), nt);
+    nt = await notes({ name: 'Cloudshift', type: 'Instant', mana: '{W}', cmc: 1, oracle: 'Exile target creature you control, then return that card to the battlefield under your control.' });
+    ok('exiling your own creature is not called removal', /Saves a creature/.test(nt.good) && !/Answers|Removal/.test(nt.good), nt.good);
+    nt = await notes({ name: 'Horizon Stone', type: 'Artifact', mana: '{5}', cmc: 5, oracle: 'If you would lose unspent mana, that mana becomes colorless instead.' });
+    ok('a card it can\'t read shows its text under "What It Does"', /unspent mana/.test(nt.good) && /What It Does/.test(nt.headL), nt);
+    await fr.evaluate(c => { const base = { kind: 'card', sc: c, group: 'g', rank: '#1', title: '', _enriched: true, edh: { numDecks: 8421, potentialDecks: 900000, pct: 0.9 }, headL: "✨ Why It's Good", headR: '🎯 Why Play It In Your Deck', why: 'old', good: cardTextBullets(c.oracle).join('\n') }; STATE.slides = [{ ...base, id: 1 }, { ...base, id: 2, good: 'Mine', _userEdited: true }]; STATE.active = 0; STATE.slides.forEach(upgradeOldNotes); renderAll(); }, PROWESS);
+    ok('saved slides that only repeated the card get the new notes, typed ones stay', await fr.evaluate(() => /5 damage is 5 cards/.test(STATE.slides[0].good) && STATE.slides[1].good === 'Mine' && STATE.slides[1].why === 'old'));
+    ok('downsides stand out on the slide and in the script', await fr.evaluate(() => document.querySelectorAll('.point-box li.warn').length >= 2 && /The downside\? Sorcery speed/.test(defaultScriptForSlide(STATE.slides[0]))), await fr.evaluate(() => defaultScriptForSlide(STATE.slides[0])));
+    await page.waitForTimeout(300); await (await fr.$('#slideStage')).screenshot({ path: OUT('decktech-notes.png') });
     await page.selectOption('#csDeckPick', '2'); await page.click('#csTechBtn'); await page.waitForTimeout(150);
     ok('a deck without a commander is refused with a reason', /no commander/.test(await page.evaluate(() => document.body.textContent)));
     await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(200);
