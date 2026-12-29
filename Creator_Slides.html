@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spellslinger Creator Studio // Commander Deck Tech &amp; Card Breakdown Slides</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -378,6 +378,76 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .thumb-card canvas { width: 100%; height: auto; flex: none; border-radius: 8px; border: 1px solid var(--border); }
 .modal-card h2 { font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--gold); display: flex; justify-content: space-between; align-items: center; }
 
+/* Thumbnail maker: templates on the left, the picture in the middle, its settings on the right */
+.modal-bg.th-bg { padding: 14px; }
+.th-app { width: 100%; max-width: 1560px; height: 100%; max-height: 940px; display: grid; grid-template-columns: 208px minmax(0, 1fr) 320px; grid-template-rows: auto minmax(0, 1fr); background: #0b0e17; border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.85); }
+.th-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.th-title strong { font: 700 0.95rem 'Inter', system-ui, sans-serif; } .th-title span { color: var(--muted); font-size: 0.82rem; margin-left: 10px; }
+.th-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.th-actions button:disabled { opacity: 0.4; cursor: default; }
+.th-actions select { height: 32px; width: auto; padding: 0 8px; border-radius: 7px; }
+.th-templates { overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid rgba(255,255,255,0.08); }
+.th-tpl { flex: none; padding: 4px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); font: 600 0.75rem 'Inter', system-ui, sans-serif; cursor: pointer; text-align: left; }
+.th-tpl canvas { display: block; width: 100%; height: auto; border-radius: 6px; margin-bottom: 4px; background: #141a2b; }
+.th-tpl:hover { background: rgba(255,255,255,0.06); color: #fff; } .th-tpl.on { border-color: var(--gold); color: #fff; }
+.th-stage { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; background: #070910; }
+.th-canvas-wrap { position: relative; flex: none; width: min(100%, calc((100vh - 390px) * 16 / 9)); min-width: min(100%, 440px); }
+#thCanvas { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 10px 34px rgba(0,0,0,0.6); touch-action: none; }
+.th-outline { position: absolute; border: 2px dashed #58a6ff; border-radius: 6px; pointer-events: none; }
+.th-safe { position: absolute; right: 1%; bottom: 2%; width: 15%; height: 10%; display: flex; align-items: center; justify-content: center; background: rgba(255,61,85,0.4); border: 1px solid #ff3d55; border-radius: 4px; font-size: 0.7rem; pointer-events: none; }
+.th-safe[hidden], .th-outline[hidden] { display: none; }
+.th-under { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: 0.78rem; color: var(--muted); }
+.th-feed { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 16px; }
+.th-feed figure { margin: 0; width: 240px; } .th-feed figure.small { width: 168px; }
+.th-feed figure > div { position: relative; } .th-feed canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
+.th-feed b { position: absolute; right: 5px; bottom: 5px; padding: 1px 4px; border-radius: 4px; background: rgba(0,0,0,0.85); font-size: 0.66rem; }
+.th-feed figcaption { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+#thCheck { list-style: none; margin: 0; padding: 0; max-width: 250px; font-size: 0.8rem; line-height: 1.45; }
+#thCheck .warn { color: #fbbf24; } #thCheck .good { color: var(--green); }
+#thMsg { font-size: 0.8rem; color: var(--muted); min-height: 1.2em; }
+.th-side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid rgba(255,255,255,0.08); }
+.th-tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.th-tabs button { flex: 1; padding: 10px 4px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font: 600 0.8rem 'Inter', system-ui, sans-serif; cursor: pointer; }
+.th-tabs button.on { color: #fff; border-bottom-color: var(--gold); }
+.th-pane { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.th-pane > * { flex: none; }
+.th-colors { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.th-colors button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.18); cursor: pointer; }
+.th-colors button.on { border-color: #fff; box-shadow: 0 0 0 2px var(--cyan); }
+.th-colors input { width: 34px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.th-seg { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.th-seg button { flex: 1; padding: 7px 4px; border: 0; background: transparent; color: var(--muted); font: 600 0.78rem 'Inter', system-ui, sans-serif; cursor: pointer; }
+.th-seg button.on { background: rgba(230,190,108,0.18); color: #fde68a; }
+.th-range { display: grid; grid-template-columns: 110px 1fr; align-items: center; font-size: 0.78rem; color: var(--muted); }
+.th-check { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; }
+.th-slot { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.th-slot-head { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left; font: 600 0.82rem 'Inter', system-ui, sans-serif; }
+.th-slot-head img, .th-slot-head i { width: 34px; height: 47px; border-radius: 3px; background: #1a2238; }
+.th-slot-head small { display: block; color: var(--muted); font-weight: 500; font-size: 0.7rem; }
+.th-slot-head b { font-size: 0.72rem; color: var(--cyan); }
+.th-pick { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 8px; }
+.th-find input { width: 100%; }
+.th-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; max-height: 220px; overflow-y: auto; font-size: 0.78rem; color: var(--muted); }
+.th-grid.art { grid-template-columns: repeat(2, 1fr); } .th-grid:empty { display: none; }
+.th-grid button { padding: 0; border: 2px solid transparent; border-radius: 6px; background: transparent; cursor: pointer; } .th-grid button:hover { border-color: var(--gold); }
+.th-grid img { display: block; width: 100%; border-radius: 4px; }
+.th-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.th-note { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+#thBgGrid h4 { margin: 10px 0 6px; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.th-bgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.th-bgs button { padding: 0; aspect-ratio: 16 / 9; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: #141a2b; color: var(--muted); font-size: 0.66rem; cursor: pointer; }
+.th-bgs button.on { border-color: var(--gold); } .th-bgs img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 980px) {
+  .modal-bg.th-bg { padding: 0; }
+  .th-app { max-height: none; border-radius: 0; display: flex; flex-direction: column; overflow-y: auto; }
+  .th-app > * { flex: none; }
+  .th-top { position: sticky; top: 0; z-index: 2; background: #0b0e17; }
+  .th-templates { flex-direction: row; overflow-x: auto; border-right: 0; } .th-tpl { width: 132px; }
+  .th-stage { overflow: visible; padding: 10px; } .th-canvas-wrap { width: 100%; min-width: 0; }
+  .th-side { border-left: 0; } .th-pane { overflow: visible; }
+  .th-title span { display: none; }
+}
+
 /* 16:9 Broadcast Slide — Full-Bleed Art Backdrop, Big Card, Large Typography, Zero Dead Space */
 .slide-stage {
   container-type: inline-size;
@@ -747,26 +817,42 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
 <input type="file" id="projectFile" accept=".json,application/json" style="display:none;" onchange="openProjectFile(this)">
 
 <!-- Thumbnail maker -->
-<div class="modal-bg" id="thumbModal" onclick="if(event.target===this)closeThumbMaker()">
-  <div class="modal-card thumb-card">
-    <h2><span>🎯 Thumbnail Maker</span><button class="btn small" onclick="closeThumbMaker()">✕</button></h2>
-    <canvas id="thCanvas" width="1280" height="720" aria-label="Thumbnail preview"></canvas>
-    <div class="field"><label for="thHead">Big words (3 or 4 read best, Enter for a new line)</label><textarea id="thHead" rows="2" oninput="thumbChanged()"></textarea></div>
-    <div class="field-row">
-      <div class="field"><label for="thSub">Small line</label><input type="text" id="thSub" oninput="thumbChanged()"></div>
-      <div class="field"><label for="thColor">Word color</label><select id="thColor" onchange="thumbChanged()"><option value="#ffd34d">Gold</option><option value="#ffffff">White</option><option value="#5ee7ff">Cyan</option><option value="#ff5c6c">Red</option><option value="#7dff8a">Green</option></select></div>
-    </div>
-    <div class="field-row">
-      <div class="field"><label for="thCard">Card</label><select id="thCard" onchange="thumbChanged()"></select></div>
-      <div class="field"><label for="thOther">Or look up another card</label><input type="text" id="thOther" placeholder="Card name, then Enter" onkeydown="if(event.key==='Enter')thumbLookup()"></div>
-    </div>
-    <div class="field-row">
-      <div class="field"><label for="thBg">Background</label><select id="thBg" onchange="thumbChanged()"></select></div>
-      <div class="field"><label for="thSide">Card on the</label><select id="thSide" onchange="thumbChanged()"><option value="right">Right</option><option value="left">Left</option></select></div>
-    </div>
-    <div class="field"><label for="thOwn">My own picture (for example from Midjourney)</label><input type="file" id="thOwn" accept="image/*" onchange="thumbOwnPicture(this)"></div>
-    <div id="thMsg" style="font-size:0.8rem;color:var(--muted);min-height:1.2em;" role="status"></div>
-    <button class="btn gold" onclick="downloadThumb()">⬇ Download Thumbnail</button>
+<div class="modal-bg th-bg" id="thumbModal">
+  <div class="th-app" role="dialog" aria-modal="true" aria-label="Thumbnail maker">
+    <header class="th-top">
+      <div class="th-title"><strong>Thumbnail Maker</strong><span id="thTplName"></span></div>
+      <div class="th-actions">
+        <button type="button" class="bar-btn outline" id="thUndo" onclick="thUndo()" disabled title="Undo (Ctrl+Z)">Undo</button>
+        <button type="button" class="bar-btn outline" onclick="thResetLayout()" title="Put everything back where this template places it">Reset layout</button>
+        <select id="thSize" aria-label="Download size" onchange="TH.out=this.value; saveState();"><option value="1280">1280 × 720</option><option value="1920">1920 × 1080</option><option value="3840">3840 × 2160 (4K)</option></select>
+        <button type="button" class="bar-btn primary" onclick="downloadThumb()">Download</button>
+        <button type="button" class="bar-btn icon" onclick="closeThumbMaker()" aria-label="Close">✕</button>
+      </div>
+    </header>
+    <nav class="th-templates" id="thTemplates" aria-label="Templates"></nav>
+    <main class="th-stage">
+      <div class="th-canvas-wrap">
+        <canvas id="thCanvas" width="1280" height="720" tabindex="0" aria-label="Thumbnail preview. Drag the words or cards, or use the arrow keys." onpointerdown="thDown(event)" onpointermove="thDrag(event)" onpointerup="thUp()" onpointercancel="thUp()"></canvas>
+        <div class="th-outline" id="thOutlineBox" hidden></div>
+        <div class="th-safe" id="thSafe" hidden>video length</div>
+      </div>
+      <div class="th-under"><span>Drag the words or cards to move them. Arrow keys nudge.</span><label><input type="checkbox" onchange="$('thSafe').hidden=!this.checked"> Show where the video length sits</label></div>
+      <div class="th-feed">
+        <figure><div><canvas id="thFeedBig" width="480" height="270" aria-hidden="true"></canvas><b>12:34</b></div><figcaption>Phone feed</figcaption></figure>
+        <figure class="small"><div><canvas id="thFeedSmall" width="336" height="189" aria-hidden="true"></canvas><b>12:34</b></div><figcaption>Sidebar</figcaption></figure>
+        <ul id="thCheck" aria-live="polite"></ul>
+      </div>
+      <div id="thMsg" role="status"></div>
+    </main>
+    <aside class="th-side">
+      <div class="th-tabs" role="tablist">
+        <button type="button" role="tab" id="thTab-words" onclick="thTab('words')">Words</button>
+        <button type="button" role="tab" id="thTab-cards" onclick="thTab('cards')">Cards</button>
+        <button type="button" role="tab" id="thTab-look" onclick="thTab('look')">Background</button>
+      </div>
+      <div class="th-pane" id="thPane"></div>
+      <input type="file" id="thOwn" accept="image/*" hidden onchange="thumbOwnPicture(this)">
+    </aside>
   </div>
 </div>
 
@@ -3397,9 +3483,7 @@ function renderBgGroups() {
   el.innerHTML = `<option value="">All pictures (${BACKDROPS.size})</option><option value="★">★ Favorites</option>` + Object.keys(n).sort().map(g => `<option value="${escA(g)}">${esc(g)} (${n[g]})</option>`).join('');
   el.value = was; if (el.selectedIndex < 0) el.value = '';
   renderBgGrid();
-  const th = $('thBg'), cur = th.value;
-  th.innerHTML = Object.keys(n).sort().map(g => `<optgroup label="${escA(g)}">${[...BACKDROPS.values()].filter(b => b.group === g).map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</optgroup>`).join('') + '<option value="own">My own picture</option>';
-  if (cur) th.value = cur;
+  if (TH && $('thumbModal').classList.contains('open')) { thPanel(); drawThumb(); } // the thumbnail maker lists them too
 }
 function renderBgGrid() {
   const el = $('bgGrid'); if (!el) return;
@@ -3656,6 +3740,7 @@ document.addEventListener('keydown', studioKey);
 function studioKey(e) {
   const at = ((e.view || window).document || document).activeElement || {};
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(at.tagName)) return;
+  if ($('thumbModal').classList.contains('open')) return; // the thumbnail maker has its own keys
   if (e.key === 'ArrowRight' || (e.key === ' ' && document.body.classList.contains('presenting'))) { e.preventDefault(); stepSlide(1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); stepSlide(-1); }
   else if (e.key === 'Escape' && document.body.classList.contains('presenting')) togglePresent();
@@ -4157,140 +4242,434 @@ function resultsHTML(s) {
   </div>`;
 }
 
-// ---- Thumbnail maker (1280×720, the size YouTube asks for) ----
+// ---- Thumbnail maker (2026-12-29): MTG templates, drag to move, phone-feed preview. Drawn on a 1280×720 grid, exported at up to 4K. ----
 const thImages = new Map();
 function thImage(src) {
   if (!thImages.has(src)) thImages.set(src, mustPic(src).catch(e => { thImages.delete(src); throw e; }));
   return thImages.get(src);
 }
+const TH_W = 1280, TH_H = 720;
+const TH_TPL = [
+  { id: 'spotlight', name: 'Commander Spotlight', slots: ['Card'], head: '{cmd}\nDECK TECH', sub: 'COMMANDER' },
+  { id: 'fullart', name: 'Full Art', art: true, slots: ['Card (its art fills the frame)'], head: '{cmd}', sub: 'DECK TECH' },
+  { id: 'upgrade', name: 'Precon Upgrade', slots: ['Card going out', 'Card coming in'], head: 'PRECON UPGRADE', sub: 'CUT THIS, ADD THIS' },
+  { id: 'top5', name: 'Top 5 List', slots: ['First card', 'Second card', 'Third card'], head: 'BEST CARDS\nIN THE DECK', sub: 'COMMANDER', badge: '5', badgeLabel: 'Big number' },
+  { id: 'budget', name: 'Budget Build', slots: ['Card'], head: 'BUDGET\nBEATDOWN', sub: 'CHEAP AND MEAN', badge: '$50', badgeLabel: 'Price tag' },
+  { id: 'verdict', name: 'Is It Good?', slots: ['Card'], head: 'IS THIS\nBROKEN?', sub: 'CARD REVIEW', badge: '?', badgeLabel: 'Stamp' },
+  { id: 'combo', name: 'Combo', slots: ['First piece', 'Second piece', 'Third piece (optional)'], head: 'INSTANT WIN?', sub: 'COMBO', badge: '∞', badgeLabel: 'Result' },
+  { id: 'spoilers', name: 'New Set', slots: ['Card 1', 'Card 2', 'Card 3', 'Card 4', 'Card 5'], head: 'NEW SPOILERS', sub: 'WHAT TO WATCH' },
+  { id: 'versus', name: 'Matchup', art: true, slots: ['Left side', 'Right side'], head: 'WHO WINS?', sub: '', badge: 'VS', badgeLabel: 'Middle badge' },
+  { id: 'gameplay', name: 'Game Night', art: true, slots: ['Player 1', 'Player 2', 'Player 3', 'Player 4'], head: 'GAME NIGHT', sub: 'COMMANDER GAMEPLAY', badge: 'VS', badgeLabel: 'Middle badge' }
+];
+const thTpl = id => TH_TPL.find(x => x.id === id) || TH_TPL[0];
+const TH_FONTS = { anton: ['Anton (tall and bold)', n => `${n}px Anton, Impact, sans-serif`], inter: ['Inter (clean)', n => `900 ${n}px Inter, Arial, sans-serif`], cinzel: ['Cinzel (fantasy)', n => `800 ${n}px Cinzel, Georgia, serif`], bangers: ['Bangers (comic)', n => `${n}px Bangers, Impact, sans-serif`] };
+const TH_COLORS = [['#ffd34d', 'Gold'], ['#ffffff', 'White'], ['#5ee7ff', 'Cyan'], ['#ff5c6c', 'Red'], ['#7dff8a', 'Green'], ['#d79bff', 'Purple'], ['#ff9a3d', 'Orange']];
+var TH = null; let TH_IMGS = null, TH_BOXES = {}, TH_UNDO = [], TH_SEL = 'text', TH_PICK = -1, TH_TAB = 'words', thDrawId = 0, thPrevTimer = 0;
+
+// Every card the project knows about, commander first
 function thumbCards() {
   const seen = new Map();
-  const add = c => { if (c && c.img && c.name && !seen.has(c.name)) seen.set(c.name, c.img); };
-  if (STATE.thumb && STATE.thumb.card) add(STATE.thumb.card);
+  const add = c => { if (c && c.img && c.name && !seen.has(c.name)) seen.set(c.name, { name: c.name, img: c.img, artCrop: c.artCrop || '', artist: c.artist || '' }); };
   add(STATE.deckMeta && STATE.deckMeta.cmdSc);
   STATE.slides.forEach(s => { if (s.kind === 'commander') add(s.sc); });
-  STATE.slides.forEach(s => { add(s.sc); (s.cards || []).forEach(add); });
+  STATE.slides.forEach(s => { add(s.sc); add(s.cut); add(s.add); (s.cards || []).forEach(add); });
+  ((STATE.fullDeck && STATE.fullDeck.cards) || []).forEach(add);
   return seen;
 }
-function fillThumbCards(pick) {
-  const cards = thumbCards(), sel = $('thCard');
-  sel.innerHTML = '<option value="">No card</option>' + [...cards.keys()].map(n => `<option>${esc(n)}</option>`).join('');
-  sel.value = cards.has(pick) ? pick : '';
+const thArtURL = c => { if (c.artCrop && c.artCrop !== c.img) return c.artCrop; const m = PIC_RE.exec(c.img || ''); return m ? picAt('art', m) : c.img; };
+// The card in a slot: what was picked for this template, else a sensible one from the project
+function thSlot(t, tplId, i) {
+  const picked = t.picks[tplId] && t.picks[tplId][i];
+  if (picked !== undefined && picked !== null) return picked.none ? null : picked;
+  const pool = [...thumbCards().values()];
+  if (tplId === 'upgrade') { const s = STATE.slides.find(x => x.kind === 'swap' && (x.cut || x.add)); if (s) return (i === 0 ? s.cut : s.add) || pool[i] || null; return pool[i + 1] || null; }
+  if (i === 0 && t.main) return t.main;
+  if (tplId === 'combo' && i === 2) return null;
+  const rest = t.main ? [t.main, ...pool.filter(c => c.name !== t.main.name)] : pool;
+  return rest[i] || null;
 }
-function openThumbMaker() {
-  const cmd = (STATE.deckMeta && STATE.deckMeta.commander) || '';
-  const t = STATE.thumb || (STATE.thumb = {
-    head: cmd ? cmd.split(/,| \/\/ /)[0].toUpperCase() + '\nDECK TECH' : 'DECK TECH', sub: 'COMMANDER', color: '#ffd34d', side: 'right',
-    bg: BACKDROPS.has(STATE.theme) ? STATE.theme : 'gilded-sanctum', card: null, own: ''
+function thText(t, tpl, key) {
+  const typed = key === 'badge' ? t.badges[tpl.id] : t[key];
+  if (typeof typed === 'string') return typed;
+  const cmd = (STATE.deckMeta && STATE.deckMeta.commander) || (thSlot(t, 'spotlight', 0) || {}).name || '';
+  return String(tpl[key] || '').replace('{cmd}', cmd.split(/,| \/\/ /)[0].toUpperCase() || 'MY COMMANDER');
+}
+function thInit() {
+  let t = STATE.thumb;
+  if (!t || t.v !== 2) {
+    const old = t || {};
+    t = STATE.thumb = { v: 2, tpl: 'spotlight', head: old.head ?? null, sub: old.sub ?? null, badges: {}, picks: {}, main: old.card || null, color: old.color || '#ffd34d', font: 'anton', style: 'outline', size: 1, scale: 1, side: old.side || 'right',
+      bg: old.bg || (BACKDROPS.has(STATE.theme) ? STATE.theme : 'gilded-sanctum'), own: old.own || '', dim: 1, blur: 0, glow: true, credit: true, off: {}, out: '1280' };
+  }
+  if (!t.badges) t.badges = {}; if (!t.picks) t.picks = {}; if (!t.off) t.off = {};
+  return (TH = t);
+}
+
+// ---- drawing ----
+function coverImage(ctx, im, W, H, x = 0, y = 0, focus = 0.5) {
+  const k = Math.max(W / im.width, H / im.height), sw = W / k, sh = H / k;
+  ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) * focus, sw, sh, x, y, W, H);
+}
+function thCard(ctx, im, cx, cy, h, deg, glow, opts = {}) {
+  const w = h * 63 / 88;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(deg * Math.PI / 180);
+  ctx.shadowColor = glow || 'rgba(0,0,0,0.8)'; ctx.shadowBlur = glow ? 46 : 30; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, w * 0.047); ctx.fill();
+  ctx.shadowBlur = 0; ctx.save(); ctx.clip();
+  if (im) { if (opts.grey) ctx.filter = 'grayscale(1) brightness(0.6)'; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.filter = 'none'; }
+  else { ctx.fillStyle = '#18213a'; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.fillStyle = '#8e98b4'; ctx.textAlign = 'center'; ctx.font = `700 ${h * 0.06}px Inter, sans-serif`; ctx.fillText('Pick a card', 0, 0); }
+  ctx.restore();
+  if (opts.cross) { ctx.strokeStyle = '#ff3d55'; ctx.lineWidth = w * 0.09; ctx.lineCap = 'round'; ctx.shadowColor = '#000'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.moveTo(-w * 0.32, -w * 0.32); ctx.lineTo(w * 0.32, w * 0.32); ctx.moveTo(w * 0.32, -w * 0.32); ctx.lineTo(-w * 0.32, w * 0.32); ctx.stroke(); }
+  ctx.restore();
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+const thUnion = (a, b) => { if (!a) return b; const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }; };
+// The small line and the big words, fitted into a box and aligned inside it
+function thWords(ctx, t, head, sub, box, align) {
+  const F = TH_FONTS[t.font] || TH_FONTS.anton, font = F[1], lh = t.font === 'anton' || t.font === 'bangers' ? 1.12 : 1.08;
+  const typed = String(head).split('\n').map(l => l.trim().toUpperCase()).filter(Boolean).slice(0, 4), label = String(sub).trim().toUpperCase();
+  const wrap = n => { ctx.font = font(n); return typed.flatMap((line, from) => line.split(/\s+/).reduce((out, word) => { const last = out[out.length - 1]; if (last && ctx.measureText(last.text + ' ' + word).width <= box.w) last.text += ' ' + word; else out.push({ text: word, from }); return out; }, [])); };
+  const subH = label ? 78 : 0;
+  let size = 220, lines = wrap(size);
+  while (size > 40 && (lines.some(l => ctx.measureText(l.text).width > box.w) || lines.length * size * lh > box.h - subH)) lines = wrap(size -= 4);
+  size *= t.size; ctx.font = font(size);
+  const widths = lines.map(l => Math.min(ctx.measureText(l.text).width, box.w * Math.max(1, t.size)));
+  const total = subH + lines.length * size * lh, top = box.y + (box.h - total) * (box.v ?? 0.5);
+  const at = w => align === 'center' ? box.x + (box.w - w) / 2 : align === 'right' ? box.x + box.w - w : box.x;
+  let used = null, y = top;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  if (label) {
+    ctx.font = `800 38px Inter, Arial, sans-serif`;
+    const w = Math.min(box.w, ctx.measureText(label).width + 44), x = at(w);
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.fillStyle = t.color; ctx.beginPath(); ctx.roundRect(x, y, w, 58, 10); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#0b1020'; ctx.fillText(label, x + 22, y + 43, w - 44);
+    used = { x, y, w, h: 58 }; y += subH;
+  }
+  ctx.font = font(size);
+  lines.forEach((l, i) => {
+    const w = widths[i], x = at(w), by = y + size * 0.9 + i * size * lh, col = l.from === 0 ? t.color : '#ffffff';
+    if (t.style === 'plate') {
+      ctx.fillStyle = l.from === 0 ? t.color : 'rgba(8,10,18,0.94)'; ctx.beginPath(); ctx.roundRect(x - 14, by - size * 0.9, w + 28, size * 1.02, 8); ctx.fill();
+      ctx.fillStyle = l.from === 0 ? '#0b1020' : '#ffffff'; ctx.fillText(l.text, x, by, w);
+    } else {
+      if (t.style === 'shadow') { ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = size * 0.16; ctx.shadowOffsetX = ctx.shadowOffsetY = size * 0.06; }
+      else { ctx.lineWidth = size * 0.17; ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.strokeText(l.text, x, by, w); }
+      ctx.fillStyle = col; ctx.fillText(l.text, x, by, w);
+      ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
+    }
+    used = thUnion(used, { x, y: by - size * 0.9, w, h: size });
   });
-  $('thHead').value = t.head; $('thSub').value = t.sub; $('thColor').value = t.color; $('thSide').value = t.side; $('thBg').value = t.bg;
-  const first = thumbCards().keys().next().value;
-  fillThumbCards(t.card ? t.card.name : (t.picked ? '' : first));
-  $('thMsg').textContent = '';
+  return used;
+}
+function thBurst(ctx, label, cx, cy, r, color) {
+  if (!String(label).trim()) return null;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.12);
+  ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 24; ctx.fillStyle = color; ctx.beginPath();
+  for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2, k = i % 2 ? r * 0.86 : r; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * k, Math.sin(a) * k); }
+  ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#0b1020'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let n = r * 1.15; ctx.font = `${n}px Anton, Impact, sans-serif`;
+  while (n > 12 && ctx.measureText(label).width > r * 1.45) ctx.font = `${n -= 4}px Anton, Impact, sans-serif`;
+  ctx.fillText(label, 0, n * 0.06); ctx.restore();
+  return { x: cx - r, y: cy - r, w: r * 2, h: r * 2 };
+}
+function thBackground(ctx, t, imgs, side) {
+  ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, TH_W, TH_H);
+  const im = imgs.bg;
+  if (im) { if (t.blur) ctx.filter = `blur(${t.blur}px)`; coverImage(ctx, im, TH_W + t.blur * 4, TH_H + t.blur * 4, -t.blur * 2, -t.blur * 2); ctx.filter = 'none'; }
+  const a = v => `rgba(4,6,12,${Math.min(0.96, v * t.dim)})`;
+  let g;
+  if (side === 'center') { g = ctx.createRadialGradient(640, 360, 80, 640, 360, 760); g.addColorStop(0, a(0.22)); g.addColorStop(1, a(0.78)); }
+  else { g = ctx.createLinearGradient(side === 'left' ? 0 : TH_W, 0, side === 'left' ? TH_W : 0, 0); g.addColorStop(0, a(0.84)); g.addColorStop(0.55, a(0.46)); g.addColorStop(1, a(0.12)); }
+  ctx.fillStyle = g; ctx.fillRect(0, 0, TH_W, TH_H);
+}
+function thArtPanel(ctx, t, im, path, x, y, w, h) {
+  ctx.save(); ctx.beginPath(); path.forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](px, py)); ctx.closePath(); ctx.clip();
+  if (im) coverImage(ctx, im, w, h, x, y, 0.25); else { ctx.fillStyle = '#18213a'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#8e98b4'; ctx.textAlign = 'center'; ctx.font = '700 34px Inter, sans-serif'; ctx.fillText('Pick a card', x + w / 2, y + h / 2); }
+  ctx.restore();
+}
+// Draws one template; returns what can be dragged ({text, cards} boxes on the 1280×720 grid)
+function thRender(ctx, t, id, imgs) {
+  const tpl = thTpl(id), o = (t.off[id] || {}), tx = (o.text || [0, 0]), cd = (o.cards || [0, 0]);
+  const head = thText(t, tpl, 'head'), sub = thText(t, tpl, 'sub'), badge = thText(t, tpl, 'badge');
+  const right = t.side !== 'left', mx = x => right ? x : TH_W - x, sx = (x, w) => right ? x : TH_W - x - w, al = right ? 'left' : 'right';
+  const glow = t.glow ? t.color : null, k = t.scale, c = imgs.cards, boxes = {};
+  const card = (i, x, y, h, deg, opts, g = glow) => { const b = thCard(ctx, c[i], x + cd[0], y + cd[1], h * k, deg, g, opts); boxes.cards = thUnion(boxes.cards, b); return b; };
+  const words = (b, align) => { boxes.text = thWords(ctx, t, head, sub, { ...b, x: b.x + tx[0], y: b.y + tx[1] }, align); };
+  const credit = list => { if (!t.credit) return; const names = [...new Set(list.map(i => imgs.meta[i] && imgs.meta[i].artist).filter(Boolean))]; if (!names.length) return;
+    ctx.font = '600 17px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const s = `Art: ${names.join(', ')} · © Wizards of the Coast`; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(s, 18, TH_H - 14, 760); ctx.shadowBlur = 0; };
+  if (id === 'spotlight') {
+    thBackground(ctx, t, imgs, right ? 'left' : 'right');
+    card(0, mx(1010), 366, 650, right ? 5 : -5);
+    words({ x: sx(56, 690), y: 50, w: 690, h: 600 }, al);
+  } else if (id === 'fullart') {
+    ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, TH_W, TH_H);
+    const im = c[0];
+    if (im) { const z = Math.max(1, k), w = TH_W * z, h = TH_H * z; coverImage(ctx, im, w, h, (TH_W - w) / 2 + cd[0], (TH_H - h) / 2 + cd[1], 0.22); boxes.cards = { x: 0, y: 0, w: TH_W, h: TH_H }; }
+    else thArtPanel(ctx, t, null, [[0, 0], [TH_W, 0], [TH_W, TH_H], [0, TH_H]], 0, 0, TH_W, TH_H);
+    const g = ctx.createLinearGradient(0, 200, 0, TH_H); g.addColorStop(0, 'rgba(4,6,12,0)'); g.addColorStop(1, `rgba(4,6,12,${Math.min(0.97, 0.9 * t.dim)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, TH_W, TH_H);
+    words({ x: sx(56, 900), y: 300, w: 900, h: 370, v: 1 }, al);
+    credit([0]);
+  } else if (id === 'upgrade') {
+    thBackground(ctx, t, imgs, 'center');
+    card(0, 330, 487, 410, -6, { grey: true, cross: true }, null);
+    card(1, 950, 478, 440, 6, {}, glow);
+    ctx.save(); ctx.translate(628 + cd[0], 482 + cd[1]); ctx.shadowColor = '#000'; ctx.shadowBlur = 18; ctx.fillStyle = t.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 10; ctx.lineJoin = 'round';
+    ctx.beginPath(); [[-112, -34], [26, -34], [26, -82], [130, 0], [26, 82], [26, 34], [-112, 34]].forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y)); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+    words({ x: 60, y: 14, w: 1160, h: 205, v: 0 }, 'center');
+  } else if (id === 'top5') {
+    thBackground(ctx, t, imgs, right ? 'left' : 'right');
+    card(2, mx(1135), 420, 450, right ? 16 : -16);
+    card(1, mx(850), 420, 450, right ? -12 : 12);
+    card(0, mx(995), 385, 510, right ? 2 : -2);
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.font = '290px Anton, Impact, sans-serif';
+    const bx = sx(56, 240) + 120 + tx[0], by = 205 + tx[1]; ctx.lineWidth = 34; ctx.strokeStyle = '#000'; ctx.strokeText(badge, bx, by, 260); ctx.fillStyle = t.color; ctx.fillText(badge, bx, by, 260); ctx.restore();
+    words({ x: sx(56, 610), y: 370, w: 610, h: 320, v: 0 }, al);
+  } else if (id === 'budget') {
+    thBackground(ctx, t, imgs, right ? 'left' : 'right');
+    card(0, mx(990), 366, 630, right ? 6 : -6);
+    words({ x: sx(56, 660), y: 50, w: 660, h: 600 }, al);
+    thBurst(ctx, badge, mx(752) + cd[0], 122 + cd[1], 108, t.color === '#ffffff' ? '#ffd34d' : t.color);
+  } else if (id === 'verdict') {
+    thBackground(ctx, t, imgs, right ? 'right' : 'left');
+    card(0, mx(360), 380, 690, right ? -7 : 7);
+    words({ x: sx(640, 590), y: 60, w: 590, h: 540 }, 'center');
+    thBurst(ctx, badge, mx(588) + cd[0], 130 + cd[1], 108, t.color);
+  } else if (id === 'combo') {
+    thBackground(ctx, t, imgs, 'center');
+    const three = !!c[2], xs = three ? [255, 640, 1025] : [390, 890], h = three ? 405 : 460;
+    xs.forEach((x, i) => card(i, x, 462, h, 0));
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '150px Anton, Impact, sans-serif'; ctx.lineWidth = 20; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round'; ctx.fillStyle = '#fff';
+    for (let i = 1; i < xs.length; i++) { const x = (xs[i - 1] + xs[i]) / 2 + cd[0]; ctx.strokeText('+', x, 462 + cd[1]); ctx.fillText('+', x, 462 + cd[1]); }
+    ctx.restore();
+    words({ x: 60, y: 12, w: 1160, h: 215, v: 0 }, 'center');
+    thBurst(ctx, badge, 1178 + cd[0], 250 + cd[1], 88, t.color);
+  } else if (id === 'spoilers') {
+    thBackground(ctx, t, imgs, 'center');
+    [[0, 190, 535, -18], [4, 1090, 535, 18], [1, 410, 490, -9], [3, 870, 490, 9], [2, 640, 468, 0]].forEach(([i, x, y, d]) => card(i, x, y, 440, d));
+    words({ x: 60, y: 10, w: 1160, h: 225, v: 0 }, 'center');
+  } else if (id === 'versus') {
+    ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, TH_W, TH_H);
+    thArtPanel(ctx, t, c[0], [[0, 0], [730, 0], [550, TH_H], [0, TH_H]], 0, 0, 730, TH_H);
+    thArtPanel(ctx, t, c[1], [[730, 0], [TH_W, 0], [TH_W, TH_H], [550, TH_H]], 550, 0, 730, TH_H);
+    ctx.strokeStyle = t.color; ctx.lineWidth = 16; ctx.shadowColor = t.color; ctx.shadowBlur = 30; ctx.beginPath(); ctx.moveTo(734, -10); ctx.lineTo(546, TH_H + 10); ctx.stroke(); ctx.shadowBlur = 0;
+    const g = ctx.createLinearGradient(0, 380, 0, TH_H); g.addColorStop(0, 'rgba(4,6,12,0)'); g.addColorStop(1, `rgba(4,6,12,${Math.min(0.95, 0.85 * t.dim)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, TH_W, TH_H);
+    boxes.cards = thBurst(ctx, badge, 640 + cd[0], 300 + cd[1], 120 * k, t.color) || undefined;
+    words({ x: 240, y: 420, w: 800, h: 265, v: 1 }, 'center');
+    credit([0, 1]);
+  } else if (id === 'gameplay') {
+    ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, TH_W, TH_H);
+    [[0, 0], [640, 0], [0, 360], [640, 360]].forEach(([x, y], i) => thArtPanel(ctx, t, c[i], [[x, y], [x + 640, y], [x + 640, y + 360], [x, y + 360]], x, y, 640, 360));
+    ctx.strokeStyle = t.color; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(640, 0); ctx.lineTo(640, TH_H); ctx.moveTo(0, 360); ctx.lineTo(TH_W, 360); ctx.stroke();
+    ctx.fillStyle = `rgba(4,6,12,${Math.min(0.8, 0.28 * t.dim)})`; ctx.fillRect(0, 0, TH_W, TH_H);
+    boxes.cards = thBurst(ctx, badge, 640 + cd[0], 190 + cd[1], 100 * k, t.color) || undefined;
+    words({ x: 140, y: 300, w: 1000, h: 330 }, 'center');
+    credit([0, 1, 2, 3]);
+  }
+  return boxes;
+}
+// Load the pictures a template needs
+async function thLoad(t, id, problems) {
+  const tpl = thTpl(id), meta = tpl.slots.map((_, i) => thSlot(t, id, i));
+  const load = async (src, what) => { if (!src) return null; try { return await thImage(src); } catch (e) { if (problems) problems.push(what); return null; } };
+  const cards = await Promise.all(meta.map(c => c ? load(tpl.art ? thArtURL(c) : c.img, c.name) : null));
+  let bgSrc = t.bg === 'own' ? t.own : (BACKDROPS.get(t.bg) || BACKDROPS.get('gilded-sanctum')).src;
+  if (t.bg === 'art') { const c = thSlot(t, id, 0); bgSrc = c ? thArtURL(c) : ''; }
+  const bg = tpl.art ? null : await load(bgSrc, 'background');
+  return { cards, meta, bg };
+}
+
+// ---- the editor ----
+function openThumbMaker() {
+  thInit(); TH_UNDO = []; TH_PICK = -1; TH_SEL = 'text';
   $('thumbModal').classList.add('open');
-  thumbChanged();
+  $('thMsg').textContent = '';
+  $('thSize').value = TH.out;
+  thPanel(); drawThumb(); thPreviews();
 }
 function closeThumbMaker() { $('thumbModal').classList.remove('open'); }
-function thumbChanged() {
-  const t = STATE.thumb; if (!t) return;
-  const name = $('thCard').value, img = thumbCards().get(name);
-  Object.assign(t, { head: $('thHead').value, sub: $('thSub').value, color: $('thColor').value, side: $('thSide').value, bg: $('thBg').value, card: img ? { name, img } : null, picked: true });
-  saveState();
-  drawThumb();
+const thSnap = () => JSON.stringify({ ...TH, own: undefined });
+function thRemember() { const s = thSnap(); if (TH_UNDO[TH_UNDO.length - 1] !== s) TH_UNDO.push(s); if (TH_UNDO.length > 40) TH_UNDO.shift(); $('thUndo').disabled = false; }
+function thUndo() { const s = TH_UNDO.pop(); if (!s) return; const own = TH.own; TH = STATE.thumb = Object.assign(JSON.parse(s), { own }); $('thUndo').disabled = !TH_UNDO.length; saveState(); thPanel(); drawThumb(); thPreviews(); }
+// One change: keep it, redraw, and (unless it's a slider still moving or typing) rebuild the panel
+function thSet(fn, rebuild = true) { thRemember(); fn(TH); saveState(); if (rebuild) thPanel(); drawThumb(); thPreviews(); }
+function thPreviews() {
+  clearTimeout(thPrevTimer);
+  thPrevTimer = setTimeout(async () => {
+    for (const tpl of TH_TPL) {
+      const cv = document.querySelector(`#thTemplates canvas[data-tpl="${tpl.id}"]`); if (!cv || !$('thumbModal').classList.contains('open')) return;
+      const imgs = await thLoad(TH, tpl.id), ctx = cv.getContext('2d');
+      ctx.save(); ctx.setTransform(cv.width / TH_W, 0, 0, cv.width / TH_W, 0, 0); thRender(ctx, TH, tpl.id, imgs); ctx.restore();
+    }
+  }, 250);
 }
-async function thumbLookup() {
+async function drawThumb() {
+  if (!TH) thInit();
+  const id = ++thDrawId, problems = [];
+  try { await Promise.all(['100px Anton', '900 100px Inter', '800 100px Cinzel', '100px Bangers'].map(f => document.fonts.load(f))); } catch (e) {}
+  const imgs = await thLoad(TH, TH.tpl, problems);
+  if (id !== thDrawId) return;
+  TH_IMGS = imgs;
+  thPaint();
+  $('thMsg').textContent = problems.length ? `Couldn't load ${problems.join(' and ')}.` : '';
+  const need = thTpl(TH.tpl).art || TH.credit ? imgs.meta.filter(c => c && !c.artist && !c._asked) : [];
+  if (need.length && thTpl(TH.tpl).art) thCredits(need);
+}
+// Artist names for cards that came without one, so art templates can credit them
+const TH_ARTISTS = new Map();
+async function thCredits(list) {
+  let got = false;
+  for (const c of list) {
+    c._asked = true;
+    if (!TH_ARTISTS.has(c.name)) { try { TH_ARTISTS.set(c.name, (await fetchScryfallCard(c.name)).artist || ''); } catch (e) { TH_ARTISTS.set(c.name, ''); } }
+    if (TH_ARTISTS.get(c.name)) { c.artist = TH_ARTISTS.get(c.name); got = true; }
+  }
+  if (got && TH_IMGS) thPaint();
+}
+function thPaint() {
+  const cv = $('thCanvas'), ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  TH_IMGS.meta.forEach(c => { if (c && !c.artist && TH_ARTISTS.get(c.name)) c.artist = TH_ARTISTS.get(c.name); });
+  TH_BOXES = thRender(ctx, TH, TH.tpl, TH_IMGS);
+  [['thFeedBig'], ['thFeedSmall']].forEach(([n]) => { const s = $(n), c2 = s.getContext('2d'); c2.imageSmoothingQuality = 'high'; c2.drawImage(cv, 0, 0, s.width, s.height); });
+  thOutline(); thCheck();
+}
+function thOutline() {
+  const el = $('thOutlineBox'), b = TH_BOXES[TH_SEL];
+  el.hidden = !b || !TH_DRAG;
+  if (b) Object.assign(el.style, { left: b.x / TH_W * 100 + '%', top: b.y / TH_H * 100 + '%', width: b.w / TH_W * 100 + '%', height: b.h / TH_H * 100 + '%' });
+}
+// Plain advice about what hurts a thumbnail at phone size
+function thCheck() {
+  const tpl = thTpl(TH.tpl), words = thText(TH, tpl, 'head').split(/\s+/).filter(Boolean).length, b = TH_BOXES.text, tips = [];
+  if (!words) tips.push('Add a few big words.');
+  else if (words > 5) tips.push(`${words} big words. 3 or 4 read best on a phone.`);
+  if (b && b.x + b.w > 1060 && b.y + b.h > 640) tips.push('The words reach the bottom-right corner, where YouTube puts the video length.');
+  if (b && (b.x < 0 || b.y < 0 || b.x + b.w > TH_W || b.y + b.h > TH_H)) tips.push('Some words are off the edge.');
+  if (tpl.slots.length && !TH_IMGS.meta.some(Boolean)) tips.push('Pick a card on the Cards tab.');
+  $('thCheck').innerHTML = tips.length ? tips.map(x => `<li class="warn">${esc(x)}</li>`).join('') : '<li class="good">Reads well: short words, nothing under the video length.</li>';
+}
+function thTab(name) { TH_TAB = name; thPanel(); }
+function thPanel() {
+  const t = TH, tpl = thTpl(t.tpl), box = $('thTemplates');
+  if (!box.children.length) box.innerHTML = TH_TPL.map(x => `<button type="button" class="th-tpl" data-id="${x.id}" onclick="thSet(t=>{t.tpl='${x.id}'})"><canvas data-tpl="${x.id}" width="320" height="180"></canvas><span>${esc(x.name)}</span></button>`).join('');
+  [...box.children].forEach(b => { b.classList.toggle('on', b.dataset.id === t.tpl); b.setAttribute('aria-pressed', b.dataset.id === t.tpl); });
+  $('thTplName').textContent = tpl.name;
+  ['words', 'cards', 'look'].forEach(n => { $('thTab-' + n).classList.toggle('on', n === TH_TAB); $('thTab-' + n).setAttribute('aria-selected', n === TH_TAB); });
+  const slider = (label, key, min, max, step, val) => `<label class="th-range"><span>${label}</span><input type="range" id="th-${key}" min="${min}" max="${max}" step="${step}" value="${val}" onpointerdown="thRemember()" oninput="TH['${key}']=+this.value; saveState(); drawThumb();" onchange="thPreviews()"></label>`;
+  const check = (label, key) => `<label class="th-check"><input type="checkbox" ${t[key] ? 'checked' : ''} onchange="thSet(t=>{t['${key}']=this.checked}, false)"> ${label}</label>`;
+  const type = (id, set) => `onfocus="thRemember()" oninput="${set}; saveState(); drawThumb();" onchange="thPreviews()"`;
+  let html = '';
+  if (TH_TAB === 'words') {
+    html = `<div class="field"><label for="thHead">Big words (Enter for a new line)</label><textarea id="thHead" rows="3" ${type('thHead', 'TH.head=this.value')}>${esc(thText(t, tpl, 'head'))}</textarea></div>
+      <div class="field"><label for="thSub">Small line</label><input type="text" id="thSub" value="${escA(thText(t, tpl, 'sub'))}" ${type('thSub', 'TH.sub=this.value')}></div>
+      ${tpl.badge ? `<div class="field"><label for="thBadge">${tpl.badgeLabel}</label><input type="text" id="thBadge" maxlength="6" value="${escA(thText(t, tpl, 'badge'))}" ${type('thBadge', `TH.badges['${tpl.id}']=this.value`)}></div>` : ''}
+      <div class="field"><label>Accent color</label><div class="th-colors">${TH_COLORS.map(([c, n]) => `<button type="button" title="${n}" aria-label="${n}" class="${t.color === c ? 'on' : ''}" style="background:${c}" onclick="thSet(t=>{t.color='${c}'})"></button>`).join('')}<input type="color" title="Any color" aria-label="Any color" value="${escA(t.color)}" onchange="thSet(t=>{t.color=this.value})"></div></div>
+      <div class="field"><label for="thFont">Lettering</label><select id="thFont" onchange="thSet(t=>{t.font=this.value})">${Object.entries(TH_FONTS).map(([k, v]) => `<option value="${k}" ${t.font === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+      <div class="field"><label>Word style</label><div class="th-seg">${[['outline', 'Outline'], ['shadow', 'Shadow'], ['plate', 'Blocks']].map(([k, n]) => `<button type="button" class="${t.style === k ? 'on' : ''}" onclick="thSet(t=>{t.style='${k}'})">${n}</button>`).join('')}</div></div>
+      ${slider('Word size', 'size', 0.6, 1.3, 0.05, t.size)}
+      <button type="button" class="btn small" onclick="thSet(t=>{t.head=null;t.sub=null;delete t.badges['${tpl.id}']})">Use the template's words</button>`;
+  } else if (TH_TAB === 'cards') {
+    const pool = [...thumbCards().values()];
+    html = tpl.slots.map((label, i) => {
+      const c = thSlot(t, tpl.id, i);
+      return `<div class="th-slot"><button type="button" class="th-slot-head" aria-expanded="${TH_PICK === i}" onclick="TH_PICK=TH_PICK===${i}?-1:${i}; thPanel();">${c ? `<img src="${escA(c.img)}" alt="">` : '<i></i>'}<span><small>${label}</small>${esc(c ? c.name : 'No card')}</span><b>Change</b></button>
+        ${TH_PICK === i ? `<div class="th-pick">
+          <div class="th-find"><input type="text" id="thOther" placeholder="Any card name, then Enter" list="thPool" onkeydown="if(event.key==='Enter')thumbLookup(${i})"><datalist id="thPool">${pool.map(x => `<option value="${escA(x.name)}">`).join('')}</datalist></div>
+          <div class="th-grid">${pool.slice(0, 60).map((x, n) => `<button type="button" title="${escA(x.name)}" onclick="thPickPool(${i}, ${n})"><img src="${escA(x.img)}" alt="${escA(x.name)}" loading="lazy"></button>`).join('')}</div>
+          <div class="th-row">${c ? `<button type="button" class="btn small" onclick="thArts(${i})">Other art of this card</button>` : ''}<button type="button" class="btn small" onclick="thPickCard(${i}, {none:true})">Leave empty</button></div>
+          <div class="th-grid art" id="thArtGrid"></div></div>` : ''}</div>`;
+    }).join('') + slider(tpl.art ? 'Art and badge size' : 'Card size', 'scale', 0.6, 1.4, 0.02, t.scale) + (tpl.art ? check('Credit the artist on the picture', 'credit') : check('Glow around cards', 'glow')) +
+      (['spotlight', 'fullart', 'top5', 'budget', 'verdict'].includes(tpl.id) ? `<div class="field"><label>Card side</label><div class="th-seg">${[['left', 'Left'], ['right', 'Right']].map(([k, n]) => `<button type="button" class="${t.side === k ? 'on' : ''}" onclick="thSet(t=>{t.side='${k}'; t.off={}})">${tpl.id === 'verdict' ? (k === 'left' ? 'Words left' : 'Words right') : tpl.id === 'fullart' ? 'Words ' + (k === 'left' ? 'right' : 'left') : n}</button>`).join('')}</div></div>` : '');
+  } else {
+    if (tpl.art) html = '<p class="th-note">This template is filled by the card art. Change the pictures on the Cards tab.</p>' + slider('Darkness', 'dim', 0, 1.4, 0.05, t.dim);
+    else {
+      const groups = new Map(); BACKDROPS.forEach(b => { if (!groups.has(b.group)) groups.set(b.group, []); groups.get(b.group).push(b); });
+      const tile = (id, src, name) => `<button type="button" data-bg="${id}" class="${t.bg === id ? 'on' : ''}" title="${escA(name)}" onclick="thSet(t=>{t.bg='${id}'})">${src ? `<img src="${escA(src)}" alt="${escA(name)}" loading="lazy">` : `<span>${esc(name)}</span>`}</button>`;
+      html = `<div class="th-row"><button type="button" class="btn small" onclick="$('thOwn').click()">Upload my own picture</button></div>
+        ${slider('Darkness', 'dim', 0, 1.4, 0.05, t.dim)}${slider('Blur', 'blur', 0, 14, 1, t.blur)}
+        <div id="thBgGrid">${`<div class="th-bgs">${tile('art', '', 'Art of the first card')}${t.own ? tile('own', t.own, 'My own picture') : ''}</div>` + [...groups].map(([g, list]) => `<h4>${esc(g)}</h4><div class="th-bgs">${list.map(b => tile(b.id, b.thumb, b.name)).join('')}</div>`).join('')}</div>`;
+    }
+  }
+  const pane = $('thPane'), top = pane.scrollTop;
+  pane.innerHTML = html; pane.scrollTop = top;
+}
+function thPickCard(i, c) { thSet(t => { const id = t.tpl; (t.picks[id] = t.picks[id] || [])[i] = c; if (i === 0 && !c.none && id !== 'upgrade') { t.main = c; TH_TPL.forEach(x => { if (x.id !== 'upgrade' && t.picks[x.id]) t.picks[x.id][0] = null; }); } TH_PICK = -1; }); }
+function thPickPool(i, n) { thPickCard(i, [...thumbCards().values()][n]); }
+async function thumbLookup(i = 0) {
   const name = $('thOther').value.trim(); if (!name) return;
+  const known = [...thumbCards().values()].find(c => c.name.toLowerCase() === name.toLowerCase());
+  if (known) return thPickCard(i, known);
   $('thMsg').textContent = 'Looking up…';
+  try { const c = await fetchScryfallCard(name); $('thMsg').textContent = ''; thPickCard(i, { name: c.name, img: c.img, artCrop: c.artCrop, artist: c.artist }); }
+  catch (e) { $('thMsg').textContent = "Couldn't find that card."; }
+}
+// Every different picture Scryfall has of a card
+async function thArts(i) {
+  const c = thSlot(TH, TH.tpl, i), grid = $('thArtGrid'); if (!c || !grid) return;
+  grid.textContent = 'Looking…';
   try {
-    const c = await fetchScryfallCard(name);
-    STATE.thumb.card = { name: c.name, img: c.img };
-    fillThumbCards(c.name); $('thOther').value = ''; $('thMsg').textContent = '';
-    thumbChanged();
-  } catch (e) { $('thMsg').textContent = "Couldn't find that card."; }
+    const q = `!"${c.name.split(' // ')[0]}" game:paper`;
+    const r = await fetch('https://api.scryfall.com/cards/search?unique=art&order=released&q=' + encodeURIComponent(q)), j = await r.json();
+    const list = (j.data || []).map(x => { const f = x.image_uris ? x : (x.card_faces || [])[0] || {}, u = f.image_uris || {}; return { name: x.name, img: newPic(u.normal || u.large || ''), artCrop: newPic(u.art_crop || ''), artist: f.artist || x.artist || '' }; }).filter(x => x.img).slice(0, 40);
+    if (!list.length) throw new Error('none');
+    grid.textContent = '';
+    list.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.title = x.artist; const im = document.createElement('img'); im.src = x.artCrop || x.img; im.alt = 'Art by ' + x.artist; im.loading = 'lazy'; b.appendChild(im); b.onclick = () => thPickCard(i, x); grid.appendChild(b); });
+  } catch (e) { grid.textContent = "Couldn't load other art."; }
 }
 async function thumbOwnPicture(input) {
   const file = input.files && input.files[0]; if (!file) return;
+  input.value = '';
   const url = URL.createObjectURL(file);
   try {
     const im = new Image();
     await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
-    const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
-    coverImage(cv.getContext('2d'), im, 1280, 720);
-    STATE.thumb.own = cv.toDataURL('image/jpeg', 0.85);
-    $('thBg').value = 'own';
-    thumbChanged();
+    const cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080;
+    coverImage(cv.getContext('2d'), im, 1920, 1080);
+    thSet(t => { t.own = cv.toDataURL('image/jpeg', 0.82); t.bg = 'own'; });
   } catch (e) { $('thMsg').textContent = "Couldn't read that picture."; }
   URL.revokeObjectURL(url);
 }
-function coverImage(ctx, im, W, H) {
-  const k = Math.max(W / im.width, H / im.height);
-  ctx.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k);
+function thResetLayout() { thSet(t => { delete t.off[t.tpl]; t.scale = 1; t.size = 1; }); }
+function thMove(what, dx, dy) { const o = TH.off[TH.tpl] = TH.off[TH.tpl] || {}, v = o[what] || [0, 0]; o[what] = [Math.max(-700, Math.min(700, v[0] + dx)), Math.max(-500, Math.min(500, v[1] + dy))]; }
+let TH_DRAG = null;
+const thPoint = e => { const r = $('thCanvas').getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * TH_W, y: (e.clientY - r.top) / r.height * TH_H }; };
+const thInside = (b, p) => b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+function thDown(e) {
+  const p = thPoint(e), what = thInside(TH_BOXES.text, p) ? 'text' : thInside(TH_BOXES.cards, p) ? 'cards' : '';
+  if (!what) return;
+  e.preventDefault(); thRemember(); TH_SEL = what; TH_DRAG = p; $('thCanvas').setPointerCapture(e.pointerId); $('thCanvas').focus(); thOutline();
 }
-let thDrawId = 0;
-async function drawThumb() {
-  const t = STATE.thumb, id = ++thDrawId, problems = [];
-  const bgSrc = t.bg === 'own' ? t.own : (BACKDROPS.get(t.bg) || BACKDROPS.get('gilded-sanctum')).src;
-  const load = async (src, what) => { if (!src) return null; try { return await thImage(src); } catch (e) { problems.push(what); return null; } };
-  const [bg, card] = await Promise.all([load(bgSrc, 'background'), load(t.card && t.card.img, 'card picture')]);
-  try { await document.fonts.load('900 100px Inter'); } catch (e) {}
-  if (id !== thDrawId) return;
-  const ctx = $('thCanvas').getContext('2d'), W = 1280, H = 720, right = t.side !== 'left';
-  ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, W, H);
-  if (bg) coverImage(ctx, bg, W, H);
-  const dim = ctx.createLinearGradient(right ? 0 : W, 0, right ? W : 0, 0);
-  dim.addColorStop(0, 'rgba(4,6,12,0.82)'); dim.addColorStop(0.55, 'rgba(4,6,12,0.45)'); dim.addColorStop(1, 'rgba(4,6,12,0.1)');
-  ctx.fillStyle = dim; ctx.fillRect(0, 0, W, H);
-  if (card) {
-    const h = 640, w = h * 63 / 88;
-    ctx.save();
-    ctx.translate(right ? W - 60 - w / 2 : 60 + w / 2, H / 2);
-    ctx.rotate((right ? 5 : -5) * Math.PI / 180);
-    ctx.shadowColor = t.color; ctx.shadowBlur = 45; ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, w * 0.045); ctx.fill();
-    ctx.shadowBlur = 0; ctx.clip(); ctx.drawImage(card, -w / 2, -h / 2, w, h);
-    ctx.restore();
-  }
-  const room = card ? 660 : 1160, x = right || !card ? 60 : W - 60 - room;
-  const typed = t.head.split('\n').map(l => l.trim().toUpperCase()).filter(Boolean).slice(0, 4);
-  const font = n => `900 ${n}px Inter, Impact, sans-serif`;
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
-  // Long lines wrap onto new ones so the words stay big; each keeps the color of the line it came from
-  const wrapAt = n => {
-    ctx.font = font(n);
-    return typed.flatMap((line, from) => line.split(/\s+/).reduce((out, word) => {
-      const last = out[out.length - 1];
-      if (last && ctx.measureText(last.text + ' ' + word).width <= room) last.text += ' ' + word;
-      else out.push({ text: word, from });
-      return out;
-    }, []));
-  };
-  let size = 190, lines = wrapAt(size);
-  while (size > 50 && (lines.some(l => ctx.measureText(l.text).width > room) || lines.length * size * 1.05 > 540)) lines = wrapAt(size -= 4);
-  const subH = t.sub.trim() ? 80 : 0;
-  let y = (H - lines.length * size * 1.05 - subH) / 2;
-  if (subH) {
-    ctx.font = font(40);
-    const label = t.sub.trim().toUpperCase(), w = Math.min(room, ctx.measureText(label).width + 40);
-    ctx.fillStyle = t.color; ctx.beginPath(); ctx.roundRect(x, y, w, 60, 10); ctx.fill();
-    ctx.fillStyle = '#0b1020'; ctx.fillText(label, x + 20, y + 44, w - 40);
-    y += subH;
-  }
-  ctx.font = font(size);
-  lines.forEach((l, i) => {
-    const by = y + size * 0.86 + i * size * 1.05;
-    ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(0,0,0,0.92)'; ctx.strokeText(l.text, x, by, room);
-    ctx.fillStyle = l.from === 0 ? t.color : '#ffffff'; ctx.fillText(l.text, x, by, room);
-  });
-  $('thMsg').textContent = problems.length ? `Couldn't load the ${problems.join(' and ')}.` : '';
+function thDrag(e) {
+  const p = thPoint(e);
+  if (!TH_DRAG) { $('thCanvas').style.cursor = thInside(TH_BOXES.text, p) || thInside(TH_BOXES.cards, p) ? 'grab' : 'default'; return; }
+  thMove(TH_SEL, p.x - TH_DRAG.x, p.y - TH_DRAG.y); TH_DRAG = p; thPaint();
+}
+function thUp() { if (!TH_DRAG) return; TH_DRAG = null; saveState(); thOutline(); thPreviews(); }
+async function thumbFile(width) {
+  await drawThumb();
+  const cv = document.createElement('canvas'); cv.width = width; cv.height = width * 9 / 16;
+  const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.setTransform(width / TH_W, 0, 0, width / TH_W, 0, 0);
+  thRender(ctx, TH, TH.tpl, TH_IMGS);
+  let q = 0.93, url = cv.toDataURL('image/jpeg', q);
+  while (url.length * 0.75 > 1.95e6 && q > 0.5) url = cv.toDataURL('image/jpeg', q -= 0.07);
+  return { url, bytes: Math.round((url.length - url.indexOf(',') - 1) * 0.75) };
 }
 async function downloadThumb() {
-  await drawThumb();
   try {
-    downloadURL($('thCanvas').toDataURL('image/jpeg', 0.92), `${fileSlug()}-thumbnail.jpg`);
-    $('thMsg').textContent = 'Downloaded. It is 1280×720 and well under YouTube\'s 2 MB limit.';
+    const w = +TH.out || 1280, f = await thumbFile(w);
+    downloadURL(f.url, `${fileSlug()}-thumbnail.jpg`);
+    $('thMsg').textContent = `Downloaded ${w}×${w * 9 / 16}, ${(f.bytes / 1e6).toFixed(1)} MB (YouTube takes up to 2 MB from any device).`;
   } catch (e) { $('thMsg').textContent = 'This browser blocked the download. Open the studio from the website, not from a file on your computer.'; }
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeThumbMaker(); });
+document.addEventListener('keydown', e => {
+  if (!$('thumbModal').classList.contains('open')) return;
+  if (e.key === 'Escape') { closeThumbMaker(); return; }
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (step) { e.preventDefault(); const n = e.shiftKey ? 40 : 8; thRemember(); thMove(TH_SEL, step[0] * n, step[1] * n); saveState(); thPaint(); thPreviews(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); thUndo(); }
+});
 
 // =====================================================================
 // Deck Tech slides (2026-12-28): the commander, the game plan, deck health, and upgrades. The deck is read in Spellslinger Duels

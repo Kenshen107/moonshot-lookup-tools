@@ -141,7 +141,7 @@ open(r'${at('art-inbox/studio')}/broken.jpg','w').write('no')`]);
     await page.evaluate(() => { setBgScope('all'); setTheme('gold'); }); ok('the plain color themes still work', (await bg()) === '' && await page.evaluate(() => $('slideStage').classList.contains('theme-gold')));
     await page.evaluate(() => setTheme('pic-5')); await page.reload(); await page.waitForFunction(() => BACKDROPS.size > 200); await page.waitForTimeout(200);
     ok('it is remembered after a reload', /studio\/pic-5\.webp/.test(await bg()), await bg());
-    await page.evaluate(() => { STATE.slides[0].tech = null; openThumbMaker(); }); ok('the thumbnail maker offers every picture and your own', await page.locator('#thBg option').count() >= 301 && await page.evaluate(() => $('thBg').value === 'pic-5'), await page.evaluate(() => $('thBg').value));
+    await page.evaluate(() => { STATE.slides[0].tech = null; STATE.thumb = null; openThumbMaker(); thTab('look'); }); ok('the thumbnail maker offers every picture and your own', await page.locator('#thBgGrid button[data-bg]').count() >= 301 && await page.locator('text=Upload my own picture').count() === 1 && await page.evaluate(() => STATE.thumb.bg === 'pic-5'), await page.evaluate(() => STATE.thumb.bg));
     listUp = false; await page.evaluate(() => setTheme('emberforge')); await page.reload(); await page.waitForTimeout(400);
     ok('without the list the seven game themes still work', /emberforge/.test(await bg()) && await page.evaluate(() => BACKDROPS.size === 7));
     ok('no page errors', !page.errs.length && !stage.errs.length, page.errs.concat(stage.errs));
