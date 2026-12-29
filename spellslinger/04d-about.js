@@ -11,6 +11,7 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 29 (Creator Studio links)', ['A video description made in Creator Studio now links to the deck, so viewers can add it and play it. The precon upgrade builder can also test a precon against your upgraded version and put the results on a slide.']],
     ['Dec 29 (Bebop & Rocksteady)', ['A new ready-made deck: Golgari +1/+1 counters with Bebop and Rocksteady as partner commanders. Seven of its cards now work fully, including Starscream\'s two faces.']],
     ['Dec 28 (coins are for cosmetics)', ['Packs, boxes and drafts are now free, and Sandbox decks can use any card. Coins are earned by playing and spent in the Locker. The Add coins button is gone.']],
     ['Dec 28 (Deck Lab history)', ['AI Gauntlet games now use new shuffles and opponents every run, and the results add up until you clear them. Your own games with a saved deck are tallied too, showing cards that sat stuck in your hand or rarely paid off.']],

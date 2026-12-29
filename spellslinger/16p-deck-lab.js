@@ -506,9 +506,9 @@
 
     // Three opponents for a Commander pod: the chosen sparring deck (if any) next to you, the rest verified decks.
     // The pool is reshuffled on every run, so the results build up over different opponents.
-    async function buildPodForGauntlet(d, idx) {
+    async function buildPodForGauntlet(d, idx, skipNames = []) {
         await loadBasics();
-        const opps = [], taken = new Set([d.commander, d.commander2].map(id => id && CARDS.get(id) && CARDS.get(id).name).filter(Boolean));
+        const opps = [], taken = new Set([...skipNames, ...[d.commander, d.commander2].map(id => id && CARDS.get(id) && CARDS.get(id).name)].filter(Boolean));
         const take = deck => { const n = deck && deck.commander && deck.commander.name; if (!deck || (n && taken.has(n))) return false; if (n) taken.add(n); opps.push(deck); return true; };
         if (LAB.gauntletOpp.startsWith('saved:') && typeof savedToOppDeck === 'function') {
             const deck = await savedToOppDeck(accounts.current, Number(LAB.gauntletOpp.slice(6)));
@@ -521,6 +521,76 @@
         }
         if (opps.length < 3) throw new Error('Could not load three opponent decks (check the connection).');
         return opps;
+    }
+
+    // One silent AI game with your deck at seat 0. Returns null if it was stopped.
+    async function playLabGame(myDeck, opps, seed, num, pod, onTurn, stopped) {
+        if (typeof liveRng === 'function') GAME_RNG = liveRng(seed); // the seed sets the shuffles and coin flips
+        window.lastResult = null;
+        const rec = labRecorder(num, onTurn);
+        let finished = false;
+        try {
+            // Kick off a real rules-enforced AI game silently
+            const gamePromise = newGame(myDeck, opps[0], null, opps.slice(1));
+            const game = rec.game = G;
+            const startMs = Date.now();
+            while (!stopped() && !game.over && Date.now() - startMs < (pod ? 120000 : 25000) && game.turn <= (pod ? 200 : 60)) await new Promise(r => setTimeout(r, 90));
+            finished = game.over;
+            if (!game.over) endGame(null, stopped() ? 'Stopped.' : 'Turn cap reached in Deck Lab.');
+            try { await Promise.race([gamePromise, new Promise(r => setTimeout(r, 250))]); } catch (e) { /* ok */ }
+        } finally { rec.restore(); }
+        if (stopped()) return null;
+
+        rec.note();
+        const P0 = G.players[0];
+        const won = G.winner === 0;
+        const lost = !won && (P0.out || (G.winner !== null && G.winner !== undefined));
+        const turns = Math.max(1, rec.mine);
+        const place = won ? 1 : rec.place || (lost ? 2 : null);
+        const lands = rec.landsT4 !== null ? rec.landsT4 : P0.bf.filter(isLandCard).length;
+        const stranded = new Set(rec.stranded || P0.hand.filter(o => !isLandCard(o)).map(o => o.card.name));
+        return { rec, won, lost, turns, place, finished, stats: { res: won ? 'W' : lost ? 'L' : 'D', turns, place, cmdTurn: rec.cmdTurn, screw: lands <= 2, seen: rec.seen, cast: rec.cast, stranded } };
+    }
+
+    // Before-and-after test (Creator Studio's link, 16s-share-link.js): two Commander decks each play `games` four-player games.
+    // Game N of both has the same three opponents and the same random seed. Nothing is saved.
+    async function compareDecks(before, after, games, onProg, stopped) {
+        if (LAB.gauntletRunning) throw new Error('The AI Gauntlet is already running.');
+        LAB.gauntletRunning = true;
+        const prevAuto = AUTOPLAY, prevLab = window.__LAB, prevSilent = window.__DECKLAB_SILENT;
+        const prevRng = typeof GAME_RNG !== 'undefined' ? GAME_RNG : null;
+        const prevG = typeof G !== 'undefined' ? G : null;
+        const prevOpp = LAB.gauntletOpp, prevSeed = LAB.runSeed;
+        const styled = deck => { if (!PLAYSTYLES[deck.aiStyle] && typeof inferStyle === 'function') deck.aiStyle = inferStyle(deck.entries); return deck; };
+        const sides = [before, after].map(deck => ({ deck, t: { tot: blankTotals(), cards: {}, threats: {} } }));
+        try {
+            await loadBasics();
+            styled(before);
+            after.aiStyle = before.aiStyle; // the computer plays both lists the same way
+            const names = [before, after].flatMap(x => [x.commander, x.commander2]).filter(Boolean).map(c => c.name);
+            const runSeed = freshSeed();
+            AUTOPLAY = true; window.__LAB = true; window.__DECKLAB_SILENT = true;
+            for (let i = 0; i < games; i++) {
+                const seed = freshSeed();
+                for (let k = 0; k < 2; k++) {
+                    if (stopped()) break;
+                    LAB.gauntletOpp = ''; LAB.runSeed = runSeed;
+                    const opps = (await buildPodForGauntlet({}, i, names)).map(styled);
+                    onProg(i + 1, k, 1);
+                    const g = await playLabGame(sides[k].deck, opps, seed, i + 1, true, turn => onProg(i + 1, k, turn), stopped);
+                    if (g) addGame(sides[k].t, g.stats);
+                }
+                if (stopped()) break;
+            }
+            return { before: viewOf(sides[0].t), after: viewOf(sides[1].t) };
+        } finally {
+            AUTOPLAY = prevAuto; window.__LAB = prevLab; window.__DECKLAB_SILENT = prevSilent;
+            if (typeof GAME_RNG !== 'undefined') GAME_RNG = prevRng;
+            G = prevG; LAB.gauntletOpp = prevOpp; LAB.runSeed = prevSeed;
+            if ($('game')) $('game').classList.add('hidden');
+            document.body.style.overflow = '';
+            LAB.gauntletRunning = false;
+        }
     }
 
     async function runGauntlet() {
@@ -567,31 +637,11 @@
                 LAB.gauntletProg = { i: i + 1, total, oppName, turn: 1 };
                 renderDeckLab();
 
-                if (typeof liveRng === 'function') GAME_RNG = liveRng(freshSeed()); // new shuffles and coin flips every game
-                window.lastResult = null;
-                const rec = labRecorder(i + 1, turn => { LAB.gauntletProg.turn = turn; renderDeckLab(); });
-                let finished = false;
-                try {
-                    // Kick off a real rules-enforced AI game silently
-                    const gamePromise = newGame(myDeck, opps[0], null, opps.slice(1));
-                    const game = rec.game = G;
-                    const startMs = Date.now();
-                    while (!LAB.gauntletStop && !game.over && Date.now() - startMs < (pod ? 120000 : 25000) && game.turn <= (pod ? 200 : 60)) await new Promise(r => setTimeout(r, 90));
-                    finished = game.over;
-                    if (!game.over) endGame(null, LAB.gauntletStop ? 'Stopped.' : 'Turn cap reached in Deck Lab.');
-                    try { await Promise.race([gamePromise, new Promise(r => setTimeout(r, 250))]); } catch (e) { /* ok */ }
-                } finally { rec.restore(); }
-                if (LAB.gauntletStop) break;
-
-                rec.note();
-                const P0 = G.players[0];
-                const won = G.winner === 0;
-                const lost = !won && (P0.out || (G.winner !== null && G.winner !== undefined));
-                const turns = Math.max(1, rec.mine);
-                const place = won ? 1 : rec.place || (lost ? 2 : null);
-                const lands = rec.landsT4 !== null ? rec.landsT4 : P0.bf.filter(isLandCard).length;
-                const stranded = new Set(rec.stranded || P0.hand.filter(o => !isLandCard(o)).map(o => o.card.name));
-                addGame(t, { res: won ? 'W' : lost ? 'L' : 'D', turns, place, cmdTurn: rec.cmdTurn, screw: lands <= 2, seen: rec.seen, cast: rec.cast, stranded });
+                const g = await playLabGame(myDeck, opps, freshSeed(), i + 1, pod,
+                    turn => { LAB.gauntletProg.turn = turn; renderDeckLab(); }, () => LAB.gauntletStop);
+                if (!g) break;
+                const { rec, won, lost, turns, place, finished } = g;
+                addGame(t, g.stats);
                 added++;
                 rec.threats.forEach((n, name) => { const x = t.threats[name] || (t.threats[name] = { hits: 0, games: 0 }); x.hits += n; x.games++; });
 
@@ -1140,6 +1190,7 @@
     }
 
     window.deckLabHTML = deckLabHTML;
+    window.deckLabCompare = compareDecks;
     window.renderDeckLab = renderDeckLab;
     window.deckLabCardBadge = deckLabCardBadge;
     window.deckLabInlineStrip = deckLabInlineStrip;

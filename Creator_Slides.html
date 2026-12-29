@@ -339,6 +339,16 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .up-list button { padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: inherit; font-size: 0.78rem; cursor: pointer; }
 .up-list button.on { background: #7a2230; border-color: #e06c7c; color: #fff; }
 .up-pairs { font-size: 0.8rem; color: var(--muted); line-height: 1.5; max-height: 110px; overflow-y: auto; }
+.res-slide { grid-column: 1 / -1; display: flex; flex-direction: column; justify-content: center; gap: 1.4cqi; text-align: center; min-width: 0; z-index: 1; }
+.res-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqi; }
+.res-col { text-align: center; align-items: stretch; padding: 1.4cqi 2cqi; }
+.res-col.after { border-color: var(--gold); }
+.res-big { font-size: 5cqi; font-weight: 800; line-height: 1.15; }
+.res-sub { color: var(--muted); font-size: 1.3cqi; margin-bottom: 1cqi; }
+.res-row { display: flex; justify-content: space-between; gap: 1cqi; font-size: 1.45cqi; padding: 0.35cqi 0; border-top: 1px solid rgba(255,255,255,0.08); text-align: left; }
+.res-stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8cqi; }
+.res-note { color: var(--muted); font-size: 1.1cqi; }
+.has-cam .res-slide { padding-right: 22cqi; }
 .thumb-card canvas { width: 100%; height: auto; flex: none; border-radius: 8px; border: 1px solid var(--border); }
 .modal-card h2 { font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--gold); display: flex; justify-content: space-between; align-items: center; }
 
@@ -701,6 +711,8 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
     <div class="up-pairs" id="upPairs"></div>
     <div id="upMsg" style="font-size:0.8rem;color:var(--muted);min-height:1.2em;" role="status"></div>
     <button class="btn gold" id="upBuild" onclick="buildUpgradeSlides()">🎬 Make the slides</button>
+    <button class="btn" id="upTest" onclick="testUpgrade()">🧪 Test before and after in the game</button>
+    <div style="font-size:0.75rem;color:var(--muted);">Opens the game in a new tab. Computer players run both versions, and a results slide appears here.</div>
   </div>
 </div>
 
@@ -1410,6 +1422,7 @@ async function buildCommanderDeckTech(deck, mode) {
   const cmdName = (deck.commander && deck.commander.name) || (deck.cards[0] && deck.cards[0].name) || 'Commander';
   setStatus(`Analyzing "${deck.name}" & pulling EDHREC Commander data for ${cmdName}...`);
   STATE.title = `${deck.name} — Commander Deck Tech`;
+  STATE.share = { v: 1, n: deck.name, cmd: [deck.commander, deck.commander2].filter(Boolean).map(c => c.name), l: (deck.cards || []).map(c => [c.name, c.qty || 1]) };
   $('deckTitle').value = STATE.title;
 
   const cmdSc = await fetchScryfallCard(cmdName);
@@ -1792,7 +1805,7 @@ function renderList() {
     lastGrp = grp;
     const isCard = !s.kind || s.kind === 'card' || s.kind === 'commander';
     const first = s.kind === 'images' ? (s.cards || [])[0] : s.kind === 'swap' ? (s.add || s.cut) : null;
-    const thumb = first ? `<img src="${esc(first.img)}" alt="">` : s.kind === 'images' ? '<div class="ico-thumb">🖼️</div>' : isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="">` : `<div class="ico-thumb">${s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
+    const thumb = first ? `<img src="${esc(first.img)}" alt="">` : s.kind === 'images' ? '<div class="ico-thumb">🖼️</div>' : s.kind === 'results' ? '<div class="ico-thumb">🧪</div>' : isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="">` : `<div class="ico-thumb">${s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
     const title = s.title || (s.sc ? s.sc.name : s.kind === 'images' ? 'Card images' : s.kind === 'swap' ? swapLabel(s) : 'Slide');
     const sub = s.kind === 'images' ? `${(s.cards || []).length} cards` : s.kind === 'swap' ? (s.cut ? 'Out: ' + s.cut.name : 'New card') : s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
     return `${hdr}<div class="slide-item ${i === STATE.active ? 'active' : ''}" draggable="true" ondragstart="onSlideDragStart(${i},event)" ondragover="onSlideDragOver(this,event)" ondragleave="onSlideDragLeave(this)" ondrop="onSlideDrop(${i},this,event)" onclick="selectSlide(${i})">
@@ -1827,8 +1840,9 @@ function renderEditor() {
   const isImg = s.kind === 'images';
   $('edImagesField').style.display = isImg ? '' : 'none';
   const isSwap = s.kind === 'swap';
-  $('edTextFields').style.display = isImg || isSwap ? 'none' : 'flex';
-  $('btnRefreshNotes').style.display = isImg || isSwap ? 'none' : '';
+  const noText = isImg || isSwap || s.kind === 'results';
+  $('edTextFields').style.display = noText ? 'none' : 'flex';
+  $('btnRefreshNotes').style.display = noText ? 'none' : '';
   $('edSwapField').style.display = isSwap ? '' : 'none';
   $('edNote').value = s.note || '';
   $('edSwapReveal').checked = !!s.reveal;
@@ -1843,7 +1857,7 @@ function renderSlide() {
   queueMicrotask(fitPointBoxes);
   const stage = $('slideStage');
   const s = STATE.slides[STATE.active];
-  const fullCol = s && (s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group' || s.kind === 'swap');
+  const fullCol = s && (s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group' || s.kind === 'swap' || s.kind === 'results');
   const tr = STATE.transition && STATE.transition !== 'none' ? ' anim-' + STATE.transition : '';
   stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (PAINTED_BG[STATE.theme] ? ' painted' : '') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '') + tr;
   if ($('navPos')) $('navPos').textContent = STATE.slides.length ? `${STATE.active + 1} / ${STATE.slides.length}` : '0 / 0';
@@ -1863,6 +1877,13 @@ function renderSlide() {
   const roles = (s.roles || '').split(',').map(x => x.trim()).filter(Boolean);
   const headL = s.headL || "✨ Why It's Good";
   const headR = s.headR || '🎯 Why Play It In Your Deck';
+
+  if (s.kind === 'results') {
+    stage.innerHTML = resultsHTML(s) + (STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : '');
+    broadcastStage();
+    if (document.body.classList.contains('mode-teleprompter')) renderTeleprompter();
+    return;
+  }
 
   if (s.kind === 'commander') {
     const img = (s.flipped && s.sc.imgBack) ? s.sc.imgBack : s.sc.img;
@@ -2149,6 +2170,7 @@ function defaultScriptForSlide(s) {
   const good = (s.good || '').split(/\r?\n/).filter(Boolean).slice(0, 3).join('. ');
   const why = (s.why || '').split(/\r?\n/).filter(Boolean).slice(0, 2).join('. ');
   if (s.kind === 'swap') return `${s.cut ? 'We are cutting ' + s.cut.name + '. ' : ''}${s.add ? 'In comes ' + s.add.name + '.' : ''}${s.note ? '\n\n' + s.note : ''}`;
+  if (s.kind === 'results') { const r = resultRows(s); return `I had the computer play both versions. The precon won ${r.wins[0]} games, and the upgraded deck won ${r.wins[1]}.\n\nThat is a small sample against computer players, so treat it as a first look.`; }
   if (s.kind === 'images') return `${s.title ? s.title + '.\n\n' : ''}${(s.cards || []).map(c => c.name).join(', ')}.`;
   if (s.kind === 'commander') {
     const decks = s.cmdEdh && s.cmdEdh.numDecks ? `It currently leads ${s.cmdEdh.numDecks.toLocaleString()} decks on EDHREC. ` : '';
@@ -2320,6 +2342,30 @@ async function exportSlidePNG() {
     a.click();
     setStatus('Exported 1920×1080 PNG!');
   };
+  if (s.kind === 'results') {
+    const r = resultRows(s);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 62px Cinzel, Georgia, serif'; ctx.fillText(s.title || 'Before and after', 960, 130, 1760);
+    ['Before: the precon', 'After: upgraded'].forEach((h, i) => {
+      const x = 140 + i * 860, mid = x + 390;
+      ctx.fillStyle = 'rgba(16,20,34,0.86)'; ctx.beginPath(); ctx.roundRect(x, 190, 780, 600, 26); ctx.fill();
+      ctx.strokeStyle = i ? 'rgba(230,190,108,0.8)' : 'rgba(255,255,255,0.18)'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e6be6c'; ctx.font = '800 40px Cinzel, Georgia, serif'; ctx.fillText(h, mid, 262);
+      ctx.fillStyle = '#ffffff'; ctx.font = '800 120px Inter, sans-serif'; ctx.fillText(r.wins[i], mid, 420, 700);
+      ctx.fillStyle = '#aab4d0'; ctx.font = '500 32px Inter, sans-serif'; ctx.fillText('games won', mid, 470);
+      r.rows.forEach((row, k) => {
+        const y = 560 + k * 80;
+        ctx.textAlign = 'left'; ctx.fillStyle = '#d2daf0'; ctx.font = '500 32px Inter, sans-serif'; ctx.fillText(row[0], x + 50, y, 520);
+        ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = '800 40px Inter, sans-serif'; ctx.fillText(row[i + 1], x + 730, y);
+      });
+    });
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e8edf9'; ctx.font = '600 30px Inter, sans-serif'; ctx.fillText(r.stars.join('   ·   '), 960, 870, 1800);
+    ctx.fillStyle = '#aab4d0'; ctx.font = '500 26px Inter, sans-serif'; ctx.fillText(r.note, 960, 940, 1800);
+    save();
+    return;
+  }
   if (s.kind === 'images') {
     const cards = s.cards || [], top = s.title ? 140 : 40, room = 1040 - top, gap = 20;
     if (s.title) { ctx.fillStyle = '#ffffff'; ctx.font = '800 58px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText(s.title, 960, 100, 1800); }
@@ -2440,7 +2486,19 @@ function youTubeChapters(list) {
   return out.length >= 3 ? out : [];
 }
 
-function copyYouTubeDesc() {
+// A deck or test link for the game (read by spellslinger/16s-share-link.js)
+async function encodeShare(data) {
+  let bytes = new TextEncoder().encode(JSON.stringify(data)), tag = 'j';
+  if (typeof CompressionStream === 'function') {
+    bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    tag = 'z';
+  }
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return tag + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function copyYouTubeDesc() {
   if (!STATE.slides.length) return;
   const lines = [STATE.title || 'Commander Deck Tech'];
   if (STATE.deckMeta) lines.push(`Commander: ${STATE.deckMeta.commander} · Themes: ${(STATE.deckMeta.themes || []).join(', ')} · Est. ~$${Math.round(STATE.deckMeta.totalUsd || 0)}`);
@@ -2457,7 +2515,9 @@ function copyYouTubeDesc() {
     lines.push('', '🔧 Upgrades:');
     swaps.forEach(s => lines.push(`• ${s.cut ? 'Cut ' + s.cut.name : ''}${s.cut && s.add ? ' → ' : ''}${s.add ? 'Add ' + s.add.name : ''}`));
   }
-  lines.push('', '🎮 Play & test this deck free in your browser: https://spellslingerduels.app/');
+  let play = 'https://spellslingerduels.app/';
+  if (STATE.share) { const code = await encodeShare(STATE.share); if (code.length < 3500) play += '#deck=' + code; } // YouTube allows 5,000 characters in all
+  lines.push('', `🎮 Play ${STATE.share ? 'this deck' : 'and build decks'} free in your browser: ${play}`);
   navigator.clipboard.writeText(lines.join('\n')).then(() => setStatus(ch.length ? '✅ Copied YouTube description with your timed chapters!' : '✅ Copied without chapter times. Run the ● timer while recording (3+ slides, 10s each) to get them.')).catch(() => prompt('Copy YouTube description:', lines.join('\n')));
 }
 
@@ -2472,6 +2532,8 @@ function resetStudio() {
   STATE.ovExtraGroups = [];
   STATE.thumb = null;
   STATE.chapters = [];
+  STATE.share = null;
+  STATE.testAsked = '';
   STATE.title = 'Commander Deck Tech';
   $('deckTitle').value = STATE.title;
   saveState();
@@ -2660,11 +2722,63 @@ async function buildUpgradeSlides() {
     $('deckTitle').value = STATE.title;
     STATE.slides = slides; STATE.active = 0; STATE.groupFilter = 'ALL';
     STATE.deckMeta = null; STATE.fullDeck = null; STATE.chapters = [];
+    STATE.share = { v: 1, n: deck.name, p: deck.file, c: cuts, a: adds };
     upRemember(); renderAll();
     if (document.body.classList.contains('mode-overview')) setWorkspaceMode('slides');
     closeUpgradeBuilder();
     setStatus(`✅ ${slides.length} upgrade slides made. New cards cost ${costText}.`);
   } finally { UP_BUSY = false; $('upBuild').disabled = false; }
+}
+
+// ---- Before-and-after test: the game plays both versions and sends the numbers back through this browser's storage ----
+const TEST_KEY = 'spellslingerStudioTestV1';
+async function testUpgrade() {
+  const deck = UP_DECK, cuts = [...UP_CUTS], adds = upAddNames();
+  if (!deck) return upSay('Choose a precon first.');
+  if (!cuts.length && !adds.length) return upSay('Tap the cards to cut, or type the cards to add.');
+  const tab = window.open('', '_blank'); // opened right away, or the browser blocks it
+  if (!tab) return upSay('Your browser blocked the new tab. Allow pop-ups for this page and try again.');
+  const id = 't' + Date.now();
+  STATE.testAsked = id; saveState();
+  const code = await encodeShare({ v: 1, id, n: deck.name, p: deck.file, c: cuts, a: adds });
+  tab.location.href = new URL('Spellslinger_Duels.html#test=' + code, location.href).href;
+  upSay('The test is in the new tab. The results slide appears here when it finishes.');
+}
+function takeTestResult() {
+  let r;
+  try { r = JSON.parse(localStorage.getItem(TEST_KEY)); } catch (e) { return; }
+  if (!r || !r.before || !r.after || !STATE.testAsked || r.id !== STATE.testAsked) return;
+  const slide = { ...cleanProject(r, ''), id: Date.now() + Math.random(), kind: 'results', group: '🧪 Test', rank: '', title: `${cleanProject(r.name, '')}: before and after`, at: r.at };
+  const old = STATE.slides.findIndex(x => x.kind === 'results' && x.name === slide.name);
+  if (old >= 0 && STATE.slides[old].at === r.at) return;
+  if (old >= 0) STATE.slides[old] = slide; else STATE.slides.push(slide);
+  STATE.active = old >= 0 ? old : STATE.slides.length - 1;
+  STATE.groupFilter = 'ALL';
+  STATE.testAsked = '';
+  saveState(); renderAll();
+  setStatus('✅ Test results added as a slide.');
+}
+window.addEventListener('storage', ev => { if (ev.key === TEST_KEY) takeTestResult(); });
+window.addEventListener('focus', takeTestResult);
+function resultRows(s) {
+  const n = v => (v === null || v === undefined || v === '' || isNaN(v)) ? '—' : String(Number(v));
+  const b = s.before || {}, a = s.after || {};
+  return {
+    wins: [`${n(b.wins)} of ${n(b.played)}`, `${n(a.wins)} of ${n(a.played)}`],
+    rows: [['Average finish (1st to 4th)', n(b.avgPlace), n(a.avgPlace)], ['Commander out on turn', n(b.cmdTurn), n(a.cmdTurn)], ['Games stuck on lands', n(b.screwPct) + '%', n(a.screwPct) + '%']],
+    stars: (s.adds || []).filter(c => Number(c.cast) > 0).sort((x, y) => y.wins - x.wins || y.cast - x.cast).slice(0, 4).map(c => `${c.name}: cast in ${n(c.cast)}, won ${n(c.wins)}`),
+    note: `Computer players · ${n(s.games)} four-player games each · same opponents · a small sample${(s.left || []).length ? ` · not in the game, replaced by basic lands: ${s.left.slice(0, 5).join(', ')}` : ''}`
+  };
+}
+function resultsHTML(s) {
+  const r = resultRows(s);
+  return `<div class="res-slide">
+    <div class="slide-title" style="justify-content:center;">${esc(s.title || 'Before and after')}</div>
+    <div class="res-cols">${['Before: the precon', 'After: upgraded'].map((h, i) => `<div class="point-box res-col${i ? ' after' : ''}"><h3>${h}</h3><div class="res-big">${esc(r.wins[i])}</div><div class="res-sub">games won</div>
+      ${r.rows.map(row => `<div class="res-row"><span>${row[0]}</span><b>${esc(row[i + 1])}</b></div>`).join('')}</div>`).join('')}</div>
+    ${r.stars.length ? `<div class="res-stars">${r.stars.map(t => `<span class="syn-chip">${esc(t)}</span>`).join('')}</div>` : ''}
+    <div class="res-note">${esc(r.note)}</div>
+  </div>`;
 }
 
 // ---- Thumbnail maker (1280×720, the size YouTube asks for) ----
