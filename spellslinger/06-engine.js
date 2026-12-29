@@ -233,7 +233,7 @@ const pause = ms => sleep(AUTOPLAY ? 0 : ms);
 // A bot takes a moment before it acts, longer for a bigger decision (2026-11-11, owner: bots should feel human). No random numbers: the length comes
 // from the turn and the card, so seeded games replay. Nothing waits in autoplay or the lab.
 function botThink(P, o) {
-    if (AUTOPLAY || (typeof window !== 'undefined' && window.__LAB) || !G || G.hotseat) return Promise.resolve();
+    if (AUTOPLAY || (typeof window !== 'undefined' && window.__LAB) || !G || (G.hotseat && !G.hotseat.theater)) return Promise.resolve();
     const cmc = o && o.card ? (o.card.cmc || 0) : 3, h = ((G.turn * 37 + P.i * 101 + (o ? o.uid * 13 : 7)) >>> 0) % 350;
     return sleep(420 + Math.min(900, cmc * 110) + h);
 }
@@ -360,7 +360,7 @@ async function newGame(myDeck, oppDeck, friend, more = []) {
     G = { format: myDeck.format, players: [], active: 0, turn: 1, phase: 'setup', log: [], attackers: [], blocks: {}, mode: null, over: false, busy: true,
         stack: [], stackRunning: false, priority: null, campaign: oppDeck.campaign || null, view: 0, hotseat: friend || null, draftRound: oppDeck.draftRound };
     // Live pods (2026-12-10): 2 to 4 people, each on their own device, and computer seats to fill the table (friend.decks = the people's decks in seat order, friend.bots = the computer seats' decks)
-    G.players = friend && friend.decks ? [...friend.decks.map((d, i) => makePlayer(i, friend.accounts[i], d, false)), ...(friend.bots || []).map((d, k) => makePlayer(friend.decks.length + k, d.commander ? d.commander.name : d.name, d, true))]
+    G.players = friend && friend.decks ? [...friend.decks.map((d, i) => makePlayer(i, friend.accounts[i], d, false)), ...(friend.bots || []).map((d, k) => makePlayer(friend.decks.length + k, d.seatName || (d.commander ? d.commander.name : d.name), d, true))]
         : friend ? [makePlayer(0, friend.accounts[0], myDeck, false), makePlayer(1, friend.accounts[1], oppDeck, false)]
         : [makePlayer(0, 'You', myDeck, AUTOPLAY), makePlayer(1, oppDeck.commander ? oppDeck.commander.name : oppDeck.name, oppDeck, true),
             ...more.map((d, k) => makePlayer(2 + k, d.commander ? d.commander.name : d.name, d, true))];
@@ -1951,7 +1951,7 @@ async function putTriggers(P, source, effects, ctxObj, ctxCount, raw) {
     let multi = null; { const me = effects.find(e => e && typeof e.multi === 'string' && !/^X\d*$/.test(e.multi)); if (me && typeof frMultiChoose === 'function') { multi = await frMultiChoose(P, source, me.multi, 0); if (!multi) return; } else if (typeof preChoose === 'function') { const pc = await preChoose(P, source, effects); if (pc === false) return; if (pc) multi = pc; } if (!me && !(te && te.ctx) && typeof chooseAllTargets === 'function') { const tg = await chooseAllTargets(P, source, effects, target); if (tg) multi = { ...(multi || { pre: [], cmd: {}, list: [] }), tg }; } } // targets chosen as the trigger goes on the stack (15x-casting.js)
     // Identical triggers from permanents with the same name (Scute Swarm, two Starship Enterprises) share one stack line, so a crowd of them doesn't bury the table (2026-10-31). Each source still resolves in turn.
     const tpT = target && target.p && te && te.tp ? target : null; // the same player twice is the same trigger twice
-    if ((!target || tpT) && !multi && source && source.card && !G.hotseat && (!AUTOPLAY || window.__GROUP_TRIGGERS)) {
+    if ((!target || tpT) && !multi && source && source.card && (!G.hotseat || G.hotseat.theater) && (!AUTOPLAY || window.__GROUP_TRIGGERS)) {
         const key = trigKey(effects);
         // The same triggering object (the same land entering), or effects that never read what triggered them (Teferi's Tutelage: every drawn card mills two,
         // whichever card it was; 2026-11-11, owner's phone screenshot of six identical Tutelage triggers) merge into one line.
@@ -5568,7 +5568,7 @@ function showGameCard(uid) {
             <div class="sheet card-sheet" role="dialog" aria-label="${esc(o.card.name)}">
                 <span class="sheet-handle phone-only" aria-hidden="true"></span>
                 <button type="button" class="sheet-x" onclick="closeSheet()" aria-label="Close">✕</button>
-                <div class="cs-art">${(o.card.img || (typeof aetherTokenImg === 'function' && aetherTokenImg(o.card))) ? `<img src="${o.card.img || aetherTokenImg(o.card)}" alt="${esc(o.card.name)}" onclick="this.classList.toggle('zoomed')" title="Tap to zoom card art">` : `<div class="noimg">${esc(o.card.name)}</div>`}</div>
+                <div class="cs-art">${typeof cfOtherFace === 'function' && cfOtherFace(o) ? cfSheetArt(o.card.img, cfOtherFace(o).img, o.card.name) : (o.card.img || (typeof aetherTokenImg === 'function' && aetherTokenImg(o.card))) ? `<img src="${o.card.img || aetherTokenImg(o.card)}" alt="${esc(o.card.name)}" onclick="this.classList.toggle('zoomed')" title="Tap to zoom card art">` : `<div class="noimg">${esc(o.card.name)}</div>`}</div>
                 <div class="cs-body">
                     <div class="cs-head"><h3>${esc(o.card.fullName || o.card.name)}</h3>${cost}</div>
                     ${zoneTag ? `<div class="cs-meta">${zoneTag}${o.tapped ? ' · ↪ Tapped' : ''}</div>` : ''}

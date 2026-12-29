@@ -79,7 +79,7 @@ function railIcoNow(pi) { const id = RAIL_NOW_ICO[G.phase]; const def = ['phase-
     const base = phaseStripHTML;
     phaseStripHTML = function () {
         if (!openBoard() || G.over || G.phase === 'setup') return base.apply(this, arguments);
-        const mine = G.active === seatNow(), whose = mine ? 'Your turn' : `${turnName()}'s turn`;
+        const mine = G.active === seatNow() && !(G.hotseat && G.hotseat.theater), whose = mine ? 'Your turn' : `${turnName()}'s turn`;
         return `<ol class="phase-strip rail ${mine ? 'mine' : 'theirs'}" aria-label="Turn ${G.turn}: ${esc(whose)}">
             <li class="whose" title="${esc(whose)}"><span class="rail-dot" aria-hidden="true"></span>${mine ? 'You' : esc(String(turnName()).split(/[ ,(]/)[0])}</li>${PHASE_STEPS.map(([label, ids], pi) => {
                 const now = ids.includes(G.phase);

@@ -97,7 +97,7 @@ const PATREON_URL = 'https://www.patreon.com/Spellslinger_Duels';
 // Phones: one sheet for the rest of the tabs, one for the player and test buttons
 const isPhone = () => window.matchMedia('(max-width: 600px)').matches;
 function menuSheet(title, inner) { $('sheetHost').innerHTML = `<div class="sheet-bg" onclick="if (event.target === this) closeSheet()"><div class="sheet one" role="dialog" aria-label="${esc(title)}"><div><h3>${esc(title)}</h3>${inner}<div class="actions"><button class="btn" onclick="closeSheet()">Close</button></div></div></div></div>`; }
-function moreSheet() { menuSheet('More', `<div class="menu-list"><button class="btn" onclick="closeSheet(); lookPanel()">🎨 Locker (looks, sleeves, companions)</button><button class="btn" onclick="if(typeof toggleSfx==='function') toggleSfx(); moreSheet()">${store.get('sfxOn','1') !== '0' ? '🔊 Sound effects: ON' : '🔇 Sound effects: OFF'}</button>${MORE_VIEWS.filter(([k]) => modeAllows(k)).map(([k, label]) => `<button class="btn${$(`view-${k}`).classList.contains('hidden') ? '' : ' primary'}" onclick="showView('${k}')">${label}</button>`).join('')}<button class="btn" onclick="closeSheet(); tutorialPanel()">🎓 Learn to play</button><button class="btn" onclick="closeSheet(); a11yPanel()">♿ Accessibility (colors, text size)</button><button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About</button><button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button><button class="btn" onclick="closeSheet(); window.open(DISCORD_URL, '_blank', 'noopener')">💬 Join our Discord</button><button class="btn" onclick="closeSheet(); window.open(PATREON_URL, '_blank', 'noopener')">❤️ Support on Patreon</button></div>`); }
+function moreSheet() { menuSheet('More', `<div class="menu-list"><button class="btn" onclick="closeSheet(); lookPanel()">🎨 Locker (looks, sleeves, companions)</button><button class="btn" onclick="if(typeof toggleSfx==='function') toggleSfx(); moreSheet()">${store.get('sfxOn','1') !== '0' ? '🔊 Sound effects: ON' : '🔇 Sound effects: OFF'}</button>${MORE_VIEWS.filter(([k]) => modeAllows(k)).map(([k, label]) => `<button class="btn${$(`view-${k}`).classList.contains('hidden') ? '' : ' primary'}" onclick="showView('${k}')">${label}</button>`).join('')}<button class="btn" onclick="closeSheet(); theaterPanel()">🎬 Bot Theater (watch bots play)</button><button class="btn" onclick="closeSheet(); tutorialPanel()">🎓 Learn to play</button><button class="btn" onclick="closeSheet(); a11yPanel()">♿ Accessibility (colors, text size)</button><button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About</button><button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button><button class="btn" onclick="closeSheet(); window.open(DISCORD_URL, '_blank', 'noopener')">💬 Join our Discord</button><button class="btn" onclick="closeSheet(); window.open(PATREON_URL, '_blank', 'noopener')">❤️ Support on Patreon</button></div>`); }
 function desktopMenuSheet() {
     const m = modeKey();
     menuSheet('Menu', `<div class="menu-list">
@@ -106,6 +106,7 @@ function desktopMenuSheet() {
         <button class="btn" onclick="closeSheet(); tutorialPanel()">🎓 Learn to play</button>
         <button class="btn" onclick="closeSheet(); a11yPanel()">♿ Accessibility (colors, text size)</button>
         <button class="btn" onclick="closeSheet(); livePanel()">🌐 Play online</button>
+        <button class="btn" onclick="closeSheet(); theaterPanel()">🎬 Bot Theater (watch bots play)</button>
         <button class="btn" onclick="closeSheet(); replayPanel()">🎞️ Replay a game</button>
         <button class="btn" onclick="closeSheet(); recordsPanel()">📋 Game records</button>
         <button class="btn" onclick="closeSheet(); aboutPanel()">ℹ️ About Spellslinger Duels</button>
@@ -231,7 +232,14 @@ async function sfJSON(url, opts) {
 }
 
 // ---- Card cache: only the fields the game needs, saved between visits ----
+// Scryfall's older card pictures (small, large, art_crop, border_crop JPEGs) stop on 2027-01-01; "normal" lives on under another name
+// (scryfall.com/blog/new-webp-images-jpeg-deprecations-237). Old addresses, saved ones too, are rewritten to the files that stay.
+const PIC_RE = /^https:\/\/cards\.scryfall\.io\/([a-z_]+)\/((?:front|back)\/[^?.]+)\.(?:jpg|png|webp)(\?.*)?$/;
+const PIC_NEW = { small: 'thumb', normal: 'grid', large: 'display', png: 'display', art_crop: 'art', border_crop: 'crop' };
+function newPic(u) { const m = PIC_RE.exec(u || ''); return m && PIC_NEW[m[1]] ? `https://cards.scryfall.io/${PIC_NEW[m[1]]}/${m[2]}.webp${m[3] || ''}` : u || null; }
+function picUri(uris, size) { return uris ? newPic(uris[PIC_NEW[size]] || uris[size] || uris.jpeg) : null; } // size by its old name
 const CARDS = new Map(Object.entries(store.get('cards', {})));
+CARDS.forEach(c => [c, c && c.back].forEach(f => { if (f) { f.img = newPic(f.img); f.imgS = newPic(f.imgS); } }));
 let cardsDirty = false;
 function persistCards() {
     if (!cardsDirty) return;
@@ -258,7 +266,7 @@ function slimFace(c, face, n) {
         id: n ? `${c.id}-b` : c.id, name: face.name || c.name, fullName: c.name, cost: face.mana_cost || (n ? '' : c.mana_cost) || '',
         cmc: ['split', 'adventure', 'modal_dfc'].includes(c.layout) ? manaValueOf(face.mana_cost) : (c.cmc || 0),
         type: face.type_line || c.type_line || '', text: face.oracle_text || '', power: face.power, toughness: face.toughness,
-        colors: face.colors || c.colors || [], ci: c.color_identity || [], img: img.normal || null, imgS: img.small || null,
+        colors: face.colors || c.colors || [], ci: c.color_identity || [], img: picUri(img, 'normal'), imgS: picUri(img, 'small'),
         rarity: c.rarity, set: c.set, num: c.collector_number, setName: c.set_name, layout: c.layout, loyalty: face.loyalty ?? c.loyalty,
         defense: face.defense ?? c.defense,
         legal: { modern: L.modern, commander: L.commander },

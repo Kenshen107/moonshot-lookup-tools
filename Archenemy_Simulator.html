@@ -438,6 +438,22 @@
 </div>
 
 <script>
+    // Scryfall's older card pictures (small, large, art_crop, border_crop JPEGs) stop on 2027-01-01; "normal" lives on under another name
+    // (scryfall.com/blog/new-webp-images-jpeg-deprecations-237). Old addresses, saved ones too, are rewritten to the files that stay.
+    const PIC_RE = /^https:\/\/cards\.scryfall\.io\/([a-z_]+)\/((?:front|back)\/[^?.]+)\.(?:jpg|png|webp)(\?.*)?$/;
+    const PIC_NEW = { small: 'thumb', normal: 'grid', large: 'display', png: 'display', art_crop: 'art', border_crop: 'crop' };
+    function newPic(u) { const m = PIC_RE.exec(u || ''); return m && PIC_NEW[m[1]] ? `https://cards.scryfall.io/${PIC_NEW[m[1]]}/${m[2]}.webp${m[3] || ''}` : u || null; }
+    function picUri(uris, size) { return uris ? newPic(uris[PIC_NEW[size]] || uris[size] || uris.jpeg) : null; } // size by its old name
+    // A card picture that doesn't load tries the other files Scryfall keeps before anything else reacts to it
+    document.addEventListener('error', e => {
+        const im = e.target; if (!im || im.tagName !== 'IMG') return;
+        const m = PIC_RE.exec(im.getAttribute('src') || ''); if (!m || /^(art|art_crop|crop|border_crop)$/.test(m[1])) return;
+        const tried = (im.dataset.tried || '').split(' ').concat(m[1]), next = ['grid', 'display', 'normal'].find(s => !tried.includes(s));
+        im.dataset.tried = next ? tried.join(' ') : '';
+        if (!next) return;
+        e.stopImmediatePropagation();
+        im.src = `https://cards.scryfall.io/${next}/${m[2]}.${next === 'normal' ? 'jpg' : 'webp'}${m[3] || ''}`;
+    }, true);
     const API_BASE = 'https://api.scryfall.com';
     let allSchemes = [];
     let deck = [];
@@ -532,8 +548,8 @@
     }
 
     function thumbUrl(card) {
-        if (card.image_uris) return card.image_uris.small || card.image_uris.normal;
-        if (card.card_faces && card.card_faces[0].image_uris) return card.card_faces[0].image_uris.small || card.card_faces[0].image_uris.normal;
+        if (card.image_uris) return picUri(card.image_uris, 'small');
+        if (card.card_faces && card.card_faces[0].image_uris) return picUri(card.card_faces[0].image_uris, 'small');
         return null;
     }
 
@@ -665,8 +681,8 @@
     }
 
     function imageUrl(card) {
-        if (card.image_uris) return card.image_uris.normal || card.image_uris.large;
-        if (card.card_faces && card.card_faces[0].image_uris) return card.card_faces[0].image_uris.normal;
+        if (card.image_uris) return picUri(card.image_uris, 'normal');
+        if (card.card_faces && card.card_faces[0].image_uris) return picUri(card.card_faces[0].image_uris, 'normal');
         return null;
     }
 

@@ -80,7 +80,7 @@ const UNUSUAL_TAGS = ['mill', 'clones', 'reanimator'];
 
 // ---- Start of the game ----
 async function banterStart() {
-    if (!G || G.players.length < 3 || G.hotseat) return;
+    if (!G || G.players.length < 3 || (G.hotseat && !G.hotseat.theater)) return;
     assignCharacters();
     G.tags = G.players.map(P => deckTags(P));
     G.cool = G.players.map(() => 0);

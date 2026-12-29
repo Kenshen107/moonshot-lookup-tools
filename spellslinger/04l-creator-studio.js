@@ -38,6 +38,7 @@
                     <select id="csDeckPick" style="padding:5px 10px;border-radius:8px;background:#0a0d17;border:1px solid rgba(255,255,255,0.15);color:var(--text,#f3f1ea);font-size:0.8rem;"></select>
                     <button type="button" class="btn small primary" onclick="creatorPushDeckTech('summary')">🎬 Deck Tech (Top 5)</button>
                     <button type="button" class="btn small" onclick="creatorPushDeckTech('all')">📚 Full Deck (All Cards by Theme)</button>
+                    <button type="button" class="btn small" id="csTechBtn" onclick="creatorDeckTech()" title="Drawn slides: how the deck works and wins, a deck health check, a countdown of its five signature cards, and upgrades">👑 In-Depth Deck Tech</button>
                 </div>
                 <a class="btn small" href="Creator_Slides.html" target="_blank" rel="noopener" style="text-decoration:none;">↗ Open Full Tab</a>
             </div>
@@ -82,6 +83,42 @@
         sel.innerHTML = decks.map((d, i) => `<option value="${i}">${(d.name || 'Deck ' + (i + 1)).replace(/</g, '&lt;')}</option>`).join('');
     }
 
+    // The slides page says when it is listening; a message sent before that waits here
+    let ready = false, waiting = null;
+    const send = msg => {
+        const fr = document.getElementById('creatorStudioFrame');
+        if (!ready || !fr || !fr.contentWindow) { waiting = msg; return; }
+        fr.contentWindow.postMessage(msg, location.origin === 'null' ? '*' : location.origin);
+    };
+    window.addEventListener('message', ev => {
+        const fr = document.getElementById('creatorStudioFrame');
+        if (!fr || ev.source !== fr.contentWindow || !ev.data || ev.data.type !== 'spellslinger:studioReady') return;
+        ready = true;
+        if (waiting) { const m = waiting; waiting = null; send(m); }
+    });
+    const pickedDeck = () => {
+        const sel = document.getElementById('csDeckPick');
+        return (sel && sel.value !== '' && typeof profile !== 'undefined' && profile && (profile.decks || [])[Number(sel.value)]) || null;
+    };
+    let building = false;
+    // The in-depth deck tech (04m-deck-tech.js)
+    async function sendDeck() {
+        const d = pickedDeck();
+        if (!d) { toast('Pick a deck first.'); return; }
+        if (!d.commander) { toast('Pick a Commander deck: this deck has no commander.'); return; }
+        if (building) return;
+        building = true;
+        const b = document.getElementById('csTechBtn'), was = b && b.textContent;
+        if (b) { b.disabled = true; b.textContent = 'Reading the deck…'; }
+        try {
+            const r = await deckTechBuild(d);
+            send({ type: 'spellslinger:loadTech', ...r, deck: serializeDeckForStudio(d) });
+            if (!r.edh) toast('EDHREC could not be reached: the cards are ranked by the deck\'s own themes.');
+        } catch (e) { toast(`Could not read that deck: ${e.message}`); }
+        finally { building = false; if (b) { b.disabled = false; b.textContent = was; } }
+    }
+    window.creatorDeckTech = sendDeck;
+
     window.creatorPushDeckTech = function (mode) {
         syncSavedDecksToStorage();
         const sel = document.getElementById('csDeckPick');
@@ -91,7 +128,7 @@
         if (!d) { if (typeof toast === 'function') toast('Pick a deck first.'); return; }
         const deck = serializeDeckForStudio(d);
         if (!deck.commander && !deck.cards.length) { if (typeof toast === 'function') toast('No cards loaded in that deck yet.'); return; }
-        fr.contentWindow.postMessage({ type: 'spellslinger:loadDeckTech', mode: mode || 'summary', deck }, '*');
+        send({ type: 'spellslinger:loadDeckTech', mode: mode || 'summary', deck });
         if (typeof toast === 'function') toast(mode === 'all' ? `Grouping all cards in ${d.name} by theme...` : `Building Deck Tech presentation for ${d.name}...`);
     };
 
@@ -111,7 +148,7 @@
         if (d.commander2) addId(d.commander2);
         Object.keys(d.cards || {}).forEach(id => { if (names.length < 5) addId(id); });
         if (!names.length) { if (typeof toast === 'function') toast('No cards loaded in that deck yet.'); return; }
-        fr.contentWindow.postMessage({ type: 'spellslinger:loadCards', title: `${d.name} — Top Cards`, cards: names.slice(0, 5) }, '*');
+        send({ type: 'spellslinger:loadCards', title: `${d.name} — Top Cards`, cards: names.slice(0, 5) });
         if (typeof toast === 'function') toast(`Sent ${names.slice(0, 5).length} cards from ${d.name} to Creator Studio!`);
     };
 
