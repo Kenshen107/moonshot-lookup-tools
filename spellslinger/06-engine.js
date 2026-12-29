@@ -358,7 +358,7 @@ async function newGame(myDeck, oppDeck, friend, more = []) {
     uidSeq = 1;
     actReset();
     G = { format: myDeck.format, players: [], active: 0, turn: 1, phase: 'setup', log: [], attackers: [], blocks: {}, mode: null, over: false, busy: true,
-        stack: [], stackRunning: false, priority: null, campaign: oppDeck.campaign || null, view: 0, hotseat: friend || null, draftRound: oppDeck.draftRound };
+        stack: [], stackRunning: false, priority: null, campaign: oppDeck.campaign || null, view: 0, hotseat: friend || null, draftRound: oppDeck.draftRound, noAnte: !!oppDeck.noAnte };
     // Live pods (2026-12-10): 2 to 4 people, each on their own device, and computer seats to fill the table (friend.decks = the people's decks in seat order, friend.bots = the computer seats' decks)
     G.players = friend && friend.decks ? [...friend.decks.map((d, i) => makePlayer(i, friend.accounts[i], d, false)), ...(friend.bots || []).map((d, k) => makePlayer(friend.decks.length + k, d.seatName || (d.commander ? d.commander.name : d.name), d, true))]
         : friend ? [makePlayer(0, friend.accounts[0], myDeck, false), makePlayer(1, friend.accounts[1], oppDeck, false)]
