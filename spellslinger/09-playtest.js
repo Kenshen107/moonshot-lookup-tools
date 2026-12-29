@@ -995,7 +995,7 @@ document.addEventListener('keydown', e => {
         return;
     }
     if ($('modalHost').innerHTML) return;
-    const k = e.key.toLowerCase();
+    const k = (e.key || '').toLowerCase();
     if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); if (e.shiftKey) ptRedo(); else ptUndo(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); ptRedo(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'f') { e.preventDefault(); PT.drawer = 'library'; PT.drawerQ = ''; ptRenderDrawer(); setTimeout(() => { const i = $('ptDrSearch'); if (i) i.focus(); }, 20); return; }

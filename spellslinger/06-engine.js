@@ -176,7 +176,7 @@ function basePT(o, which) {
     if (which === 'p' && o.bpHand === G.turn && G) return G.players[o.owner].hand.length; // Ms. Marvel: base power equals the cards in hand until end of turn
     if (o.baseForever) return o.baseForever[which]; // Seven of Nine, Unassimilated: base power and toughness 7/9
     const baseSet = (R.selfCond || []).find(c => c.base && G && condOk(c.cond, ctrl(o), o));
-    let v = baseSet ? baseSet.base[which] : R.cdaSet && R.cdaSet[which] ? countFn(R.cdaSet[which])(o) + (which === 'q' ? R.cdaSet.qPlus || 0 : 0) : Number(which === 'p' ? o.card.power : o.card.toughness) || 0;
+    let v = baseSet ? baseSet.base[which] : R.cdaSet && R.cdaSet[which] && !o.card.noCda ? countFn(R.cdaSet[which])(o) + (which === 'q' ? R.cdaSet.qPlus || 0 : 0) : Number(which === 'p' ? o.card.power : o.card.toughness) || 0;
     if (R.cdaAdd) v += R.cdaAdd[which] * countFn(R.cdaAdd.what)(o);
     return v;
 }
@@ -509,7 +509,7 @@ function tokenMade(P, quiet) {
 // A token copy of a card (offspring, Relm's Sketching, Alania's copy of a creature spell)
 function tokenCopyOf(P, card, opts = {}) {
     const c = { ...card, id: `token-${uidSeq}`, name: card.name, fullName: `${card.name} (token)` };
-    if (opts.p !== undefined) { c.power = String(opts.p); c.toughness = String(opts.q); }
+    if (opts.p !== undefined) { c.power = String(opts.p); c.toughness = String(opts.q); c.noCda = true; } // a copy with a set power/toughness doesn't keep the */* formula (707.9d)
     const tok = makeObj(c, P.i, { token: true });
     tok.etbDue = true;
     if (opts.tapped) tok.tapped = true;
