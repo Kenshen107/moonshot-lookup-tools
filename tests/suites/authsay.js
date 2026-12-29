@@ -73,6 +73,10 @@ const { launch, openTestPage, formatChecks, printResults } = require('../lib/har
                 const k = msg.d && msg.d.k;
                 if (k === 'talk' || k === 'sp') sendSeat(seat, entry); else [0, 1].forEach(to => sendSeat(to, entry));
                 host.handleSay(seat, msg.d, entry.seq);
+            } else if (msg.t === 'undo' || msg.t === 'undoans') {
+                const r = msg.t === 'undo' ? host.requestUndo(seat) : host.answerUndo(seat, msg);
+                if (!r.ok) sendSeat(seat, { t: 'error', error: r.error });
+                else if (r.asked) sendSeat(seat, { t: 'undowait' });
             } else if (msg.t === 'intent') {
                 const r = await host.handleIntent(seat, msg);
                 if (!r.ok) sendSeat(seat, { t: 'error', error: r.error });
@@ -149,6 +153,24 @@ const { launch, openTestPage, formatChecks, printResults } = require('../lib/har
         await B.page.evaluate(() => [...document.querySelectorAll('button')].find(b => /liveDealAnswer\(\d+, true\)/.test(b.getAttribute('onclick') || '')).click());
         for (const pg of [A, B]) await pg.page.waitForFunction(() => (G.deals || []).some(d => d.type === 'spare' && !d.over), null, { timeout: 10000 });
         ok('the deal one person offers and the other accepts exists on both screens', true);
+
+        // Taking a land drop back needs the other person's yes
+        const act = await A.page.evaluate(() => G.active);
+        if (act === 0 || act === 1) {
+            const me = act ? B : A, other = act ? A : B;
+            const bf = () => me.page.evaluate(s => G.players[s].bf.length, act);
+            const before = await bf();
+            // A real click: the game only sends actions that a person's own event started
+            await me.page.evaluate(() => { const uid = G.players[LIVE.seat].hand.find(o => /Land/.test(o.card.type)).uid; document.body.insertAdjacentHTML('beforeend', `<button id="tLand" style="position:fixed;top:0;left:0;z-index:99999" onclick="humanPlayLand(${uid}); this.remove()">land</button>`); });
+            await me.page.click('#tLand');
+            await me.page.waitForFunction(([s, n]) => G.players[s].bf.length === n + 1, [act, before], { timeout: 10000 });
+            await me.page.evaluate(() => authUndo());
+            await other.page.waitForSelector('button[onclick^="authUndoAnswer"]', { timeout: 10000 });
+            ok('the other person is asked before a take back', (await bf()) === before + 1);
+            await other.page.click('button[onclick^="authUndoAnswer"]');
+            await me.page.waitForFunction(([s, n]) => G.players[s].bf.length === n, [act, before], { timeout: 10000 });
+            ok('a yes takes the land back on both screens', true);
+        } else ok('the take back check had a person to act', false);
 
         await new Promise(r => setTimeout(r, 500));
         ok('neither browser reconnected or queued anything for its own copy of the game', await A.page.evaluate(() => LIVE.queue.length === 0) && await B.page.evaluate(() => LIVE.queue.length === 0));

@@ -159,6 +159,17 @@ function authUndo() {
     if (!authIsOn() || LIVE.viewer) return;
     liveSend({ t: 'undo' });
 }
+// Another person wants their last play back: the server waits for this yes or no
+function authOnUndoAsk(m) {
+    if (!authIsOn() || LIVE.viewer || !G || typeof showModal !== 'function') return;
+    const name = (G.players[m.from] || {}).name || 'The other player';
+    showModal(`<h2>↶ Take back?</h2><p>${esc(name)} asks to take back their last play.</p>
+        <div class="row" style="justify-content:center; gap:8px; margin-top:12px;"><button class="btn primary" onclick="authUndoAnswer(${Number(m.id)}, true)">Allow it</button><button class="btn" onclick="authUndoAnswer(${Number(m.id)}, false)">No</button></div>`);
+}
+function authUndoAnswer(id, yes) {
+    closeModal();
+    liveSend({ t: 'undoans', id, yes: !!yes });
+}
 function authUnstick() {
     if (!authIsOn() || LIVE.viewer || LIVE.seat !== 0) return;
     if (!confirm('Run server table recovery? This clears any stuck prompt or lock and resyncs everyone.')) return;
