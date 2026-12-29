@@ -1615,7 +1615,8 @@ function cardNotes(sc) {
   return { good: best, fit: top(fit, 2).filter(x => x), con: top(con, 3), facts: f };
 }
 // ---- Modal cards: what each mode gets you, and what you can combine (Season of Gathering, Charms, Confluences, Spree...) ----
-const HEAD_MODES = '✨ What Each Mode Gets You', HEAD_COMBO = '🧩 Combine Them & Watch Out For';
+const HEAD_MODES = '✨ What Each Mode Gets You', HEAD_COMBO = '🧩 Combine Them & Watch Out For', HEAD_FLEX = '🧩 Why It\'s Flexible & Watch Out For';
+const modeHead = M => M.max > 1 || M.budget || M.bonus || M.entwine ? HEAD_COMBO : HEAD_FLEX; // only one mode? then there is nothing to combine
 const MODE_WORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const manaMv = c => (String(c).match(/\{[^}]+\}/g) || []).reduce((n, s) => n + (/^\{\d+\}$/.test(s) ? Number(s.slice(1, -1)) : /^\{X\}$/i.test(s) ? 0 : 1), 0);
 const capFirst = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -1977,10 +1978,10 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   lines.push(...notes.con.slice(0, modal ? Math.max(1, 6 - lines.length) : 5 - lines.length).map(x => '⚠️ ' + x));
   if (lines.length < 2 && edh && edh.numDecks) lines.push(`In ${edh.numDecks.toLocaleString()} decks on EDHREC.`);
   if (lines.length < 2 && sc.usd) lines.push(`About $${sc.usd.toFixed(2)} right now.`);
-  return { roles: roles.slice(0, 3).join(', '), good: good.join('\n'), why: lines.join('\n'), headL: modal ? HEAD_MODES : read ? HEAD_GOOD : HEAD_TEXT, headR: modal ? HEAD_COMBO : HEAD_FIT };
+  return { roles: roles.slice(0, 3).join(', '), good: good.join('\n'), why: lines.join('\n'), headL: modal ? HEAD_MODES : read ? HEAD_GOOD : HEAD_TEXT, headR: modal ? modeHead(notes.modal) : HEAD_FIT };
 }
 const HEAD_GOOD = "✨ Why It's Good", HEAD_TEXT = '✨ What It Does', HEAD_FIT = '🎯 Best With & Watch Out For';
-const OLD_HEADS = [HEAD_GOOD, HEAD_TEXT, HEAD_FIT, HEAD_MODES, HEAD_COMBO, '🎯 Why Play It In Your Deck', '🤝 Commander & Deck Synergy'];
+const OLD_HEADS = [HEAD_GOOD, HEAD_TEXT, HEAD_FIT, HEAD_MODES, HEAD_COMBO, HEAD_FLEX, '🎯 Why Play It In Your Deck', '🤝 Commander & Deck Synergy'];
 function applyAutoNotes(s, auto) {
   s.roles = auto.roles; s.good = auto.good; s.why = auto.why;
   // A heading someone typed stays
@@ -1989,7 +1990,7 @@ function applyAutoNotes(s, auto) {
 }
 // Saved slides nobody edited get today's notes: the ones that only repeated the card's text, and any the generator wrote since
 function upgradeOldNotes(s) {
-  if (!s || s.kind !== 'card' || !s.sc || s._userEdited || !s.good || (![HEAD_FIT, HEAD_COMBO].includes(s.headR) && s.good !== cardTextBullets(s.sc.oracle || s.sc.text).join('\n'))) return;
+  if (!s || s.kind !== 'card' || !s.sc || s._userEdited || !s.good || (![HEAD_FIT, HEAD_COMBO, HEAD_FLEX].includes(s.headR) && s.good !== cardTextBullets(s.sc.oracle || s.sc.text).join('\n'))) return;
   applyAutoNotes(s, autoAnalyzeCard(s.sc, s.edh, s.cmdName, s.cmdSyn, getStudioDeckCtx()));
 }
 const ptLi = p => /^⚠️/.test(p) ? `<li class="warn">${esc(p)}</li>` : `<li>${esc(p)}</li>`;
@@ -3750,7 +3751,7 @@ function techDescription() {
 // The game knows how the card fits its deck; the Studio adds what the card does for you and its downsides
 function techCardNotes(sc, s) {
   const n = cardNotes(sc);
-  return { headL: n.modal ? HEAD_MODES : n.good.length ? HEAD_GOOD : HEAD_TEXT, headR: n.modal ? HEAD_COMBO : HEAD_FIT, good: n.good.length ? n.good.join('\n') : s.good, why: [...String(s.why || '').split('\n').filter(Boolean).slice(0, n.modal ? 2 : 3), ...(n.modal ? n.fit.slice(0, 3) : []), ...n.con.slice(0, 2).map(x => '⚠️ ' + x)].join('\n') };
+  return { headL: n.modal ? HEAD_MODES : n.good.length ? HEAD_GOOD : HEAD_TEXT, headR: n.modal ? modeHead(n.modal) : HEAD_FIT, good: n.good.length ? n.good.join('\n') : s.good, why: [...String(s.why || '').split('\n').filter(Boolean).slice(0, n.modal ? 2 : 3), ...(n.modal ? n.fit.slice(0, 3) : []), ...n.con.slice(0, 2).map(x => '⚠️ ' + x)].join('\n') };
 }
 // A whole deck tech from Spellslinger Duels: the drawn slides as they are, the signature cards with their live Scryfall and EDHREC numbers
 async function loadTech(d) {
