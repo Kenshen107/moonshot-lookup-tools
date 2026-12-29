@@ -25286,7 +25286,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 <label class="qlb-chk"><input type="checkbox" id="qlbQuote" ${QLB.quote ? 'checked' : ''} onchange="qlbSetQuote(this.checked)"> 📝 Make a quote (no signatures)</label>
                 <button type="button" id="qlbPrintBtn" onclick="qlbPrint()">🖨️ ${QLB.quote ? 'Print quote' : 'Print buy slip'}</button>
                 <button type="button" id="qlbCsvBtn" onclick="qlbExportBackendCSV()" title="Export bought items (with TCGplayer SKU IDs) as 3-column TCGplayer Import Log.csv for tcg.moonshotbackend.com">📥 Backend CSV</button>
-                <button type="button" id="qlbFullCsvBtn" onclick="qlbExportFullCSV()" title="Export a full spreadsheet CSV with card names, sets, conditions, prices, hotlist flags, payout rates, cash/credit offers, and totals">📊 Full Buylist CSV</button>
+                <button type="button" id="qlbFullCsvBtn" onclick="qlbExportFullCSV()" title="One row per card bought: SKU, card details, prices, offers and hotlist spot, ready to import">📊 Full Buylist CSV</button>
                 <button type="button" class="clear-history" onclick="qlbClear()">Start over</button>
             </div>${QLB.quote ? '<p class="qlb-quote-note">A quote prints the same prices and offer for the customer to take home, with no signature lines and a note that it is for reference only and prices can change on a later visit. Nothing is bought.</p>' : ''}`;
         qlbRenderPay(t);
@@ -25408,65 +25408,55 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         qlbDownloadCSV('TCGplayer Import Log.csv', lines.join('\r\n') + '\r\n');
         qlbStatus(`Exported ${withSku.length} row${withSku.length === 1 ? '' : 's'} to TCGplayer Import Log.csv for tcg.moonshotbackend.com${skipped ? ` (${skipped} row${skipped === 1 ? '' : 's'} without a SKU skipped)` : ''}.`);
     }
+    // Full Buylist CSV (2026-12-29, owner: "more export friendly ... only relevant information"): one header row
+    // and one row per card being bought, so it imports cleanly. No title lines, totals or Maybe items. The first
+    // three columns are the ones tcg.moonshotbackend.com already takes (category ID, SKU, quantity).
+    const QLB_FULL_COLS = ['Category ID', 'TCGplayer SKU', 'Quantity', 'Card Name', 'Set', 'Game', 'Condition', 'Printing', 'Language',
+        'Market Price', 'Low Price', 'Buy Rate %', 'Cash Offer Each', 'Credit Offer Each', 'Cash Offer Total', 'Credit Offer Total',
+        'Hotlist', 'Hotlist Location', 'Notes', 'Buy Date', 'Employee', 'Payment'];
     function qlbBuildFullCSV() {
-        const m = QLB.meta || {}, t = qlbTotals(), tm = qlbTotals('maybe');
-        const pay = qlbPay(t);
-        const sp = pay === 'split' ? qlbSplit(t) : null;
-        const payLabel = pay === 'split' ? `Split (${sp.how === 'digital' ? 'Digital' : 'Cash'} $${qlbDollars(sp.cash)} + Store credit $${qlbDollars(sp.credit)})`
-            : pay === 'credit' ? 'Store credit' : pay === 'digital' ? 'Digital payment' : pay === 'cash' ? 'Cash' : (QLB.quote ? 'Quote' : '');
+        const pay = qlbPay(qlbTotals());
+        const sp = pay === 'split' ? qlbSplit() : null;
+        const payment = QLB.quote ? 'Quote (not bought)'
+            : sp ? `Split: $${qlbDollars(sp.cash)} ${sp.how === 'digital' ? 'digital' : 'cash'} + $${qlbDollars(sp.credit)} store credit`
+            : pay === 'credit' ? 'Store credit' : pay === 'digital' ? 'Digital' : pay === 'cash' ? 'Cash' : '';
         const money = n => n == null || isNaN(n) ? '' : Number(n).toFixed(2);
-        const row = arr => arr.map(qlbCSVCell).join(',');
-        const out = [];
-        out.push(row(['Project', m.project || m.file || 'Quicklist Buy', 'Date', new Date().toISOString().slice(0, 10)]));
-        out.push(row(['Seller', QLB.seller || '', 'Employee', QLB.employee || '', 'Payment', payLabel]));
-        out.push(row(['Cash Payout %', QLB.cashPct, 'Store Credit Bump %', QLB.bumpPct, 'Hotlist Bump %', QLB.hotlistBump]));
-        out.push('');
-        out.push(row(['#', 'Qty', 'Card Name', 'Set', 'Game', 'Condition', 'Printing', 'Language', 'TCGplayer SKU', 'Category ID', 'Market', 'Low Price', 'Price Used', 'Unit Value', 'Line Value', 'Hotlist', 'Hotlist Spot', 'Rate %', 'Cash Offer', 'Store Credit Offer', 'Status', 'Notes']));
-        const ordered = [...QLB.rows.filter(r => !r.maybe), ...QLB.rows.filter(r => r.maybe)];
-        ordered.forEach((r, idx) => {
-            const l = qlbLine(r), used = qlbUsed(r);
+        const now = new Date(), pad = n => String(n).padStart(2, '0');
+        const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        const rows = QLB.rows.filter(r => !r.maybe).map(r => {
+            const l = qlbLine(r), qty = r.qty || 1, priced = l.unit != null;
             const spots = !r.slab && r.cond === 'NM' ? qlbCaseSpots(r.name) : null;
-            const spotStr = spots ? spots.map(qlbSpotLong).join('; ') : '';
-            const notes = r.slab ? ('Graded slab' + (qlbSlabSub(r) ? ': ' + qlbSlabSub(r) : '')) : (r.custom ? 'Added by hand' : '');
-            out.push(row([
-                r.num || (idx + 1),
-                r.qty || 1,
-                r.name || '',
-                r.set || '',
+            const notes = [
+                r.slab ? 'Graded slab' + (qlbSlabSub(r) ? ': ' + qlbSlabSub(r) : '') : '',
+                r.custom ? 'Added by hand' : '',
+                !priced ? 'No price' : '',
+                !r.sku ? 'No SKU' : ''
+            ].filter(Boolean).join('; ');
+            return [
+                r.categoryId || (r.game ? qlbCategoryId(r.game) : ''), r.sku || '', qty,
+                r.name || '', r.set || '',
                 r.game || (r.categoryId === 3 ? 'Pokémon' : r.categoryId === 1 ? 'Magic' : ''),
-                r.cond || '',
-                r.printing || '',
-                r.lang || '',
-                r.sku || '',
-                r.categoryId || '',
-                money(r.market),
-                money(r.low),
-                used || '',
-                money(l.unit),
-                money(l.value),
-                r.hotlist ? 'Yes' : 'No',
-                spotStr,
-                qlbEffPct(r),
-                money(l.cash),
-                money(l.credit),
-                r.maybe ? 'Maybe' : 'Bought',
-                notes
-            ]));
+                r.cond || '', r.printing || '', r.lang || '',
+                money(r.market), money(r.low),
+                priced ? qlbEffPct(r) : '',
+                priced ? money(l.cash / qty) : '', priced ? money(l.credit / qty) : '',
+                priced ? money(l.cash) : '', priced ? money(l.credit) : '',
+                r.hotlist ? 'Yes' : 'No', spots ? spots.map(qlbSpotLong).join('; ') : '',
+                notes, date, QLB.employee || '', payment
+            ];
         });
-        out.push('');
-        out.push(row(['', t.cards, `Bought Totals (${t.lines} lines)`, '', '', '', '', '', '', '', money(t.market), money(t.low), '', '', money(t.value), '', '', '', money(t.cash), money(t.credit), 'Bought', payLabel]));
-        if (tm.lines) {
-            out.push(row(['', tm.cards, `Maybe Totals (${tm.lines} lines)`, '', '', '', '', '', '', '', money(tm.market), money(tm.low), '', '', money(tm.value), '', '', '', money(tm.cash), money(tm.credit), 'Maybe', 'Excluded from buy']));
-        }
-        return out.join('\r\n') + '\r\n';
+        // The leading byte-order mark makes Excel read accented names ("Pokémon") correctly.
+        return '\uFEFF' + [QLB_FULL_COLS, ...rows].map(c => c.map(qlbCSVCell).join(',')).join('\r\n') + '\r\n';
     }
     function qlbExportFullCSV() {
-        if (!QLB.rows.length) { qlbStatus('Load a Quicklist file or add items before exporting.', true); return; }
+        const firm = QLB.rows.filter(r => !r.maybe);
+        if (!firm.length) { qlbStatus('Load a Quicklist file or add items before exporting.', true); return; }
         const m = QLB.meta || {};
         const slug = String(m.project || 'buylist').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'buylist';
         const fname = `Buylist_${slug}_${new Date().toISOString().slice(0, 10)}.csv`;
         qlbDownloadCSV(fname, qlbBuildFullCSV());
-        qlbStatus(`Exported full buylist (${QLB.rows.length} line${QLB.rows.length === 1 ? '' : 's'}) to ${fname}.`);
+        const noSku = firm.filter(r => !r.sku).length;
+        qlbStatus(`Exported ${firm.length} line${firm.length === 1 ? '' : 's'} to ${fname}.` + (noSku ? ` ${noSku} ${noSku === 1 ? 'has' : 'have'} no TCGplayer SKU: load the 3-column Import Log.csv with the PDF to fill them in.` : ''), !!noSku);
     }
     function qlbSetPct(i, v) { const r = QLB.rows[i]; if (!r) return; const n = parseFloat(v); r.pct = v === '' || isNaN(n) ? null : n; qlbSave(); qlbRefreshNumbers(); }
     function qlbSetRate(k, v) { const n = parseFloat(v); QLB[k] = isNaN(n) ? (k === 'cashPct' ? 50 : k === 'hotlistBump' ? 20 : 0) : n; qlbSave(); qlbRefreshNumbers(); }
