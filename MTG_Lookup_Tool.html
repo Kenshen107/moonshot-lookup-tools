@@ -24839,7 +24839,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     const qlbCents = n => { n = Number(n) || 0; return Math.sign(n) * Math.round(Number((Math.abs(n) * 100).toPrecision(12))) / 100; };
 
     let QLB = qlbDefaults();
-    function qlbDefaults() { return { rows: [], cart: [], printMaybe: true, meta: {}, cashPct: 50, bumpPct: 0, hotlistPct: 60, seller: '', employee: '', pay: '', payDetail: '', cashOk: false, splitCash: null, splitHow: 'cash', splitOk: false, quote: false, caseChecked: '' }; }
+    function qlbDefaults() { return { rows: [], cart: [], printMaybe: true, meta: {}, cashPct: 50, bumpPct: 0, hotlistBump: 20, seller: '', employee: '', pay: '', payDetail: '', cashOk: false, splitCash: null, splitHow: 'cash', splitOk: false, quote: false, caseChecked: '' }; }
     try { const s = JSON.parse(localStorage.getItem(QLB_KEY) || 'null'); if (s && Array.isArray(s.rows)) QLB = Object.assign(qlbDefaults(), s); } catch (e) {}
     function qlbSave() { try { localStorage.setItem(QLB_KEY, JSON.stringify(QLB)); } catch (e) {} }
     // Undo (2026-11-14, owner): a snapshot is taken before anything is deleted or replaced; ↶ Undo puts it back.
@@ -25142,8 +25142,8 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         // A buy started by hand keeps its seller and payment; a fresh printout over an old one starts clean.
         if (oldQl.length) qlbSnap('replaced the loaded printout');
         const keep = oldQl.length
-            ? { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistPct: QLB.hotlistPct, employee: QLB.employee, cart: QLB.cart }
-            : { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistPct: QLB.hotlistPct, employee: QLB.employee, cart: QLB.cart, seller: QLB.seller, pay: QLB.pay, payDetail: QLB.payDetail, splitCash: QLB.splitCash, splitHow: QLB.splitHow };
+            ? { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistBump: QLB.hotlistBump, employee: QLB.employee, cart: QLB.cart }
+            : { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistBump: QLB.hotlistBump, employee: QLB.employee, cart: QLB.cart, seller: QLB.seller, pay: QLB.pay, payDetail: QLB.payDetail, splitCash: QLB.splitCash, splitHow: QLB.splitHow };
         QLB = Object.assign(qlbDefaults(), keep, { rows: res.rows.concat(customs), meta: Object.assign({ file: label, loaded: new Date().toISOString() }, res.meta) });
         if (qlbPendingLog && !res.rows.some(r => r.sku)) {
             const pend = qlbPendingLog; qlbPendingLog = null;
@@ -25163,13 +25163,15 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     function qlbUsed(r) { if (r.custom) return 'custom'; const u = qlbUnit(r); if (u == null) return null; return r.market != null && r.low != null ? (r.low < r.market ? 'low' : 'market') : (r.market != null ? 'market' : 'low'); }
     function qlbPct(r) {
         if (r.pct != null && r.pct !== '' && !isNaN(r.pct)) return Number(r.pct);
-        if (r.hotlist) return QLB.hotlistPct != null && !isNaN(QLB.hotlistPct) ? Number(QLB.hotlistPct) : QLB.cashPct;
         return QLB.cashPct;
     }
+    // A checked hotlist card gets a bump on top of its normal offer (owner, 2026-12-29: "an automatic 20% bump on top
+    // of either cash or store credit"). Cash is raised here, and store credit is worked out from cash, so both get it.
+    function qlbEffPct(r) { return Math.round(qlbPct(r) * (r.hotlist ? 1 + (Number(QLB.hotlistBump) || 0) / 100 : 1) * 100) / 100; }
     function qlbLine(r) {
         // Lines keep their exact amounts; only the sums are rounded (owner, 2026-11-14). A line is shown to the cent.
         const unit = qlbUnit(r), value = unit == null ? 0 : unit * (r.qty || 1);
-        const cash = value * qlbPct(r) / 100, credit = cash * (1 + (Number(QLB.bumpPct) || 0) / 100);
+        const cash = value * qlbEffPct(r) / 100, credit = cash * (1 + (Number(QLB.bumpPct) || 0) / 100);
         return { unit, value, cash, credit };
     }
     // which: undefined = the buy (maybe items left out), 'maybe' = only the maybe items, 'all' = both.
@@ -25230,7 +25232,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 <td class="${/foil|etched/i.test(r.printing) ? 'qlb-foil' : ''}">${qlbEsc(r.printing)}</td><td>${qlbEsc(r.lang)}</td>
                 ${priceCells}
                 <td class="num" id="qlbVal-${i}">${l.unit == null ? '<span class="qlb-other">no price</span>' : qlbMoney(l.value)}</td>
-                <td><input type="number" class="buylist-pct" min="0" max="200" step="1" value="${r.pct != null ? qlbEsc(r.pct) : ''}" placeholder="${qlbEsc(r.hotlist ? QLB.hotlistPct : QLB.cashPct)}" aria-label="Percentage for ${qlbEsc(r.name)} (blank uses ${qlbEsc(r.hotlist ? QLB.hotlistPct : QLB.cashPct)}%)" oninput="qlbSetPct(${i}, this.value)"></td>
+                <td><input type="number" class="buylist-pct" min="0" max="200" step="1" value="${r.pct != null ? qlbEsc(r.pct) : ''}" placeholder="${qlbEsc(QLB.cashPct)}" aria-label="Percentage for ${qlbEsc(r.name)} (blank uses ${qlbEsc(QLB.cashPct)}%)" oninput="qlbSetPct(${i}, this.value)"></td>
                 <td class="num buylist-cash-val" id="qlbCash-${i}">${qlbMoney(l.cash)}</td>
                 <td class="num buylist-credit-val" id="qlbCredit-${i}">${qlbMoney(l.credit)}</td>
                 <td class="qlb-row-btns"><button type="button" class="qlb-maybe-btn" title="${r.maybe ? 'Move this card back into the buy' : 'Not sure yet? Put it in the Maybe pile. It stays out of the totals until you move it back.'}" onclick="qlbToggleMaybe(${i})">${r.maybe ? '↩ Back to buy' : '🤔 Maybe'}</button><button type="button" class="buylist-remove-btn" title="Remove this item (Undo can bring it back)" onclick="qlbRemove(${i})">✕</button></td></tr>`;
@@ -25264,7 +25266,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 <div class="buylist-rate-field"><label>Store credit bump</label>
                     <div>+<input type="number" id="qlbBumpPct" value="${qlbEsc(QLB.bumpPct)}" min="0" max="500" step="1" onchange="qlbSetRate('bumpPct', this.value)"> % on top of the cash amount</div></div>
                 <div class="buylist-rate-field"><label>🔥 Hotlist payout</label>
-                    <div><input type="number" id="qlbHotlistPct" value="${qlbEsc(QLB.hotlistPct)}" min="0" max="200" step="1" onchange="qlbSetRate('hotlistPct', this.value)"> % when checked on the hotlist</div></div>
+                    <div>+<input type="number" id="qlbHotlistBump" value="${qlbEsc(QLB.hotlistBump)}" min="0" max="200" step="1" onchange="qlbSetRate('hotlistBump', this.value)"> % on top (cash and store credit) when checked on the hotlist</div></div>
             </div>
             <p class="qlb-note">Value = the lower of Market and Low Price (shown in green) × quantity. Type a % in a card's row to pay a different rate on that card (blank uses ${qlbEsc(QLB.cashPct)}%); rows with their own % are highlighted. Prices are TCGplayer's${m.printed ? ' as of ' + qlbEsc(m.printed) : ''}, for the condition printed on each line.</p>
             <div class="buylist-table-wrap"><table class="buylist-table">${head}
@@ -25294,7 +25296,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         const spots = qlbCaseSpots(r.name);
         if (!spots) return '';
         const on = !!r.hotlist;
-        return ` <label class="qlb-tag qlb-tag-case" style="cursor:pointer;user-select:none;" title="In the hotlist case: ${qlbEsc(spots.map(qlbSpotLong).join('; '))}. Check to apply ${qlbEsc(QLB.hotlistPct)}% hotlist rate."><input type="checkbox" style="margin:0 4px 0 0;vertical-align:middle;" ${on ? 'checked' : ''} onchange="qlbToggleHotlist(${i}, this.checked)">🔥 Hotlist${on ? ' (' + qlbEsc(QLB.hotlistPct) + '%)' : ' · ' + qlbEsc(spots.map(qlbSpotShort).join(', '))}</label>`;
+        return ` <label class="qlb-tag qlb-tag-case" style="cursor:pointer;user-select:none;" title="In the hotlist case: ${qlbEsc(spots.map(qlbSpotLong).join('; '))}. Check to add the ${qlbEsc(QLB.hotlistBump)}% hotlist bump."><input type="checkbox" style="margin:0 4px 0 0;vertical-align:middle;" ${on ? 'checked' : ''} onchange="qlbToggleHotlist(${i}, this.checked)">🔥 Hotlist${on ? ' (+' + qlbEsc(QLB.hotlistBump) + '%)' : ' · ' + qlbEsc(spots.map(qlbSpotShort).join(', '))}</label>`;
     }
     function qlbFootCells(t, label) {
         return `<td></td><td class="num">${t.cards}</td><td colspan="5">${label || 'Total'} (${t.lines} line${t.lines === 1 ? '' : 's'})${t.noPrice ? ` · ${t.noPrice} with no price` : ''}</td>
@@ -25362,7 +25364,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             const c = document.getElementById('qlbCash-' + i), d = document.getElementById('qlbCredit-' + i), row = document.getElementById('qlbRow-' + i);
             if (c) c.textContent = qlbMoney(l.cash); if (d) d.textContent = qlbMoney(l.credit);
             if (row) row.classList.toggle('buylist-own-rate', r.pct != null || !!r.hotlist);
-            const inp = row && row.querySelector('input.buylist-pct'); if (inp) inp.placeholder = r.hotlist ? QLB.hotlistPct : QLB.cashPct;
+            const inp = row && row.querySelector('input.buylist-pct'); if (inp) inp.placeholder = QLB.cashPct;
         });
         const f = document.getElementById('qlbFoot'); if (f) f.innerHTML = qlbFootCells(t);
         const mf = document.getElementById('qlbMaybeFoot'); if (mf) mf.innerHTML = qlbFootCells(qlbTotals('maybe'), 'Maybe items');
@@ -25417,7 +25419,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         const out = [];
         out.push(row(['Project', m.project || m.file || 'Quicklist Buy', 'Date', new Date().toISOString().slice(0, 10)]));
         out.push(row(['Seller', QLB.seller || '', 'Employee', QLB.employee || '', 'Payment', payLabel]));
-        out.push(row(['Cash Payout %', QLB.cashPct, 'Store Credit Bump %', QLB.bumpPct, 'Hotlist Payout %', QLB.hotlistPct]));
+        out.push(row(['Cash Payout %', QLB.cashPct, 'Store Credit Bump %', QLB.bumpPct, 'Hotlist Bump %', QLB.hotlistBump]));
         out.push('');
         out.push(row(['#', 'Qty', 'Card Name', 'Set', 'Game', 'Condition', 'Printing', 'Language', 'TCGplayer SKU', 'Category ID', 'Market', 'Low Price', 'Price Used', 'Unit Value', 'Line Value', 'Hotlist', 'Hotlist Spot', 'Rate %', 'Cash Offer', 'Store Credit Offer', 'Status', 'Notes']));
         const ordered = [...QLB.rows.filter(r => !r.maybe), ...QLB.rows.filter(r => r.maybe)];
@@ -25444,7 +25446,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 money(l.value),
                 r.hotlist ? 'Yes' : 'No',
                 spotStr,
-                qlbPct(r),
+                qlbEffPct(r),
                 money(l.cash),
                 money(l.credit),
                 r.maybe ? 'Maybe' : 'Bought',
@@ -25467,7 +25469,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         qlbStatus(`Exported full buylist (${QLB.rows.length} line${QLB.rows.length === 1 ? '' : 's'}) to ${fname}.`);
     }
     function qlbSetPct(i, v) { const r = QLB.rows[i]; if (!r) return; const n = parseFloat(v); r.pct = v === '' || isNaN(n) ? null : n; qlbSave(); qlbRefreshNumbers(); }
-    function qlbSetRate(k, v) { const n = parseFloat(v); QLB[k] = isNaN(n) ? (k === 'cashPct' ? 50 : k === 'hotlistPct' ? 60 : 0) : n; qlbSave(); qlbRefreshNumbers(); }
+    function qlbSetRate(k, v) { const n = parseFloat(v); QLB[k] = isNaN(n) ? (k === 'cashPct' ? 50 : k === 'hotlistBump' ? 20 : 0) : n; qlbSave(); qlbRefreshNumbers(); }
     function qlbSet(k, v) { QLB[k] = v; qlbSave(); }
     // Tick or untick one payment box. Ticking cash unticks digital and the other way round; store credit
     // pairs with either (a split: the employee types the cash / digital part, the rest is store credit).
@@ -25637,7 +25639,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         const allOn = checkedN === hits.length;
         return `<div class="qlb-case-note${ok ? ' ok' : ''}" id="qlbCaseNote">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                <span>${ok ? '✅ Case checked. ' : '🔥 Hotlist checklist — '}check items to apply the <b>${qlbEsc(QLB.hotlistPct)}%</b> hotlist rate (${checkedN}/${hits.length} checked):</span>
+                <span>${ok ? '✅ Case checked. ' : '🔥 Hotlist checklist — '}check items to add the <b>+${qlbEsc(QLB.hotlistBump)}%</b> hotlist bump (${checkedN}/${hits.length} checked):</span>
                 ${hits.length > 1 ? `<button type="button" class="qlb-maybe-btn" onclick="qlbToggleAllHotlist(${!allOn})">${allOn ? 'Uncheck all' : 'Check all'}</button>` : ''}
             </div>
             <ul style="list-style:none;padding-left:0;margin:6px 0;">${hits.map(h => `<li style="margin:4px 0;"><label style="display:inline-flex;align-items:baseline;gap:6px;cursor:pointer;"><input type="checkbox" ${h.r.hotlist ? 'checked' : ''} onchange="qlbToggleHotlist(${h.i}, this.checked)"><span><b>${qlbEsc(h.r.name)}</b>${h.r.qty > 1 ? ' ×' + qlbEsc(h.r.qty) : ''} — ${h.spots.map(d => qlbEsc(qlbSpotLong(d))).join('; ')}</span></label></li>`).join('')}</ul>
@@ -25667,7 +25669,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             return `<tr><td class="c n">${qlbEsc(r.num)}</td><td class="c">${qlbEsc(r.qty)}</td><td class="nm">${qlbEsc(r.name)}${r.slab ? `<span class="sub">Graded slab${qlbSlabSub(r) ? ' · ' + qlbEsc(qlbSlabSub(r)) : ''}</span>` : ''}</td><td>${qlbEsc(r.set)}</td>
                 <td class="c">${qlbEsc(r.cond || '')}</td><td>${qlbEsc(r.printing || '')}</td><td class="c">${qlbEsc(r.lang || '')}</td>
                 ${prices}<td class="r">${l.unit == null ? '—' : qlbMoney(l.value)}</td>
-                <td class="r">${qlbPct(r)}%</td><td class="r b">${qlbMoney(l.cash)}</td><td class="r">${qlbMoney(l.credit)}</td></tr>`;
+                <td class="r">${qlbEffPct(r)}%${r.hotlist ? ' 🔥' : ''}</td><td class="r b">${qlbMoney(l.cash)}</td><td class="r">${qlbMoney(l.credit)}</td></tr>`;
         };
         const itemsHead = `<thead><tr><th class="c">#</th><th class="c">Qty</th><th>Item</th><th>Set / type</th><th class="c">Cond.</th><th>Printing</th><th class="c">Lang.</th><th class="r">Market</th><th class="r">Low</th><th class="r">Value</th><th class="r">Rate</th><th class="r">Cash</th><th class="r">Credit</th></tr></thead>`;
         const payLines = tt => {
