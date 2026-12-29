@@ -1087,12 +1087,47 @@ function manaRole(c) {
   if (lands || more || /untap all lands you control/.test(t)) return 'ramp';
   return !/\bCreature\b/.test(type) && /spells you cast(?: of the chosen type)? cost \{[^}]+\} less|spells of the chosen type cost \{[^}]+\} less/.test(t) ? 'ramp' : '';
 }
-const RAMP_BUCKET = '⚡ Ramp & Mana', BURST_BUCKET = '💥 Burst Mana';
+// Finds a card you choose in your library. Searching for lands isn't tutoring, and neither is a card that only finds its own copies or partner.
+function isTutor(c) {
+  if (isLandCard(c)) return false;
+  if (/\btransmute\b/i.test(c.text || '')) return true;
+  const t = ownText(c), LAND = /\b(?:lands?|plains|islands?|swamps?|mountains?|forests?|gates?|deserts?|spheres?|caves?)\b/;
+  return [...t.matchAll(/search your (?:library|graveyard, hand,? and(?:\/or)? library|hand,? and(?:\/or)? library)[^.]*? for ([^.]*)/g)].some(m => {
+    const what = m[1].split(/,? (?:reveal|puts?|exile|then shuffle|and put)\b| with /)[0].replace(/\bnonland\b/g, '');
+    if (/(?<!not )\bnamed\b/.test(what)) return false;
+    return !LAND.test(what) || /\b(?:artifact|creature|enchantment|instant|sorcery|planeswalker|equipment|aura|dragon|legendary) (?:[a-z]+ )*(?:card|cards|or|and)\b/.test(what.replace(/\b(?:artifact|creature|legendary) lands?\b/g, ''));
+  });
+}
+// Ends games by itself: wins outright, drains or burns the table for X or a big number, a huge team pump, or extra combats.
+// Small repeatable drains (Blood Artist) are engines, not finishers.
+function isFinisher(c) {
+  if (isLandCard(c)) return false;
+  const t = ownText(c), cost = String(c.mana || ''), first = String(c.type || '').split('//')[0];
+  if (/\byou win the game\b|(?:target (?:player|opponent)|that player|each opponent|defending player|they) loses? the game/.test(t)) return true;
+  if (/additional combat phase/.test(t)) return true;
+  if (/gain control of all creatures\b|untap all creatures and gain control of them|repeat the following process x times/.test(t)) return true;
+  // Drains and burn count when they happen in one go. A trigger that chips away every turn or every cast is an engine, and "draw cards, lose half your life" is a draw spell.
+  const go = /destroy all|target player draws/.test(t) ? '' : t.split('\n').filter(l => !/^(?:[^,.]* — )?(?:whenever|at the beginning of)/.test(l) || /lost this turn/.test(l)).join('\n');
+  if (/(?:each opponent|each of your opponents|target (?:player|opponent))[^.]* loses? (?:(?:twice |\w+ times )?x life|half (?:their|his or her) life|life equal to|[5-9] life|\d\d life)/.test(go)) return true;
+  if (/deals? (?:twice |\w+ times )?x damage (?:to|divided)[^.]*(?:each opponent|each player|each of (?:them|up to)|any target|any number of targets|target player|target opponent)/.test(go) && /\{x\}/i.test(cost + t)) return true;
+  if (/deals? \d\d+ damage to (?:any target|target player|target opponent|each opponent)|deals? [5-9] damage to each opponent/.test(go)) return true;
+  if (/damage equal to [^.]*to each (?:other creature and each )?opponent\b|damage to each opponent equal to/.test(go)) return true;
+  // Team pump: +3 or more, +X, or a smaller one that comes with trample, infect or double strike on a spell
+  const big = t.match(/creatures you control (?:get|gain [^.]*? and get) \+(\d+|x)\/\+(?:\d+|x)([^.]*)/);
+  if (big && !/until end of turn[^.]*blocking/.test(t)) {
+    if (big[1] === 'x' || Number(big[1]) >= 3) return true;
+    if (/\b(?:Instant|Sorcery)\b/.test(first) && /infect|double strike|trample/.test(big[0])) return true;
+  }
+  return /double the power of each creature you control|creatures you control gain (?:[a-z ,]+ )?double strike/.test(t);
+}
+const RAMP_BUCKET = '⚡ Ramp & Mana', BURST_BUCKET = '💥 Burst Mana', TUTOR_BUCKET = '🔎 Tutors', FINISHER_BUCKET = '🏆 Finishers';
 function classifyCardBucket(c, primaryThemes) {
   const o = ownText(c), t = c.type || '';
   // A card's plain job comes before the deck's themes: a mana rock is ramp, not "an artifact"
   const mana = manaRole(c); if (mana) return mana === 'burst' ? BURST_BUCKET : RAMP_BUCKET;
   if (/\b(?:Instant|Sorcery)\b/.test(t.split('//')[0]) && !/•/.test(o) && /(?:destroy|exile) target (?!.*(?:you control|from (?:your|a) graveyard))|counter target/.test(o)) return '🎯 Removal & Wipes';
+  if (isFinisher(c)) return FINISHER_BUCKET;
+  if (isTutor(c)) return TUTOR_BUCKET;
   for (const th of primaryThemes.slice(0, 2)) {
     if (th.re && th.re.test(o)) return `${th.emoji} ${th.name}`;
     if (th.typeRe && th.typeRe.test(t)) return `${th.emoji} ${th.name}`;
@@ -1133,7 +1168,7 @@ function analyzeDeck99(deck, cmdEdh) {
     if (/destroy all|exile all|each creature gets -|damage to each creature/.test(o)) wipes += q;
     else if (/destroy target|exile target|counter target|return target.*to its owner's hand|deals \d+ damage to target/.test(o)) removal += q;
     if (/hexproof|indestructible|protection from|phase out|ward \{|regenerate/.test(o)) prot += q;
-    if (/you win the game|creatures you control get \+[3-9]|craterhoof|overrun|triumph of the hordes|akroma's will|aetherflux|torment of hailfire|exsanguinate|gray merchant|approach of the second|thassa's oracle|extra combat|extra turn/.test(o)) wincons.push(c.name);
+    if (isFinisher(c) || /you win the game|creatures you control get \+[3-9]|craterhoof|overrun|triumph of the hordes|akroma's will|aetherflux|torment of hailfire|exsanguinate|gray merchant|approach of the second|thassa's oracle|extra combat|extra turn/.test(o)) wincons.push(c.name);
     if (/\bCreature\b/.test(t) && t.includes('—')) {
       t.split('—')[1].trim().split(/\s+/).forEach(sub => {
         if (!/^(Legendary|Artifact|Enchantment|Snow|Basic|Phyrexian)$/i.test(sub)) tribeCounts[sub] = (tribeCounts[sub] || 0) + q;
@@ -1985,7 +2020,8 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   if (/destroy target|exile target|counter target|return target.*to its owner's hand/.test(txt)) roles.push('Interaction');
   if (/destroy all|exile all|each creature gets -|damage to each creature/.test(txt)) roles.push('Board Wipe');
   if (/hexproof|indestructible|protection from|phase out/.test(txt)) roles.push('Protection');
-  if (/search your library for a/.test(txt) && !/basic land/.test(txt)) roles.push('Tutor');
+  if (isTutor({ type: typeLine, text: rawOracle })) roles.push('Tutor');
+  if (isFinisher({ type: typeLine, text: rawOracle, mana: sc.mana })) roles.push('Finisher');
   if (/unless.*pays|spells.*cost \{?\d+\}? more|can't cast/.test(txt)) roles.push('Tax / Stax');
   if (/create.*token/.test(txt)) roles.push('Token Engine');
   if (/return.*from your graveyard|reanimate|\bunearth\b|\bescape\b|\bflashback\b/.test(txt)) roles.push('Recursion');
