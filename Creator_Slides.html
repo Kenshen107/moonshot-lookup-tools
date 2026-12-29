@@ -219,6 +219,18 @@ body.hide-right .inspector { overflow: hidden; padding: 0; border: 0; opacity: 0
 .sw-gold .swatch-bar { background: linear-gradient(90deg, #271b08, #926218, #f1cb77); }
 .sw-crimson .swatch-bar { background: linear-gradient(90deg, #2b0a12, #881337, #fb7185); }
 .sw-emerald .swatch-bar { background: linear-gradient(90deg, #072217, #065f46, #34d399); }
+.bg-tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 7px; }
+.bg-tools input, .bg-tools select { flex: 1 1 100%; min-width: 0; }
+.bg-scope { display: flex; gap: 6px; margin-bottom: 8px; }
+.bg-scope .tr-pill { flex: 1; }
+#bgGrid { max-height: 440px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+#bgGrid .swatch { position: relative; padding: 5px 5px 7px; }
+#bgGrid img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; display: block; background: rgba(255,255,255,0.06); }
+#bgGrid .bg-cell { position: relative; }
+#bgGrid .bg-cell .swatch { width: 100%; }
+#bgGrid .bg-star { position: absolute; top: 9px; right: 9px; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; background: rgba(6,8,14,0.7); color: rgba(255,255,255,0.75); font-size: 0.95rem; line-height: 1; }
+#bgGrid .bg-star.on { color: var(--gold); }
+.bg-note { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
 .sw-clean .swatch-bar { background: linear-gradient(90deg, #0f172a, #1e293b); }
 
 .pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -351,20 +363,6 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .slide-stage.theme-clean .slide-backdrop { display: none; }
 /* Painted backgrounds (the game's theme paintings) */
 .slide-stage.painted .slide-backdrop { display: none; }
-.slide-stage.theme-gilded-sanctum { background: linear-gradient(135deg, rgba(6,8,14,0.22), rgba(6,8,14,0.48)), url('spellslinger/art/themes/gilded-sanctum/bg.jpg') center / cover; }
-.sw-gilded-sanctum .swatch-bar { background: url('spellslinger/art/themes/gilded-sanctum/bg.jpg') center / cover; }
-.slide-stage.theme-emberforge { background: linear-gradient(135deg, rgba(6,8,14,0.22), rgba(6,8,14,0.48)), url('spellslinger/art/themes/emberforge/bg.jpg') center / cover; }
-.sw-emberforge .swatch-bar { background: url('spellslinger/art/themes/emberforge/bg.jpg') center / cover; }
-.slide-stage.theme-tidecrown { background: linear-gradient(135deg, rgba(6,8,14,0.22), rgba(6,8,14,0.48)), url('spellslinger/art/themes/tidecrown/bg.jpg') center / cover; }
-.sw-tidecrown .swatch-bar { background: url('spellslinger/art/themes/tidecrown/bg.jpg') center / cover; }
-.slide-stage.theme-grave-lantern { background: linear-gradient(135deg, rgba(6,8,14,0.3), rgba(6,8,14,0.55)), url('spellslinger/art/themes/grave-lantern/bg.jpg') center / cover; }
-.sw-grave-lantern .swatch-bar { background: url('spellslinger/art/themes/grave-lantern/bg.jpg') center / cover; }
-.slide-stage.theme-verdant-hollow { background: linear-gradient(135deg, rgba(6,8,14,0.3), rgba(6,8,14,0.55)), url('spellslinger/art/themes/verdant-hollow/bg.jpg') center / cover; }
-.sw-verdant-hollow .swatch-bar { background: url('spellslinger/art/themes/verdant-hollow/bg.jpg') center / cover; }
-.slide-stage.theme-dawnspire { background: linear-gradient(135deg, rgba(6,8,14,0.42), rgba(6,8,14,0.65)), url('spellslinger/art/themes/dawnspire/bg.jpg') center / cover; }
-.sw-dawnspire .swatch-bar { background: url('spellslinger/art/themes/dawnspire/bg.jpg') center / cover; }
-.slide-stage.theme-frostveil { background: linear-gradient(135deg, rgba(6,8,14,0.42), rgba(6,8,14,0.65)), url('spellslinger/art/themes/frostveil/bg.jpg') center / cover; }
-.sw-frostveil .swatch-bar { background: url('spellslinger/art/themes/frostveil/bg.jpg') center / cover; }
 @keyframes prismaticFlow {
   0%   { background-position: 0% 50%; }
   25%  { background-position: 50% 100%; }
@@ -674,7 +672,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <div class="field"><label for="thOther">Or look up another card</label><input type="text" id="thOther" placeholder="Card name, then Enter" onkeydown="if(event.key==='Enter')thumbLookup()"></div>
     </div>
     <div class="field-row">
-      <div class="field"><label for="thBg">Background</label><select id="thBg" onchange="thumbChanged()"><option value="gilded-sanctum">Gilded Sanctum</option><option value="emberforge">Emberforge</option><option value="tidecrown">Tidecrown</option><option value="grave-lantern">Grave Lantern</option><option value="verdant-hollow">Verdant Hollow</option><option value="dawnspire">Dawnspire</option><option value="frostveil">Frostveil</option><option value="own">My own picture</option></select></div>
+      <div class="field"><label for="thBg">Background</label><select id="thBg" onchange="thumbChanged()"></select></div>
       <div class="field"><label for="thSide">Card on the</label><select id="thSide" onchange="thumbChanged()"><option value="right">Right</option><option value="left">Left</option></select></div>
     </div>
     <div class="field"><label for="thOwn">My own picture (for example from Midjourney)</label><input type="file" id="thOwn" accept="image/*" onchange="thumbOwnPicture(this)"></div>
@@ -898,21 +896,10 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <div class="ins-pane" id="paneStyle">
         <div class="field">
           <label>Broadcast Theme</label>
-          <select id="themeSel" onchange="setTheme(this.value)" style="display:none;">
-            <option value="prismatic">Prismatic Flow</option>
-            <option value="obsidian">Aether Obsidian</option>
-            <option value="gold">Arcane Gold</option>
-            <option value="crimson">Crimson Boss</option>
-            <option value="emerald">Emerald Wilds</option>
-            <option value="clean">Clean Broadcast</option>
-            <option value="gilded-sanctum">Gilded Sanctum</option>
-            <option value="emberforge">Emberforge</option>
-            <option value="tidecrown">Tidecrown</option>
-            <option value="grave-lantern">Grave Lantern</option>
-            <option value="verdant-hollow">Verdant Hollow</option>
-            <option value="dawnspire">Dawnspire</option>
-            <option value="frostveil">Frostveil</option>
-          </select>
+          <div class="bg-scope" id="bgScope">
+            <button type="button" class="tr-pill on" data-sc="all" onclick="setBgScope('all')">All slides</button>
+            <button type="button" class="tr-pill" data-sc="slide" onclick="setBgScope('slide')">This slide only</button>
+          </div>
           <div class="swatch-grid" id="themeSwatches">
             <button type="button" class="swatch sw-prismatic" data-theme="prismatic" onclick="setTheme('prismatic')"><div class="swatch-bar"></div><span>🌈 Prismatic Flow</span></button>
             <button type="button" class="swatch sw-obsidian" data-theme="obsidian" onclick="setTheme('obsidian')"><div class="swatch-bar"></div><span>Aether Obsidian</span></button>
@@ -920,14 +907,13 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <button type="button" class="swatch sw-crimson" data-theme="crimson" onclick="setTheme('crimson')"><div class="swatch-bar"></div><span>Crimson Boss</span></button>
             <button type="button" class="swatch sw-emerald" data-theme="emerald" onclick="setTheme('emerald')"><div class="swatch-bar"></div><span>Emerald Wilds</span></button>
             <button type="button" class="swatch sw-clean" data-theme="clean" onclick="setTheme('clean')"><div class="swatch-bar"></div><span>Clean Broadcast</span></button>
-            <button type="button" class="swatch sw-gilded-sanctum" data-theme="gilded-sanctum" onclick="setTheme('gilded-sanctum')"><div class="swatch-bar"></div><span>Gilded Sanctum</span></button>
-            <button type="button" class="swatch sw-emberforge" data-theme="emberforge" onclick="setTheme('emberforge')"><div class="swatch-bar"></div><span>Emberforge</span></button>
-            <button type="button" class="swatch sw-tidecrown" data-theme="tidecrown" onclick="setTheme('tidecrown')"><div class="swatch-bar"></div><span>Tidecrown</span></button>
-            <button type="button" class="swatch sw-grave-lantern" data-theme="grave-lantern" onclick="setTheme('grave-lantern')"><div class="swatch-bar"></div><span>Grave Lantern</span></button>
-            <button type="button" class="swatch sw-verdant-hollow" data-theme="verdant-hollow" onclick="setTheme('verdant-hollow')"><div class="swatch-bar"></div><span>Verdant Hollow</span></button>
-            <button type="button" class="swatch sw-dawnspire" data-theme="dawnspire" onclick="setTheme('dawnspire')"><div class="swatch-bar"></div><span>Dawnspire</span></button>
-            <button type="button" class="swatch sw-frostveil" data-theme="frostveil" onclick="setTheme('frostveil')"><div class="swatch-bar"></div><span>Frostveil</span></button>
           </div>
+          <div class="bg-tools">
+            <input type="text" id="bgFind" placeholder="Find a background" aria-label="Find a background" oninput="renderBgGrid()">
+            <select id="bgGroup" aria-label="Background group" onchange="renderBgGrid()"></select>
+          </div>
+          <div class="swatch-grid" id="bgGrid"></div>
+          <div class="bg-note" id="bgNote" aria-live="polite"></div>
         </div>
         <div class="field">
           <label>Slide Transition</label>
@@ -1018,7 +1004,6 @@ function loadState() {
 }
 function applyStateToControls() {
   if ($('deckTitle')) $('deckTitle').value = STATE.title;
-  if ($('themeSel')) $('themeSel').value = STATE.theme || 'prismatic';
   if ($('chkCam')) $('chkCam').checked = !!STATE.showCam;
   if ($('chkSyn')) $('chkSyn').checked = STATE.showSyn !== false;
   if ($('chkSpot')) $('chkSpot').checked = STATE.openSpot !== false;
@@ -1026,7 +1011,6 @@ function applyStateToControls() {
 }
 function saveState() {
   if ($('deckTitle')) STATE.title = $('deckTitle').value;
-  if ($('themeSel')) STATE.theme = $('themeSel').value;
   if ($('chkCam')) STATE.showCam = $('chkCam').checked;
   if ($('chkSyn')) STATE.showSyn = $('chkSyn').checked;
   try { localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); }
@@ -2118,7 +2102,8 @@ function renderSlide() {
   const s = STATE.slides[STATE.active];
   const fullCol = s && (s.tech || s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group' || s.kind === 'swap');
   const tr = STATE.transition && STATE.transition !== 'none' ? ' anim-' + STATE.transition : '';
-  stage.className = 'slide-stage theme-' + (STATE.theme || 'prismatic') + (PAINTED_BG[STATE.theme] ? ' painted' : '') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (s && s.tech ? ' tech' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '') + tr;
+  stage.className = 'slide-stage theme-' + (PLAIN_THEMES.includes(themeNow()) ? themeNow() : backdropNow() ? 'picture' : 'prismatic') + (backdropNow() ? ' painted' : '') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (s && s.tech ? ' tech' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '') + tr;
+  paintStage(stage);
   if ($('navPos')) $('navPos').textContent = STATE.slides.length ? `${STATE.active + 1} / ${STATE.slides.length}` : '0 / 0';
   if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', !!(STATE.spotlight || (s && s.spot)));
   if (!s) {
@@ -2381,22 +2366,89 @@ function toggleExportMenu(ev) { if (ev) ev.stopPropagation(); $('exportMenu').cl
 function closeExportMenu() { if ($('exportMenu')) $('exportMenu').classList.remove('open'); }
 document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) closeExportMenu(); });
 
-const PAINTED_BG = {'gilded-sanctum': [0.22, 0.48], 'emberforge': [0.22, 0.48], 'tidecrown': [0.22, 0.48], 'grave-lantern': [0.3, 0.55], 'verdant-hollow': [0.3, 0.55], 'dawnspire': [0.42, 0.65], 'frostveil': [0.42, 0.65]};
+// ---- Backgrounds. The pictures are listed in spellslinger/data/studio-backgrounds.json, written by tools/add_backgrounds.py ----
+const PLAIN_THEMES = ['prismatic', 'obsidian', 'gold', 'crimson', 'emerald', 'clean'];
+const BACKDROPS = new Map(); // id -> { id, name, group, src, thumb, dim }
+function addBackdrops(list) {
+  (Array.isArray(list) ? list : []).forEach(x => {
+    if (!x || !/^[a-z0-9-]+$/.test(x.id) || ![x.src, x.thumb].every(u => /^spellslinger\/[\w./?=-]+$/.test(u))) return;
+    BACKDROPS.set(x.id, { id: x.id, name: String(x.name || x.id), group: String(x.group || 'More'), src: x.src, thumb: x.thumb, dim: Array.isArray(x.dim) && x.dim.length === 2 && x.dim.every(n => n >= 0 && n <= 1) ? x.dim : [0.3, 0.55] });
+  });
+}
+// The game's own seven, so saved decks look right even when the list can't be read
+addBackdrops([['gilded-sanctum', 0.22, 0.48], ['emberforge', 0.22, 0.48], ['tidecrown', 0.22, 0.48], ['grave-lantern', 0.3, 0.55], ['verdant-hollow', 0.3, 0.55], ['dawnspire', 0.42, 0.65], ['frostveil', 0.42, 0.65]].map(([id, a, b]) => ({
+  id, name: id.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' '), group: 'Game themes', src: `spellslinger/art/themes/${id}/bg.jpg`, thumb: `spellslinger/art/studio/thumbs/${id}.webp`, dim: [a, b] })));
+async function loadBackdropList() {
+  try {
+    const r = await fetch('spellslinger/data/studio-backgrounds.json');
+    if (!r.ok) return;
+    const before = backdropNow();
+    addBackdrops((await r.json()).items);
+    renderBgGroups(); syncStyleControls();
+    const now = backdropNow();
+    if (now && (!before || before.src !== now.src)) IS_STAGE_ONLY ? _renderSlideCore() : renderSlide();
+  } catch (e) { /* the seven above still work */ }
+}
+// A slide's own background wins over the one for the whole deck
+const themeOf = s => (s && s.bg) || STATE.theme || 'prismatic';
+const themeNow = () => themeOf(STATE.slides[STATE.active]);
+const backdropNow = () => BACKDROPS.get(themeNow()) || null;
+const dimCSS = d => `linear-gradient(135deg, rgba(6,8,14,${d[0]}), rgba(6,8,14,${d[1]}))`;
+function paintStage(stage) {
+  const b = backdropNow();
+  // The small preview is underneath, so a big picture that is still loading never shows as a blank slide
+  stage.style.background = b ? `${dimCSS(b.dim)}, url('${b.src}') center / cover, url('${b.thumb}') center / cover` : '';
+  const near = [1, -1].map(d => BACKDROPS.get(themeOf(STATE.slides[STATE.active + d]))).filter(x => x && x !== b); // ready before you get there
+  near.forEach(x => { if (!warmed.has(x.src)) { warmed.add(x.src); new Image().src = x.src; } });
+  syncStyleControls();
+}
+const warmed = new Set();
 
+const BG_FAVS = 'spellslinger-studio-bg-favs';
+let bgFavs = new Set(), bgScope = 'all';
+try { bgFavs = new Set(JSON.parse(localStorage.getItem(BG_FAVS) || '[]')); } catch (e) {}
+function renderBgGroups() {
+  const el = $('bgGroup'); if (!el) return;
+  const was = el.value, n = {}; BACKDROPS.forEach(b => { n[b.group] = (n[b.group] || 0) + 1; });
+  el.innerHTML = `<option value="">All pictures (${BACKDROPS.size})</option><option value="★">★ Favorites</option>` + Object.keys(n).sort().map(g => `<option value="${escA(g)}">${esc(g)} (${n[g]})</option>`).join('');
+  el.value = was; if (el.selectedIndex < 0) el.value = '';
+  renderBgGrid();
+  const th = $('thBg'), cur = th.value;
+  th.innerHTML = Object.keys(n).sort().map(g => `<optgroup label="${escA(g)}">${[...BACKDROPS.values()].filter(b => b.group === g).map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</optgroup>`).join('') + '<option value="own">My own picture</option>';
+  if (cur) th.value = cur;
+}
+function renderBgGrid() {
+  const el = $('bgGrid'); if (!el) return;
+  const q = $('bgFind').value.trim().toLowerCase(), g = $('bgGroup').value;
+  const list = [...BACKDROPS.values()].filter(b => (!g || (g === '★' ? bgFavs.has(b.id) : b.group === g)) && (!q || `${b.name} ${b.group}`.toLowerCase().includes(q)));
+  // loading="lazy": only the previews scrolled into view are downloaded
+  el.innerHTML = list.map(b => `<div class="bg-cell"><button type="button" class="swatch" data-theme="${b.id}" onclick="setTheme('${b.id}')"><img src="${b.thumb}" alt="" width="320" height="180" loading="lazy" decoding="async"><span>${esc(b.name)}</span></button><button type="button" class="bg-star${bgFavs.has(b.id) ? ' on' : ''}" onclick="toggleBgFav('${b.id}')" aria-pressed="${bgFavs.has(b.id)}" aria-label="Favorite ${escA(b.name)}">${bgFavs.has(b.id) ? '★' : '☆'}</button></div>`).join('');
+  $('bgNote').textContent = list.length ? '' : g === '★' && !q ? 'No favorites yet. Tap the ☆ on a picture.' : 'No background matches.';
+  syncStyleControls();
+}
+function toggleBgFav(id) {
+  bgFavs.has(id) ? bgFavs.delete(id) : bgFavs.add(id);
+  try { localStorage.setItem(BG_FAVS, JSON.stringify([...bgFavs])); } catch (e) {}
+  const at = $('bgGrid').scrollTop; renderBgGrid(); $('bgGrid').scrollTop = at;
+}
+function setBgScope(sc) { bgScope = sc; syncStyleControls(); }
 function syncStyleControls() {
-  const th = STATE.theme || 'prismatic';
-  if ($('themeSel')) $('themeSel').value = th;
-  document.querySelectorAll('#themeSwatches .swatch').forEach(b => b.classList.toggle('on', b.dataset.theme === th));
+  const s = STATE.slides[STATE.active], th = bgScope === 'slide' ? themeOf(s) : STATE.theme || 'prismatic';
+  document.querySelectorAll('#themeSwatches .swatch, #bgGrid .swatch').forEach(b => { const on = b.dataset.theme === th; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('#bgScope .tr-pill').forEach(b => { const on = b.dataset.sc === bgScope; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  if ($('bgNote') && $('bgGrid').children.length) $('bgNote').innerHTML = s && s.bg ? 'This slide has its own background. <button type="button" class="tr-pill" onclick="clearSlideBg()">Use the deck\'s</button>' : bgScope === 'slide' ? 'Pick one for this slide. The other slides keep theirs.' : '';
   const tr = STATE.transition || 'fade';
   document.querySelectorAll('#trPills .tr-pill').forEach(b => b.classList.toggle('on', b.dataset.tr === tr));
 }
 function setTheme(t) {
-  STATE.theme = t;
-  if ($('themeSel')) $('themeSel').value = t;
+  if (!PLAIN_THEMES.includes(t) && !BACKDROPS.has(t)) return;
+  const s = STATE.slides[STATE.active];
+  if (bgScope === 'slide' && s) s.bg = t; else STATE.theme = t;
   syncStyleControls();
   saveState();
   renderSlide();
 }
+function clearSlideBg() { const s = STATE.slides[STATE.active]; if (!s) return; delete s.bg; syncStyleControls(); saveState(); renderSlide(); }
 function setTransition(tr) {
   STATE.transition = tr;
   syncStyleControls();
@@ -2586,17 +2638,17 @@ async function exportSlidePNG() {
   const cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080;
   const ctx = cv.getContext('2d');
   const bg = ctx.createLinearGradient(0, 0, 1920, 1080);
-  if (STATE.theme === 'gold') { bg.addColorStop(0, '#161108'); bg.addColorStop(1, '#0c0904'); }
-  else if (STATE.theme === 'crimson') { bg.addColorStop(0, '#180a0e'); bg.addColorStop(1, '#0c0608'); }
-  else if (STATE.theme === 'emerald') { bg.addColorStop(0, '#081611'); bg.addColorStop(1, '#050c09'); }
+  if (themeNow() === 'gold') { bg.addColorStop(0, '#161108'); bg.addColorStop(1, '#0c0904'); }
+  else if (themeNow() === 'crimson') { bg.addColorStop(0, '#180a0e'); bg.addColorStop(1, '#0c0608'); }
+  else if (themeNow() === 'emerald') { bg.addColorStop(0, '#081611'); bg.addColorStop(1, '#050c09'); }
   else { bg.addColorStop(0, '#0b1020'); bg.addColorStop(1, '#080b14'); }
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1920, 1080);
-  if (PAINTED_BG[STATE.theme]) {
+  if (backdropNow()) {
     try {
       const im = new Image(); im.crossOrigin = 'anonymous';
-      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = `spellslinger/art/themes/${STATE.theme}/bg.jpg`; });
+      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = backdropNow().src; });
       ctx.drawImage(im, 0, 0, 1920, 1080);
-      const [a, b] = PAINTED_BG[STATE.theme], dim = ctx.createLinearGradient(0, 0, 1920, 1080);
+      const [a, b] = backdropNow().dim, dim = ctx.createLinearGradient(0, 0, 1920, 1080);
       dim.addColorStop(0, `rgba(6,8,14,${a})`); dim.addColorStop(1, `rgba(6,8,14,${b})`);
       ctx.fillStyle = dim; ctx.fillRect(0, 0, 1920, 1080);
     } catch (e) {}
@@ -2987,7 +3039,7 @@ function openThumbMaker() {
   const cmd = (STATE.deckMeta && STATE.deckMeta.commander) || '';
   const t = STATE.thumb || (STATE.thumb = {
     head: cmd ? cmd.split(/,| \/\/ /)[0].toUpperCase() + '\nDECK TECH' : 'DECK TECH', sub: 'COMMANDER', color: '#ffd34d', side: 'right',
-    bg: PAINTED_BG[STATE.theme] ? STATE.theme : 'gilded-sanctum', card: null, own: ''
+    bg: BACKDROPS.has(STATE.theme) ? STATE.theme : 'gilded-sanctum', card: null, own: ''
   });
   $('thHead').value = t.head; $('thSub').value = t.sub; $('thColor').value = t.color; $('thSide').value = t.side; $('thBg').value = t.bg;
   const first = thumbCards().keys().next().value;
@@ -3035,7 +3087,7 @@ function coverImage(ctx, im, W, H) {
 let thDrawId = 0;
 async function drawThumb() {
   const t = STATE.thumb, id = ++thDrawId, problems = [];
-  const bgSrc = t.bg === 'own' ? t.own : `spellslinger/art/themes/${t.bg}/bg.jpg`;
+  const bgSrc = t.bg === 'own' ? t.own : (BACKDROPS.get(t.bg) || BACKDROPS.get('gilded-sanctum')).src;
   const load = async (src, what) => { if (!src) return null; try { return await thImage(src); } catch (e) { problems.push(what); return null; } };
   const [bg, card] = await Promise.all([load(bgSrc, 'background'), load(t.card && t.card.img, 'card picture')]);
   try { await document.fonts.load('900 100px Inter'); } catch (e) {}
@@ -3131,14 +3183,14 @@ function loadImg(src) { // null when a picture can't be loaded; the slide is dra
   if (!imgCache.has(src)) imgCache.set(src, new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => { imgCache.delete(src); res(null); }; im.src = src; }));
   return imgCache.get(src);
 }
-function paintBg(x, colors, art) {
-  const bg = x.createLinearGradient(0, 0, 1920, 1080), t = { gold: ['#161108', '#0c0904'], crimson: ['#180a0e', '#0c0608'], emerald: ['#081611', '#050c09'], clean: ['#111827', '#0f172a'] }[STATE.theme] || ['#0b1020', '#080b14'];
+function paintBg(x, colors, art, back) {
+  const bg = x.createLinearGradient(0, 0, 1920, 1080), t = { gold: ['#161108', '#0c0904'], crimson: ['#180a0e', '#0c0608'], emerald: ['#081611', '#050c09'], clean: ['#111827', '#0f172a'] }[themeNow()] || ['#0b1020', '#080b14'];
   bg.addColorStop(0, t[0]); bg.addColorStop(1, t[1]); x.fillStyle = bg; x.fillRect(0, 0, 1920, 1080);
-  if (art) { // a painted theme, darkened the same way as the other slides
-    const [a, b] = PAINTED_BG[STATE.theme], dim = x.createLinearGradient(0, 0, 1920, 1080); dim.addColorStop(0, `rgba(6,8,14,${a})`); dim.addColorStop(1, `rgba(6,8,14,${b})`);
+  if (art) { // a picture, darkened the same way as the other slides
+    const [a, b] = back.dim, dim = x.createLinearGradient(0, 0, 1920, 1080); dim.addColorStop(0, `rgba(6,8,14,${a})`); dim.addColorStop(1, `rgba(6,8,14,${b})`);
     x.drawImage(art, 0, 0, 1920, 1080); x.fillStyle = dim; x.fillRect(0, 0, 1920, 1080); return;
   }
-  if (STATE.theme === 'clean') return;
+  if (themeNow() === 'clean') return;
   const g = x.createRadialGradient(340, 380, 0, 340, 380, 900); g.addColorStop(0, colorGlow(colors)); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 1920, 1080);
 }
 function panel(x, l, t, w, h) { x.fillStyle = C.panel; x.beginPath(); x.roundRect(l, t, w, h, 18); x.fill(); x.strokeStyle = C.line; x.lineWidth = 2; x.stroke(); }
@@ -3230,8 +3282,8 @@ const TECH_DRAW = {
 async function drawTech(cv, t) {
   const x = cv.getContext('2d');
   const side = list => techLines(list).flatMap(it => (t.pics && t.pics[it.name] ? [it.name] : Object.keys(t.pics || {}).filter(n => it.name.split(/ \/ | \+ /).length > 1 && it.name.includes(n)))).filter((n, i, a) => a.indexOf(n) === i).slice(0, 4);
-  const art = PAINTED_BG[STATE.theme] ? await loadImg(`spellslinger/art/themes/${STATE.theme}/bg.jpg`) : null;
-  const paint = ims => { x.clearRect(0, 0, 1920, 1080); paintBg(x, t.colors, art); TECH_DRAW[t.kind](x, t, ims); footer(x, t); };
+  const back = backdropNow(), art = back ? await loadImg(back.src) : null;
+  const paint = ims => { x.clearRect(0, 0, 1920, 1080); paintBg(x, t.colors, art, back); TECH_DRAW[t.kind](x, t, ims); footer(x, t); };
   const names = t.kind === 'plan' ? [side(t.listA), side(t.listB)] : null;
   try { await Promise.all(['800 60px Cinzel', '700 24px Cinzel', '500 24px Inter', '700 24px Inter'].map(f => document.fonts.load(f))); } catch (e) { /* the fallback fonts are used */ }
   paint(names ? names.map(l => l.map(name => ({ name, im: null }))) : t.kind === 'cmd' ? (t.imgs.length ? t.imgs : ['']).map(() => null) : []);
@@ -3276,8 +3328,10 @@ async function loadTech(d) {
   setStatus(`${out.length} slides ready.${failed.length ? ` Could not load: ${failed.join(', ')}.` : ''}${d.edh ? '' : ' EDHREC could not be reached, so there are no synergy numbers.'}${d.unknown ? ` ${d.unknown} cards of the deck could not be read.` : ''}`);
 }
 
+renderBgGroups();
 loadState();
 refreshSavedDecks();
+loadBackdropList();
 if (IS_STAGE_ONLY) {
   document.body.classList.add('stage-only');
   let stageKey = '';

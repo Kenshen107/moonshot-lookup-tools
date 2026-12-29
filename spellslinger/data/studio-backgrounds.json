@@ -1,0 +1,89 @@
+{
+ "items": [
+  {
+   "id": "gilded-sanctum",
+   "name": "Gilded Sanctum",
+   "group": "Game themes",
+   "src": "spellslinger/art/themes/gilded-sanctum/bg.jpg?v=21b074",
+   "thumb": "spellslinger/art/studio/thumbs/gilded-sanctum.webp?v=353cd0",
+   "dim": [
+    0.22,
+    0.48
+   ],
+   "from": "21b07482cd82"
+  },
+  {
+   "id": "emberforge",
+   "name": "Emberforge",
+   "group": "Game themes",
+   "src": "spellslinger/art/themes/emberforge/bg.jpg?v=c68d7f",
+   "thumb": "spellslinger/art/studio/thumbs/emberforge.webp?v=45f00e",
+   "dim": [
+    0.22,
+    0.48
+   ],
+   "from": "c68d7f6d95b1"
+  },
+  {
+   "id": "tidecrown",
+   "name": "Tidecrown",
+   "group": "Game themes",
+   "src": "spellslinger/art/themes/tidecrown/bg.jpg?v=49cce6",
+   "thumb": "spellslinger/art/studio/thumbs/tidecrown.webp?v=2346da",
+   "dim": [
+    0.22,
+    0.48
+   ],
+   "from": "49cce66e5722"
+  },
+  {
+   "id": "grave-lantern",
+   "name": "Grave Lantern",
+   "group": "Game themes",
+   "src": "spellslinger/art/themes/grave-lantern/bg.jpg?v=7b247d",
+   "thumb": "spellslinger/art/studio/thumbs/grave-lantern.webp?v=a98455",
+   "dim": [
+    0.3,
+    0.55
+   ],
+   "from": "7b247dc73ab1"
+  },
+  {
+   "id": "verdant-hollow",
+   "name": "Verdant Hollow",
+   "group": "Game themes",
+   "src": "spellslinger/art/themes/verdant-hollow/bg.jpg?v=8176be",
+   "thumb": "spellslinger/art/studio/thumbs/verdant-hollow.webp?v=e56d0e",
+   "dim": [
+    0.3,
+    0.55
+   ],
+   "from": "8176be969464"
+  },
+  {
+   "id": "dawnspire",
+   "name": "Dawnspire",
+   "group": "Game themes",
+   "src": "spellslinger/art/themes/dawnspire/bg.jpg?v=1685a0",
+   "thumb": "spellslinger/art/studio/thumbs/dawnspire.webp?v=632a3b",
+   "dim": [
+    0.42,
+    0.65
+   ],
+   "from": "1685a0bcbb97"
+  },
+  {
+   "id": "frostveil",
+   "name": "Frostveil",
+   "group": "Game themes",
+   "src": "spellslinger/art/themes/frostveil/bg.jpg?v=5dea94",
+   "thumb": "spellslinger/art/studio/thumbs/frostveil.webp?v=6eb571",
+   "dim": [
+    0.42,
+    0.65
+   ],
+   "from": "5dea9486ee45"
+  }
+ ],
+ "removed": []
+}
