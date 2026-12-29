@@ -562,6 +562,7 @@ body.presenting .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .present-hud { display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 99; gap: 8px; opacity: 0; transition: opacity 0.2s; padding: 6px 10px; border-radius: 999px; background: rgba(7,9,16,0.85); border: 1px solid rgba(230,190,108,0.35); }
 .present-hud:hover { opacity: 1; }
 body.presenting .present-hud { display: flex; }
+body.has-remote .present-hud { display: none; }
 
 /* Full 100-Card Visual Overview Board (Auto-Sort + Drag-and-Drop Custom Sorting) */
 .overview-wrap {
@@ -662,6 +663,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
 
   <div class="bar-right">
     <button class="btn cyan small" onclick="openCleanStageWindow()" title="Open a chrome-free 16:9 broadcast window for OBS / StreamYard (synced live!)">📡 Pop-Out Stage</button>
+    <button class="btn small" onclick="toggleRemote()" title="A small controls window that floats on top while you present (H). In OBS, record with Window Capture and it stays out of the video.">🎛️ Controls</button>
     <button class="btn gold small" onclick="togglePresent()" title="Fullscreen 16:9 presentation (P)">▶ Present</button>
     <div class="menu-wrap">
       <button class="btn small" id="exportMenuBtn" onclick="toggleExportMenu(event)">Export ▾</button>
@@ -857,7 +859,7 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <span class="dock-sep"></span>
       <button class="btn small" id="btnSpotlight" onclick="toggleSpotlight()" title="Zoom & highlight the card art for viewers (S)">🔍 Spotlight</button>
       <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()" title="Keep the other side in front (F). Hovering the card shows it for a moment.">🔄 Flip</button>
-      <button class="btn small" data-tool="laser" onclick="setTool('laser')" title="Laser pointer: a glowing trail that fades (L)">🔴 Laser</button>
+      <button class="btn small" data-tool="laser" onclick="setTool('laser')" title="Laser pointer: a small red dot (L)">🔴 Laser</button>
       <button class="btn small" data-tool="pen" onclick="setTool('pen')" title="Draw on the slide (D). Z takes back the last mark, C clears. Marks go away on the next slide.">✏️ Draw</button>
       <span class="dock-sep"></span>
       <button class="btn small" id="recTimerBtn" onclick="toggleRecTimer()" title="Start/Stop Recording Timer — auto-stamps YouTube chapters as you advance slides!"><span class="rec-dot"></span><span id="recTimerTxt">00:00</span></button>
@@ -2139,6 +2141,56 @@ function refreshActiveCardNotes() {
   enrichSlideIfNeeded(s); // fetches the EDHREC numbers if they are missing
 }
 
+// ---- Card pictures ----
+// Scryfall moved its pictures to WebP: the small, large, art_crop and border_crop JPEGs stop working on 2027-01-01, and PNGs can't be
+// linked to any more (scryfall.com/blog/new-webp-images-jpeg-deprecations-237). Old addresses in saved slides are rewritten when read.
+const PIC_RE = /^https:\/\/cards\.scryfall\.io\/([a-z_]+)\/((?:front|back)\/[^?.]+)\.(?:jpg|png|webp)(\?.*)?$/;
+const PIC_NEW = { small: 'thumb', normal: 'display', large: 'display', png: 'display', art_crop: 'art', border_crop: 'crop' };
+function picAt(size, m) { return `https://cards.scryfall.io/${size}/${m[2]}.${size === 'normal' ? 'jpg' : 'webp'}${m[3] || ''}`; }
+function newPic(u) { const m = PIC_RE.exec(u); return m && PIC_NEW[m[1]] ? picAt(PIC_NEW[m[1]], m) : u; }
+function newPics(o) { // every picture address inside a slide, a deck or the whole project
+  if (o && typeof o === 'object') Object.keys(o).forEach(k => { const v = o[k]; if (typeof v === 'string') { if (v.startsWith('https://cards.scryfall.io/')) o[k] = newPic(v); } else newPics(v); });
+  return o;
+}
+// The same picture in the other files Scryfall keeps, best first
+function picTries(u) {
+  const m = PIC_RE.exec(u); if (!m) return [u];
+  return [...new Set([u, ...(/^(art|crop)$/.test(m[1]) ? [] : ['display', 'grid', 'normal'].map(s => picAt(s, m)))])];
+}
+const PIC_GOOD = new Map(); // address asked for -> the one that worked
+const PIC_WAIT = [4, 10, 30, 60];
+// For drawing on a canvas (PNG, thumbnail, deck tech slides); null when none of them loads
+async function loadPic(src) {
+  for (const u of new Set([PIC_GOOD.get(src) || src, ...picTries(src)])) {
+    const im = await new Promise(res => { const x = new Image(); if (!u.startsWith('data:')) x.crossOrigin = 'anonymous'; x.onload = () => res(x); x.onerror = () => res(null); x.src = u; });
+    if (im) return im;
+  }
+  return null;
+}
+async function mustPic(src) { const im = await loadPic(src); if (!im) throw new Error(src); return im; }
+// A picture on the page that doesn't load: try the other files, then show the card's name and ask again now and then
+function namePlate(name) {
+  const words = String(name || '').split(' '), lines = ['']; 
+  words.forEach(w => { if ((lines[lines.length - 1] + ' ' + w).trim().length > 16 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + w).trim(); });
+  const x = s => esc(s).replace(/"/g, '&quot;');
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880"><rect width="630" height="880" rx="30" fill="#141b2e" stroke="#8a7443" stroke-width="10"/>${lines.map((l, i) => `<text x="315" y="${440 + (i - (lines.length - 1) / 2) * 74}" text-anchor="middle" dominant-baseline="middle" font-family="Georgia,serif" font-size="58" fill="#e8dcc0">${x(l)}</text>`).join('')}</svg>`);
+}
+document.addEventListener('error', e => {
+  const im = e.target; if (!im || im.tagName !== 'IMG') return;
+  const src = im.dataset.pic || im.getAttribute('src') || ''; if (!PIC_RE.test(src)) return;
+  if (!im.dataset.pic) { im.dataset.pic = src; im.dataset.at = 0; }
+  const tries = picTries(src), known = PIC_GOOD.get(src), at = +im.dataset.at;
+  if (known && !im.dataset.known) { im.dataset.known = 1; im.src = known; return; }
+  if (at + 1 < tries.length) { im.dataset.at = at + 1; im.src = tries[at + 1]; return; }
+  const round = +im.dataset.round || 0;
+  im.dataset.round = round + 1; im.src = namePlate(im.alt);
+  if (!round) setStatus("⚠️ Scryfall's card pictures aren't loading right now. The Studio keeps trying.");
+  setTimeout(() => { if (im.isConnected) { im.dataset.at = 0; im.src = tries[0]; } }, PIC_WAIT[Math.min(round, PIC_WAIT.length - 1)] * 1000);
+}, true);
+document.addEventListener('load', e => {
+  const im = e.target; if (im && im.tagName === 'IMG' && im.dataset.pic && !im.getAttribute('src').startsWith('data:')) PIC_GOOD.set(im.dataset.pic, im.getAttribute('src'));
+}, true);
+
 async function fetchScryfallCard(name, id) {
   const r = await fetch(id ? 'https://api.scryfall.com/cards/' + encodeURIComponent(id) : 'https://api.scryfall.com/cards/named?fuzzy=' + encodeURIComponent(name));
   const j = await r.json();
@@ -2155,7 +2207,7 @@ async function fetchScryfallCard(name, id) {
     colors: j.color_identity || [], edhrecRank: j.edhrec_rank || null,
     usd: j.prices && j.prices.usd ? parseFloat(j.prices.usd) : null,
     usdFoil: j.prices && j.prices.usd_foil ? parseFloat(j.prices.usd_foil) : null,
-    img: img0, artCrop, imgBack: img1
+    img: newPic(img0), artCrop: newPic(artCrop), imgBack: newPic(img1)
   };
 }
 
@@ -2551,7 +2603,7 @@ function mouseFrame(now) {
       busy = far || (TILT.i >= 0 && shine < 0.98);
     }
   }
-  if (TRAIL.length || LASER) { TRAIL = TRAIL.filter(p => now - p[2] < 650); drawInk(); busy = busy || TRAIL.length > 0; }
+  if (TRAIL.length || LASER) { TRAIL = TRAIL.filter(p => now - p[2] < 260); drawInk(); busy = busy || TRAIL.length > 0; }
   if (busy && !MOUSE_RAF) MOUSE_RAF = requestAnimationFrame(mouseFrame);
 }
 function sendMouse(m) { applyMouse(m); if (STAGE_CH && !IS_STAGE_ONLY) STAGE_CH.postMessage({ type: 'mouse', m }); }
@@ -2573,7 +2625,7 @@ function drawInk() {
   const c = cv.getContext('2d'); c.clearRect(0, 0, W, H); c.lineCap = c.lineJoin = 'round';
   INK.forEach(k => {
     const P = k.pts.map(p => [p[0] * W, p[1] * H]);
-    c.strokeStyle = k.color; c.lineWidth = W * 0.0048; c.shadowColor = 'rgba(0,0,0,0.75)'; c.shadowBlur = W * 0.005;
+    c.strokeStyle = k.color; c.lineWidth = W * 0.0024; c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = W * 0.002;
     c.beginPath(); c.moveTo(P[0][0], P[0][1]);
     if (P.length < 3) c.lineTo(P[P.length - 1][0] + 0.01, P[P.length - 1][1]);
     else { for (let i = 1; i < P.length - 1; i++) c.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); c.lineTo(P[P.length - 1][0], P[P.length - 1][1]); }
@@ -2582,13 +2634,13 @@ function drawInk() {
   c.shadowBlur = 0; c.lineCap = 'butt'; // round ends would overlap and look like beads
   const now = performance.now();
   for (let i = 1; i < TRAIL.length; i++) {
-    const life = Math.max(0, 1 - (now - TRAIL[i][2]) / 650);
-    c.strokeStyle = `rgba(255,60,80,${(life * 0.75).toFixed(3)})`; c.lineWidth = W * 0.0075 * life + 0.5;
+    const life = Math.max(0, 1 - (now - TRAIL[i][2]) / 260);
+    c.strokeStyle = `rgba(255,60,80,${(life * 0.45).toFixed(3)})`; c.lineWidth = W * 0.0026 * life + 0.4;
     c.beginPath(); c.moveTo(TRAIL[i - 1][0] * W, TRAIL[i - 1][1] * H); c.lineTo(TRAIL[i][0] * W, TRAIL[i][1] * H); c.stroke();
   }
   if (LASER) {
-    const x = LASER[0] * W, y = LASER[1] * H, R = W * 0.016, g = c.createRadialGradient(x, y, 0, x, y, R);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.22, 'rgba(255,90,105,1)'); g.addColorStop(0.45, 'rgba(255,40,70,0.45)'); g.addColorStop(1, 'rgba(255,40,70,0)');
+    const x = LASER[0] * W, y = LASER[1] * H, R = W * 0.0062, g = c.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, 'rgba(255,70,85,1)'); g.addColorStop(0.55, 'rgba(255,50,70,0.95)'); g.addColorStop(1, 'rgba(255,40,70,0)');
     c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill();
   }
 }
@@ -2799,7 +2851,7 @@ function renderList() {
     lastGrp = grp;
     const isCard = !s.kind || s.kind === 'card' || s.kind === 'commander';
     const first = s.kind === 'images' ? (s.cards || [])[0] : s.kind === 'swap' ? (s.add || s.cut) : null;
-    const thumb = first ? `<img src="${esc(first.img)}" alt="">` : s.kind === 'images' ? '<div class="ico-thumb">🖼️</div>' : isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="">` : `<div class="ico-thumb">${s.tech ? TECH_ICON[s.tech.kind] || '🎬' : s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
+    const thumb = first ? `<img src="${esc(first.img)}" alt="">` : s.kind === 'images' ? '<div class="ico-thumb">🖼️</div>' : isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="${esc(s.sc.name)}">` : `<div class="ico-thumb">${s.tech ? TECH_ICON[s.tech.kind] || '🎬' : s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
     const title = s.title || (s.sc ? s.sc.name : s.kind === 'images' ? 'Card images' : s.kind === 'swap' ? swapLabel(s) : 'Slide');
     const sub = s.tech ? s.tech.title : s.kind === 'images' ? `${(s.cards || []).length} cards` : s.kind === 'swap' ? (s.cut ? 'Out: ' + s.cut.name : 'New card') : s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
     return `${hdr}<div class="slide-item ${i === STATE.active ? 'active' : ''}" draggable="true" ondragstart="onSlideDragStart(${i},event)" ondragover="onSlideDragOver(this,event)" ondragleave="onSlideDragLeave(this)" ondrop="onSlideDrop(${i},this,event)" onclick="selectSlide(${i})">
@@ -3076,7 +3128,7 @@ function fitPointBoxes() {
     while (box.scrollHeight > box.clientHeight + 1 && size > 0.9) { size -= 0.06; ul.style.fontSize = size.toFixed(2) + 'cqi'; }
   });
 }
-function renderAll() { renderList(); renderEditor(); renderSlide(); }
+function renderAll() { newPics(STATE); renderList(); renderEditor(); renderSlide(); }
 
 // Wrap renderSlide so BroadcastChannel, Teleprompter, and Recording Timer always stay in sync
 const _renderSlideCore = renderSlide;
@@ -3360,8 +3412,67 @@ function togglePresent() {
   if (document.body.classList.contains('presenting') && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   else if (!document.body.classList.contains('presenting') && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
-document.addEventListener('keydown', e => {
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement || {}).tagName)) return;
+// ---- Controls window: floats above everything and is a window of its own, so OBS's Window Capture leaves it out of the video ----
+let REMOTE = null, REMOTE_TICK = 0;
+const REMOTE_KEYS = [['◀ Back', '←', 'stepSlide(-1)'], ['Next ▶', '→', 'stepSlide(1)', 'go'], ['🔍 Spotlight', 'S', 'toggleSpotlight()'], ['🔄 Other side', 'F', 'flipActiveCard()'], ['🔴 Laser', 'L', "setTool('laser')", 'laser'], ['✏️ Draw', 'D', "setTool('pen')", 'pen'], ['↶ Undo mark', 'Z', 'undoInk()'], ['🧽 Clear marks', 'C', 'clearInk()'], ['⏱️ Timer', '', 'toggleRecTimer()', 'rec'], ['▶ Present', 'P', 'togglePresent()', 'present']];
+function slideName(s) { return s ? s.title || (s.sc && s.sc.name) || (s.kind === 'swap' ? swapLabel(s) : 'Slide') : ''; }
+function nextDoes() {
+  const s = STATE.slides[STATE.active]; if (!s) return '';
+  if (hasPopOut(s) && s.spot && STATE.openSpot !== false) return 'brings in the notes';
+  if (s.kind === 'images' && s.reveal && (s.shown || 0) < (s.cards || []).length) return 'shows ' + s.cards[s.shown || 0].name;
+  if (s.kind === 'swap' && s.reveal && !s.shown && s.add && s.cut) return 'shows ' + s.add.name;
+  return STATE.active + 1 < STATE.slides.length ? slideName(STATE.slides[STATE.active + 1]) : 'goes back to the first slide';
+}
+async function toggleRemote() {
+  if (REMOTE) { REMOTE.close(); return; }
+  let w = null;
+  // The Studio usually sits in a frame of the game page, and only the page itself may open a floating window
+  for (const host of new Set([window, window.top])) {
+    try { if (host.documentPictureInPicture) { w = await host.documentPictureInPicture.requestWindow({ width: 300, height: 480 }); break; } } catch (e) {}
+  }
+  const floats = !!w;
+  if (!w) w = window.open('', 'studioControls', 'popup,width=320,height=470');
+  if (!w) { setStatus('⚠️ The browser blocked the controls window. Allow pop-ups for this site and try again.'); return; }
+  REMOTE = w;
+  const d = w.document;
+  d.title = 'Studio controls'; d.head.innerHTML = ''; d.body.innerHTML = '';
+  const css = d.createElement('style');
+  css.textContent = `body{margin:0;padding:12px;background:#0c1120;color:#e8edf9;font:14px/1.35 system-ui,sans-serif}
+    #pos{font-weight:700;font-size:15px}#next{color:#9fb0d4;margin:4px 0 10px;min-height:2.7em}
+    .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    button{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 10px;border-radius:8px;border:1px solid #33405f;background:#18213a;color:inherit;font:inherit;cursor:pointer;text-align:left}
+    button:hover{background:#223052}button.on{background:#0f5c73;border-color:#4cc9f0}button.go{background:#8a6a23;border-color:#e6be6c}
+    button:focus-visible{outline:2px solid #4cc9f0}kbd{font:700 12px system-ui;padding:1px 6px;border-radius:5px;background:#0008;border:1px solid #ffffff30}
+    #tip{margin-top:10px;font-size:12px;color:#9fb0d4}`;
+  d.head.appendChild(css);
+  d.body.innerHTML = `<div id="pos"></div><div id="next"></div><div class="g">${REMOTE_KEYS.map((k, i) => `<button type="button" data-i="${i}" class="${k[3] === 'go' ? 'go' : ''}"><span>${k[0]}</span>${k[1] ? `<kbd>${k[1]}</kbd>` : ''}</button>`).join('')}</div>
+    <div id="tip">🎥 In OBS, record with <b>Window Capture</b> and pick your browser window. This box then stays out of the video. Display Capture would show it.${floats ? '' : ' This browser can\'t keep the box on top; Chrome and Edge can.'}</div>`;
+  const run = [() => stepSlide(-1), () => stepSlide(1), toggleSpotlight, flipActiveCard, () => setTool('laser'), () => setTool('pen'), undoInk, clearInk, toggleRecTimer, togglePresent];
+  d.body.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { run[+b.dataset.i](); b.blur(); syncRemote(); } });
+  d.addEventListener('keydown', studioKey);
+  const gone = () => { if (REMOTE !== w) return; REMOTE = null; clearInterval(REMOTE_TICK); document.body.classList.remove('has-remote'); };
+  w.addEventListener('pagehide', gone);
+  document.body.classList.add('has-remote');
+  clearInterval(REMOTE_TICK); REMOTE_TICK = setInterval(() => w.closed ? gone() : syncRemote(), 250);
+  syncRemote();
+}
+function syncRemote() {
+  if (!REMOTE || !REMOTE.document.getElementById('pos')) return;
+  const d = REMOTE.document, put = (el, v) => { if (el.textContent !== v) el.textContent = v; }, n = STATE.slides.length;
+  put(d.getElementById('pos'), n ? `${STATE.active + 1} / ${n}  ${slideName(STATE.slides[STATE.active])}` : 'No slides yet');
+  put(d.getElementById('next'), n ? 'Next: ' + nextDoes() : '');
+  REMOTE_KEYS.forEach((k, i) => {
+    const b = d.querySelector(`[data-i="${i}"]`), live = document.body.classList.contains('presenting');
+    b.classList.toggle('on', k[3] === 'laser' || k[3] === 'pen' ? TOOL === k[3] : k[3] === 'rec' ? !!_recStart : k[3] === 'present' && live);
+    if (k[3] === 'rec') put(b.firstChild, _recStart ? '⏹ ' + fmtMMSS((Date.now() - _recStart) / 1000) : k[0]);
+    if (k[3] === 'present') put(b.firstChild, live ? '✕ Stop' : k[0]);
+  });
+}
+window.addEventListener('pagehide', () => { if (REMOTE) REMOTE.close(); });
+document.addEventListener('keydown', studioKey);
+function studioKey(e) {
+  const at = ((e.view || window).document || document).activeElement || {};
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(at.tagName)) return;
   if (e.key === 'ArrowRight' || (e.key === ' ' && document.body.classList.contains('presenting'))) { e.preventDefault(); stepSlide(1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); stepSlide(-1); }
   else if (e.key === 'Escape' && document.body.classList.contains('presenting')) togglePresent();
@@ -3375,10 +3486,11 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'c' || e.key === 'C') { e.preventDefault(); clearInk(); }
   else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); undoInk(); }
   else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePresent(); }
+  else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); toggleRemote(); }
   else if (e.key === '[') { e.preventDefault(); togglePane('left'); }
   else if (e.key === ']') { e.preventDefault(); togglePane('right'); }
   else if (e.key === '/') { e.preventDefault(); if ($('cardSearch')) $('cardSearch').focus(); }
-});
+}
 
 async function exportSlidePNG() {
   const s = STATE.slides[STATE.active]; if (!s) return;
@@ -3400,8 +3512,7 @@ async function exportSlidePNG() {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1920, 1080);
   if (backdropNow()) {
     try {
-      const im = new Image(); im.crossOrigin = 'anonymous';
-      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = backdropNow().src; });
+      const im = await mustPic(backdropNow().src);
       ctx.drawImage(im, 0, 0, 1920, 1080);
       const [a, b] = backdropNow().dim, dim = ctx.createLinearGradient(0, 0, 1920, 1080);
       dim.addColorStop(0, `rgba(6,8,14,${a})`); dim.addColorStop(1, `rgba(6,8,14,${b})`);
@@ -3426,8 +3537,7 @@ async function exportSlidePNG() {
       let x = 960 - (row.length * w + (row.length - 1) * gap) / 2;
       for (const c of row) {
         try {
-          const im = new Image(); im.crossOrigin = 'anonymous';
-          await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = c.img; });
+          const im = await mustPic(c.img);
           ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, w * 0.045); ctx.clip(); ctx.drawImage(im, x, y, w, h); ctx.restore();
         } catch (e) {}
         x += w + gap;
@@ -3446,8 +3556,7 @@ async function exportSlidePNG() {
       ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x + w / 2 - 90, 120, 180, 62, 14); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.font = '800 40px Cinzel, Georgia, serif'; ctx.fillText(tag, x + w / 2, 165);
       try {
-        const im = new Image(); im.crossOrigin = 'anonymous';
-        await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = c.img; });
+        const im = await mustPic(c.img);
         ctx.save(); ctx.beginPath(); ctx.roundRect(x, 200, w, h, 22); ctx.clip(); ctx.drawImage(im, x, 200, w, h); ctx.restore();
       } catch (e) {}
       ctx.fillStyle = '#e8edf9'; ctx.font = '700 30px Inter, sans-serif';
@@ -3468,8 +3577,7 @@ async function exportSlidePNG() {
   if (hasCard && s.sc && s.sc.img) {
     try {
       const side = async (src, x, y, w, h, dim) => {
-        const im = new Image(); im.crossOrigin = 'anonymous';
-        await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = src; });
+        const im = await mustPic(src);
         ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 26); ctx.clip(); ctx.drawImage(im, x, y, w, h);
         if (dim) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x, y, w, h); }
         ctx.restore();
@@ -3776,12 +3884,7 @@ async function buildUpgradeSlides() {
 // ---- Thumbnail maker (1280×720, the size YouTube asks for) ----
 const thImages = new Map();
 function thImage(src) {
-  if (!thImages.has(src)) thImages.set(src, new Promise((res, rej) => {
-    const im = new Image();
-    if (!src.startsWith('data:')) im.crossOrigin = 'anonymous';
-    im.onload = () => res(im); im.onerror = () => { thImages.delete(src); rej(new Error(src)); };
-    im.src = src;
-  }));
+  if (!thImages.has(src)) thImages.set(src, mustPic(src).catch(e => { thImages.delete(src); throw e; }));
   return thImages.get(src);
 }
 function thumbCards() {
@@ -3943,7 +4046,7 @@ const C = { gold: '#e6be6c', text: '#e8edf9', soft: '#b5c0dc', muted: '#9aa3be',
 const imgCache = new Map();
 function loadImg(src) { // null when a picture can't be loaded; the slide is drawn without it
   if (!src) return Promise.resolve(null);
-  if (!imgCache.has(src)) imgCache.set(src, new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => { imgCache.delete(src); res(null); }; im.src = src; }));
+  if (!imgCache.has(src)) imgCache.set(src, loadPic(src).then(im => { if (!im) imgCache.delete(src); return im; }));
   return imgCache.get(src);
 }
 function paintBg(x, colors, art, back) {
