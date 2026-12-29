@@ -23,36 +23,43 @@ body { background: var(--bg); color: var(--text); font-family: 'Inter', system-u
 ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(230,190,108,0.48); }
 
-/* Top Studio Command Bar (Figma Slides / Pitch style) */
+/* Top bar: File on the left, the views in the middle, Export and Present on the right */
 .studio-bar {
-  height: 52px; flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px;
-  padding: 0 14px; background: var(--chrome); border-bottom: 1px solid rgba(255,255,255,0.08); z-index: 30;
+  height: 52px; flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px;
+  padding: 0 12px; background: var(--chrome); border-bottom: 1px solid rgba(255,255,255,0.08); z-index: 30;
 }
-.bar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.brand-dot {
-  width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #f1cb77, #b97d22); color: #161005; font-weight: 800; font-size: 0.9rem;
-  box-shadow: 0 4px 12px rgba(230,190,108,0.28);
+.ico { width: 16px; height: 16px; flex: none; }
+.bar-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.brand-dot { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f1cb77, #b97d22); color: #161005; margin-right: 4px; }
+.bar-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.12); margin: 0 4px; flex: none; }
+.bar-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid transparent;
+  background: transparent; color: #d6dcec; font: 600 0.8rem/1 'Inter', system-ui, sans-serif; cursor: pointer; white-space: nowrap;
 }
+.bar-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.bar-btn:focus-visible, .mode-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.bar-btn.outline { border-color: rgba(255,255,255,0.14); }
+.bar-btn.icon { width: 32px; padding: 0; color: var(--muted); }
+.bar-btn.icon.on { background: rgba(230,190,108,0.16); color: #fde68a; }
+.bar-btn.primary { background: var(--gold); color: #161005; font-weight: 700; padding: 0 14px; }
+.bar-btn.primary:hover { filter: brightness(1.08); color: #161005; }
+.split { display: flex; }
+.split .primary { border-radius: 7px 0 0 7px; }
+.split .primary.caret { border-radius: 0 7px 7px 0; padding: 0 6px; border-left: 1px solid rgba(22,16,5,0.3); }
 .title-input {
-  background: transparent !important; border: 1px solid transparent !important; padding: 5px 8px !important;
-  font-weight: 700; font-size: 0.86rem !important; color: #fbf5e6 !important; max-width: 240px; min-width: 110px;
-  border-radius: 7px; transition: border-color 0.14s, background 0.14s;
+  background: transparent !important; border: 1px solid transparent !important; height: 32px; padding: 0 8px !important;
+  font-weight: 600; font-size: 0.86rem !important; color: #fbf5e6 !important; flex: 0 1 240px; width: 240px !important; min-width: 90px;
+  border-radius: 7px; text-overflow: ellipsis;
 }
-.title-input:hover, .title-input:focus { background: rgba(255,255,255,0.05) !important; border-color: rgba(230,190,108,0.35) !important; outline: none; }
+.title-input:hover, .title-input:focus { background: rgba(255,255,255,0.05) !important; border-color: rgba(255,255,255,0.18) !important; outline: none; }
 
-.mode-seg {
-  display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px;
-  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
-}
-.mode-btn {
-  padding: 5px 12px; border-radius: 7px; border: 0; background: transparent; color: var(--muted);
-  font-size: 0.77rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.14s; white-space: nowrap;
-}
+.mode-seg { display: inline-flex; align-self: stretch; align-items: stretch; gap: 4px; }
+.mode-btn { padding: 0 14px; border: 0; border-bottom: 2px solid transparent; border-top: 2px solid transparent; background: transparent; color: var(--muted); font: 600 0.82rem 'Inter', system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
 .mode-btn:hover { color: #fff; }
-.mode-btn.on { background: rgba(230,190,108,0.18); color: #fde68a; box-shadow: inset 0 0 0 1px rgba(230,190,108,0.42); }
+.mode-btn.on { color: #fff; border-bottom-color: var(--gold); }
 
 .bar-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.pane-toggles { display: flex; gap: 2px; }
 .btn {
   padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
   background: rgba(255,255,255,0.05); color: var(--text); font-size: 0.77rem; font-weight: 600;
@@ -75,6 +82,9 @@ body { background: var(--bg); color: var(--text); font-family: 'Inter', system-u
   box-shadow: 0 18px 40px rgba(0,0,0,0.8); flex-direction: column; gap: 3px;
 }
 .menu-pop.open { display: flex; }
+.menu-pop.left { left: 0; right: auto; }
+.menu-pop button kbd { margin-left: auto; font: 500 0.72rem 'Inter', system-ui, sans-serif; color: var(--muted); }
+.menu-pop button.danger { color: #fda4af; }
 .menu-pop button {
   width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px; border: 0; background: transparent;
   color: var(--text); font-size: 0.79rem; font-weight: 600; cursor: pointer; font-family: inherit;
@@ -83,20 +93,24 @@ body { background: var(--bg); color: var(--text); font-family: 'Inter', system-u
 .menu-pop button:hover { background: rgba(255,255,255,0.08); }
 .menu-pop hr { border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 4px 0; }
 
-/* Narrow screens: the top bar wraps onto its own rows instead of piling up */
+/* Narrow screens: the views get their own row */
 @media (max-width: 1100px) {
   .studio-bar { height: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 10px; }
-  .bar-left { flex: 1 1 100%; }
-  .title-input { flex: 1; max-width: none; }
-  .bar-right { flex: 1; flex-wrap: wrap; }
+  .bar-left { flex: 1 1 auto; }
+  .mode-seg { order: 3; flex: 1 1 100%; height: 36px; }
+  .mode-btn { flex: 1; padding: 0 4px; }
 }
 @media (max-width: 920px) {
   /* one column here, so the side-pane switches have nothing to do */
-  #btnToggleLeft, #btnToggleRight { display: none; }
-  .mode-seg { flex: 1 1 100%; }
-  .mode-btn { flex: 1; padding: 8px 4px; }
-  .studio-bar .btn { padding: 8px 10px; }
-  .bar-right { justify-content: space-between; }
+  .pane-toggles, .bar-right .bar-sep { display: none; }
+  .bar-left { flex: 1 1 100%; }
+  .title-input { flex: 1; width: auto !important; }
+  .bar-right { flex: 1 1 100%; justify-content: flex-end; }
+  .bar-btn { height: 40px; }
+  .bar-btn.icon { width: 40px; }
+  /* menus hang from the right edge of the row, so none runs off the screen */
+  .bar-right { position: relative; }
+  .bar-right .menu-wrap:not(.split) { position: static; }
 }
 
 select, input[type="text"], textarea {
@@ -683,36 +697,50 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
 <body>
 <header class="studio-bar">
   <div class="bar-left">
-    <div class="brand-dot" title="Spellslinger Creator Studio">🎬</div>
-    <button class="btn icon-only" id="btnToggleLeft" onclick="togglePane('left')" title="Toggle Slide Filmstrip ([)">◧</button>
-    <input type="text" id="deckTitle" class="title-input" value="Commander Deck Tech" oninput="saveState(); renderSlide();" title="Click to rename presentation">
-    <button class="btn cyan small" onclick="openDeckModal()" title="Load a saved deck, paste a list, or try a sample">📂 Load Deck</button>
+    <div class="brand-dot" title="Spellslinger Creator Studio"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg></div>
+    <div class="menu-wrap">
+      <button class="bar-btn" id="fileMenuBtn" onclick="toggleMenu(event, 'fileMenu')" aria-haspopup="true">File<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
+      <div class="menu-pop left" id="fileMenu">
+        <button onclick="closeExportMenu(); saveProjectFile();">Save project file</button>
+        <button onclick="closeExportMenu(); $('projectFile').click();">Open project file…</button>
+        <hr>
+        <button class="danger" onclick="closeExportMenu(); resetStudio();">Reset Studio (clear all)</button>
+      </div>
+    </div>
+    <span class="bar-sep"></span>
+    <input type="text" id="deckTitle" class="title-input" value="Commander Deck Tech" oninput="saveState(); renderSlide();" title="Click to rename presentation" aria-label="Presentation name">
+    <button class="bar-btn outline" onclick="openDeckModal()" title="Load a saved deck, paste a list, or try a sample"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="12" height="17" rx="2"/><path d="M19 7v13a1.5 1.5 0 0 1-1.5 1.5H9"/></svg>Load deck</button>
   </div>
 
   <div class="mode-seg" role="tablist" aria-label="Studio Workspace Mode">
-    <button type="button" class="mode-btn on" id="modeSlidesBtn" onclick="setWorkspaceMode('slides')">🎬 Slides</button>
-    <button type="button" class="mode-btn" id="modeBoardBtn" onclick="setWorkspaceMode('overview')">🃏 100-Card Board</button>
-    <button type="button" class="mode-btn" id="modeTeleBtn" onclick="setWorkspaceMode('teleprompter')">🎤 Teleprompter</button>
+    <button type="button" class="mode-btn on" id="modeSlidesBtn" onclick="setWorkspaceMode('slides')">Slides</button>
+    <button type="button" class="mode-btn" id="modeBoardBtn" onclick="setWorkspaceMode('overview')">100-Card Board</button>
+    <button type="button" class="mode-btn" id="modeTeleBtn" onclick="setWorkspaceMode('teleprompter')">Teleprompter</button>
   </div>
 
   <div class="bar-right">
-    <button class="btn cyan small" onclick="openCleanStageWindow()" title="Open a chrome-free 16:9 broadcast window for OBS / StreamYard (synced live!)">📡 Pop-Out Stage</button>
-    <button class="btn small" onclick="toggleRemote()" title="A small controls window that floats on top while you present (H). In OBS, record with Window Capture and it stays out of the video.">🎛️ Controls</button>
-    <button class="btn gold small" onclick="togglePresent()" title="Fullscreen 16:9 presentation (P)">▶ Present</button>
+    <div class="pane-toggles">
+      <button class="bar-btn icon" id="btnToggleLeft" onclick="togglePane('left')" title="Show or hide the slide list ([)" aria-label="Show or hide the slide list"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg></button>
+      <button class="bar-btn icon" id="btnToggleRight" onclick="togglePane('right')" title="Show or hide the slide settings (])" aria-label="Show or hide the slide settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></svg></button>
+    </div>
+    <span class="bar-sep"></span>
     <div class="menu-wrap">
-      <button class="btn small" id="exportMenuBtn" onclick="toggleExportMenu(event)">Export ▾</button>
+      <button class="bar-btn outline" id="exportMenuBtn" onclick="toggleExportMenu(event)" aria-haspopup="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>Export<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
       <div class="menu-pop" id="exportMenu">
-        <button onclick="closeExportMenu(); exportSlidePNG();">🖼️ Download 1080p PNG</button>
-        <button onclick="closeExportMenu(); copyYouTubeDesc();">📋 Copy YouTube Chapters &amp; Desc</button>
-        <button onclick="closeExportMenu(); openThumbMaker();">🎯 Make Thumbnail (1280×720)</button>
-        <hr>
-        <button onclick="closeExportMenu(); saveProjectFile();">💾 Save Project File</button>
-        <button onclick="closeExportMenu(); $('projectFile').click();">📂 Open Project File</button>
-        <hr>
-        <button onclick="closeExportMenu(); resetStudio();" style="color:#fda4af;">🗑️ Reset Studio (Clear All)</button>
+        <button onclick="closeExportMenu(); exportSlidePNG();">This slide as a 1080p PNG</button>
+        <button onclick="closeExportMenu(); openThumbMaker();">Thumbnail (1280×720)…</button>
+        <button onclick="closeExportMenu(); copyYouTubeDesc();">Copy YouTube chapters and description</button>
       </div>
     </div>
-    <button class="btn icon-only" id="btnToggleRight" onclick="togglePane('right')" title="Toggle Slide Inspector (])">◨</button>
+    <div class="menu-wrap split">
+      <button class="bar-btn primary" id="btnPresent" onclick="togglePresent()" title="Fullscreen 16:9 presentation (P)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M8 5.5v13l11-6.5z"/></svg>Present</button>
+      <button class="bar-btn primary caret" id="presentMenuBtn" onclick="toggleMenu(event, 'presentMenu')" title="More ways to present" aria-label="More ways to present" aria-haspopup="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
+      <div class="menu-pop" id="presentMenu">
+        <button onclick="closeExportMenu(); togglePresent();"><span>Present full screen</span><kbd>P</kbd></button>
+        <button onclick="closeExportMenu(); openCleanStageWindow();" title="A clean 16:9 window for OBS or StreamYard, kept in step"><span>Pop-out stage for OBS</span></button>
+        <button onclick="closeExportMenu(); toggleRemote();" title="A small controls window that floats on top while you present"><span>Floating controls</span><kbd>H</kbd></button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -3060,7 +3088,7 @@ function renderSlide() {
   if (!s) {
     stage.innerHTML = `<div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.4cqi;">
       <h2 style="font-family:'Cinzel',serif;font-size:2.7cqi;color:var(--gold);">Spellslinger Creator Studio</h2>
-      <p style="color:var(--muted);max-width:52ch;font-size:1.38cqi;line-height:1.5;">Click <b>📂 Load Deck</b> in the top bar to generate a 1-click Commander Deck Tech, or search any card on the left to build a custom Top-5 breakdown.</p>
+      <p style="color:var(--muted);max-width:52ch;font-size:1.38cqi;line-height:1.5;">Click <b>Load deck</b> in the top bar to generate a 1-click Commander Deck Tech, or search any card on the left to build a custom Top-5 breakdown.</p>
     </div>`;
     broadcastStage();
     if (document.body.classList.contains('mode-teleprompter')) renderTeleprompter();
@@ -3316,8 +3344,10 @@ function setInspectorTab(tab) {
 }
 function openDeckModal() { refreshSavedDecks(); $('deckModal').classList.add('open'); }
 function closeDeckModal() { $('deckModal').classList.remove('open'); }
-function toggleExportMenu(ev) { if (ev) ev.stopPropagation(); $('exportMenu').classList.toggle('open'); }
-function closeExportMenu() { if ($('exportMenu')) $('exportMenu').classList.remove('open'); }
+function toggleMenu(ev, id) { if (ev) ev.stopPropagation(); const open = !$(id).classList.contains('open'); closeExportMenu(); $(id).classList.toggle('open', open); }
+function toggleExportMenu(ev) { toggleMenu(ev, 'exportMenu'); }
+function closeExportMenu() { document.querySelectorAll('.studio-bar .menu-pop.open').forEach(m => m.classList.remove('open')); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeExportMenu(); });
 document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) closeExportMenu(); });
 
 // ---- Backgrounds. The pictures are listed in spellslinger/data/studio-backgrounds.json, written by tools/add_backgrounds.py ----
