@@ -142,6 +142,17 @@ const COMBOS = { container: { json_dict: { cardlists: [
     ok('saved slides that only repeated the card get the new notes, typed ones stay', await fr.evaluate(() => /5 damage is 5 cards/.test(STATE.slides[0].good) && STATE.slides[1].good === 'Mine' && STATE.slides[1].why === 'old'));
     ok('downsides stand out on the slide and in the script', await fr.evaluate(() => document.querySelectorAll('.point-box li.warn').length >= 2 && /The downside\? Sorcery speed/.test(defaultScriptForSlide(STATE.slides[0]))), await fr.evaluate(() => defaultScriptForSlide(STATE.slides[0])));
     await page.waitForTimeout(300); await (await fr.$('#slideStage')).screenshot({ path: OUT('decktech-notes.png') });
+    // Second pass (2026-12-29): cards that used to show their own text
+    const SPRY = { name: 'Spry and Mighty', type: 'Sorcery', mana: '{4}{G}', cmc: 5, oracle: "Choose exactly two creatures you control. You draw X cards and the chosen creatures get +X/+X and gain trample until end of turn, where X is the difference between the chosen creatures' powers.", img: 'x', artist: 'y', usd: 0.26, colors: ['G'] };
+    nt = await notes(SPRY);
+    ok('Spry and Mighty: the ceiling, the pair it wants and both ways it fails', /X is 7/.test(nt.good) && !/Choose exactly/.test(nt.good) && /tiny creature and one giant/.test(nt.why) && /Equal power gives you nothing/.test(nt.why) && /fewer than two creatures/.test(nt.why) && /doesn't target/.test(nt.why), nt);
+    await fr.evaluate(c => { STATE.slides = [{ kind: 'card', id: 1, sc: c, group: 'g', rank: '#1', title: '', _enriched: true, edh: { numDecks: 18348, potentialDecks: 3131254, pct: 0.6 }, headL: '✨ What It Does', headR: HEAD_FIT, why: 'In 18,348 decks on EDHREC.', good: cardTextBullets(c.oracle).join('\n') }]; STATE.active = 0; STATE.slides.forEach(upgradeOldNotes); renderAll(); }, SPRY);
+    ok('a saved slide still showing the card text is redone', await fr.evaluate(() => /X is 7/.test(STATE.slides[0].good) && /Why It's Good/.test(STATE.slides[0].headL)));
+    await page.waitForTimeout(300); await (await fr.$('#slideStage')).screenshot({ path: OUT('decktech-notes-spry.png') });
+    nt = await notes({ name: 'Mox Opal', type: 'Legendary Artifact', mana: '{0}', cmc: 0, oracle: 'Metalcraft — {T}: Add one mana of any color. Activate only if you control three or more artifacts.' });
+    ok('mana with a condition is not called free', !/pays for itself|Free mana/.test(nt.good), nt.good);
+    nt = await notes({ name: 'Mondrak, Glory Dominus', type: 'Legendary Creature — Phyrexian Horror', mana: '{2}{W}{W}', cmc: 4, power: '4', toughness: '4', oracle: 'If one or more tokens would be created under your control, twice that many of those tokens are created instead.' });
+    ok('a creature is never said to do nothing by itself', /tokens/.test(nt.good) && !/nothing by itself/.test(nt.why), nt);
     await page.selectOption('#csDeckPick', '2'); await page.click('#csTechBtn'); await page.waitForTimeout(150);
     ok('a deck without a commander is refused with a reason', /no commander/.test(await page.evaluate(() => document.body.textContent)));
     await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(200);

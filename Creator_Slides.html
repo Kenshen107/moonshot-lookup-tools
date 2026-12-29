@@ -1200,7 +1200,8 @@ function cardNoteFacts(sc) {
   const names = [name, name.split(',')[0]].filter((n, i, a) => n.length > 2 && a.indexOf(n) === i);
   names.forEach(n => { raw = raw.split(n).join('~'); });
   const low = raw.toLowerCase(), quoted = (low.match(/"[^"]*"/g) || []).join('\n');
-  const t = low.replace(/"[^"]*"/g, '""').replace(/\bthis (creature|artifact|enchantment|land|aura|equipment|vehicle|permanent|spell|card|saga|class|spacecraft|planeswalker)\b/g, '~');
+  const t = low.replace(/"[^"]*"/g, '""').replace(/\bthis (creature|artifact|enchantment|land|aura|equipment|vehicle|permanent|spell|card|saga|class|spacecraft|planeswalker)\b/g, '~')
+    .replace(/^(?![ivx, ]+ — )(?!max speed)[a-z' -]{4,30} — (?!\{t\}: add)/gm, ''); // Ability words (Landfall, Metalcraft...) mean nothing by themselves
   const lines = t.split('\n').map(l => l.trim()).filter(Boolean), is = w => new RegExp('\\b' + w + '\\b').test(type);
   const kw = new Set(); lines.forEach(l => { const p = l.split(/[,;] /); if (p.every(x => NOTE_KW.test(x))) p.forEach(x => kw.add(x.replace(/^(ward|protection|toxic|annihilator).*/, '$1'))); });
   const spell = is('instant') || is('sorcery'), cost = String(sc.mana || '').split('//')[0];
@@ -1320,7 +1321,7 @@ function cardNotes(sc) {
   }
   if (has(/(?:you |, |^|\n|: |then )create (?:a|two|three|four|x|\d+|that many)[^.]*treasure token/)) G(6, 'Treasures save mana for a big turn and can make any color.');
   if ((m = t.match(/([a-z ,]*?)spells you cast cost \{(\d+)\} less/)) && !/this|~/.test(m[1])) { const w = m[1].trim().split(/[.\n]/).pop().trim(); G(9, `Makes ${w ? 'every ' + w.replace(/^each /, '') + ' spell' : 'everything you cast'} ${m[2]} cheaper. The more you cast in a turn, the more it saves.`); if (w) F(7, `Wants a deck full of ${w} spells.`); }
-  if (f.spell && (m = t.match(/^add ((?:\{[wubrgc]\})+)/)) && m[1].length / 3 > N) { G(9, `Turns ${N} mana into ${m[1].length / 3} for one explosive turn.`); C(7, 'One use only. If the big play gets stopped, you\'re down a card.'); }
+  if (f.spell && (m = t.match(/^add ((?:\{[wubrgc]\})+)/m)) && m[1].length / 3 > N) { G(9, `Turns ${N} mana into ${m[1].length / 3} for one explosive turn.`); C(7, 'One use only. If the big play gets stopped, you\'re down a card.'); }
   if ((m = t.match(/spells of the chosen type cost \{(\d+)\} less/))) { G(9, `Every spell of the type you pick costs ${m[1]} less.`); F(7, 'Made for decks built around one creature type.'); }
   if (has(/you may play (?:an|two|three|any number of) additional lands?/)) { G(8, 'More than one land a turn: faster mana and more landfall triggers.'); C(6, 'Only helps while you have extra lands in hand, so pair it with card draw.'); }
   if (has(/whenever (?:a|one or more) lands? (?:you control )?enters?(?: the battlefield)?(?: under your control)?/) && !f.land) F(7, 'Fetch lands and extra land drops set it off more than once a turn.');
@@ -1434,6 +1435,151 @@ function cardNotes(sc) {
     if (adds.length === 1 && /^(\{c\})+$/.test(adds[0]) && !/\{t\}[^\n]*: add (?!\{c\})/.test(t)) C(5, 'Only makes colorless mana, so don\'t play too many in a deck with several colors.');
     if (has(/~ deals \d+ damage to you/)) C(6, 'It hurts you when you use it, so keep an eye on your life.');
   }
+  // --- Second pass: wordings that used to fall back to the card's own text (2026-12-29) ---
+  // A pair of creatures whose power difference is the payoff (Spry and Mighty)
+  if (f.spell && has(/difference between the chosen creatures' powers/)) {
+    G(10, 'Huge ceiling: pair a 1-power creature with an 8-power one and X is 7. That\'s 7 cards and +7/+7 on both.');
+    if (/trample/.test(t)) G(9, 'In that example, if both can attack, that\'s an 8-power and a 15-power trampler. Chump blockers barely help.');
+    G(7, 'The toughness boost helps both creatures survive the fight too.');
+    F(9, 'Wants one tiny creature and one giant: a mana creature or token next to your biggest threat.');
+    C(10, 'Two ways to fail: you need two creatures, and their powers must be far apart. Equal power gives you nothing.');
+    C(9, 'If removal leaves you with fewer than two creatures, it does nothing. It doesn\'t target, so a third creature is good insurance.');
+    if (f.sorcery) C(8, 'Sorcery speed: cast it before you attack, so opponents see it coming.');
+  }
+  // Wheels
+  if (has(/each player (?:discards (?:their hand|all the cards in their hand)|shuffles (?:their hand|the cards from their hand))[^.]*draws/)) {
+    G(9, `${/draws seven cards/.test(t) ? 'Seven new cards for you, and' : 'A new hand for you, and'} everyone else loses the hand they were saving.`);
+    F(8, 'Best when your hand is nearly empty and theirs are full.'); C(8, 'Every opponent gets a new hand too, and it might be better than their old one.');
+  }
+  // Card selection
+  if (f.spell && !f.modal && N <= 2 && has(/scry \d+, then draw a card|(?:^|\n)draw a card\. scry \d+/)) { G(8, 'Cheap and smooth: it replaces itself and helps you find what you need next.'); F(5, 'Good with anything that rewards casting lots of spells.'); }
+  if (f.spell && (m = t.match(/(?:look at|reveal) the top (two|three|four|five|six|seven|eight|ten|x) cards of your library[^]*?put (one|two|three|all) (?:of them |[^.]*?)into your hand/)) && noteN(m[1]) && !has(/\bpiles?\b/)) G(8, m[2] === 'all' ? `Digs ${m[1]} cards deep, and it can put several cards in your hand.` : `Digs ${m[1]} cards deep and you keep the best ${m[2] === 'one' ? 'one' : m[2]}.`);
+  if (f.spell && !f.modal && (m = t.match(/target player draws (two|three|four|x) cards/))) {
+    G(9, m[1] === 'x' ? 'One card can refill your hand.' : `${m[1][0].toUpperCase() + m[1].slice(1)} cards for one card.`);
+    if (/draws (?:two|three|four|x) cards and loses/.test(t)) { C(7, 'You lose life for the cards when you use it on yourself.'); G(5, 'It can target anyone, so it can also take an opponent\'s last points of life.'); }
+  }
+  if (f.spell && has(/you draw x cards and (?:you )?lose x life/)) { G(9, 'Several cards for one card.'); C(7, 'You pay life for each card.'); }
+  if (f.spell && !f.modal && (m = t.match(/you may discard [^.]*\. if you do, draw (two|three) cards/))) G(7, `Turns a card you don't need into ${m[1]} new ones.`);
+  if (f.spell && has(/you may cast (?:the exiled card|that card|any number of spells|a spell|it|them|the copies)[^.]*without paying (?:its|their) mana costs?/)) G(8, 'Free spells: you skip the mana cost, so the more expensive the card, the better the deal.');
+  // Burst mana
+  if (f.spell && (m = t.match(/(?:^|\n)add \{[wubrgc]\} for each ([^.]*)/))) { G(9, `A burst of mana with no fixed limit. It counts ${m[1].replace(/^(?!the )([a-z-]+ )?(creature|land|card|goblin)\b/, (x, a, b) => (a || '') + b + 's')}.`.replace(/\bcontrols?\b/, w => w)); C(7, 'One use only, so have something big to spend it on.'); }
+  // Graveyards
+  if (!f.modal && has(/(?:return|put) (?:all|each|any number of) [^.]*cards?\b[^.]*graveyards?[^.]*(?:to|onto) the battlefield/)) {
+    G(10, 'Brings back a whole pile of permanents at once, for one card.'); C(8, 'Needs a full graveyard, and one piece of graveyard hate can ruin it.');
+    F(8, 'Loves anything that fills the graveyard first: mill, discard and sacrifice.'); if (has(/under their owners' control/)) C(9, 'Every player gets theirs back, not only you.');
+  }
+  if (has(/each player exiles all creature cards from their graveyard, then sacrifices all creatures/)) { G(10, 'Swaps every board with its graveyard: a board wipe and mass reanimation in one card.'); F(8, 'Best when your graveyard holds better creatures than your board.'); C(8, 'Every other player gets their dead creatures back too.'); }
+  if (has(/exile (?:target player's|target opponent's|all opponents'|each opponent's|all) graveyards?/)) { G(7, 'Wipes out a graveyard, which stops reanimation and recursion decks.'); }
+  if (has(/you may play lands (?:and cast [^.]*)?from your graveyard/)) { G(8, 'Lands in your graveyard act like extra cards in hand.'); F(8, 'Great with fetch lands and other lands that sacrifice themselves.'); }
+  if (has(/you may cast [^.]*from your graveyard/) && perm && !has(/you may cast ~ from your graveyard/)) { G(8, 'Lets you cast from your graveyard, so used cards count as extra cards.'); C(6, 'Graveyard hate shuts it off.'); }
+  if (has(/you may cast ~ from your graveyard/)) { G(8, 'You can cast it again from the graveyard, so removal rarely gets rid of it for good.'); F(6, 'Good to sacrifice, since you can get it back.'); }
+  // Sweepers in other words
+  if (f.spell && has(/target creature you control deals damage equal to its power to each other creature/)) { G(10, 'Your biggest creature becomes a board wipe, and it survives.'); if (/each opponent/.test(t)) G(9, 'It hits every opponent for the same amount, so a big enough creature can end the game.'); C(8, 'It hits your other creatures too.'); C(9, 'All your eggs in one basket: remove that creature in response and nothing happens.'); }
+  else if (f.spell && has(/target creature you control deals damage equal to its power to (?:up to one )?(?:another )?target/)) { G(8, 'Your creature hits theirs and takes no damage back.'); C(7, 'Needs a big enough creature of your own. If it\'s removed in response, no damage is dealt.'); }
+  if (f.spell && has(/target creature you control fights|fights (?:up to one )?(?:another )?target creature/)) { G(7, 'Turns your biggest creature into removal.'); C(7, 'In a fight both creatures deal damage, so yours can die too.'); }
+  if (f.spell && (m = t.match(/(?:destroy|exile) each ([^.]*)/)) && !/graveyard|you control|\bcards?\b|votes/.test(m[1])) { G(9, 'One card can answer several permanents at once.'); if (!/don't control|opponents? control/.test(m[1])) C(8, 'It hits your side too if your cards fit the description.'); }
+  if (f.spell && has(/each permanent with the most votes/)) { G(9, 'It never targets, so hexproof and ward can\'t save anything.'); G(8, 'Exile gets around indestructible and "when this dies" triggers.'); C(6, 'Other players vote too, so your pick isn\'t guaranteed to be the only one that goes.'); }
+  if (f.spell && has(/each player sacrifices/)) { G(8, 'It makes players sacrifice, so hexproof and indestructible don\'t help.'); F(7, 'Best when you have a token to give up, or little on your own board.'); }
+  if (f.spell && !f.modal && has(/target (?:player|opponent) sacrifices/)) { G(8, 'It makes them sacrifice, so hexproof and indestructible creatures aren\'t safe.'); C(7, 'They choose what to give up, so it\'s weak against a board full of tokens.'); }
+  if (f.spell && !f.modal && (m = t.match(/return (all|each) ([^.]*) to (?:its|their) owners?'s? hands?/)) && !/you control|graveyard/.test(m[2])) { G(9, 'Clears a lot off the board at once, even things that can\'t be destroyed. Tokens are gone for good.'); C(7, 'It\'s temporary: they can cast everything again.'); if (/^(?:creatures|nonland permanents|permanents)$/.test(m[2].trim())) C(8, 'Your own go back to your hand too.'); }
+  if (f.spell && has(/aren't of the chosen type/)) { G(9, 'In a deck built around one creature type it\'s one-sided: your team stays.'); C(6, 'Another player\'s creatures of the same type are safe too.'); }
+  // Copies
+  if (f.spell && !f.modal && (m = t.match(/tokens? that's a copy of (?:up to one )?(target )?([^.,]*)/)) && !/^(?:it|~|that)\b/.test(m[2])) {
+    G(9, `A second copy of ${/you control/.test(m[2]) ? 'the best thing you have' : 'the best thing you can point at'}. If it does something when it enters, you get that again.`);
+    if (has(/(?:sacrifice|exile) (?:it|those tokens|the token|that token|them|this token) at|at the beginning of the (?:next )?end step, (?:sacrifice|exile)/) || /at the beginning of the end step, exile/.test(f.quoted)) C(7, 'The copy only stays for the turn.');
+    C(6, 'It\'s only as good as what\'s there to copy.');
+  }
+  // Politics, counters, turns, hands
+  if (has(/\bgoad\b/)) { G(8, 'Goaded creatures have to attack, and they have to attack someone other than you if they can.'); if (f.spell) F(6, 'Best at a full table, where your opponents end up hitting each other.'); C(5, 'With only one opponent left, goaded creatures can still come at you.'); }
+  if (has(/\bproliferate\b/)) { G(8, 'Grows every counter you want at once: +1/+1 counters, planeswalker loyalty, poison on opponents and more.'); C(6, 'Proliferate does nothing until there are counters around.'); }
+  if (f.spell && has(/takes (?:an|two) extra turns?/)) G(10, /two extra/.test(t) ? 'Two extra turns in a row: two more draws, land drops and attacks.' : 'A full extra turn: another draw, another land, another attack.');
+  if (f.spell && has(/target (?:player|opponent) reveals their hand[^]*?discards? (?:that|those) cards?/)) { G(8, 'Takes the card you fear most before they can cast it, and you see the rest of their hand.'); C(7, 'It only deals with one opponent, and it can miss late in the game when hands are empty.'); }
+  if (has(/search target opponent's library for/)) { G(9, 'You get to use one of the best cards in someone else\'s deck.'); C(6, 'It depends on what that player brought, so pick your victim well.'); }
+  if (f.spell && has(/gain control of (?:them|all|each|it)\b|for each player[^.]*gain control/) && !has(/gain control of target/)) { G(9, 'Takes the blockers away and turns them into your attackers.'); if (has(/until end of turn/)) C(7, 'You only borrow them for the turn.'); }
+  if (f.spell && !f.modal && has(/put (?:a|one|two|three|x) \+1\/\+1 counters? on each creature you control/)) { G(8, 'Counters stay, so the whole team is bigger for good, not only this turn.'); F(7, 'Rewards going wide: tokens and lots of cheap creatures.'); C(7, 'Does nothing without creatures on the board.'); }
+  if (has(/target player mills half/)) { G(8, 'It takes half of what\'s left, so it\'s at its biggest early on.'); F(7, 'For decks that win by emptying libraries, or that use what lands in the graveyard.'); C(7, 'It can never finish a library off by itself.'); }
+  if (f.spell && (m = t.match(/deals (\d+|x) damage to each player/))) { G(7, 'Hits every opponent at once, with no attacking and no blockers.'); C(8, 'You take the damage too.'); }
+  if (f.spell && !f.modal && has(/create [^.]*tokens? for each/)) { G(8, 'It scales with the board, so later in the game it can make a crowd.'); }
+  if (!f.land && !f.modal && has(/search your library for (?:a|an) [^.]*\bland card[^.]*into your hand/)) G(7, has(/for a land card/) ? 'Finds any land in your deck, including the ones with powerful abilities.' : 'Makes sure you hit your next land drop.');
+  if (f.spell && f.sorcery && has(/exile target creature you control, then return/)) { G(8, 'Uses a creature\'s "when this enters" ability a second time.'); F(7, 'Best with creatures that do something when they enter.'); }
+  if (f.spell && has(/additional lands? this turn/) && !good.some(x => /More than one land/.test(x.s))) { G(8, 'Dumps extra lands from your hand for a big jump in mana.'); C(6, 'Only helps with extra lands in hand.'); }
+  if (!f.cost && (m = t.match(/(?:^|\n)suspend (\d+)/))) C(8, `You can't cast it the normal way. With suspend you wait ${m[1]} of your turns for it.`);
+  if (!/transform/.test(t) && /\/\/[^/]*\bland\b/i.test(String(sc.type || '')) !== f.land && /\/\//.test(String(sc.type || ''))) G(6, 'A land and a spell on one card, so it\'s rarely stuck in your hand.');
+  // --- Permanents ---
+  const alone = !f.creature && !f.pw && !f.land && f.lines.length < 3 && !/:/.test(t); // no body and no ability of its own
+  if (f.artifact && !f.creature && (m = t.match(/(?:^|\n)\{1\}, \{t\}: add \{[wubrg]\}\{[wubrg]\}/))) { G(9, 'Puts you one mana ahead each turn and fixes two colors.'); C(6, 'Needs 1 mana to work, so it can\'t start from nothing.'); }
+  if (f.land && has(/\{[wubrg]\/[wubrg]\}, \{t\}: add/)) { G(8, 'Turns one mana of either color into two, in whatever mix you need.'); C(5, 'On its own it only makes colorless.'); }
+  if ((m = t.match(/each land is a (swamp|forest|plains|island|mountain) in addition/))) { G(9, `Every one of your lands can tap for ${{ swamp: 'black', forest: 'green', plains: 'white', island: 'blue', mountain: 'red' }[m[1]]} mana.`); C(6, 'It works for everyone\'s lands, not only yours.'); }
+  if (has(/you have no maximum hand size/)) { G(6, 'You never have to discard down to seven.'); F(6, 'Goes with big card draw.'); }
+  if (f.land && f.artifact) { G(7, 'A land that counts as an artifact, for anything that cares about artifacts.'); if (!f.kw.has('indestructible')) C(6, 'Artifact removal can take out your land.'); }
+  if (perm && has(/\{t\}, sacrifice ~: add/) && !f.land && !f.creature && !has(/draw a|\{t\}: add/)) { G(8, 'A burst of mana that can put a big play a turn ahead.'); C(7, 'One use only: you spend a whole card on it.'); }
+  if (f.land && has(/\{t\}, pay 1 life: add one mana of any color/) && !has(/spend this mana only/)) { G(8, 'Any color you need, from one land.'); C(6, 'Every colored mana costs you 1 life.'); }
+  if ((m = t.match(/(?:^|\n)(?:\{[^:\n]*: )add \{([wubrgc])\} for each ([^.\n]*)/)) && perm) { G(9, 'Can make far more than one mana, and it grows as the game goes on.'); C(6, f.land && /creatures? you control/.test(m[2]) ? 'Makes nothing on an empty board.' : 'Slow at first: it needs a setup before it beats a normal mana source.'); }
+  if (has(/tokens? would be created|would create (?:one or more|a)[^.]*tokens?/) && perm) { G(9, 'Whenever you\'d make the tokens it names, you get more of them.'); F(8, 'Built for token decks. The more often you make tokens, the better.'); if (alone) C(6, 'Does nothing by itself.'); }
+  if (has(/\+1\/\+1 counters would be put on/) && perm) { G(9, 'Every time you add +1/+1 counters, you get extra.'); F(8, 'Built for +1/+1 counter decks.'); if (alone) C(6, 'Does nothing by itself.'); }
+  if (has(/triggers an additional time/)) { G(9, 'You get those triggered abilities twice, so every card that has one is worth more.'); F(8, 'The more of those triggers your deck has, the better it gets.'); if (alone) C(6, 'Does nothing by itself.'); }
+  if ((m = t.match(/untap all ([a-z ]*?)you control during each other player's untap step/))) { const w = /permanents/.test(m[1]) ? 'everything' : 'your ' + m[1].trim(); G(10, `Use ${w} on your turn, then again on every other player's turn.`); F(8, 'Wants flash, instants and tap abilities to use on other turns.'); }
+  if (has(/at the beginning of your end step, untap all lands you control/)) { G(9, 'Spend all your mana on your turn and still have it on everyone else\'s.'); F(8, 'Wants instants, flash and abilities you can use on other turns.'); }
+  if (perm && has(/you may (?:play lands and )?(?:cast|play) [^.]*from the top of your library/)) G(8, 'The top of your library acts like an extra card in hand, so you keep going when your hand is empty.');
+  if (has(/whenever you gain life, (?:target|each) opponent loses that much life/)) { G(9, 'Turns every bit of life you gain into damage.'); F(8, 'Wants lifelink and steady life gain.'); C(5, 'Does nothing until you gain life.'); }
+  if (has(/whenever an opponent loses life, you gain that much life/)) { G(9, 'Every point an opponent loses, from any source, comes to you.'); F(8, 'Pairs with drain effects and big attacks.'); }
+  if (has(/whenever enchanted (?:land|forest|swamp|plains|island|mountain) is tapped for mana/)) { G(8, N <= 2 ? 'Early ramp. Put it on an untapped land and you get a mana back right away.' : 'Ramp that stays: extra mana every time that land taps.'); C(6, 'If that land goes, you lose this too.'); }
+  if (perm && (m = t.match(/whenever you cast (?!~)[^.\n]*, (?:you )?(?:may )?(?:gain \d+ life and )?draw a card/)) && !good.some(x => /^A card each|^Draws cards again/.test(x.s))) { G(9, 'Replaces every one of those spells with a new card, for as long as it stays out.'); F(8, 'Wants a deck full of the spells it counts.'); }
+  if (perm && !good.some(x => /cheaper|costs \d+ less/.test(x.s)) && (m = t.match(/[^.\n]*spells? (?:you cast|of the chosen type)[^.]*? costs? \{(\d+)\} less/)) && !/\b(?:first|next)\b/.test(m[0])) { G(9, `Takes ${m[1]} off each of those spells, so you can cast more in a turn.`); F(7, 'Wants a deck full of the spells it helps.'); }
+  if (has(/activated abilities of [^.]*cost \{\d+\} less/)) { G(9, 'Makes abilities cheaper, so you can use them more times a turn.'); C(6, 'Needs creatures with abilities worth using.'); }
+  if (f.aura && has(/loses all (?:other )?(?:card types and )?abilities/)) { G(9, 'Shuts a creature down without killing it, so "when this dies" abilities never happen.'); F(8, 'Great on a commander: it stays stuck on the battlefield instead of going back to the command zone.'); C(6, 'Remove the Aura and the creature is back to normal.'); }
+  if (has(/(?:creatures|artifacts)[^.]*your opponents control enter tapped/)) G(7, 'Slows opponents down: no surprise blockers and no hasty attackers.');
+  if (/\{t\}: add/.test(f.quoted) && has(/creatures you control have ""/)) { G(9, 'Every creature becomes a mana maker, so tokens and small creatures pay for big spells.'); C(6, 'Creatures without haste can\'t tap the turn they arrive.'); }
+  if (has(/deals? (?:double|triple) that (?:much )?damage|deals? that much damage plus/)) { G(9, 'Every source it covers hits harder, so games end sooner.'); C(6, 'It needs other sources of damage to matter.'); }
+  if (has(/if you would draw a card[^.]*draw two cards instead/)) { G(9, 'Doubles the extra cards you draw.'); C(6, 'Your normal draw for the turn isn\'t doubled, so you need other card draw.'); }
+  if (has(/if you would gain life[^.]*(?:twice|plus)/)) { G(8, 'Every bit of life you gain is worth more.'); F(6, 'Wants steady life gain.'); }
+  if (perm && !f.modal && has(/(?:equipped|enchanted) creature gets \+\d+\/\+\d+ for each/)) G(8, 'The bonus has no fixed limit, so late in the game one hit can be enough.');
+  if (perm && !has(/sacrifice ~/) && has(/:[^:\n]*target creature you control gains (?:protection|hexproof|shroud|indestructible)/)) G(8, 'Keep it ready and you can save a creature from removal again and again.');
+  if (perm && has(/whenever [^.]*creature[^.]*enters[^.]*, (?:it|that creature|you may have it) deals? damage equal to its power/)) { G(9, 'Every creature you play hits something as it arrives.'); F(8, 'Wants big creatures, and tokens still add up.'); }
+  if (perm && has(/you may cast spells from your hand without paying/)) G(10, 'Your whole hand is free.');
+  if (perm && has(/exile (?:up to one )?(?:another )?target [^.]*you control, then return that card/)) { G(8, 'Reuses "when this enters" abilities over and over.'); F(8, 'Best with permanents that do something when they enter.'); }
+  if (perm && has(/creatures you control with [^.]*can't be blocked(?:\.|$)/m)) G(8, 'Your damage gets through no matter how many blockers they have.');
+  if (perm && !f.creature && !f.land && has(/creatures? (?:tokens )?(?:you control )?of the chosen (?:type|color)[^.]*get \+/)) { G(8, 'Makes your whole tribe bigger.'.replace('tribe', 'chosen group')); C(7, 'Does nothing without those creatures on the board.'); }
+  const full = String(sc.type || '');
+  if (f.land && /land[^/]*\/\/[^/]*\bland\b/i.test(full) && !/transform/.test(t)) { G(8, 'Pick whichever of the two colors you need as you play it, and it comes in untapped.'); C(6, 'Once it\'s down, you\'re locked into that color.'); }
+  if (f.land && has(/ or one mana of the chosen color/)) G(7, 'Fixes two colors, and you choose the second one.');
+  if (f.land && has(/when ~ enters, sacrifice it\. when you do, search your library for a basic/)) { G(8, 'Turns into the basic land you\'re missing.'); F(6, 'Good with landfall: two lands enter, and one goes to the graveyard.'); C(5, 'The land comes in tapped.'); }
+  if (/\/\/[^/]*adventure/i.test(full) && !f.land) G(7, 'Two cards in one: cast the Adventure first, then the other half later.');
+  if (has(/~ (?:enters|becomes) prepared/)) G(8, 'It brings a spell along with it, so one card does two jobs.');
+  if (perm && has(/whenever [^.]*(?:, | and |, then )(?:you )?(?:add (?:\{|one mana|an additional)|create (?:a|x|that many) (?:gold|treasure) tokens?)/) && !f.aura) G(8, 'Keeps giving you extra mana for as long as it stays out.');
+  if (perm && has(/whenever an opponent [^.]*(?:they lose|that player loses|damage to them|damage to that player)/)) G(8, 'Costs opponents life for things they were going to do anyway, with no attacking.');
+  if (perm && has(/whenever [^.,]*creature you control dies, [^.]*\bdraw a card/) && !good.some(x => /^A card each/.test(x.s))) G(9, 'Every creature you lose turns into a card, so board wipes hurt you less.');
+  if ((f.aura || f.equipment) && has(/(?:enchanted|equipped) creature (?:gets \+\d+\/\+\d+ and has [^.\n]*(?:trample|flying|menace)|can't be blocked\.)/)) G(8, 'Makes a creature much harder to block, so its damage gets through.');
+  if (has(/you may put (?:a|any number of|up to \w+) (?!lands?\b|basic)[^.]*?cards?[^.]*from (?:among them|your hand) onto the battlefield/)) { G(9, 'Cheats on mana: cards land on the battlefield without you paying for them.'); F(8, 'The more expensive the card you put in, the better the deal.'); }
+  if (has(/you may put a (?:basic )?land card from your hand onto the battlefield/)) { G(8, 'Gets extra lands out faster than one a turn.'); C(6, 'Only helps while you have lands in hand.'); }
+  if (!f.modal && has(/return (?:a|the chosen|that many) (?:creature |permanent )?cards?[^.]*(?:from your graveyard )?to the battlefield|put (?:a creature card from a graveyard|those cards) onto the battlefield under your control/) && has(/graveyard/)) { G(9, 'Skips the mana cost: whatever you bring back lands straight on the battlefield.'); C(7, 'Needs something good in a graveyard first.'); }
+  if (perm && !f.land && has(/: untap (?:another )?target (?:creature|permanent|artifact|forest|land)/)) G(7, 'Lets you use your best mana maker or tap ability twice.');
+  if (perm && has(/whenever you cast [^.]*, (?:you may )?(?:pay [^.]*\. if you do, )?copy (?:that spell|it)/)) G(9, 'Two spells for the price of one, for as long as it stays out.');
+  if (has(/each player draws|each player's draw step[^.]*draws? an additional card/)) G(6, 'You get the extra cards too, so it keeps your hand full.');
+  if (f.creature && has(/annihilator \d/)) G(9, 'Annihilator: just attacking makes the defending player sacrifice permanents, blocked or not.');
+  // Instants that used to say only that they are instants
+  if (f.spell && !f.modal) {
+    const one = t.match(/(?:target (?:creature|permanent|artifact|artifact or creature)[^.]*|\bit) gains? ([^.]*(?:hexproof|indestructible|protection from)[^.]*)/);
+    if (one && f.instant) { const h = /hexproof|protection from/.test(one[1]), i = /indestructible/.test(one[1]); G(9, h && i ? 'Saves your best permanent from targeted removal and from "destroy" board wipes.' : h ? 'Makes a removal spell miss: cast it in response, and the target is no longer legal.'.replace(', and the target is no longer legal', /protection from/.test(one[1]) && !/hexproof/.test(one[1]) ? ' and name its color' : ', and it has no legal target') : 'Saves a creature from damage and "destroy" effects.'); if (!h) C(5, 'It doesn\'t stop exile, bounce or sacrifice.'); F(6, 'Keep the mana open when your most important creature is out.'); }
+    if (has(/put (?:a|two) \+1\/\+1 counters? on target creature/)) G(5, 'The +1/+1 counter stays after the turn ends.');
+    if (has(/prevent all combat damage that would be dealt(?: to you)? this turn/)) { G(9, 'Buys you a turn: one card can cancel a lethal attack.'); C(7, 'It only delays things. The attackers are still there next turn.'); }
+    if (has(/(?:^|[.\n] ?|then )copy target [^.]*spell/)) { G(9, /spell you control/.test(t) ? 'It\'s as good as the best spell you cast with it.' : 'It\'s as good as the best spell at the table, yours or an opponent\'s.'); C(7, 'Useless without a good spell to copy.'); }
+    if (has(/change the targets? of target|you may choose new targets for (?:that|target)/)) { G(9, 'Turns someone\'s removal or big spell against them.'); C(7, 'It only works on spells and abilities that target something.'); }
+    if ((m = t.match(/target creature gets -(\d+|x)\/-(\d+|x)/)) && m[2] !== '0') { G(8, 'Removal that lowers toughness, so it even kills indestructible creatures.'); if (m[2] !== 'x' && Number(m[2]) < 6 && !has(/for each|instead/)) C(6, `It only kills creatures with ${m[2]} toughness or less.`); }
+    if (N <= 2 && has(/(?:^|\n)(?:scry|surveil) \d+\.? ?\n?draw a card/)) G(8, 'Cheap and smooth: you improve your next draw and replace the card.');
+    if (has(/exile (?:each|any number of|two|up to two|all)[^.]*(?:creatures|lands)[^.]* you control[^]*return (?:those cards|each of them|them)/)) { G(9, 'Saves your creatures from a board wipe, and their "when this enters" abilities happen again.'.replace('a board wipe', /two/.test(t) ? 'removal' : 'a board wipe')); F(8, 'Best with creatures that do something when they enter.'); }
+    if (/when this creature dies, return it to the battlefield/.test(f.quoted) || has(/target creature gains undying/)) { G(9, 'Turns removal into value: the creature dies, comes back, and its "when this enters" ability happens again.'); C(6, 'It does nothing against exile or bounce.'); F(7, 'Great with a sacrifice outlet, or on a creature with a strong enters ability.'); }
+    if (has(/(?:^|\n)untap (?:all|each) [^.]*you control/)) { G(8, 'Everything you\'ve already used is ready again: mana makers, attackers and tap abilities.'.replace('mana makers, attackers', /creatures/.test(t) ? 'attackers' : 'mana rocks, creatures')); C(6, 'Needs a board worth untapping.'); }
+    if (has(/target creature[^.]* gains? double strike/)) { G(9, 'Doubles a creature\'s combat damage, which can knock a player out in one hit.'); F(7, 'Best on your biggest creature, or one that pays you for each hit.'); }
+    if (has(/separates those cards into two piles|opponent chooses two of those cards/)) { G(9, 'You get something good either way, and the rest goes to your graveyard.'); F(7, 'Even better in a deck that uses its graveyard.'); C(6, 'An opponent has a say in what you keep.'); }
+    if (has(/deals damage equal to (?:the sacrificed creature's|its) power to any target/)) { G(9, 'Turns a big creature into damage aimed at anything, blockers or not.'); F(7, 'Best with one huge creature.'); }
+    if (has(/add (?:x mana|an amount)[^.]*sacrificed creature's mana value/)) { G(9, 'Turns a creature into a burst of mana. The more it cost, the more you get.'); C(7, 'One use only, so have something big to spend it on.'); }
+    if (has(/all permanents you control phase out/)) G(10, 'Your whole board steps out of the way: no board wipe can touch it, and it all comes back next turn.');
+    else if (has(/target creature[^]*it phases out/)) G(9, 'Phasing dodges nearly everything, exile included, and Auras and Equipment stay attached.');
+    if (has(/owner of target permanent shuffles it into their library/)) { G(10, 'Answers anything on the board, and it gets around indestructible and "when this dies" triggers.'); C(8, 'The other player might flip something good off the top.'); }
+    if (has(/loses? all abilities[^.]*base power and toughness/)) G(9, 'Shrinks a whole attack and switches off every ability on those creatures for the turn.'.replace('a whole attack', /target player/.test(t) ? 'a whole team' : 'its target').replace('every ability on those creatures', /target player/.test(t) ? 'its abilities' : 'its abilities'));
+    if (f.instant && has(/destroy up to two target|destroy two target/)) G(8, 'Two answers from one card.');
+  }
   // --- Costs and catches ---
   if ((m = t.match(/as an additional cost to cast ~, ([^.]*)/)) && !/^(?:you may|choose|behold|reveal)/.test(m[1])) C(8, `Extra cost: ${plainSymbols(m[1].toUpperCase().match(/\{[^}]+\}/) ? m[1].replace(/\{[^}]+\}/g, z => z.toUpperCase()) : m[1]).replace(/~/g, 'this').replace(/\bx\b/g, 'X')}. You don't get that back if the spell is countered.`);
   if (has(/you lose (?:half your life|life equal to|\d+ life|x life)|pay (?:\d+|x|any amount of|half your) life/) && !has(/ward—pay|as an additional cost|if you don't, it enters tapped/)) C(6, 'It costs you life, so keep an eye on your total.');
@@ -1503,8 +1649,8 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   if (!roles.length) roles.push(mainType);
 
   // 2. Left box: what the card says it does, conditions included
-  const notes = cardNotes({ ...sc, oracle: rawOracle }), read = notes.good.length > 0;
-  const good = read ? notes.good : cardTextBullets(rawOracle);
+  const notes = cardNotes({ ...sc, oracle: rawOracle }), read = notes.good.some(x => !/^Instant: you can cast it on any/.test(x)); // that line alone explains nothing
+  const good = read ? notes.good : [...cardTextBullets(rawOracle), ...notes.good];
 
   // 3. Right box: only things that can be checked against card text or live numbers
   const why = [];
@@ -1538,7 +1684,7 @@ function applyAutoNotes(s, auto) {
 }
 // Slides saved when the left box only repeated the card's text, and never edited, get the new notes
 function upgradeOldNotes(s) {
-  if (!s || s.kind !== 'card' || !s.sc || s._userEdited || s.headR === HEAD_FIT || !s.good || s.good !== cardTextBullets(s.sc.oracle || s.sc.text).join('\n')) return;
+  if (!s || s.kind !== 'card' || !s.sc || s._userEdited || !s.good || s.good !== cardTextBullets(s.sc.oracle || s.sc.text).join('\n')) return;
   applyAutoNotes(s, autoAnalyzeCard(s.sc, s.edh, s.cmdName, s.cmdSyn, getStudioDeckCtx()));
 }
 const ptLi = p => /^⚠️/.test(p) ? `<li class="warn">${esc(p)}</li>` : `<li>${esc(p)}</li>`;
