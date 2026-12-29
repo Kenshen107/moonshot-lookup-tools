@@ -11,6 +11,7 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 29 (tier lists and Shorts)', ['The Creator Studio has its own tier list builder, a Top 10 countdown, rating stamps, an end screen, a section progress bar, zoom to card text, a name banner and a vertical 9:16 layout for Shorts.']],
     ['Dec 29 (thumbnail maker)', ['The Creator Studio thumbnail maker is rebuilt: ten Magic templates, drag the words and cards, see it at phone size, pick other card art and download up to 4K.']],
     ['Dec 29 (flip by clicking)', ['Click the picture of a two-sided card to see the other side, in a game or in the deck builder. The 🔍 button zooms.']],
     ['Dec 29 (player reports 2)', ['39 cards players reported from their decks now work fully, including Megatron, Ezio, Fire Lord Zuko, the Swords, Karumonix and the Rats, the Gates, Maze\'s End and All Will Be One.']],

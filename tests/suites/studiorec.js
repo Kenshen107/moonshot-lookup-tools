@@ -45,7 +45,7 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880"><r
     await seed(); const [pop] = await Promise.all([h.ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null), page.click('#presentMenuBtn').then(() => page.click('#presentMenu >> text=Floating controls'))]);
     await page.waitForTimeout(500);
     const R = f => page.evaluate(f);
-    ok('it opens as a window of its own', await R(() => !!REMOTE && !REMOTE.closed && REMOTE !== window && REMOTE.document.querySelectorAll('button').length === 10));
+    ok('it opens as a window of its own', await R(() => !!REMOTE && !REMOTE.closed && REMOTE !== window && REMOTE.document.querySelectorAll('button').length === 12));
     ok('it says where you are and what Next does', await R(() => { syncRemote(); return /^1 \/ 3 {2}Spry and Mighty/.test(REMOTE.document.getElementById('pos').textContent) && /brings in the notes/.test(REMOTE.document.getElementById('next').textContent); }), await R(() => REMOTE.document.body.textContent));
     const press = i => R(`REMOTE.document.querySelector('[data-i="${i}"]').click()`);
     await press(1); ok('Next steps the slide and names the one after', await R(() => { syncRemote(); return !STATE.slides[0].spot && /Momentous Fall/.test(REMOTE.document.getElementById('next').textContent); }));
@@ -53,7 +53,7 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880"><r
     ok('the keys work while the controls window has the focus', await R(() => { REMOTE.document.body.dispatchEvent(new REMOTE.KeyboardEvent('keydown', { key: 'l', bubbles: true, view: REMOTE })); const off = TOOL === ''; REMOTE.document.body.dispatchEvent(new REMOTE.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, view: REMOTE })); return off && STATE.active === 1; }));
     await page.evaluate(() => { STATE.active = 2; renderAll(); syncRemote(); }); ok('it names the next card of a reveal', /shows Harmonize/.test(await R(() => REMOTE.document.getElementById('next').textContent)));
     await R(() => document.body.classList.add('presenting')); ok('nothing of the controls is left on the slide while presenting', await R(() => getComputedStyle(document.querySelector('.present-hud')).display === 'none'));
-    if (pop) { await pop.setViewportSize({ width: 300, height: 470 }).catch(() => {}); await pop.screenshot({ path: OUT('studio-controls.png') }).catch(() => {}); ok('everything fits in the small window', await pop.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight + 1), await pop.evaluate(() => [document.documentElement.scrollHeight, innerHeight])); }
+    if (pop) { await pop.setViewportSize({ width: 300, height: 540 }).catch(() => {}); await pop.screenshot({ path: OUT('studio-controls.png') }).catch(() => {}); ok('everything fits in the small window', await pop.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight + 1), await pop.evaluate(() => [document.documentElement.scrollHeight, innerHeight])); }
     await R(() => toggleRemote()); await page.waitForTimeout(500); ok('closing it brings the on-screen bar back', await R(() => REMOTE === null && getComputedStyle(document.querySelector('.present-hud')).display === 'flex'));
     // 5. Inside the game page the Studio is in a frame; the floating window has to be asked for from the page around it
     await page.goto(new URL('Creator_Slides.html?blank', url).href);
@@ -61,7 +61,7 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880"><r
         let asked = 0; try { Object.defineProperty(window, 'documentPictureInPicture', { configurable: true, value: { requestWindow: async o => { asked = o.width; const f = document.createElement('iframe'); document.body.appendChild(f); return f.contentWindow; } } }); } catch (e) { return String(e); }
         const f = document.createElement('iframe'); f.src = src; document.body.appendChild(f); await new Promise(r => { f.onload = r; });
         Object.defineProperty(f.contentWindow, 'documentPictureInPicture', { configurable: true, value: { requestWindow: async () => { throw new Error('not top'); } } });
-        await f.contentWindow.toggleRemote(); return asked === 300 && f.contentWindow.eval('REMOTE.document.querySelectorAll("button").length') === 10;
+        await f.contentWindow.toggleRemote(); return asked === 300 && f.contentWindow.eval('REMOTE.document.querySelectorAll("button").length') === 12;
     }, url));
     ok('no page errors', !errs.length, errs);
     const good = printResults('studiorec', checks); writeOut('studiorec', checks); await h.close(); process.exit(good ? 0 : 1);

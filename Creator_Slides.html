@@ -762,6 +762,180 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
 .pack-ed input { padding: 4px 6px; border-radius: 7px; background: #090c15; border: 1px solid rgba(255,255,255,0.15); color: var(--text); font: inherit; width: 100%; }
 .pack-ed details { grid-column: 1 / -1; color: var(--muted); font-size: 0.74rem; line-height: 1.45; margin-bottom: 4px; }
 .pack-ed summary { cursor: pointer; }
+
+/* ---- Video additions: tier list, countdown, end screen, rating, banner, zoom, progress bar ---- */
+.vx-add { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+.slide-stage .slide-right.tl-slide { justify-content: flex-start; align-items: stretch; }
+.tl-board { display: flex; flex-direction: column; gap: 0.5cqi; width: 100%; min-height: 0; }
+.tl-row { display: flex; gap: 0.6cqi; min-height: 0; background: rgba(12,17,30,0.82); border-radius: 0.6cqi; overflow: hidden; }
+.tl-label { flex: none; position: relative; display: flex; align-items: center; justify-content: center; text-align: center; background: var(--row); color: #10131c; font: 800 2cqi/1.1 'Cinzel', serif; padding: 0.3cqi; overflow: hidden; }
+.tl-label img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.68); }
+.tl-label span { position: relative; }
+.slide-stage .tl-label.long { font-size: 1.35cqi; }
+.slide-stage.vertical .tl-label.long { font-size: 2.3cqi; }
+.slide-stage.vertical .slide-rank { font-size: 3.6cqi; }
+.tl-label img + span { color: #fff; text-shadow: 0 0.2cqi 0.8cqi #000; }
+.tl-items { flex: 1; display: flex; flex-wrap: wrap; align-content: center; gap: 0.5cqi; padding: 0.25cqi 0; }
+.tl-item { width: var(--w); height: var(--h); border-radius: 0.5cqi; overflow: hidden; background: #1b2338; display: flex; align-items: center; justify-content: center; }
+.tl-round .tl-item { border-radius: 50%; }
+.tl-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tl-item img.fit, .tl-deck img.fit, .tb-item img.fit { object-fit: contain; }
+.tl-text { font-weight: 700; font-size: 1.05cqi; text-align: center; padding: 0.2cqi; overflow: hidden; color: #e8edf9; }
+.tl-item.wait { opacity: 0.22; }
+body.presenting .tl-item.wait, body.stage-only .tl-item.wait { opacity: 0; }
+.tl-item.drop { animation: tlDrop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+.tl-row:first-child .tl-item.drop { animation: tlDrop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) backwards, tlTop 1.2s 0.45s ease-out; }
+@keyframes tlDrop { from { opacity: 0; transform: translateY(-4cqi) scale(2.2); } }
+@keyframes tlTop { 0% { box-shadow: 0 0 0 0.4cqi var(--row), 0 0 4cqi 1cqi var(--row); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.tl-deck { position: absolute; inset: 0; z-index: 14; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqi; background: rgba(4,6,12,0.8); text-align: center; padding: 2cqi; }
+.tl-deck img { height: 68%; max-width: 70%; object-fit: cover; aspect-ratio: 63 / 88; border-radius: 1.2cqi; box-shadow: 0 0 5cqi rgba(230,190,108,0.55); animation: tlUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.tl-deck.tl-art img { aspect-ratio: 4 / 3; }
+.tl-deck.tl-round img { aspect-ratio: 1; border-radius: 50%; }
+.tl-deck b { font: 800 2.8cqi 'Cinzel', serif; color: #fff; }
+.tl-deck em { font-style: normal; font-size: 1.7cqi; color: #d7ddee; max-width: 80%; }
+.tl-deck .tl-text { font-size: 5cqi; }
+@keyframes tlUp { from { opacity: 0; transform: scale(0.6) translateY(3cqi); } }
+
+.vx-center { justify-content: center !important; align-items: center; text-align: center; gap: 2cqi; }
+.vx-big { font: 800 6cqi/1.1 'Cinzel', serif; color: #fff; text-shadow: 0 0.4cqi 2cqi #000; }
+.vx-sub { font-size: 2cqi; color: #e8edf9; text-align: center; }
+.vx-end { justify-content: flex-start !important; align-items: center; gap: 1.2cqi; position: relative; }
+.vx-slots { flex: 1; display: flex; align-items: center; justify-content: center; gap: 3cqi; width: 100%; }
+.vx-slot { width: 33cqi; aspect-ratio: 16 / 9; border: 0.25cqi dashed rgba(230,190,108,0.7); border-radius: 1cqi; background: rgba(12,17,30,0.7); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 1cqi; font-size: 1.5cqi; color: #d7ddee; }
+.vx-sub-ring { width: 12cqi; aspect-ratio: 1; border-radius: 50%; border: 0.25cqi dashed rgba(230,190,108,0.7); background: rgba(12,17,30,0.7); display: flex; align-items: center; justify-content: center; font-size: 1.4cqi; color: #d7ddee; }
+.vx-timer { width: 100%; height: 0.4cqi; background: rgba(255,255,255,0.1); border-radius: 1cqi; overflow: hidden; }
+.vx-timer i { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; transform: scaleX(0); }
+body.presenting .vx-timer i, body.stage-only .vx-timer i { animation: vxFill 20s linear forwards; }
+@keyframes vxFill { to { transform: scaleX(1); } }
+
+.vx-count { position: absolute; inset: 0; z-index: 16; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 45%, rgba(40,30,8,0.94), rgba(5,6,12,0.97)); }
+.vx-count b { font: 800 22cqi/1 'Cinzel', serif; color: var(--gold); text-shadow: 0 0 6cqi rgba(230,190,108,0.6); animation: vxSlam 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+.vx-count span { font-size: 2.2cqi; color: #d7ddee; letter-spacing: 0.3cqi; text-transform: uppercase; }
+@keyframes vxSlam { from { opacity: 0; transform: scale(3); } }
+.vx-rate { position: absolute; z-index: 9; left: 24cqi; top: 2cqi; width: 10cqi; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 35% 30%, #ffe39a, #b97d22); color: #1a1204; box-shadow: 0 0.6cqi 2cqi rgba(0,0,0,0.7); transform: rotate(-9deg); transition: opacity 0.25s; animation: vxSlam 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+.vx-rate b { font: 800 3.6cqi/1 'Cinzel', serif; }
+.vx-rate small { font-size: 0.95cqi; font-weight: 700; }
+.vx-rate span { font-size: 1.1cqi; letter-spacing: 0.05cqi; }
+.slide-stage.spotlight .vx-rate { opacity: 0; }
+.vx-progress { position: absolute; z-index: 11; left: 0; right: 0; top: 0; display: flex; gap: 0.3cqi; padding: 0.4cqi 0.6cqi 0; pointer-events: none; }
+.vx-progress div { min-width: 0; display: flex; flex-direction: column; gap: 0.15cqi; }
+.vx-progress i { display: block; height: 0.45cqi; border-radius: 1cqi; background: var(--gold); }
+.vx-progress div { background: linear-gradient(rgba(255,255,255,0.2), rgba(255,255,255,0.2)) top / 100% 0.45cqi no-repeat; border-radius: 1cqi; }
+.vx-progress span { font-size: 0.85cqi; font-weight: 700; color: rgba(215,221,238,0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vx-progress .now span { color: #fff; }
+.slide-stage.has-progress { padding-top: 3cqi; }
+.vx-banner { position: absolute; z-index: 17; left: 0; bottom: 5cqi; max-width: 70%; padding: 1cqi 3cqi 1cqi 2.4cqi; display: flex; flex-direction: column; background: linear-gradient(90deg, rgba(10,12,22,0.96), rgba(10,12,22,0.86)); border-left: 0.8cqi solid var(--gold); border-radius: 0 0.8cqi 0.8cqi 0; box-shadow: 0 1cqi 3cqi rgba(0,0,0,0.7); animation: vxIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.vx-banner b { font: 800 2.6cqi 'Cinzel', serif; color: #fff; }
+.vx-banner span { font-size: 1.5cqi; color: var(--gold); font-weight: 700; }
+@keyframes vxIn { from { opacity: 0; transform: translateX(-30cqi); } }
+.vx-zoom { position: absolute; inset: 0; z-index: 13; display: flex; align-items: center; justify-content: center; background: rgba(4,6,12,0.82); animation: tlUp 0.3s ease-out backwards; }
+.vx-zoom-box { width: 72cqi; max-width: 92%; aspect-ratio: 63 / 30.8; background-size: 100% auto; background-position: center 88.5%; border-radius: 1.4cqi; box-shadow: 0 0 6cqi rgba(230,190,108,0.45); }
+.vx-zoom-box.whole { width: auto; height: 96%; aspect-ratio: 63 / 88; background-size: cover; }
+
+/* Vertical 9:16 for Shorts: one column, and type sized for a narrow frame */
+.slide-stage.vertical { width: min(100%, calc((100vh - 134px) * 9 / 16)); aspect-ratio: 9 / 16; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 1.4vh; padding: 2.4vh 1.6vh 3.4vh; align-content: stretch; } /* the frame's own spacing uses vh: cqi here would mean the window's width */
+.slide-stage.vertical.full-col { grid-template-rows: minmax(0, 1fr); }
+body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { width: min(100vw, calc(100vh * 9 / 16)); max-width: 100vw; max-height: 100vh; }
+.slide-stage.vertical .slide-left { align-items: center; justify-content: flex-start; min-height: 0; }
+.slide-stage.vertical .slide-card-frame { max-width: 62cqi; }
+.slide-stage.vertical .slide-card-stack { max-width: 60cqi; margin: 0 auto; }
+.slide-stage.vertical .slide-card-stack .slide-card-frame { max-width: 56cqi; }
+.slide-stage.vertical.spotlight .slide-left > .slide-card-frame { transform: scale(1.12) translateY(4cqi); }
+.slide-stage.vertical.spotlight .slide-card-stack { transform: scale(1.1) translateY(4cqi); }
+.slide-stage.vertical .slide-artist, .slide-stage.vertical .card-strip, .slide-stage.vertical .showcase-band, .slide-stage.vertical .syn-footer, .slide-stage.vertical .strip { display: none; }
+.slide-stage.vertical .slide-right { min-height: 0; gap: 2cqi; }
+.slide-stage.vertical .slide-title { font-size: 6cqi; }
+.slide-stage.vertical .slide-kicker { font-size: 2.8cqi; }
+.slide-stage.vertical .slide-sub, .slide-stage.vertical .role-pill { font-size: 2.8cqi; }
+.slide-stage.vertical .stat-grid { gap: 1.4cqi; }
+.slide-stage.vertical .stat-card { padding: 1.4cqi; }
+.slide-stage.vertical .stat-card .sk { font-size: 2.4cqi; white-space: nowrap; overflow: hidden; }
+.slide-stage.vertical .stat-card .sv { font-size: 5cqi; }
+.slide-stage.vertical .stat-card .ss { display: none; }
+.slide-stage.vertical .points-grid { grid-template-columns: minmax(0, 1fr); gap: 1.6cqi; flex: 1; min-height: 0; }
+.slide-stage.vertical .point-box { padding: 2cqi; min-height: 0; overflow: hidden; }
+.slide-stage.vertical .point-box h3 { font-size: 3.2cqi; }
+.slide-stage.vertical .point-box ul { font-size: 3.1cqi; gap: 1.2cqi; }
+.slide-stage.vertical .ci-title { font-size: 6cqi; height: auto; white-space: normal; line-height: 1.2; flex: none; }
+.slide-stage.vertical .sw-row { flex-direction: column; gap: 2cqi; }
+.slide-stage.vertical .sw-arrow { transform: rotate(90deg); font-size: 6cqi; }
+.slide-stage.vertical .sw-tag, .slide-stage.vertical .sw-name { font-size: 3cqi; }
+.slide-stage.vertical .sw-note { font-size: 3.2cqi; max-width: 92cqi !important; }
+.slide-stage.vertical.tech { display: flex; align-items: center; background: #0b1020; }
+.slide-stage.vertical.tech canvas { height: auto; aspect-ratio: 16 / 9; }
+.slide-stage.vertical .tl-label { font-size: 3.6cqi; }
+.slide-stage.vertical .tl-text { font-size: 2.4cqi; }
+.slide-stage.vertical .tl-deck img { height: auto; width: 76%; }
+.slide-stage.vertical .tl-deck b { font-size: 6cqi; }
+.slide-stage.vertical .tl-deck em { font-size: 3.6cqi; }
+.slide-stage.vertical .vx-count b { font-size: 40cqi; }
+.slide-stage.vertical .vx-count span { font-size: 4cqi; }
+.slide-stage.vertical .vx-big { font-size: 11cqi; }
+.slide-stage.vertical .vx-sub { font-size: 4cqi; }
+.slide-stage.vertical .vx-slots { flex-direction: column; }
+.slide-stage.vertical .vx-slot { width: 70cqi; font-size: 3cqi; }
+.slide-stage.vertical .vx-sub-ring { width: 24cqi; font-size: 3cqi; }
+.slide-stage.vertical .vx-rate { left: auto; right: 4cqi; top: 14cqi; width: 19cqi; }
+.slide-stage.vertical .vx-rate b { font-size: 7cqi; }
+.slide-stage.vertical .vx-rate small { font-size: 1.9cqi; }
+.slide-stage.vertical .vx-rate span { font-size: 2.2cqi; }
+.slide-stage.vertical .vx-progress span { font-size: 2cqi; }
+.slide-stage.vertical .vx-progress i { height: 0.9cqi; }
+.slide-stage.vertical .vx-banner { bottom: 26cqi; max-width: 86%; }
+.slide-stage.vertical .vx-banner b { font-size: 5cqi; }
+.slide-stage.vertical .vx-banner span { font-size: 3cqi; }
+.slide-stage.vertical .vx-zoom-box { width: 94cqi; }
+.slide-stage.vertical.has-progress { padding-top: 5vh; }
+
+/* Tier list builder */
+.tb-bg { position: fixed; inset: 0; z-index: 120; display: none; background: #05070d; }
+.tb-bg.open { display: block; }
+.tb-app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: auto minmax(0, 1fr); }
+.tb-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: var(--chrome); border-bottom: 1px solid var(--border); }
+.tb-top input[type="text"] { width: 240px; font-weight: 700; }
+.tb-top select { width: auto; }
+.tb-top label { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
+.tb-top label input { width: auto; }
+.tb-grow { flex: 1; }
+.tb-main { overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.tb-board { display: flex; flex-direction: column; gap: 6px; }
+.tb-row { display: flex; gap: 6px; background: var(--panel); border-radius: 8px; overflow: hidden; flex: none; }
+.tb-label { width: 144px; flex: none; position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 6px; background: var(--row); }
+.tb-label img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
+.tb-label input[type="text"] { position: relative; background: rgba(0,0,0,0.55); border-color: transparent; font-weight: 800; text-align: center; color: #fff; }
+.tb-tools { position: relative; display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
+.tb-tools button, .tb-tools input { width: 22px; height: 22px; border: 0; border-radius: 5px; background: rgba(0,0,0,0.6); color: #fff; cursor: pointer; font-size: 11px; padding: 0; }
+.tb-drop { flex: 1; display: flex; flex-wrap: wrap; align-content: center; gap: 6px; padding: 6px; min-height: 96px; min-width: 0; }
+.tb-drop.tb-over { outline: 2px dashed var(--gold); outline-offset: -3px; background: rgba(230,190,108,0.1); }
+.tb-item { width: 74px; height: 103px; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: #1b2338; color: #e8edf9; cursor: grab; touch-action: none; user-select: none; display: flex; align-items: center; justify-content: center; }
+.tb-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.tb-item .tl-text { font-size: 0.68rem; }
+.tl-art .tb-item, .tb-item.tl-art { width: 100px; height: 75px; }
+.tl-round .tb-item, .tb-item.tl-round { width: 72px; height: 72px; border-radius: 50%; }
+.tb-item.sel { border-color: var(--gold); box-shadow: 0 0 12px rgba(230,190,108,0.8); }
+.tb-item.lifted { opacity: 0.3; }
+.tb-ghost { position: fixed; z-index: 140; transform: translate(-50%, -50%) rotate(4deg) scale(1.1); pointer-events: none; box-shadow: 0 12px 26px rgba(0,0,0,0.8); }
+.tb-under, .tb-selbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.76rem; color: var(--muted); }
+.tb-selbar[hidden] { display: none; }
+.tb-selbar input { width: 180px; }
+.tb-selbar #tbSelNote { flex: 1; min-width: 160px; }
+.tb-tray { flex: none; border: 1px dashed rgba(255,255,255,0.2); border-radius: 8px; min-height: 104px; }
+.tb-side { overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; border-left: 1px solid var(--border); background: var(--chrome); font-size: 0.78rem; min-height: 0; }
+.tb-side > * { flex: none; }
+.tb-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tb-art { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tb-art button { padding: 0; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; background: #141a2b; aspect-ratio: 1; overflow: hidden; cursor: pointer; }
+.tb-art img { width: 100%; height: 100%; object-fit: cover; }
+.tb-hint { color: var(--muted); font-size: 0.74rem; line-height: 1.45; }
+#tbMsg { color: var(--gold); min-height: 1.2em; }
+@media (max-width: 860px) {
+  .tb-app { display: flex; flex-direction: column; overflow-y: auto; }
+  .tb-app > * { flex: none; }
+  .tb-main, .tb-side { overflow: visible; }
+  .tb-top input[type="text"] { width: 100%; }
+  .tb-label { width: 92px; }
+  .tb-side { border-left: 0; }
+}
 </style>
 </head>
 <body>
@@ -889,6 +1063,8 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <button class="btn" onclick="closeDeckModal(); addCustomSlide();">+ Add Blank Custom Slide</button>
       <button class="btn" onclick="closeDeckModal(); addImageSlide();">🖼️ Add Card Images Slide</button>
       <button class="btn gold" onclick="closeDeckModal(); openUpgradeBuilder();">🔧 Precon Upgrade Video</button>
+      <button class="btn gold" onclick="closeDeckModal(); openTopList();">🔟 Top 10 Countdown</button>
+      <button class="btn gold" onclick="closeDeckModal(); openTierBuilder();">🏆 Tier List Builder</button>
     </div>
     <div style="border-top:1px solid var(--border);padding-top:10px;">
       <div class="sec-title" style="margin-bottom:8px;"><span>⚡ Quick Demo Presets</span></div>
@@ -897,6 +1073,71 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
         <button class="btn small" onclick="closeDeckModal(); loadSampleDeckTech('all')">📚 Sample Full Deck (All Cards)</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Tier list builder -->
+<div class="tb-bg" id="tierModal" role="dialog" aria-modal="true" aria-label="Tier list builder">
+  <div class="tb-app" onpointerdown="tbDown(event)" onclick="tbClick(event)">
+    <header class="tb-top">
+      <input type="text" id="tbTitle" aria-label="Tier list title" oninput="tbSet('title', this.value)">
+      <select id="tbPreset" aria-label="Row preset" onchange="tbPreset(this.value)"><option value="">Rows preset…</option><option value="letters">S to F</option><option value="verdict">Must play to skip</option><option value="stars">5 to 1 stars</option><option value="market">Buy, hold, sell</option><option value="brackets">Commander brackets</option></select>
+      <select id="tbStyle" aria-label="Picture style" onchange="tbSet('style', this.value)"><option value="card">Full cards</option><option value="art">Card art</option><option value="round">Round tokens</option></select>
+      <select id="tbOrder" aria-label="Reveal order" onchange="tbSet('order', this.value)"><option value="bottom">Reveal worst to best</option><option value="placed">Reveal in the order I placed them</option><option value="shuffle">Reveal mixed up</option></select>
+      <label><input type="checkbox" id="tbReveal" onchange="tbSlide().reveal = this.checked; saveState()"> One at a time</label>
+      <span class="tb-grow"></span>
+      <button type="button" class="btn small" onclick="tbUndo()">↶ Undo</button>
+      <button type="button" class="btn small" onclick="tbDownload(1920, 1080)">⬇ Wide PNG</button>
+      <button type="button" class="btn small" onclick="tbDownload(1080, 1920)">⬇ Vertical PNG</button>
+      <button type="button" class="btn small gold" onclick="closeTierBuilder()">✓ Done</button>
+    </header>
+    <main class="tb-main">
+      <div class="tb-board" id="tbBoard"></div>
+      <div class="tb-under">
+        <button type="button" class="btn small" onclick="tbAddRow()">+ Row</button>
+        <button type="button" class="btn small" onclick="tbUnplaceAll()">Empty the rows</button>
+        <button type="button" class="btn small rose" onclick="tbClear()">Remove everything</button>
+        <span id="tbCount"></span>
+      </div>
+      <div class="tb-selbar" id="tbSel" hidden>
+        <input type="text" id="tbSelName" aria-label="Name of the picked item" onchange="tbEdit('name', this.value)">
+        <input type="text" id="tbSelNote" placeholder="Your reason, shown when it is held up" aria-label="Note for the picked item" onchange="tbEdit('note', this.value)">
+        <button type="button" class="btn small" onclick="tbNudge(-1)" title="Move left (←)">◀</button>
+        <button type="button" class="btn small" onclick="tbNudge(1)" title="Move right (→)">▶</button>
+        <button type="button" class="btn small rose" onclick="tbRemove()">Remove</button>
+      </div>
+      <div class="tb-tray tb-drop" id="tbTray" data-row=""></div>
+    </main>
+    <aside class="tb-side">
+      <label for="tbNames">Add cards or names (one per line)</label>
+      <textarea id="tbNames" rows="5" placeholder="Sol Ring&#10;Rhystic Study"></textarea>
+      <div class="tb-row2"><button type="button" class="btn small gold" onclick="tbAddNames()">Add as cards</button><button type="button" class="btn small" onclick="tbAddText()">Add as text</button></div>
+      <div class="tb-row2"><button type="button" class="btn small" onclick="tbAddDeck()">My loaded deck</button><button type="button" class="btn small" onclick="tbAddFromSlides()">Cards in my slides</button></div>
+      <button type="button" class="btn small" onclick="$('tbFile').click()">🖼️ Add pictures from my computer</button>
+      <input type="file" id="tbFile" accept="image/*" multiple hidden onchange="tbUpload(this)">
+      <label for="tbArtGroup">Our art (tap to add)</label>
+      <select id="tbArtGroup" onchange="tbArtGrid()"></select>
+      <div class="tb-art" id="tbArt"></div>
+      <p class="tb-hint">Drag pictures into rows, or tap one and tap a row. With one picked, press 1 to 9 to send it to a row and get the next. 🖼 on a row turns the picked picture into its banner.</p>
+      <div id="tbMsg" role="status"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- Countdown builder -->
+<div class="modal-bg" id="topModal" onclick="if(event.target===this)closeTopList()">
+  <div class="modal-card">
+    <h2><span>🔟 Top 10 Countdown</span><button class="btn small" onclick="closeTopList()">✕</button></h2>
+    <div class="field"><label for="topTitle">Video title</label><input type="text" id="topTitle" placeholder="Top 10 green ramp spells"></div>
+    <div class="field"><label for="topNote">Line under the title</label><input type="text" id="topNote" placeholder="How I ranked them"></div>
+    <div class="field"><label for="topList">Your cards, one per line (up to 25)</label><textarea id="topList" rows="10" placeholder="Sol Ring&#10;Nature's Lore&#10;Cultivate"></textarea></div>
+    <div class="field"><label for="topFirst">The first line is</label><select id="topFirst"><option value="one">number 1, my favorite</option><option value="last">the bottom of the list</option></select></div>
+    <div class="field"><label for="topMentions">Honorable mentions (optional)</label><textarea id="topMentions" rows="3"></textarea></div>
+    <label><input type="checkbox" id="topBig" checked> Big number before each card</label>
+    <label><input type="checkbox" id="topRecap" checked> Recap slide with the whole list</label>
+    <label><input type="checkbox" id="topEnd" checked> End screen slide</label>
+    <div id="topMsg" role="status" style="font-size:0.8rem;color:var(--muted);min-height:1.2em;"></div>
+    <button class="btn gold" id="topBuild" onclick="buildTopList()">🎬 Make the slides</button>
   </div>
 </div>
 
@@ -988,6 +1229,11 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
           <button class="btn small" onclick="openDeckModal()" title="Load deck or paste list">📂</button>
         </div>
       </div>
+      <div class="vx-add">
+        <button class="btn small" onclick="openTierBuilder()" title="Build a tier list">🏆 Tier list</button>
+        <button class="btn small" onclick="openTopList()" title="Build a countdown video">🔟 Top 10</button>
+        <button class="btn small" onclick="addEndSlide()" title="Add an end screen with room for YouTube's buttons">👋 End</button>
+      </div>
       <div class="add-box">
         <input type="text" id="cardSearch" placeholder="Quick add card (/)..." autocomplete="off" oninput="onSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCardByName(this.value);}">
         <button class="btn gold small" onclick="addCardByName(document.getElementById('cardSearch').value)">+</button>
@@ -1009,6 +1255,9 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
       <span class="dock-sep"></span>
       <button class="btn small" id="btnSpotlight" onclick="toggleSpotlight()" title="Zoom & highlight the card art for viewers (S)">🔍 Spotlight</button>
       <button class="btn small" id="flipBtn" style="display:none;" onclick="flipActiveCard()" title="Keep the other side in front (F). Hovering the card shows it for a moment.">🔄 Flip</button>
+      <button class="btn small" id="btnZoom" onclick="toggleZoom()" title="Zoom in on the card's rules text (T)">🔎 Text</button>
+      <button class="btn small" id="btnBanner" onclick="toggleBanner()" title="Slide in a name banner (B)">🏷️ Banner</button>
+      <button class="btn small" id="btnVertical" onclick="setVideoOpt('vertical', !STATE.vertical)" title="Switch between wide and vertical 9:16 for Shorts">📱 9:16</button>
       <button class="btn small" data-tool="laser" onclick="setTool('laser')" title="Laser pointer: a small red dot (L)">🔴 Laser</button>
       <button class="btn small" data-tool="pen" onclick="setTool('pen')" title="Draw on the slide (D). Z takes back the last mark, C clears. Marks go away on the next slide.">✏️ Draw</button>
       <span class="dock-sep"></span>
@@ -1051,6 +1300,21 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <div id="edCardsMsg" role="status" style="color:var(--muted);font-size:0.78rem;line-height:1.4;"></div>
           </div>
           <div id="techPanel" style="display:none;flex-direction:column;gap:10px;"></div>
+          <div class="field" id="edTierField" style="display:none;">
+            <button type="button" class="btn gold" onclick="openTierBuilder()">🏆 Edit tier list</button>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;"><input type="checkbox" id="edTierReveal" style="width:auto;" onchange="setReveal(this.checked); this.blur();"> Reveal one at a time (→ or Space)</label>
+          </div>
+          <div class="field" id="edPageField" style="display:none;">
+            <label for="edPageNote">Line under the title</label>
+            <textarea id="edPageNote" rows="3" oninput="updateField('note', this.value)"></textarea>
+          </div>
+          <div class="field" id="edRateField" style="display:none;">
+            <label for="edRate">Rating stamp</label>
+            <select id="edRate" onchange="setRating(this.value)">
+              <option value="">No rating</option><option>5</option><option>4.5</option><option>4</option><option>3.5</option><option>3</option><option>2.5</option><option>2</option><option>1.5</option><option>1</option><option>0.5</option><option>0</option>
+            </select>
+            <button type="button" class="btn small" onclick="tierFromRatings()">🏆 Make a tier list from my ratings</button>
+          </div>
           <div class="field" id="edStripField" style="display:none;">
             <label for="edStrip">Strip under the notes (this slide)</label>
             <select id="edStrip" onchange="setStrip(this.value)">
@@ -1126,6 +1390,8 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
         <div class="field">
           <label>Broadcast Overlays</label>
           <div class="chk-row">
+            <label><span>📱 Vertical 9:16 (Shorts)</span><input type="checkbox" id="chkVertical" onchange="setVideoOpt('vertical', this.checked); this.blur();"></label>
+            <label><span>📊 Section progress bar</span><input type="checkbox" id="chkProgress" onchange="setVideoOpt('progress', this.checked); this.blur();"></label>
             <label><span>🔍 Card slides open popped out</span><input type="checkbox" id="chkSpot" checked onchange="setOpenSpot(this.checked); this.blur();"></label>
             <label><span>✨ Cards lean toward the mouse</span><input type="checkbox" id="chkTilt" checked onchange="setFx('fxTilt', this.checked); this.blur();"></label>
             <label><span>🔦 Notes light up under the mouse</span><input type="checkbox" id="chkFollow" checked onchange="setFx('fxFollow', this.checked); this.blur();"></label>
@@ -1134,10 +1400,16 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
             <label><span>🔗 Strip under card notes</span><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"></label>
           </div>
         </div>
+        <div class="field">
+          <label for="edBanner">Name banner (B)</label>
+          <input type="text" id="edBanner" placeholder="Blank = the card's name" oninput="STATE.banner = this.value; saveState(); decorateStage(); sendVideo();">
+          <input type="text" id="edBannerSub" placeholder="Second line, e.g. your channel" aria-label="Name banner second line" oninput="STATE.bannerSub = this.value; saveState(); decorateStage(); sendVideo();">
+        </div>
         <div style="padding:10px;border-radius:9px;background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.22);font-size:0.74rem;line-height:1.45;color:#cbd5e1;">
           <b style="color:#93c5fd;">⌨️ Pro Keyboard Shortcuts</b><br>
           <b>← / →</b> Prev / Next slide · <b>S</b> Spotlight card<br>
           <b>F</b> Flip DFC · <b>P</b> Present 16:9 · <b>/</b> Quick search<br>
+          <b>T</b> Zoom to card text · <b>B</b> Name banner<br>
           <b>L</b> Laser pointer · <b>D</b> Draw · <b>Z</b> Undo mark · <b>C</b> Clear marks<br>
           <b>[ / ]</b> Hide left or right panel
         </div>
@@ -1157,6 +1429,555 @@ body.presenting.mode-overview .ov-controls { display: none !important; }
   </aside>
 </div>
 
+<script>
+// ===================================================================
+// Video additions and the tier list builder (2026-12-29). Loaded before the main script: only declarations here.
+// ===================================================================
+var TIER_PRESETS = {
+  letters: { label: 'S to F', rows: [['S', '#ff7b7b'], ['A', '#ffb86b'], ['B', '#ffe66d'], ['C', '#9be37a'], ['D', '#76c7f2'], ['F', '#b59cf2']] },
+  verdict: { label: 'Must play to skip', rows: [['Must play', '#ff7b7b'], ['Great', '#ffb86b'], ['Good', '#ffe66d'], ['Niche', '#9be37a'], ['Skip', '#b0b8c8']] },
+  stars: { label: '5 to 1 stars', rows: [['★★★★★', '#e6be6c'], ['★★★★', '#ffe66d'], ['★★★', '#9be37a'], ['★★', '#76c7f2'], ['★', '#b0b8c8']] },
+  market: { label: 'Buy, hold, sell', rows: [['Buy', '#9be37a'], ['Hold', '#ffe66d'], ['Sell', '#ff7b7b']] },
+  brackets: { label: 'Commander brackets', rows: [['5 cEDH', '#ff7b7b'], ['4 Optimized', '#ffb86b'], ['3 Upgraded', '#ffe66d'], ['2 Core', '#9be37a'], ['1 Exhibition', '#76c7f2']] }
+};
+var TIER_ASPECT = { card: 63 / 88, art: 4 / 3, round: 1 };
+var tierId = () => 't' + Math.random().toString(36).slice(2, 9);
+var tierColor = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '#8893ad');
+var tierRows = key => TIER_PRESETS[key].rows.map(([name, color]) => ({ id: tierId(), name, color, img: '' }));
+var newTier = () => ({ title: 'Tier List', style: 'card', order: 'bottom', seq: 0, rows: tierRows('letters'), items: [] });
+var tierPic = (it, style) => (style === 'card' ? it.img : it.artCrop || it.img) || '';
+var tierStyle = t => (TIER_ASPECT[t.style] ? t.style : 'card');
+
+function tierRowItems(t, rowId) { return t.items.filter(i => i.row === rowId).sort((a, b) => a.seq - b.seq); }
+// The order items appear on screen while you talk
+function tierSequence(t) {
+  const placed = t.rows.flatMap(r => tierRowItems(t, r.id));
+  if (t.order === 'placed') return placed.slice().sort((a, b) => a.seq - b.seq);
+  if (t.order === 'shuffle') {
+    const h = s => { let n = 2166136261; for (const c of s) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; };
+    return placed.slice().sort((a, b) => h(a.id) - h(b.id));
+  }
+  return t.rows.slice().reverse().flatMap(r => tierRowItems(t, r.id));
+}
+var tierSteps = s => (s.tier ? tierSequence(s.tier).length * 2 : 0);
+
+// Biggest item height (in the same units as W and H) that lets every row fit
+function tierFit(counts, W, H, gap, aspect) {
+  let lo = 1, hi = H;
+  for (let k = 0; k < 30; k++) {
+    const h = (lo + hi) / 2, per = Math.floor((W + gap) / (h * aspect + gap));
+    const need = per < 1 ? Infinity : counts.reduce((sum, n) => sum + Math.max(1, Math.ceil(n / per)) * (h + gap) + gap, 0);
+    if (need <= H) lo = h; else hi = h;
+  }
+  return lo;
+}
+
+function tierSlideHTML(s) {
+  const t = s.tier, style = tierStyle(t), tall = !!STATE.vertical;
+  const counts = t.rows.map(r => tierRowItems(t, r.id).length);
+  const H = (tall ? 160 : 47) - (STATE.showCam ? (tall ? 18 : 8) : 0), labelW = tall ? 17 : 10.5;
+  const h = tierFit(counts, (tall ? 98 : 99) - labelW - 2, H, tall ? 1 : 0.5, TIER_ASPECT[style]);
+  const seq = tierSequence(t), at = new Map(seq.map((it, i) => [it.id, i]));
+  const shown = s.reveal ? Math.floor((s.shown || 0) / 2) : seq.length;
+  return `<div class="slide-right tl-slide">
+      <div class="ci-title">${esc(s.title || t.title)}</div>
+      <div class="tl-board tl-${style}" style="height:${H}cqi;--h:${h.toFixed(2)}cqi;--w:${(h * TIER_ASPECT[style]).toFixed(2)}cqi;">
+        ${t.rows.map((r, ri) => `<div class="tl-row" style="flex:${Math.max(1, Math.ceil(counts[ri] / 9))} 1 0;--row:${tierColor(r.color)}">
+          <div class="tl-label${r.name.length > 4 ? ' long' : ''}" style="width:${labelW}cqi">${r.img ? `<img src="${escA(r.img)}" alt="">` : ''}<span>${esc(r.name)}</span></div>
+          <div class="tl-items">${tierRowItems(t, r.id).map(it => `<div class="tl-item${at.get(it.id) >= shown ? ' wait' : ''}" data-id="${escA(it.id)}">${tierThumb(it, style)}</div>`).join('')}</div>
+        </div>`).join('')}
+        ${seq.length ? '' : '<div class="ci-empty">Press Edit tier list on the right to add rows and pictures.</div>'}
+      </div>
+    </div>`;
+}
+function tierThumb(it, style) {
+  const src = tierPic(it, style);
+  return src ? `<img src="${escA(src)}" alt="${escA(it.name)}" draggable="false"${it.fit === 'contain' ? ' class="fit"' : ''}>` : `<span class="tl-text">${esc(it.name)}</span>`;
+}
+// Puts the tier slide at the current step: which items are in their rows, and which one is held up in the middle
+function tierStep(s) {
+  const stage = $('slideStage'), t = s.tier; if (!t) return;
+  const seq = tierSequence(t), step = s.reveal ? s.shown || 0 : seq.length * 2;
+  const placed = Math.floor(step / 2), deck = step % 2 ? seq[placed] : null;
+  seq.forEach((it, i) => {
+    const el = stage.querySelector(`.tl-item[data-id="${it.id}"]`); if (!el) return;
+    const wait = i >= placed, was = el.classList.contains('wait');
+    el.classList.toggle('wait', wait);
+    el.classList.toggle('drop', !wait && was && i === placed - 1);
+  });
+  let box = stage.querySelector('.tl-deck');
+  if (!deck) { if (box) box.remove(); return; }
+  if (box && box.dataset.id === deck.id) return;
+  if (box) box.remove();
+  box = document.createElement('div'); box.className = 'tl-deck tl-' + tierStyle(t); box.dataset.id = deck.id;
+  box.innerHTML = `${tierThumb(deck, tierStyle(t))}<b>${esc(deck.name)}</b>${deck.note ? `<em>${esc(deck.note)}</em>` : ''}`;
+  stage.appendChild(box);
+}
+
+function addTierSlide(tier) {
+  STATE.slides.push({ id: Date.now() + Math.random(), kind: 'tier', group: STATE.groupFilter !== 'ALL' ? STATE.groupFilter : '🏆 Tier List', rank: '', title: '', reveal: true, shown: 0, tier: tier || newTier() });
+  STATE.active = STATE.slides.length - 1;
+  saveState(); renderAll();
+}
+// "Tier list from my ratings": one row per half-step group of the ratings you gave
+function tierFromRatings() {
+  const rated = STATE.slides.filter(s => s.sc && s.rating != null);
+  if (!rated.length) { setStatus('Give some card slides a rating first.'); return; }
+  const t = newTier();
+  t.title = 'My ratings'; t.rows = tierRows('stars');
+  rated.forEach(s => {
+    const row = t.rows[Math.min(4, Math.max(0, 5 - Math.ceil(s.rating)))];
+    t.items.push({ id: tierId(), name: s.sc.name, img: s.sc.img, artCrop: s.sc.artCrop, note: `${s.rating} out of 5`, row: row.id, seq: ++t.seq });
+  });
+  addTierSlide(t);
+  setStatus(`Made a tier list from ${rated.length} rated cards.`);
+}
+
+// ---- Tier list builder ----
+var TB = null, TB_SEL = '', TB_UNDO = [], TB_DRAG = null, TB_ART = null;
+var tbSlide = () => { const s = STATE.slides[STATE.active]; return s && s.kind === 'tier' ? s : null; };
+function openTierBuilder() {
+  if (!tbSlide()) {
+    const at = STATE.slides.findIndex(s => s.kind === 'tier');
+    if (at >= 0) { STATE.active = at; renderAll(); } else addTierSlide();
+  }
+  TB = tbSlide().tier; TB_SEL = ''; TB_UNDO = [];
+  $('tierModal').classList.add('open');
+  $('tbTitle').value = TB.title; $('tbStyle').value = tierStyle(TB); $('tbOrder').value = TB.order; $('tbReveal').checked = !!tbSlide().reveal;
+  tbRender(); tbLoadArt();
+}
+function closeTierBuilder() { $('tierModal').classList.remove('open'); TB = null; const s = tbSlide(); if (s) s.shown = 0; saveState(); renderAll(); }
+function tbSay(msg) { $('tbMsg').textContent = msg || ''; }
+function tbRemember() { TB_UNDO.push(JSON.stringify({ rows: TB.rows, items: TB.items, seq: TB.seq })); if (TB_UNDO.length > 40) TB_UNDO.shift(); }
+function tbUndo() { const p = TB_UNDO.pop(); if (!p) return tbSay('Nothing to undo.'); Object.assign(TB, JSON.parse(p)); tbRender(); saveState(); }
+function tbChange(fn) { tbRemember(); fn(); tbRender(); saveState(); }
+function tbSet(key, value) { TB[key] = value; if (key !== 'title') tbRender(); saveState(); }
+function tbRender() {
+  const style = tierStyle(TB);
+  const item = it => `<button type="button" class="tb-item${TB_SEL === it.id ? ' sel' : ''}" data-id="${escA(it.id)}" title="${escA(it.name)}">${tierThumb(it, style)}</button>`;
+  $('tbBoard').className = 'tb-board tl-' + style;
+  $('tbBoard').innerHTML = TB.rows.map((r, i) => `<div class="tb-row" style="--row:${tierColor(r.color)}">
+      <div class="tb-label">
+        ${r.img ? `<img src="${escA(r.img)}" alt="">` : ''}
+        <input type="text" value="${escA(r.name)}" aria-label="Row ${i + 1} name" onchange="tbRow('${escA(r.id)}','name',this.value)">
+        <span class="tb-tools">
+          <input type="color" value="${tierColor(r.color)}" aria-label="Row colour" onchange="tbRow('${escA(r.id)}','color',this.value)">
+          <button type="button" title="Move up" onclick="tbMoveRow(${i},-1)">▲</button>
+          <button type="button" title="Move down" onclick="tbMoveRow(${i},1)">▼</button>
+          <button type="button" title="Use the selected picture as this row's banner" onclick="tbBanner('${escA(r.id)}')">🖼</button>
+          <button type="button" title="Delete row" onclick="tbDelRow(${i})">✕</button>
+        </span>
+      </div>
+      <div class="tb-drop" data-row="${escA(r.id)}">${tierRowItems(TB, r.id).map(item).join('')}</div>
+    </div>`).join('');
+  const loose = TB.items.filter(i => !i.row);
+  $('tbTray').innerHTML = loose.map(item).join('') || '<span class="tb-hint">Nothing waiting. Add cards or pictures on the right.</span>';
+  const sel = TB.items.find(i => i.id === TB_SEL);
+  $('tbSel').hidden = !sel;
+  if (sel) { $('tbSelName').value = sel.name; $('tbSelNote').value = sel.note || ''; }
+  $('tbCount').textContent = `${TB.items.length - loose.length} placed · ${loose.length} waiting`;
+}
+function tbRow(id, key, value) { const r = TB.rows.find(x => x.id === id); if (r) tbChange(() => { r[key] = value; }); }
+function tbMoveRow(i, d) { const j = i + d; if (j < 0 || j >= TB.rows.length) return; tbChange(() => { const r = TB.rows.splice(i, 1)[0]; TB.rows.splice(j, 0, r); }); }
+function tbDelRow(i) { if (TB.rows.length < 2) return tbSay('A tier list needs at least one row.'); tbChange(() => { const r = TB.rows.splice(i, 1)[0]; TB.items.forEach(it => { if (it.row === r.id) it.row = ''; }); }); }
+function tbAddRow() { if (TB.rows.length >= 10) return tbSay('Ten rows is the most that stays readable.'); tbChange(() => TB.rows.push({ id: tierId(), name: 'New row', color: '#8893ad', img: '' })); }
+function tbBanner(rowId) {
+  const r = TB.rows.find(x => x.id === rowId), sel = TB.items.find(i => i.id === TB_SEL);
+  if (!r) return;
+  if (!sel && !r.img) return tbSay('Pick a picture first, then press 🖼 on a row. Press it with nothing picked to remove a banner.');
+  tbChange(() => { r.img = sel ? sel.artCrop || sel.img : ''; });
+}
+function tbPreset(key) {
+  if (!TIER_PRESETS[key]) return;
+  tbChange(() => {
+    const old = TB.rows.map(r => r.id);
+    TB.rows = tierRows(key);
+    TB.items.forEach(it => { const i = old.indexOf(it.row); if (i >= 0) it.row = TB.rows[Math.min(i, TB.rows.length - 1)].id; });
+  });
+  $('tbPreset').value = '';
+}
+// Put an item in a row ('' = the waiting tray), in front of `before` when given
+function tbPlace(id, rowId, before) {
+  const it = TB.items.find(i => i.id === id); if (!it || id === before) return;
+  tbChange(() => {
+    it.row = rowId;
+    const line = TB.items.filter(i => i.row === rowId && i.id !== id).sort((a, b) => a.seq - b.seq);
+    const at = line.findIndex(i => i.id === before);
+    if (at < 0) it.seq = ++TB.seq;
+    else { line.splice(at, 0, it); const slots = line.map(i => i.seq).sort((a, b) => a - b); if (new Set(slots).size < slots.length || at === line.length - 1) slots[slots.length - 1] = ++TB.seq; const sorted = slots.sort((a, b) => a - b); line.forEach((x, k) => { x.seq = sorted[k]; }); }
+  });
+}
+function tbNudge(d) {
+  const it = TB.items.find(i => i.id === TB_SEL); if (!it) return;
+  const line = TB.items.filter(i => i.row === it.row).sort((a, b) => a.seq - b.seq), i = line.indexOf(it), o = line[i + d];
+  if (o) tbChange(() => { const s = it.seq; it.seq = o.seq; o.seq = s; });
+}
+function tbRemove() { if (!TB_SEL) return; tbChange(() => { TB.items = TB.items.filter(i => i.id !== TB_SEL); TB_SEL = ''; }); }
+function tbClear() { if (TB.items.length && confirm('Remove every card and picture from this tier list?')) tbChange(() => { TB.items = []; TB_SEL = ''; }); }
+function tbUnplaceAll() { tbChange(() => TB.items.forEach(i => { i.row = ''; })); }
+function tbEdit(key, value) { const it = TB.items.find(i => i.id === TB_SEL); if (it) tbChange(() => { it[key] = value; }); }
+function tbAddItem(o) {
+  if (TB.items.length >= 120) { tbSay('120 pictures is the most one tier list takes.'); return false; }
+  TB.items.push({ id: tierId(), name: o.name || 'Item', img: o.img || '', artCrop: o.artCrop || '', fit: o.fit === 'contain' ? 'contain' : '', note: '', row: '', seq: ++TB.seq });
+  return true;
+}
+async function tbAddNames() {
+  const list = TB, names = $('tbNames').value.split(/\r?\n/).map(cardLineName).filter(Boolean), missed = [];
+  if (!names.length) return tbSay('Type card names first, one per line.');
+  tbRemember();
+  for (let i = 0; i < names.length && TB === list; i++) {
+    tbSay(`Loading ${i + 1} of ${names.length}...`);
+    try { const c = await fetchScryfallCard(names[i]); if (TB !== list || !tbAddItem({ name: c.name, img: c.img, artCrop: c.artCrop })) break; }
+    catch (e) { missed.push(names[i]); }
+    if (i < names.length - 1) await new Promise(r => setTimeout(r, 120));
+  }
+  if (TB !== list) return;
+  $('tbNames').value = missed.join('\n');
+  tbRender(); saveState();
+  tbSay(missed.length ? `Couldn't find: ${missed.join(', ')}` : 'Added.');
+}
+// Anything typed that isn't a card (a player, a deck, a format) becomes a text tile
+function tbAddText() {
+  const names = $('tbNames').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!names.length) return tbSay('Type one label per line first.');
+  tbChange(() => names.forEach(name => tbAddItem({ name })));
+  $('tbNames').value = '';
+}
+function tbDeckCards() {
+  const seen = new Map();
+  const add = c => { if (c && c.name && (c.img || c.artCrop) && !seen.has(c.name)) seen.set(c.name, { name: c.name, img: c.img, artCrop: c.artCrop }); };
+  STATE.slides.forEach(s => { add(s.sc); (s.cards || []).forEach(add); add(s.add); add(s.cut); });
+  return [...seen.values()];
+}
+function tbAddFromSlides() {
+  const have = new Set(TB.items.map(i => i.name)), found = tbDeckCards().filter(c => !have.has(c.name));
+  if (!found.length) return tbSay('No new cards in your slides to add.');
+  tbChange(() => found.every(tbAddItem));
+  tbSay(`Added ${found.length} cards from your slides.`);
+}
+function tbAddDeck() {
+  const have = new Set(TB.items.map(i => i.name));
+  const deck = (STATE.fullDeck || []).filter(c => c.img && !have.has(c.name) && !/\bLand\b/.test(c.type || ''));
+  if (!deck.length) return tbSay('Load a deck first (Load deck in the top bar).');
+  tbChange(() => deck.every(c => tbAddItem({ name: c.name, img: c.img, artCrop: c.artCrop })));
+  tbSay('Added the deck, lands left out.');
+}
+// Your own pictures are shrunk before they are kept, so a tier list stays small enough to save
+function shrinkPicture(file, max) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/webp', 0.82));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); no(new Error('not a picture')); };
+    im.src = url;
+  });
+}
+async function tbUpload(input) {
+  const files = [...(input.files || [])]; input.value = '';
+  if (!files.length) return;
+  tbRemember();
+  let bad = 0;
+  for (const f of files) {
+    try { if (!tbAddItem({ name: f.name.replace(/\.\w+$/, '').replace(/[-_]+/g, ' '), img: await shrinkPicture(f, 420), fit: 'contain' })) break; }
+    catch (e) { bad++; }
+  }
+  tbRender(); saveState();
+  tbSay(bad ? `${bad} file${bad > 1 ? 's were' : ' was'} not a picture.` : 'Added your pictures.');
+}
+async function tbLoadArt() {
+  if (!TB_ART) { try { TB_ART = (await (await fetch('spellslinger/data/studio-art.json')).json()).groups || []; } catch (e) { TB_ART = []; } }
+  const sel = $('tbArtGroup');
+  if (sel.options.length !== TB_ART.length) sel.innerHTML = TB_ART.map((g, i) => `<option value="${i}">${esc(g.name)}</option>`).join('');
+  tbArtGrid();
+}
+function tbArtGrid() {
+  const g = (TB_ART || [])[Number($('tbArtGroup').value) || 0];
+  $('tbArt').innerHTML = g ? g.items.map((a, i) => `<button type="button" data-art="${i}" title="Add ${escA(a.name)}"><img loading="lazy" src="${escA(a.img)}" alt="${escA(a.name)}"></button>`).join('') : '<span class="tb-hint">The art list could not be loaded.</span>';
+}
+function tbAddArt(i) {
+  const g = (TB_ART || [])[Number($('tbArtGroup').value) || 0], a = g && g.items[i];
+  if (a) tbChange(() => tbAddItem(a));
+}
+// Drag with mouse, pen or finger; a tap without moving picks the item up, and tapping a row puts it down
+function tbDown(e) {
+  const art = e.target.closest('[data-art]'); if (art) return;
+  const el = e.target.closest('.tb-item');
+  if (!el || e.button > 0) return;
+  TB_DRAG = { id: el.dataset.id, x: e.clientX, y: e.clientY, el, ghost: null };
+}
+function tbMovePointer(e) {
+  const d = TB_DRAG; if (!d) return;
+  if (!d.ghost) {
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
+    d.ghost = d.el.cloneNode(true); d.ghost.className = 'tb-item tb-ghost tl-' + tierStyle(TB); document.body.appendChild(d.ghost); d.el.classList.add('lifted');
+  }
+  e.preventDefault();
+  d.ghost.style.left = e.clientX + 'px'; d.ghost.style.top = e.clientY + 'px';
+  const over = document.elementFromPoint(e.clientX, e.clientY), drop = over && over.closest('.tb-drop, #tbTray');
+  document.querySelectorAll('.tb-over').forEach(x => x.classList.remove('tb-over'));
+  if (drop) drop.classList.add('tb-over');
+}
+function tbUp(e) {
+  const d = TB_DRAG; TB_DRAG = null;
+  if (!d || !d.ghost) return;
+  d.ghost.remove(); d.el.classList.remove('lifted');
+  document.querySelectorAll('.tb-over').forEach(x => x.classList.remove('tb-over'));
+  const over = document.elementFromPoint(e.clientX, e.clientY), drop = over && over.closest('.tb-drop, #tbTray');
+  TB_DRAG = null; TB_CLICKED = Date.now();
+  if (drop) { const on = over.closest('.tb-item'); tbPlace(d.id, drop.dataset.row || '', on ? on.dataset.id : ''); }
+}
+var TB_CLICKED = 0;
+function tbClick(e) {
+  if (Date.now() - TB_CLICKED < 250) return;
+  const art = e.target.closest('[data-art]'); if (art) return tbAddArt(+art.dataset.art);
+  const it = e.target.closest('.tb-item');
+  if (it) { const id = it.dataset.id; if (TB_SEL && TB_SEL !== id && it.parentElement.classList.contains('tb-drop')) { tbPlace(TB_SEL, it.parentElement.dataset.row, id); } else { TB_SEL = TB_SEL === id ? '' : id; tbRender(); } return; }
+  const drop = e.target.closest('.tb-drop, #tbTray');
+  if (drop && TB_SEL) { tbPlace(TB_SEL, drop.dataset.row || '', ''); TB_SEL = ''; tbRender(); }
+}
+function tbKey(e) {
+  if (e.key === 'Escape') { if (TB_SEL) { TB_SEL = ''; tbRender(); } else closeTierBuilder(); return; }
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement || {}).tagName)) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); tbUndo(); return; }
+  if (!TB_SEL || e.ctrlKey || e.metaKey || e.altKey) return;
+  const row = TB.rows[+e.key - 1];
+  if (row) { e.preventDefault(); const next = TB.items.find(i => !i.row && i.id !== TB_SEL); tbPlace(TB_SEL, row.id, ''); if (next) { TB_SEL = next.id; tbRender(); } }
+  else if (e.key === '0') tbPlace(TB_SEL, '', '');
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); tbNudge(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); tbNudge(1); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); tbRemove(); }
+}
+
+// The tier list as a picture, any size
+async function drawTierCanvas(cv, t, title) {
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, style = tierStyle(t), aspect = TIER_ASPECT[style];
+  x.fillStyle = '#0b1020'; x.fillRect(0, 0, W, H);
+  if (backdropNow()) {
+    const im = await loadPic(backdropNow().src);
+    if (im) { coverImage(x, im, W, H); x.fillStyle = 'rgba(6,8,14,0.66)'; x.fillRect(0, 0, W, H); }
+  }
+  const u = Math.min(W, H) / 1080, pad = 36 * u, top = 130 * u, labelW = (W > H ? 220 : 210) * u, gap = 8 * u;
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffffff';
+  x.font = `800 ${Math.round(62 * u)}px Cinzel, Georgia, serif`; x.fillText(title || t.title, W / 2, top / 2 + 8 * u, W - pad * 2);
+  const rows = t.rows.map(r => ({ r, items: tierRowItems(t, r.id) })), areaW = W - pad * 2 - labelW - gap * 2, areaH = H - top - pad;
+  const h = tierFit(rows.map(q => q.items.length), areaW, areaH, gap, aspect), w = h * aspect, per = Math.max(1, Math.floor((areaW + gap) / (w + gap)));
+  const lines = rows.map(q => Math.max(1, Math.ceil(q.items.length / per))), need = lines.reduce((a, n) => a + n * (h + gap) + gap, 0);
+  const extra = Math.max(0, areaH - need) / rows.length;
+  const ims = new Map();
+  await Promise.all(t.items.filter(i => i.row).map(async i => ims.set(i.id, tierPic(i, style) ? await loadPic(tierPic(i, style)) : null)));
+  let y = top;
+  for (let k = 0; k < rows.length; k++) {
+    const { r, items } = rows[k], rh = lines[k] * (h + gap) + gap + extra;
+    x.fillStyle = 'rgba(12,17,30,0.86)'; x.fillRect(pad, y, W - pad * 2, rh - 4 * u);
+    x.fillStyle = tierColor(r.color); x.fillRect(pad, y, labelW, rh - 4 * u);
+    const banner = r.img ? await loadPic(r.img) : null;
+    if (banner) { x.save(); x.beginPath(); x.rect(pad, y, labelW, rh - 4 * u); x.clip(); coverImage(x, banner, labelW, rh - 4 * u, pad, y); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(pad, y, labelW, rh - 4 * u); x.restore(); }
+    x.fillStyle = banner ? '#ffffff' : '#10131c';
+    x.font = `800 ${Math.round((r.name.length > 3 ? 34 : 66) * u)}px Cinzel, Georgia, serif`; x.fillText(r.name, pad + labelW / 2, y + rh / 2, labelW - 14 * u);
+    const block = lines[k] * (h + gap) - gap, y0 = y + (rh - 4 * u - block) / 2;
+    items.forEach((it, i) => {
+      const ix = pad + labelW + gap * 2 + (i % per) * (w + gap), iy = y0 + Math.floor(i / per) * (h + gap), im = ims.get(it.id);
+      x.save(); x.beginPath();
+      if (style === 'round') x.arc(ix + w / 2, iy + h / 2, h / 2, 0, Math.PI * 2); else x.roundRect(ix, iy, w, h, w * 0.05);
+      x.clip();
+      x.fillStyle = '#1b2338'; x.fillRect(ix, iy, w, h);
+      if (im && it.fit === 'contain') { const s = Math.min(w / im.width, h / im.height); x.drawImage(im, ix + (w - im.width * s) / 2, iy + (h - im.height * s) / 2, im.width * s, im.height * s); }
+      else if (im) coverImage(x, im, w, h, ix, iy);
+      else { x.fillStyle = '#e8edf9'; x.font = `700 ${Math.round(Math.min(26 * u, h / 5))}px Inter, sans-serif`; x.fillText(it.name, ix + w / 2, iy + h / 2, w - 8 * u); }
+      x.restore();
+    });
+    y += rh;
+  }
+  x.textBaseline = 'alphabetic';
+}
+async function tbDownload(w, h) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  tbSay('Drawing the picture...');
+  try { await drawTierCanvas(cv, TB, TB.title); downloadURL(cv.toDataURL('image/png'), `${fileSlug()}-tier-list-${w}x${h}.png`); tbSay('Saved the picture.'); }
+  catch (e) { tbSay('One picture would not allow saving: ' + e.message); }
+}
+
+// ---- Countdown (Top 10) builder ----
+function openTopList() { $('topModal').classList.add('open'); $('topList').focus(); }
+function closeTopList() { $('topModal').classList.remove('open'); }
+var TOP_BUSY = false;
+async function buildTopList() {
+  if (TOP_BUSY) return;
+  const clean = v => v.split(/\r?\n/).map(x => cardLineName(x.replace(/^\s*#?\d+[.):-]\s*/, ''))).filter(Boolean);
+  const names = clean($('topList').value).slice(0, 25), mentions = clean($('topMentions').value).slice(0, 12);
+  const say = m => { $('topMsg').textContent = m; };
+  if (names.length < 2) return say('Type at least two cards, one per line.');
+  if ($('topFirst').value === 'last') names.reverse(); // now names[0] is #1
+  const title = $('topTitle').value.trim() || `Top ${names.length}`, group = '🔟 ' + title;
+  TOP_BUSY = true; $('topBuild').disabled = true;
+  try {
+    const push = o => STATE.slides.push(Object.assign({ id: Date.now() + Math.random(), group, rank: '' }, o));
+    push({ kind: 'title', title, note: $('topNote').value.trim() });
+    const got = [], missed = [];
+    for (let i = names.length - 1; i >= 0; i--) { // counting down: #1 comes last
+      say(`Loading #${i + 1}: ${names[i]}...`);
+      const before = STATE.slides.length;
+      await addCardByName(names[i], `#${i + 1}`);
+      if (STATE.slides.length === before) { missed.push(names[i]); continue; }
+      const s = STATE.slides[STATE.slides.length - 1];
+      s.group = group; if ($('topBig').checked) s.countNum = i + 1;
+      got.push({ name: s.sc.name, img: s.sc.img, artCrop: s.sc.artCrop });
+      await new Promise(r => setTimeout(r, 120));
+    }
+    if (mentions.length) {
+      const cards = [];
+      for (const n of mentions) { say(`Loading ${n}...`); try { const c = await fetchScryfallCard(n); cards.push({ name: c.name, img: c.img, artCrop: c.artCrop }); } catch (e) { missed.push(n); } }
+      // before #1, so the video still ends on the winner
+      const one = { id: Date.now() + Math.random(), kind: 'images', group, rank: '', title: 'Honorable mentions', cardText: cards.map(c => c.name).join('\n'), cards, reveal: true, shown: 0 };
+      STATE.slides.splice(STATE.slides.length - (got.length ? 1 : 0), 0, one);
+    }
+    if ($('topRecap').checked && got.length) push({ kind: 'images', title: `${title}: the full list`, cardText: got.map(c => c.name).join('\n'), cards: got });
+    if ($('topEnd').checked) STATE.slides.push(newEndSlide(group));
+    STATE.active = STATE.slides.findIndex(s => s.group === group);
+    saveState(); renderAll();
+    say(missed.length ? `Built the slides. Couldn't find: ${missed.join(', ')}` : '');
+    if (!missed.length) closeTopList();
+  } finally { TOP_BUSY = false; $('topBuild').disabled = false; }
+}
+
+// ---- End screen, rating, banner, zoom, progress strip, vertical ----
+function newEndSlide(group) { return { id: Date.now() + Math.random(), kind: 'end', group: group || '👋 Ending', rank: '', title: 'Thanks for watching', note: 'What would you change? Tell me in the comments.' }; }
+function addEndSlide() { STATE.slides.push(newEndSlide()); STATE.active = STATE.slides.length - 1; saveState(); renderAll(); }
+function titleSlideHTML(s) {
+  return `<div class="slide-right vx-center"><div class="vx-big">${esc(s.title || STATE.title)}</div>${s.note ? `<div class="vx-sub">${esc(s.note)}</div>` : ''}<span class="brand-mark">SPELLSLINGERDUELS.APP</span></div>`;
+}
+function endSlideHTML(s) {
+  return `<div class="slide-right vx-end">
+    <div class="ci-title">${esc(s.title || 'Thanks for watching')}</div>
+    ${s.note ? `<div class="vx-sub">${esc(s.note)}</div>` : ''}
+    <div class="vx-slots"><div class="vx-slot"><span>Next video</span></div><div class="vx-sub-ring"><span>Subscribe</span></div><div class="vx-slot"><span>More like this</span></div></div>
+    <div class="vx-timer" aria-hidden="true"><i></i></div>
+  </div>`;
+}
+var starText = v => { const n = Math.max(0, Math.min(5, Number(v) || 0)); return '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : ''); };
+var VX_BANNER_TIMER = 0, VX_BANNER = false, VX_ZOOM = false;
+function setRating(v) { const s = STATE.slides[STATE.active]; if (!s) return; if (v === '') delete s.rating; else s.rating = Number(v); saveState(); renderSlide(); }
+function toggleBanner(on) {
+  VX_BANNER = on == null ? !VX_BANNER : on;
+  clearTimeout(VX_BANNER_TIMER);
+  if (VX_BANNER) VX_BANNER_TIMER = setTimeout(() => toggleBanner(false), 7000);
+  decorateStage(); sendVideo();
+}
+function toggleZoom(on) {
+  const s = STATE.slides[STATE.active];
+  VX_ZOOM = (on == null ? !VX_ZOOM : on) && !!(s && s.sc && hasPopOut(s));
+  decorateStage(); sendVideo();
+}
+function setVideoOpt(key, value) {
+  STATE[key] = value; saveState(); renderSlide();
+  if (key === 'vertical') { if ($('chkVertical')) $('chkVertical').checked = value; if ($('btnVertical')) $('btnVertical').classList.toggle('on', value); setTimeout(() => { fitPointBoxes(); drawInk(); }, 60); }
+}
+// One segment for each run of slides in the same group
+function progressData() {
+  const runs = [];
+  STATE.slides.forEach((s, i) => {
+    const name = String(s.group || 'General'), last = runs[runs.length - 1];
+    if (last && last.name === name) { last.n++; if (i <= STATE.active) last.at++; }
+    else runs.push({ name, n: 1, at: i <= STATE.active ? 1 : 0 });
+    if (i === STATE.active) runs[runs.length - 1].now = true;
+  });
+  return runs.length > 1 ? runs : [];
+}
+function videoState() {
+  return { vertical: !!STATE.vertical, progress: !!STATE.progress, banner: STATE.banner || '', bannerSub: STATE.bannerSub || '', bannerOn: VX_BANNER, zoom: VX_ZOOM, prog: IS_STAGE_ONLY ? STATE.prog || [] : progressData() };
+}
+function sendVideo() { if (STAGE_CH && !IS_STAGE_ONLY) STAGE_CH.postMessage({ type: 'video', v: videoState() }); }
+function takeVideo(v) {
+  Object.assign(STATE, { vertical: v.vertical, progress: v.progress, banner: v.banner, bannerSub: v.bannerSub, prog: v.prog });
+  VX_BANNER = v.bannerOn; VX_ZOOM = v.zoom;
+  decorateStage();
+}
+// Adds, keeps or removes one overlay; keeping it means its animation doesn't replay
+function overlay(cls, html) {
+  const stage = $('slideStage');
+  let el = stage.querySelector(':scope > .' + cls);
+  if (html == null) { if (el) el.remove(); return; }
+  if (el && el._h === html) return;
+  if (el) el.remove();
+  el = document.createElement('div'); el.className = cls; el._h = html; el.innerHTML = html;
+  stage.appendChild(el);
+}
+function decorateStage() {
+  const stage = $('slideStage'), s = STATE.slides[STATE.active];
+  if (!stage) return;
+  stage.classList.toggle('vertical', !!STATE.vertical);
+  stage.classList.toggle('has-progress', !!STATE.progress);
+  if (s && s.kind === 'tier') tierStep(s);
+  const card = s && s.sc && hasPopOut(s) ? s : null;
+  overlay('vx-count', s && s.countNum && !s.counted ? `<b>#${esc(String(s.countNum))}</b><span>${esc(String(s.group || '').replace(/^\S+\s/, ''))}</span>` : null);
+  overlay('vx-rate', card && card.rating != null ? `<b>${esc(String(card.rating))}</b><small>out of 5</small><span>${starText(card.rating)}</span>` : null);
+  const prog = STATE.progress ? (IS_STAGE_ONLY ? STATE.prog || [] : progressData()) : [];
+  overlay('vx-progress', prog.length ? prog.map(r => `<div style="flex:${Number(r.n) || 1}"${r.now ? ' class="now"' : ''}><i style="width:${Math.round(r.at / r.n * 100)}%"></i><span>${esc(r.name)}</span></div>`).join('') : null);
+  const line = STATE.banner || (card ? card.sc.name : s && (s.title || (s.sc && s.sc.name))) || STATE.title;
+  overlay('vx-banner', VX_BANNER && line ? `<b>${esc(line)}</b>${STATE.bannerSub ? `<span>${esc(STATE.bannerSub)}</span>` : ''}` : null);
+  let zoom = null;
+  if (VX_ZOOM && card) {
+    const img = card.flipped && card.sc.imgBack ? card.sc.imgBack : card.sc.img, whole = /Planeswalker|Saga|Class|Battle/.test(card.sc.type || '');
+    zoom = img ? `<div class="vx-zoom-box${whole ? ' whole' : ''}" style="background-image:url('${escA(img)}')" role="img" aria-label="Rules text of ${escA(card.sc.name)}"></div>` : null;
+  }
+  overlay('vx-zoom', zoom);
+  if ($('btnZoom')) $('btnZoom').classList.toggle('on', VX_ZOOM);
+  if ($('btnBanner')) $('btnBanner').classList.toggle('on', VX_BANNER);
+}
+
+// ---- The vertical (Shorts) picture of a slide, 1080x1920 ----
+function wrapDraw(x, text, l, t, w, lh, max) {
+  let line = '', y = t, n = 0;
+  for (const word of String(text).split(/\s+/)) {
+    const next = line ? line + ' ' + word : word;
+    if (line && x.measureText(next).width > w) { if (++n >= max) { x.fillText(line + '…', l, y, w); return y + lh; } x.fillText(line, l, y); line = word; y += lh; }
+    else line = next;
+  }
+  if (line) { x.fillText(line, l, y); y += lh; }
+  return y;
+}
+async function drawVerticalSlide(cv, s) {
+  const x = cv.getContext('2d'), W = 1080, H = 1920;
+  cv.width = W; cv.height = H;
+  if (s.kind === 'tier') return drawTierCanvas(cv, s.tier, s.title || s.tier.title);
+  x.fillStyle = '#0b1020'; x.fillRect(0, 0, W, H);
+  if (backdropNow()) { const im = await loadPic(backdropNow().src); if (im) { coverImage(x, im, W, H); x.fillStyle = 'rgba(6,8,14,0.6)'; x.fillRect(0, 0, W, H); } }
+  const title = `${s.rank && !s.tech ? s.rank + ' · ' : ''}${s.title || (s.sc && s.sc.name) || (s.kind === 'swap' ? swapLabel(s) : STATE.title)}`;
+  x.textAlign = 'center'; x.fillStyle = '#ffffff'; x.font = '800 60px Cinzel, Georgia, serif';
+  let y = wrapDraw(x, title, W / 2, 130, 980, 72, 2);
+  const pic = async (src, l, t, w, h) => { const im = src && await loadPic(src); if (!im) return; x.save(); x.beginPath(); x.roundRect(l, t, w, h, w * 0.045); x.clip(); x.drawImage(im, l, t, w, h); x.restore(); };
+  if (s.tech) {
+    const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; await drawTech(c, s.tech);
+    x.drawImage(c, 0, (H - 608) / 2, W, 608);
+    return;
+  }
+  const many = s.kind === 'images' ? s.cards || [] : s.kind === 'swap' ? [s.cut, s.add].filter(Boolean) : s.kind === 'group' ? s.groupCards || [] : null;
+  if (many) {
+    const room = (s.kind === 'swap' ? 1480 : 1640) - y, w = many.length ? cardGridWidth(many.length, 980, room, 20) : 0, h = w * 88 / 63;
+    const cols = w ? Math.max(1, Math.floor((980 + 20.5) / (w + 20))) : 1;
+    let top = y + 10 + (room - Math.ceil(many.length / cols) * (h + 20)) / 2;
+    for (let r = 0; r * cols < many.length; r++, top += h + 20) {
+      const row = many.slice(r * cols, (r + 1) * cols); let l = (W - row.length * w - (row.length - 1) * 20) / 2;
+      for (const c of row) { await pic(c.img, l, top, w, h); l += w + 20; }
+    }
+    if (s.kind === 'swap' && s.note) { x.fillStyle = '#e8edf9'; x.font = '500 38px Inter, sans-serif'; wrapDraw(x, s.note, W / 2, 1530, 960, 52, 4); }
+  } else {
+    if (s.sc && s.sc.img && (!s.kind || s.kind === 'card' || s.kind === 'commander')) {
+      const w = 620, h = w * 88 / 63;
+      await pic(s.flipped && s.sc.imgBack ? s.sc.imgBack : s.sc.img, (W - w) / 2, y + 6, w, h); y += h + 80;
+    } else y += 80;
+    const points = [s.note, ...(s.good || '').split(/\r?\n/), ...(s.why || '').split(/\r?\n/)].map(p => String(p || '').trim()).filter(Boolean);
+    x.textAlign = 'left'; x.font = '500 36px Inter, sans-serif';
+    for (const p of points) { if (y > 1640) break; x.fillStyle = '#e8edf9'; y = wrapDraw(x, /^⚠️/.test(p) ? p : '▸ ' + p, 70, y, 940, 48, 3) + 14; }
+    if (s.rating != null) { x.textAlign = 'center'; x.fillStyle = '#e6be6c'; x.font = '800 64px Inter, sans-serif'; x.fillText(`${starText(s.rating)}  ${s.rating} / 5`, W / 2, Math.min(y + 70, 1760)); }
+  }
+  x.textAlign = 'center'; x.fillStyle = 'rgba(230,190,108,0.85)'; x.font = '700 30px Cinzel, Georgia, serif'; x.fillText('SPELLSLINGERDUELS.APP', W / 2, 1850);
+}
+</script>
 <script>
 const STORE_KEY = 'spellslingerCreatorSlidesV3';
 const CLOUD_BASE = 'https://cloud.spellslingerduels.app';
@@ -1192,7 +2013,7 @@ function broadcastStage() {
       state: {
         title: STATE.title, theme: STATE.theme, transition: STATE.transition,
         spotlight: STATE.spotlight, showCam: STATE.showCam, showSyn: STATE.showSyn,
-        active: STATE.active, slide: STATE.slides[STATE.active] || null
+        active: STATE.active, slide: STATE.slides[STATE.active] || null, video: videoState()
       }
     });
   } catch (e) {}
@@ -1212,6 +2033,9 @@ function applyStateToControls() {
   if ($('chkSpot')) $('chkSpot').checked = STATE.openSpot !== false;
   if ($('chkTilt')) $('chkTilt').checked = STATE.fxTilt !== false;
   if ($('chkFollow')) $('chkFollow').checked = STATE.fxFollow !== false;
+  $('chkVertical').checked = !!STATE.vertical; $('btnVertical').classList.toggle('on', !!STATE.vertical);
+  $('chkProgress').checked = !!STATE.progress;
+  $('edBanner').value = STATE.banner || ''; $('edBannerSub').value = STATE.bannerSub || '';
   syncTools();
   syncStyleControls();
 }
@@ -2871,6 +3695,7 @@ function applyStep(s) {
   const inCol = document.querySelector('#slideStage .sw-col.in');
   if (inCol) inCol.classList.toggle('wait', !!s.reveal && !s.shown);
   applySides(s);
+  decorateStage();
   const spot = hasPopOut(s) && !!(STATE.spotlight || s.spot);
   $('slideStage').classList.toggle('spotlight', spot);
   if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', spot);
@@ -2878,13 +3703,16 @@ function applyStep(s) {
 // Set where a slide starts when you land on it (d < 0 means stepping backwards)
 function arriveOn(s, d) {
   setPeek(false);
+  VX_ZOOM = false;
   if (!s) return;
+  if (s.countNum) s.counted = d < 0;
+  if (s.kind === 'tier') s.shown = d < 0 ? tierSteps(s) : 0;
   if (s.kind === 'images') s.shown = d < 0 ? (s.cards || []).length : 0;
   if (s.kind === 'swap') s.shown = d < 0 ? 1 : 0;
   s.spot = hasPopOut(s) && d >= 0 && STATE.openSpot !== false;
 }
 function setReveal(on) {
-  const s = STATE.slides[STATE.active]; if (!s || (s.kind !== 'images' && s.kind !== 'swap')) return;
+  const s = STATE.slides[STATE.active]; if (!s || (s.kind !== 'images' && s.kind !== 'swap' && s.kind !== 'tier')) return;
   s.reveal = on; s.shown = 0;
   saveState(); applyStep(s); broadcastStage();
 }
@@ -2898,7 +3726,17 @@ function setOpenSpot(on) {
 function stepInside(d) {
   const s = STATE.slides[STATE.active];
   if (!s) return false;
-  if (s.kind === 'images' || s.kind === 'swap') {
+  // a countdown card shows its big number first
+  if (s.countNum && (d > 0 ? !s.counted : s.counted && (!hasPopOut(s) || STATE.openSpot === false || !!s.spot))) {
+    s.counted = d > 0;
+    saveState(); applyStep(s); broadcastStage();
+    return true;
+  }
+  if (s.kind === 'tier') {
+    const shown = (s.shown || 0) + d;
+    if (!s.reveal || shown < 0 || shown > tierSteps(s)) return false;
+    s.shown = shown;
+  } else if (s.kind === 'images' || s.kind === 'swap') {
     if (!s.reveal) return false;
     const shown = (s.shown || 0) + d;
     // a swap with no new card has nothing to reveal
@@ -3110,9 +3948,9 @@ function renderList() {
     lastGrp = grp;
     const isCard = !s.kind || s.kind === 'card' || s.kind === 'commander';
     const first = s.kind === 'images' ? (s.cards || [])[0] : s.kind === 'swap' ? (s.add || s.cut) : null;
-    const thumb = first ? `<img src="${esc(first.img)}" alt="">` : s.kind === 'images' ? '<div class="ico-thumb">🖼️</div>' : s.kind === 'results' ? '<div class="ico-thumb">🧪</div>' : isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="${esc(s.sc.name)}">` : `<div class="ico-thumb">${s.tech ? TECH_ICON[s.tech.kind] || '🎬' : s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
-    const title = s.title || (s.sc ? s.sc.name : s.kind === 'images' ? 'Card images' : s.kind === 'swap' ? swapLabel(s) : 'Slide');
-    const sub = s.tech ? s.tech.title : s.kind === 'images' ? `${(s.cards || []).length} cards` : s.kind === 'swap' ? (s.cut ? 'Out: ' + s.cut.name : 'New card') : s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
+    const thumb = first ? `<img src="${esc(first.img)}" alt="">` : s.kind === 'tier' ? '<div class="ico-thumb">🏆</div>' : s.kind === 'title' ? '<div class="ico-thumb">🔟</div>' : s.kind === 'end' ? '<div class="ico-thumb">👋</div>' : s.kind === 'images' ? '<div class="ico-thumb">🖼️</div>' : s.kind === 'results' ? '<div class="ico-thumb">🧪</div>' : isCard && s.sc && s.sc.img ? `<img src="${esc(s.sc.img)}" alt="${esc(s.sc.name)}">` : `<div class="ico-thumb">${s.tech ? TECH_ICON[s.tech.kind] || '🎬' : s.kind === 'strategy' ? '🎯' : s.kind === 'ratios' ? '📊' : s.kind === 'group' ? '🗂️' : '🌶️'}</div>`;
+    const title = s.title || (s.tier ? s.tier.title : s.sc ? s.sc.name : s.kind === 'images' ? 'Card images' : s.kind === 'swap' ? swapLabel(s) : 'Slide');
+    const sub = s.tier ? `${s.tier.items.length} in the list` : s.tech ? s.tech.title : s.kind === 'images' ? `${(s.cards || []).length} cards` : s.kind === 'swap' ? (s.cut ? 'Out: ' + s.cut.name : 'New card') : s.kind === 'commander' ? (s.roles || 'Commander') : s.kind === 'card' ? `${s.cmdSyn != null ? '+' + Math.round(s.cmdSyn * 100) + '% syn · ' : ''}${s.sc && s.sc.usd ? '$' + s.sc.usd.toFixed(2) : ''}` : (s.rank || '');
     return `${hdr}<div class="slide-item ${i === STATE.active ? 'active' : ''}" draggable="true" ondragstart="onSlideDragStart(${i},event)" ondragover="onSlideDragOver(this,event)" ondragleave="onSlideDragLeave(this)" ondrop="onSlideDrop(${i},this,event)" onclick="selectSlide(${i})">
       <span class="slide-num">${i + 1}</span>
       ${thumb}
@@ -3145,7 +3983,14 @@ function renderEditor() {
   const isImg = s.kind === 'images';
   $('edImagesField').style.display = isImg ? '' : 'none';
   const isSwap = s.kind === 'swap';
-  const noText = isImg || isSwap || s.kind === 'results' || !!s.tech;
+  const isPage = s.kind === 'title' || s.kind === 'end';
+  const noText = isImg || isSwap || isPage || s.kind === 'results' || s.kind === 'tier' || !!s.tech;
+  $('edPageField').style.display = isPage ? '' : 'none';
+  $('edPageNote').value = s.note || '';
+  $('edTierField').style.display = s.kind === 'tier' ? '' : 'none';
+  $('edTierReveal').checked = !!s.reveal;
+  $('edRateField').style.display = s.sc && hasPopOut(s) ? '' : 'none';
+  $('edRate').value = s.rating == null ? '' : String(s.rating);
   $('edTextFields').style.display = noText ? 'none' : 'flex';
   $('btnRefreshNotes').style.display = noText ? 'none' : '';
   $('edSwapField').style.display = isSwap ? '' : 'none';
@@ -3162,10 +4007,10 @@ function renderEditor() {
 }
 
 function renderSlide() {
-  queueMicrotask(fitPointBoxes); queueMicrotask(mountInk);
+  queueMicrotask(decorateStage); queueMicrotask(fitPointBoxes); queueMicrotask(mountInk);
   const stage = $('slideStage');
   const s = STATE.slides[STATE.active];
-  const fullCol = s && (s.tech || s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group' || s.kind === 'swap' || s.kind === 'results');
+  const fullCol = s && (s.tech || s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group' || s.kind === 'swap' || s.kind === 'results' || s.kind === 'tier' || s.kind === 'title' || s.kind === 'end');
   const tr = STATE.transition && STATE.transition !== 'none' ? ' anim-' + STATE.transition : '';
   stage.className = 'slide-stage theme-' + (PLAIN_THEMES.includes(themeNow()) ? themeNow() : backdropNow() ? 'picture' : 'prismatic') + (backdropNow() ? ' painted' : '') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (s && s.tech ? ' tech' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '') + tr;
   paintStage(stage);
@@ -3191,6 +4036,14 @@ function renderSlide() {
   const roles = (s.roles || '').split(',').map(x => x.trim()).filter(Boolean);
   const headL = s.headL || "✨ Why It's Good";
   const headR = s.headR || '🎯 Why Play It In Your Deck';
+
+  if (s.kind === 'tier' || s.kind === 'title' || s.kind === 'end') {
+    const html = s.kind === 'tier' ? tierSlideHTML(s) : s.kind === 'end' ? endSlideHTML(s) : titleSlideHTML(s);
+    stage.innerHTML = backdropHTML(null) + html + (STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : '');
+    broadcastStage();
+    if (document.body.classList.contains('mode-teleprompter')) renderTeleprompter();
+    return;
+  }
 
   if (s.kind === 'results') {
     stage.innerHTML = resultsHTML(s) + (STATE.showCam ? '<div class="cam-safe">📷 WEBCAM SAFE ZONE</div>' : '');
@@ -3237,8 +4090,8 @@ function renderSlide() {
   if (s.kind === 'images') {
     const cards = s.cards || [];
     // Stage is 100 x 56.25 cqi; leave room for padding, border, title and the webcam box
-    const room = 51.6 - (s.title ? 5 : 0) - (STATE.showCam ? 11 : 0);
-    const w = cards.length ? cardGridWidth(cards.length, 94, room, 1) : 0;
+    const room = (STATE.vertical ? 162 : 51.6) - (s.title ? (STATE.vertical ? 11 : 5) : 0) - (STATE.showCam ? (STATE.vertical ? 20 : 11) : 0);
+    const w = cards.length ? cardGridWidth(cards.length, STATE.vertical ? 98 : 94, room, 1) : 0;
     stage.innerHTML = `${backdropHTML(cards[0])}
       <div class="slide-right">
         ${s.title ? `<div class="ci-title">${esc(s.title)}</div>` : ''}
@@ -3254,7 +4107,7 @@ function renderSlide() {
 
   if (s.kind === 'swap') {
     const sides = [s.cut && ['out', 'CUT', s.cut], s.add && ['in', 'ADD', s.add]].filter(Boolean);
-    const w = STATE.showCam ? 21 : 25;
+    const w = STATE.vertical ? (STATE.showCam ? 38 : 44) : STATE.showCam ? 21 : 25;
     stage.innerHTML = `${backdropHTML(s.add || s.cut)}
       <div class="slide-right" style="justify-content:flex-start;align-items:center;">
         ${s.title ? `<div class="ci-title">${esc(s.title)}</div>` : ''}
@@ -3534,7 +4387,7 @@ function toggleSpotlight() {
 // ---- Dual-Screen Clean Broadcast Pop-Out Window (OBS / StreamYard) ----
 function openCleanStageWindow() {
   const url = location.href.split('?')[0] + '?stage=1';
-  const win = window.open(url, 'spellslingerCleanStage', 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no');
+  const win = window.open(url, 'spellslingerCleanStage', (STATE.vertical ? 'width=540,height=960,' : 'width=1280,height=720,') + 'menubar=no,toolbar=no,location=no,status=no');
   if (!win) { setStatus('Pop-up blocked — allow pop-ups to open the Clean Stage window!'); return; }
   setStatus('📡 Opened Clean Stage window — capture it in OBS / StreamYard!');
   setTimeout(broadcastStage, 600);
@@ -3544,6 +4397,8 @@ function openCleanStageWindow() {
 // ---- Private Speaker Script & Eye-Line Teleprompter ----
 function defaultScriptForSlide(s) {
   if (!s) return 'Load a deck or add a card to start your script.';
+  if (s.kind === 'tier') return `${s.title || s.tier.title}.\n\n${tierSequence(s.tier).map(it => `${it.name}: ${(s.tier.rows.find(r => r.id === it.row) || {}).name}.${it.note ? ' ' + it.note : ''}`).join('\n')}`;
+  if (s.kind === 'title' || s.kind === 'end') return `${s.title}. ${s.note || ''}`;
   const title = s.title || (s.sc ? s.sc.name : 'This Slide');
   const good = (s.good || '').split(/\r?\n/).filter(Boolean).slice(0, 3).map(l => l.replace(/[.!?]?\s*$/, m => m.trim() || '.')).join(' ');
   const say = l => l.replace(/[.!?]?\s*$/, m => m.trim() || '.'), right = (s.why || '').split(/\r?\n/).filter(Boolean), bad = right.filter(l => /^⚠️/.test(l)).map(l => l.replace(/^⚠️\s*/, ''));
@@ -3681,10 +4536,12 @@ function togglePresent() {
 }
 // ---- Controls window: floats above everything and is a window of its own, so OBS's Window Capture leaves it out of the video ----
 let REMOTE = null, REMOTE_TICK = 0;
-const REMOTE_KEYS = [['◀ Back', '←', 'stepSlide(-1)'], ['Next ▶', '→', 'stepSlide(1)', 'go'], ['🔍 Spotlight', 'S', 'toggleSpotlight()'], ['🔄 Other side', 'F', 'flipActiveCard()'], ['🔴 Laser', 'L', "setTool('laser')", 'laser'], ['✏️ Draw', 'D', "setTool('pen')", 'pen'], ['↶ Undo mark', 'Z', 'undoInk()'], ['🧽 Clear marks', 'C', 'clearInk()'], ['⏱️ Timer', '', 'toggleRecTimer()', 'rec'], ['▶ Present', 'P', 'togglePresent()', 'present']];
-function slideName(s) { return s ? s.title || (s.sc && s.sc.name) || (s.kind === 'swap' ? swapLabel(s) : 'Slide') : ''; }
+const REMOTE_KEYS = [['◀ Back', '←', 'stepSlide(-1)'], ['Next ▶', '→', 'stepSlide(1)', 'go'], ['🔍 Spotlight', 'S', 'toggleSpotlight()'], ['🔄 Other side', 'F', 'flipActiveCard()'], ['🔴 Laser', 'L', "setTool('laser')", 'laser'], ['✏️ Draw', 'D', "setTool('pen')", 'pen'], ['↶ Undo mark', 'Z', 'undoInk()'], ['🧽 Clear marks', 'C', 'clearInk()'], ['⏱️ Timer', '', 'toggleRecTimer()', 'rec'], ['▶ Present', 'P', 'togglePresent()', 'present'], ['🔎 Card text', 'T', 'toggleZoom()'], ['🏷️ Name banner', 'B', 'toggleBanner()']];
+function slideName(s) { return s ? s.title || (s.tier && s.tier.title) || (s.sc && s.sc.name) || (s.kind === 'swap' ? swapLabel(s) : 'Slide') : ''; }
 function nextDoes() {
   const s = STATE.slides[STATE.active]; if (!s) return '';
+  if (s.countNum && !s.counted) return 'shows the card';
+  if (s.kind === 'tier' && s.reveal && (s.shown || 0) < tierSteps(s)) { const it = tierSequence(s.tier)[Math.floor((s.shown || 0) / 2)]; return (s.shown || 0) % 2 ? 'drops ' + it.name + ' into its row' : 'holds up ' + it.name; }
   if (hasPopOut(s) && s.spot && STATE.openSpot !== false) return 'brings in the notes';
   if (s.kind === 'images' && s.reveal && (s.shown || 0) < (s.cards || []).length) return 'shows ' + s.cards[s.shown || 0].name;
   if (s.kind === 'swap' && s.reveal && !s.shown && s.add && s.cut) return 'shows ' + s.add.name;
@@ -3695,10 +4552,10 @@ async function toggleRemote() {
   let w = null;
   // The Studio usually sits in a frame of the game page, and only the page itself may open a floating window
   for (const host of new Set([window, window.top])) {
-    try { if (host.documentPictureInPicture) { w = await host.documentPictureInPicture.requestWindow({ width: 300, height: 480 }); break; } } catch (e) {}
+    try { if (host.documentPictureInPicture) { w = await host.documentPictureInPicture.requestWindow({ width: 300, height: 540 }); break; } } catch (e) {}
   }
   const floats = !!w;
-  if (!w) w = window.open('', 'studioControls', 'popup,width=320,height=470');
+  if (!w) w = window.open('', 'studioControls', 'popup,width=320,height=540');
   if (!w) { setStatus('⚠️ The browser blocked the controls window. Allow pop-ups for this site and try again.'); return; }
   REMOTE = w;
   const d = w.document;
@@ -3714,7 +4571,7 @@ async function toggleRemote() {
   d.head.appendChild(css);
   d.body.innerHTML = `<div id="pos"></div><div id="next"></div><div class="g">${REMOTE_KEYS.map((k, i) => `<button type="button" data-i="${i}" class="${k[3] === 'go' ? 'go' : ''}"><span>${k[0]}</span>${k[1] ? `<kbd>${k[1]}</kbd>` : ''}</button>`).join('')}</div>
     <div id="tip">🎥 In OBS, record with <b>Window Capture</b> and pick your browser window. This box then stays out of the video. Display Capture would show it.${floats ? '' : ' This browser can\'t keep the box on top; Chrome and Edge can.'}</div>`;
-  const run = [() => stepSlide(-1), () => stepSlide(1), toggleSpotlight, flipActiveCard, () => setTool('laser'), () => setTool('pen'), undoInk, clearInk, toggleRecTimer, togglePresent];
+  const run = [() => stepSlide(-1), () => stepSlide(1), toggleSpotlight, flipActiveCard, () => setTool('laser'), () => setTool('pen'), undoInk, clearInk, toggleRecTimer, togglePresent, () => toggleZoom(), () => toggleBanner()];
   d.body.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { run[+b.dataset.i](); b.blur(); syncRemote(); } });
   d.addEventListener('keydown', studioKey);
   const gone = () => { if (REMOTE !== w) return; REMOTE = null; clearInterval(REMOTE_TICK); document.body.classList.remove('has-remote'); };
@@ -3739,6 +4596,8 @@ window.addEventListener('pagehide', () => { if (REMOTE) REMOTE.close(); });
 document.addEventListener('keydown', studioKey);
 function studioKey(e) {
   const at = ((e.view || window).document || document).activeElement || {};
+  if ($('tierModal').classList.contains('open')) return tbKey(e); // the tier list builder has its own keys
+  if ($('topModal').classList.contains('open')) { if (e.key === 'Escape') closeTopList(); return; }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(at.tagName)) return;
   if ($('thumbModal').classList.contains('open')) return; // the thumbnail maker has its own keys
   if (e.key === 'ArrowRight' || (e.key === ' ' && document.body.classList.contains('presenting'))) { e.preventDefault(); stepSlide(1); }
@@ -3755,6 +4614,8 @@ function studioKey(e) {
   else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); undoInk(); }
   else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePresent(); }
   else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); toggleRemote(); }
+  else if (e.key === 't' || e.key === 'T') { e.preventDefault(); toggleZoom(); }
+  else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); toggleBanner(); }
   else if (e.key === '[') { e.preventDefault(); togglePane('left'); }
   else if (e.key === ']') { e.preventDefault(); togglePane('right'); }
   else if (e.key === '/') { e.preventDefault(); if ($('cardSearch')) $('cardSearch').focus(); }
@@ -3762,6 +4623,24 @@ function studioKey(e) {
 
 async function exportSlidePNG() {
   const s = STATE.slides[STATE.active]; if (!s) return;
+  if (STATE.vertical || s.kind === 'tier' || s.kind === 'title' || s.kind === 'end') {
+    setStatus('Rendering PNG...');
+    const c = document.createElement('canvas');
+    if (STATE.vertical) await drawVerticalSlide(c, s);
+    else {
+      c.width = 1920; c.height = 1080;
+      if (s.kind === 'tier') await drawTierCanvas(c, s.tier, s.title || s.tier.title);
+      else {
+        const x = c.getContext('2d'); x.fillStyle = '#0b1020'; x.fillRect(0, 0, 1920, 1080);
+        if (backdropNow()) { const im = await loadPic(backdropNow().src); if (im) { coverImage(x, im, 1920, 1080); x.fillStyle = 'rgba(6,8,14,0.6)'; x.fillRect(0, 0, 1920, 1080); } }
+        x.textAlign = 'center'; x.fillStyle = '#ffffff'; x.font = '800 96px Cinzel, Georgia, serif'; x.fillText(s.title || '', 960, 500, 1760);
+        x.fillStyle = '#e8edf9'; x.font = '500 40px Inter, sans-serif'; x.fillText(s.note || '', 960, 600, 1700);
+      }
+    }
+    downloadURL(c.toDataURL('image/png'), `${STATE.active + 1}_${String(slideName(s)).replace(/[^a-z0-9]+/gi, '_')}_${c.width}x${c.height}.png`);
+    setStatus(`Exported ${c.width}×${c.height} PNG!`);
+    return;
+  }
   setStatus('Rendering 1920×1080 PNG...');
   if (s.tech) {
     const c = document.createElement('canvas'); c.width = 1920; c.height = 1080;
@@ -4849,6 +5728,9 @@ async function loadTech(d) {
   setStatus(`${out.length} slides ready.${failed.length ? ` Could not load: ${failed.join(', ')}.` : ''}${d.edh ? '' : ' EDHREC could not be reached, so there are no synergy numbers.'}${d.unknown ? ` ${d.unknown} cards of the deck could not be read.` : ''}`);
 }
 
+window.addEventListener('pointermove', tbMovePointer, { passive: false });
+window.addEventListener('pointerup', tbUp);
+window.addEventListener('pointercancel', tbUp);
 renderBgGroups();
 loadState();
 refreshSavedDecks();
@@ -4861,11 +5743,15 @@ if (IS_STAGE_ONLY) {
       const d = ev && ev.data;
       if (d && d.type === 'mouse') { applyMouse(d.m); return; }
       if (d && d.type === 'ink') { INK = d.ink; INK_SLIDE = d.slide; drawInk(); return; }
+      if (d && d.type === 'video') { takeVideo(d.v); fitPointBoxes(); return; }
       if (d && d.type === 'peek') { PEEK = !!d.on; applySides(STATE.slides[0]); return; }
       if (!d || d.type !== 'sync' || !d.state) return;
       STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition;
       STATE.spotlight = d.state.spotlight; STATE.showCam = d.state.showCam; STATE.showSyn = d.state.showSyn;
-      const next = d.state.slide, key = x => JSON.stringify([d.state.title, d.state.theme, d.state.showCam, d.state.showSyn, Object.assign({}, x, { shown: 0, spot: false, flipped: false })]);
+      const v = d.state.video || {};
+      Object.assign(STATE, { vertical: v.vertical, progress: v.progress, banner: v.banner, bannerSub: v.bannerSub, prog: v.prog });
+      VX_BANNER = v.bannerOn; VX_ZOOM = v.zoom;
+      const next = d.state.slide, key = x => JSON.stringify([d.state.title, d.state.theme, d.state.showCam, d.state.showSyn, v.vertical, Object.assign({}, x, { shown: 0, spot: false, flipped: false, counted: false })]);
       const onlyStep = next && key(next) === stageKey;
       stageKey = next ? key(next) : '';
       STATE.slides = next ? [next] : [];

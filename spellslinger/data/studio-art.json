@@ -1,0 +1,444 @@
+{
+ "groups": [
+  {
+   "name": "Token art",
+   "items": [
+    {
+     "name": "Angel",
+     "img": "spellslinger/art/tokens/angel.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Beast",
+     "img": "spellslinger/art/tokens/beast.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Blood",
+     "img": "spellslinger/art/tokens/blood.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Clue",
+     "img": "spellslinger/art/tokens/clue.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Copy",
+     "img": "spellslinger/art/tokens/copy.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Dragon",
+     "img": "spellslinger/art/tokens/dragon.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Eldrazi",
+     "img": "spellslinger/art/tokens/eldrazi.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Elf",
+     "img": "spellslinger/art/tokens/elf.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Food",
+     "img": "spellslinger/art/tokens/food.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Goblin",
+     "img": "spellslinger/art/tokens/goblin.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Incubator",
+     "img": "spellslinger/art/tokens/incubator.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Merfolk",
+     "img": "spellslinger/art/tokens/merfolk.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Powerstone",
+     "img": "spellslinger/art/tokens/powerstone.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Saproling",
+     "img": "spellslinger/art/tokens/saproling.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Servo",
+     "img": "spellslinger/art/tokens/servo.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Soldier",
+     "img": "spellslinger/art/tokens/soldier.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Spirit",
+     "img": "spellslinger/art/tokens/spirit.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Squirrel",
+     "img": "spellslinger/art/tokens/squirrel.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Thopter",
+     "img": "spellslinger/art/tokens/thopter.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Treasure",
+     "img": "spellslinger/art/tokens/treasure.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Vampire",
+     "img": "spellslinger/art/tokens/vampire.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Wolf",
+     "img": "spellslinger/art/tokens/wolf.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Zombie",
+     "img": "spellslinger/art/tokens/zombie.webp",
+     "fit": "cover"
+    }
+   ]
+  },
+  {
+   "name": "Wizards and rogues",
+   "items": [
+    {
+     "name": "Artificer",
+     "img": "spellslinger/art/avatars/artificer.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Druid",
+     "img": "spellslinger/art/avatars/druid.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Knight",
+     "img": "spellslinger/art/avatars/knight.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Necromancer",
+     "img": "spellslinger/art/avatars/necromancer.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Pyromancer",
+     "img": "spellslinger/art/avatars/pyromancer.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Rogue",
+     "img": "spellslinger/art/avatars/rogue.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Wizard",
+     "img": "spellslinger/art/avatars/wizard.webp",
+     "fit": "contain"
+    }
+   ]
+  },
+  {
+   "name": "Computer players",
+   "items": [
+    {
+     "name": "Artificer Shocked",
+     "img": "spellslinger/art/bots/artificer-shocked.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Artificer Smug",
+     "img": "spellslinger/art/bots/artificer-smug.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Boss Kaelen",
+     "img": "spellslinger/art/bots/boss-kaelen.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Boss Solis",
+     "img": "spellslinger/art/bots/boss-solis.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Boss Vespera",
+     "img": "spellslinger/art/bots/boss-vespera.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Boss Vex",
+     "img": "spellslinger/art/bots/boss-vex.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Knight Smug",
+     "img": "spellslinger/art/bots/knight-smug.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Wizard Shocked",
+     "img": "spellslinger/art/bots/wizard-shocked.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Wizard Smug",
+     "img": "spellslinger/art/bots/wizard-smug.webp",
+     "fit": "contain"
+    }
+   ]
+  },
+  {
+   "name": "Emotes",
+   "items": [
+    {
+     "name": "Angry",
+     "img": "spellslinger/art/emotes/angry.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Cool",
+     "img": "spellslinger/art/emotes/cool.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Cry",
+     "img": "spellslinger/art/emotes/cry.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Gg",
+     "img": "spellslinger/art/emotes/gg.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Hello",
+     "img": "spellslinger/art/emotes/hello.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Laugh",
+     "img": "spellslinger/art/emotes/laugh.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Love",
+     "img": "spellslinger/art/emotes/love.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Nice",
+     "img": "spellslinger/art/emotes/nice.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Oops",
+     "img": "spellslinger/art/emotes/oops.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Sleepy",
+     "img": "spellslinger/art/emotes/sleepy.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Thinking",
+     "img": "spellslinger/art/emotes/thinking.png",
+     "fit": "contain"
+    },
+    {
+     "name": "Wow",
+     "img": "spellslinger/art/emotes/wow.png",
+     "fit": "contain"
+    }
+   ]
+  },
+  {
+   "name": "Card sleeves",
+   "items": [
+    {
+     "name": "Aether Core",
+     "img": "spellslinger/art/sleeves/aether-core.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Boros Blade",
+     "img": "spellslinger/art/sleeves/boros-blade.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Celestial Astrolabe",
+     "img": "spellslinger/art/sleeves/celestial-astrolabe.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Dawn Crest",
+     "img": "spellslinger/art/sleeves/dawn-crest.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Dimir Cipher",
+     "img": "spellslinger/art/sleeves/dimir-cipher.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Dragon Coil",
+     "img": "spellslinger/art/sleeves/dragon-coil.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Eldrazi Void",
+     "img": "spellslinger/art/sleeves/eldrazi-void.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Ember Crest",
+     "img": "spellslinger/art/sleeves/ember-crest.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Etherium Dragon",
+     "img": "spellslinger/art/sleeves/etherium-dragon.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Five Color Champ",
+     "img": "spellslinger/art/sleeves/five-color-champ.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Gilded Sanctum",
+     "img": "spellslinger/art/sleeves/gilded-sanctum.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Golgari Spore",
+     "img": "spellslinger/art/sleeves/golgari-spore.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Grave Crest",
+     "img": "spellslinger/art/sleeves/grave-crest.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Grove Crest",
+     "img": "spellslinger/art/sleeves/grove-crest.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Gruul Surge",
+     "img": "spellslinger/art/sleeves/gruul-surge.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Koi Pair",
+     "img": "spellslinger/art/sleeves/koi-pair.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Night Owl",
+     "img": "spellslinger/art/sleeves/night-owl.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Onyx Plain",
+     "img": "spellslinger/art/sleeves/onyx-plain.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Orzhov Reliquary",
+     "img": "spellslinger/art/sleeves/orzhov-reliquary.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Pearl Plain",
+     "img": "spellslinger/art/sleeves/pearl-plain.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Rakdos Furnace",
+     "img": "spellslinger/art/sleeves/rakdos-furnace.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Selesnya Citadel",
+     "img": "spellslinger/art/sleeves/selesnya-citadel.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Simic Prism",
+     "img": "spellslinger/art/sleeves/simic-prism.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Storm Coil",
+     "img": "spellslinger/art/sleeves/storm-coil.webp",
+     "fit": "cover"
+    },
+    {
+     "name": "Tide Crest",
+     "img": "spellslinger/art/sleeves/tide-crest.webp",
+     "fit": "cover"
+    }
+   ]
+  },
+  {
+   "name": "Shop customers",
+   "items": [
+    {
+     "name": "Commander",
+     "img": "spellslinger/art/shop/cust-commander.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Foil",
+     "img": "spellslinger/art/shop/cust-foil.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Grinder",
+     "img": "spellslinger/art/shop/cust-grinder.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Merchant",
+     "img": "spellslinger/art/shop/cust-merchant.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Vintage",
+     "img": "spellslinger/art/shop/cust-vintage.webp",
+     "fit": "contain"
+    },
+    {
+     "name": "Vip",
+     "img": "spellslinger/art/shop/cust-vip.webp",
+     "fit": "contain"
+    }
+   ]
+  }
+ ]
+}
