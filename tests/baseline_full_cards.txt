@@ -397,6 +397,7 @@ All Good Things...
 All Hallow's Eve
 All Is Dust
 All That Glitters
+All Will Be One
 All of History, All at Once
 Allay
 Alley Assailant
@@ -929,6 +930,7 @@ Ashad, the Lone Cyberman
 Ashaya, Soul of the Wild
 Ashcloud Phoenix
 Ashcoat Bear
+Ashcoat of the Shadow Swarm
 Ashe, Princess of Dalmasca
 Ashen Firebeast
 Ashen Monstrosity
@@ -2794,6 +2796,7 @@ Chandra's Emberling
 Chandra's Firemaw
 Chandra's Fury
 Chandra's Ignition
+Chandra's Incinerator
 Chandra's Magmutt
 Chandra's Outburst
 Chandra's Outrage
@@ -2915,6 +2918,7 @@ Chitinous Cloak
 Chitinous Graspling
 Chittering Dispatcher
 Chittering Rats
+Chittering Skitterling
 Chittering Witch
 Chitterspitter
 Chivalric Alliance
@@ -3335,6 +3339,7 @@ Consign to the Pit
 Conspiracy Theorist
 Constable Odo
 Constable of the Realm
+Constant Mists
 Constellation
 Constricting Sliver
 Constricting Tendrils
@@ -3493,6 +3498,7 @@ Court of Grace
 Court of Ire
 Courtly Provocateur
 Covenant of Blood
+Cover of Darkness
 Covert Operative
 Coveted Jewel
 Coveted Peacock
@@ -4341,6 +4347,7 @@ Diamond Mare
 Diamond Pick-Axe
 Diamond Valley
 Diamond Weapon
+Diary of Dreams
 Dictate of Erebos
 Dictate of Heliod
 Dictate of Karametra
@@ -4513,6 +4520,7 @@ Djinn of the Lamp
 Djinni Windseer
 Doc Aurlock, Grizzled Genius
 Doc Ock's Henchmen
+Doc Ock's Tentacles
 Doc Ock, Sinister Scientist
 Doc Samson, Super Psychiatrist
 Docent of Perfection // Final Iteration
@@ -5156,6 +5164,7 @@ Elvish Mystic
 Elvish Pioneer
 Elvish Piper
 Elvish Ranger
+Elvish Reclaimer
 Elvish Regrower
 Elvish Rejuvenator
 Elvish Scrapper
@@ -5617,6 +5626,7 @@ Eyes of Gitaxias
 Eyes of the Beholder
 Eyes of the Watcher
 Eyetwitch
+Ezio Auditore da Firenze
 Ezio, Blade of Vengeance
 Ezio, Brash Novice
 Ezri Dax, Newly Joined
@@ -6004,6 +6014,7 @@ Fire Drake
 Fire Elemental
 Fire Imp
 Fire Lord Azula
+Fire Lord Zuko
 Fire Magic
 Fire Nation
 Fire Nation Ambushers
@@ -6031,6 +6042,7 @@ Fire-Omen Crane
 Fire-Rim Form
 Fireball
 Firebending
+Firebending Student
 Firebird, Blazing Ranger
 Fireblade Artist
 Firebolt
@@ -6081,6 +6093,7 @@ Fissure
 Fissure Vent
 Fissure Wizard
 Fist of Suns
+Fists of Flame
 Fists of Ironwood
 Fists of the Anvil
 Fit of Rage
@@ -6508,6 +6521,7 @@ Furtive Analyst
 Furtive Homunculus
 Fury
 Fury Storm
+Fury of the Horde
 Furyblade Vampire
 Furyborn Hellkite
 Furycalm Snarl
@@ -7020,6 +7034,7 @@ Gnarlid Pack
 Gnarling Targ
 Gnarlwood Dryad
 Gnashing of Teeth
+Gnat Miser
 Gnathosaur
 Gnaw to the Bone
 Gnawing Vermin
@@ -7224,6 +7239,7 @@ Gollum the Abandoned
 Gollum, Obsessed Stalker
 Gollum, Scheming Guide
 Gollum, Silent Slinker // Meager Meal
+Gond Gate
 Gongaga, Reactor Town
 Gonti's Aether Heart
 Gonti, Canny Acquisitor
@@ -7724,6 +7740,7 @@ Harvestguard Alseids
 Hashaton, Scarab's Fist
 Hashep Oasis
 Hasran Ogress
+Haste Magic
 Hatchery Sliver
 Hatching Plans
 Hate Mirage
@@ -7958,6 +7975,7 @@ Hexavus
 Hexbane Tortoise
 Hexdrinker
 Hexgold Halberd
+Hexhaven Invigorator
 Hexing Squelcher
 Hexmark Destroyer
 Hexplate Golem
@@ -8668,6 +8686,7 @@ Inventors' Fair
 Inventory Management
 Inversion Behemoth
 Investigator's Journal
+Invigorate
 Invigorating Hot Spring
 Invisibility
 Invisible Force Field
@@ -8699,6 +8718,7 @@ Iroas's Champion
 Iroas, God of Victory
 Iroh
 Iroh's Demonstration
+Iroh, Dragon of the West
 Iroh, Firebending Instructor
 Iroh, Tea Master
 Iron Bully
@@ -9101,6 +9121,7 @@ Karplusan Hound
 Karplusan Wolverine
 Karplusan Yeti
 Karrthus, Tyrant of Jund
+Karumonix, the Rat King
 Karvanista, Loyal Lupari // Lupari Shield
 Kaseto, Orochi Archmage
 Kasimir the Lone Wolf
@@ -9937,6 +9958,7 @@ Llanowar Tribe
 Llanowar Vanguard
 Llanowar Visionary
 Llanowar Wastes
+Loading Zone
 Loam Dryad
 Loam Larva
 Loam Lion
@@ -10536,6 +10558,7 @@ Maze Rusher
 Maze Sentinel
 Maze Skullbomb
 Maze of Ith
+Maze's End
 Mazemind Tome
 Mazirek, Kraul Death Priest
 McCoy, Not a Bricklayer
@@ -10558,6 +10581,7 @@ Meeting of Minds
 Megantic Sliver
 Megatog
 Megaton's Fate
+Megatron, Tyrant // Megatron, Destructive Force
 Meglonoth
 Megrim
 Mek'leth Berserker
@@ -10714,6 +10738,7 @@ Might Sliver
 Might of Murasa
 Might of Oaks
 Might of the Ancestors
+Might of the Meek
 Mightform Harmonizer
 Mightstone
 Mighty Emergence
@@ -10841,6 +10866,7 @@ Mirran Spy
 Mirri the Cursed
 Mirri's Guile
 Mirri, Cat Warrior
+Mirri, Weatherlight Duelist
 Mirrodin's Core
 Mirror Entity
 Mirror Golem
@@ -10991,6 +11017,7 @@ Molten Ravager
 Molten Rebuke
 Molten Slagheap
 Molten Tributary
+Molten-Core Maestro
 Moltensteel Dragon
 Molting Harpy
 Molting Skin
@@ -11056,6 +11083,7 @@ Moonsilver Spear
 Moonsnare Specialist
 Moonstone Eulogist
 Moonstone, Harsh Mistress
+Moonveil Dragon
 Moonwing Moth
 Moopsy
 Moor Fiend
@@ -11170,6 +11198,7 @@ Mudbrawler Raiders
 Mudbutton Torchrunner
 Muddle the Mixture
 Muddle, the Ever-Changing
+Mudflat Village
 Mugato
 Mugging
 Mukotai Ambusher
@@ -12276,6 +12305,7 @@ Peerless Ropemaster
 Pegasus Charger
 Pegasus Courser
 Pegasus Refuge
+Pegasus Stampede
 Peggy Carter, Secret Agent
 Pelakka Predation // Pelakka Caverns
 Pelakka Wurm
@@ -12549,6 +12579,7 @@ Plains
 Plan for All Outcomes
 Plan the Heist
 Planar Cleansing
+Planar Engineering
 Planar Gate
 Planar Incision
 Planar Nexus
@@ -12895,6 +12926,7 @@ Psychic Whorl
 Psychogenic Probe
 Psychomancer
 Psychosis Crawler
+Psychotic Fury
 Psychotic Haze
 Pterafractyl
 Pteramander
@@ -13352,6 +13384,7 @@ Read the Tides
 Ready to Attack
 Ready to Charge
 Ready to Rumble
+Reality Anchor
 Reality Hemorrhage
 Reality Shift
 Realm Seekers
@@ -13370,6 +13403,7 @@ Reaper of Flight Moonsilver
 Reaper of the Wilds
 Reaper's Scythe
 Reaping the Graves
+Reaping the Rewards
 Rearing Embermare
 Reason // Believe
 Reassembling Skeleton
@@ -14000,6 +14034,7 @@ Royal Talon Fighter Jet
 Royal Trooper
 Royal Warden
 Rubble Reading
+Rubble Rouser
 Rubble Slinger
 Rubbleback Rhino
 Rubblebelt Boar
@@ -14286,6 +14321,7 @@ Sarkhan's Rage
 Sarkhan's Resolve
 Sarkhan's Triumph
 Sarkhan, Dragon Ascendant
+Sarkhan, Fireblood
 Sarkhan, Soul Aflame
 Sarkhan, the Dragonspeaker
 Sarpadian Simulacrum
@@ -14926,6 +14962,7 @@ Sheltered by Ghosts
 Sheltering Boughs
 Sheltering Landscape
 Sheltering Light
+Sheltering Word
 Shenanigans
 Sheoldred's Edict
 Sheoldred's Headcleaver
@@ -16558,6 +16595,7 @@ Sundial, Dawn Tyrant
 Sundown Pass
 Sunfall
 Sunfire Torch
+Sunforger
 Sunfrill Imitator
 Sunglasses of Urza
 Sungold Barrage
@@ -16716,13 +16754,16 @@ Switcheroo
 Swooping Lookout
 Swooping Protector
 Sword Dancer
+Sword of Body and Mind
 Sword of Feast and Famine
 Sword of Fire and Ice
 Sword of Forge and Frontier
 Sword of Hours
 Sword of Kaldra
 Sword of Light and Shadow
+Sword of Truth and Justice
 Sword of Vengeance
+Sword of War and Peace
 Sword of the Ages
 Sword of the Animist
 Sword of the Chosen
@@ -18545,6 +18586,7 @@ Vaevictis Asmadi, the Dire
 Valakut Awakening // Valakut Stoneforge
 Valakut Invoker
 Valakut Predator
+Valakut, the Molten Pinnacle
 Valduk, Keeper of the Flame
 Valeria Richards, Precocious
 Valeron Outlander

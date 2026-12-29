@@ -1085,8 +1085,9 @@ function costOf(P, o) {
     if (o.freeCast && P.exile.includes(o)) { o._free = true; return parseCost(''); }
     o._free = !!(R.freeIf && P.hand.includes(o) && condOk(R.freeIf, P, o));
     if (o._free) return parseCost('');
-    const freerun = R.freerun && P.freerunTurn === G.turn && P.hand.includes(o) && costTotal(R.freerun) < costTotal(R.cost);
-    const base = P.gy.includes(o) && R.flashback ? R.flashback : P.gy.includes(o) && R.mayhem ? R.mayhem : o.webSlinging && R.webSling ? R.webSling.cost : freerun ? R.freerun : R.cost;
+    const frCost = R.freerun || (typeof nbFreerun === 'function' ? nbFreerun(P, o) : null);
+    const freerun = frCost && P.freerunTurn === G.turn && P.hand.includes(o) && costTotal(frCost) < costTotal(R.cost);
+    const base = P.gy.includes(o) && R.flashback ? R.flashback : P.gy.includes(o) && R.mayhem ? R.mayhem : o.webSlinging && R.webSling ? R.webSling.cost : freerun ? frCost : R.cost;
     let cut = 0;
     if (R.affinityHistoric && typeof whoIsHistoric === 'function') cut += P.bf.filter(whoIsHistoric).length; // Affinity for historic permanents
     if (R.affinityOf) cut += P.bf.filter(x => hasType(x, R.affinityOf)).length; // Affinity for Islands (702.41)
@@ -4902,7 +4903,8 @@ function combatDamage(A) {
         [...new Set(events.filter(([, t]) => t.life !== undefined).map(([src]) => src))].forEach(src => {
             [...new Set(events.filter(([s2, t]) => s2 === src && t.life !== undefined).map(([, t]) => t))].forEach(H => {
                 if (G.monarch === H.i && src.owner !== H.i) { G.monarch = src.owner; log(`${G.players[src.owner].name} ${you(G.players[src.owner]) ? 'become' : 'becomes'} the monarch.`); }
-                if (Rx(src).toxic) { H.poison += Rx(src).toxic; log(`${src.card.name}: toxic ${Rx(src).toxic} (${H.name} ${you(H) ? 'have' : 'has'} ${H.poison} poison).`); }
+                const tox = (Rx(src).toxic || 0) + (typeof nbToxic === 'function' ? nbToxic(src) : 0);
+                if (tox) { H.poison += tox; log(`${src.card.name}: toxic ${tox} (${H.name} ${you(H) ? 'have' : 'has'} ${H.poison} poison).`); }
             });
             fire('hitPlayer', { src, n: events.filter(([s2, t]) => s2 === src && t.life !== undefined).reduce((a, [, , n]) => a + n, 0), hit: [...new Set(events.filter(([s2, t]) => s2 === src && t.life !== undefined).map(([, t]) => t))], step: G.combatDmgStep });
         });
