@@ -208,8 +208,8 @@ function commonCardType(P) {
 // Alhammarret's Archive: you gain twice that much). Doing it here covers every way life changes.
 // Magic 2010 (Megrim): every card discarded this turn fires "discarded" once
 function discardWatch() {
-    G.players.forEach(X => X.gy.filter(c => c.discardTurn === G.turn && c.madnessSeen !== G.turn && madOf(c)).forEach(c => { c.madnessSeen = G.turn; fire('discarded', { P: X, o: c }); c.discardSeen = G.turn; pull(X.gy, c); X.exile.push(c); c.madnessTurn = G.turn; log(`${c.card.name} is discarded into exile (madness).`); (G.trigQ = G.trigQ || []).push({ P: X, o: c, effects: [{ t: 'madnessCast' }] }); }));
-    G.players.forEach(X => X.gy.forEach(c => { if (c.discardTurn === G.turn && c.discardSeen !== G.turn) { c.discardSeen = G.turn; fire('discarded', { P: X, o: c }); } }));
+    G.players.forEach(X => X.gy.filter(c => c.discardTurn === G.turn && c.madnessSeen !== G.turn && madOf(c)).forEach(c => { c.madnessSeen = G.turn; if (c.discardSeen !== G.turn) fire('discarded', { P: X, o: c }); pull(X.gy, c); X.exile.push(c); c.madnessTurn = G.turn; log(`${c.card.name} is discarded into exile (madness).`); (G.trigQ = G.trigQ || []).push({ P: X, o: c, effects: [{ t: 'madnessCast' }] }); }));
+    G.players.forEach(X => X.gy.forEach(c => { if (c.discardTurn === G.turn && c.discardSeen !== G.turn) { fire('discarded', { P: X, o: c }); } }));
     // Darksteel Colossus: it's shuffled into its owner's library instead of staying in a graveyard
     G.players.forEach(X => X.gy.filter(c => Rx(c).shuffleInstead).forEach(c => { pull(X.gy, c); const Y = G.players[c.realOwner ?? c.owner]; Y.library.push(c); shuffle(Y.library); log(`${c.card.name} is revealed and shuffled into its owner's library instead.`); }));
 }
@@ -546,6 +546,7 @@ function castFilter(f, o) {
 function landsUntappedFor(X) { return X.bf.some(a => Rx(a).landsUntapped && !lostAbilities(a)); }
 function fire(ev, ctx = {}) {
     if (!G || G.over) return;
+    if (ev === 'discarded' && ctx.o) ctx.o.discardSeen = G.turn; // so discardWatch doesn't fire the same discard again
     if ((ev === 'enters' || ev === 'landfall') && ctx.o && ctx.o.etbDue) etbLate(ctx.o);
     if (typeof ascFxHook === 'function') ascFxHook(ev, ctx); // pixel-art effects (13h); never affects the game
     if (ev === 'enters' && ctx.o && G.reflection && G.reflection.turn === G.turn && (isCreature(ctx.o) || isPlaneswalker(ctx.o))) {

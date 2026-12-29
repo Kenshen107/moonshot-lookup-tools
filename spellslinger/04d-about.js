@@ -11,6 +11,7 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 29 (player report fixes)', ['A discarded card now triggers once: Hashaton and other discard triggers could ask you to pay twice and fire twice.', 'A copy made "except it\'s 4/4" of a */* creature now stays 4/4 instead of using the original formula.', 'Fixed an error message that could appear when a browser filled in a field.']],
     ['Dec 29 (slide transitions)', ['Creator Studio slides now blend into each other, with new transitions: Deal, Portal, Mana wipe, Shatter, Burn away, Vortex, Card storm and Tap.', 'Two-sided cards in the Studio now switch sides on a click, not on hover.']],
     ['Dec 29 (tier lists and Shorts)', ['The Creator Studio has its own tier list builder, a Top 10 countdown, rating stamps, an end screen, a section progress bar, zoom to card text, a name banner and a vertical 9:16 layout for Shorts.']],
     ['Dec 29 (thumbnail maker)', ['The Creator Studio thumbnail maker is rebuilt: ten Magic templates, drag the words and cards, see it at phone size, pick other card art and download up to 4K.']],

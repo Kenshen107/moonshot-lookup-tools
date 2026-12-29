@@ -119,7 +119,7 @@ function cfOtherHalfHTML(c) {
     return `<div class="cf-half"><div class="cs-head"><h4>${esc(c.back.name)} <span class="note">${esc(label)}</span></h4>${c.back.cost ? `<span class="cs-cost">${costHTML(c.back.cost)}</span>` : ''}</div>${cardTextHTML(c.back)}</div>`;
 }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', e => {
-    if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (!e.key || e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
     const turned = document.querySelector('#sheetHost img[data-other]');
     if (turned) { e.preventDefault(); cfTurn(turned); return; }

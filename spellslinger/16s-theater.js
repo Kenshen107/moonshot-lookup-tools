@@ -270,7 +270,7 @@ function theaterBar() {
 }
 window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || !recInGame() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    const k = e.key.toLowerCase(), modal = !!($('modalHost').innerHTML.trim() || $('sheetHost').innerHTML.trim());
+    const k = (e.key || '').toLowerCase(), modal = !!($('modalHost').innerHTML.trim() || $('sheetHost').innerHTML.trim());
     if (modal) return;
     const act = k === 'c' && !e.shiftKey ? () => recSet('clean', !REC.clean) : !theaterOn() ? null
         : k === ' ' ? (/^BUTTON$/.test(e.target.tagName) && !e.target.closest('#game') ? null : () => theaterPause()) : k === 'arrowright' ? theaterStep : null;

@@ -550,7 +550,7 @@
         if (!$('game') || $('game').classList.contains('hidden')) return;
         if (e.key === '?') { e.preventDefault(); window.showHotkeysModal(); return; }
         if ($('modalHost') && $('modalHost').innerHTML.trim()) return;
-        const k = e.key.toLowerCase();
+        const k = (e.key || '').toLowerCase();
         if (k === 'e' && $('turnBtn') && !$('turnBtn').disabled && typeof endMyTurn === 'function') { e.preventDefault(); endMyTurn(); }
         else if (k === 'a') {
             if (typeof G !== 'undefined' && G && G.mode && G.mode.type === 'attack' && typeof allAttack === 'function') { e.preventDefault(); allAttack(); }
