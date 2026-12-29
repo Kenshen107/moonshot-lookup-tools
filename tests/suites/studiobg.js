@@ -74,7 +74,7 @@ open(r'${at('art-inbox/studio')}/broken.jpg','w').write('no')`]);
       const one = { id: 11, kind: 'card', group: 'CARDS', rank: '', sc: { ...sc, img: pic('Disciple of Freyalise', '#264'), imgBack: pic('Garden of Freyalise', '#875') }, edh: { numDecks: 5, pct: 1, potentialDecks: 500 }, _enriched: true, _userEdited: true, good: 'a', why: 'b' };
       STATE.slides = [one, { ...one, id: 12, sc: { ...sc, name: 'Sol Ring', img: pic('Sol Ring', '#555'), imgBack: '' } }]; STATE.openSpot = false; selectSlide(0);
     });
-    const face = pg => pg.evaluate(() => { const st = document.querySelector('.slide-card-stack'); if (!st) return ''; const [f, b] = [...st.querySelectorAll('.slide-card-frame')].map(x => +getComputedStyle(x).zIndex); return f > b ? 'front' : 'back'; });
+    const face = pg => pg.evaluate(() => { const st = document.querySelector('#slideStage .slide-card-stack'); if (!st) return ''; const [f, b] = [...st.querySelectorAll('.slide-card-frame')].map(x => +getComputedStyle(x).zIndex); return f > b ? 'front' : 'back'; });
     await page.mouse.move(5, 5); await page.waitForTimeout(450);
     const boxes = await page.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(), b = q('.slide-card-frame.back'), f = q('.slide-card-frame:not(.back)'), r = q('.slide-right'), st = q('#slideStage'); return { up: (f.top - b.top) / f.height, out: (b.right - f.right) / f.width, clear: b.right <= r.left + 1, inside: b.top >= st.top && f.bottom <= st.bottom }; });
     ok('the back peeks out behind, name showing, clear of the notes', boxes.up > 0.1 && boxes.out > 0.08 && boxes.clear && boxes.inside && await face(page) === 'front', boxes);

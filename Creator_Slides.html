@@ -297,12 +297,18 @@ body.hide-right .inspector { overflow: hidden; padding: 0; border: 0; opacity: 0
 @keyframes pulseRec { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
 
 /* Broadcast Slide Transitions & Card Spotlight */
-@keyframes trFade { from { opacity: 0; } }
-@keyframes trPush { from { opacity: 0; transform: translateX(28px); } }
-@keyframes trZoom { from { opacity: 0; transform: scale(0.96); } }
-.slide-stage.anim-fade > * { animation: trFade 0.26s ease-out backwards; }
-.slide-stage.anim-push > * { animation: trPush 0.28s cubic-bezier(0.22,1,0.36,1) backwards; }
-.slide-stage.anim-zoom > * { animation: trZoom 0.28s cubic-bezier(0.22,1,0.36,1) backwards; }
+/* Slide transitions are drawn on a layer over the stage (see "Slide transitions" below) */
+.fx-host { position: absolute; z-index: 15; pointer-events: none; }
+.fx-host * { pointer-events: none !important; }
+.fx-ghosts { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; }
+body.presenting .fx-ghosts { border-radius: 0; }
+.fx-host .slide-stage.fx-ghost { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; margin: 0; box-shadow: none; }
+.fx-ghost, .fx-ghost * { animation: none !important; transition: none !important; }
+.fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx-ring { position: absolute; border-radius: 50%; border: 0.5cqi solid var(--fx); box-shadow: 0 0 3cqi 1cqi var(--fx), inset 0 0 3cqi 1cqi var(--fx); translate: -50% -50%; }
+.fx-band { position: absolute; top: -10%; height: 120%; width: 22%; background: linear-gradient(90deg, transparent, var(--fx) 45%, #fff 50%, var(--fx) 55%, transparent); transform: skewX(-14deg); mix-blend-mode: screen; }
+.fx-host { container-type: inline-size; }
+.fx-back { position: absolute; left: 0; top: 0; border-radius: 6%; border: 2px solid rgba(230,190,108,0.55); background: #120d06 url('spellslinger/art/ui/arena-cardback.jpg') center / cover; box-shadow: 0 8px 22px rgba(0,0,0,0.65); }
 .slide-stage.spotlight .slide-card-frame {
   transform: scale(1.13) translateX(2.4cqi); z-index: 12;
   box-shadow: 0 2.5cqi 6cqi rgba(0,0,0,0.95), 0 0 5cqi rgba(230,190,108,0.65), 0 0 0 3px var(--gold);
@@ -1384,6 +1390,14 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
             <button type="button" class="tr-pill on" data-tr="fade" onclick="setTransition('fade')">✨ Crossfade</button>
             <button type="button" class="tr-pill" data-tr="push" onclick="setTransition('push')">➡ Slide Push</button>
             <button type="button" class="tr-pill" data-tr="zoom" onclick="setTransition('zoom')">🔍 Zoom Pop</button>
+            <button type="button" class="tr-pill" data-tr="deal" onclick="setTransition('deal')">🃏 Deal</button>
+            <button type="button" class="tr-pill" data-tr="portal" onclick="setTransition('portal')">🌀 Portal</button>
+            <button type="button" class="tr-pill" data-tr="wipe" onclick="setTransition('wipe')">💫 Mana wipe</button>
+            <button type="button" class="tr-pill" data-tr="shatter" onclick="setTransition('shatter')">💥 Shatter</button>
+            <button type="button" class="tr-pill" data-tr="burn" onclick="setTransition('burn')">🔥 Burn away</button>
+            <button type="button" class="tr-pill" data-tr="vortex" onclick="setTransition('vortex')">🌪️ Vortex</button>
+            <button type="button" class="tr-pill" data-tr="storm" onclick="setTransition('storm')">🎴 Card storm</button>
+            <button type="button" class="tr-pill" data-tr="tap" onclick="setTransition('tap')">↪️ Tap</button>
             <button type="button" class="tr-pill" data-tr="none" onclick="setTransition('none')">Instant</button>
           </div>
         </div>
@@ -1977,6 +1991,207 @@ async function drawVerticalSlide(cv, s) {
   }
   x.textAlign = 'center'; x.fillStyle = 'rgba(230,190,108,0.85)'; x.font = '700 30px Cinzel, Georgia, serif'; x.fillText('SPELLSLINGERDUELS.APP', W / 2, 1850);
 }
+</script>
+<script>
+// ---- Slide transitions, played on a layer over the stage so the slide you leave stays on screen while the next one arrives ----
+const FX_COLORS = { W: '#ffe9a8', U: '#4fb8ff', B: '#b07cf0', R: '#ff6b2c', G: '#52dd7c', C: '#e6be6c' };
+const FX = { id: undefined, at: 0, host: null, bits: [], paint: null, raf: 0, last: 0, timers: [] };
+const fxCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fxSlide = () => STATE.slides[STATE.active] || null;
+function fxCardColors(s) {
+  const c = s && ((s.sc && s.sc.colors) || (s.cards && s.cards[0] && s.cards[0].colors) || (s.add && s.add.colors));
+  return (c && c.length ? c : ['C']).map(k => FX_COLORS[k] || FX_COLORS.C);
+}
+// The layer sits exactly over the stage, outside it, so redrawing a slide never wipes what is playing
+function fxHost() {
+  const stage = $('slideStage');
+  if (!FX.host) {
+    FX.host = document.createElement('div'); FX.host.className = 'fx-host';
+    FX.host.innerHTML = '<div class="fx-ghosts"></div><canvas class="fx-canvas" aria-hidden="true"></canvas>';
+    stage.parentNode.appendChild(FX.host);
+  }
+  Object.assign(FX.host.style, { left: stage.offsetLeft + 'px', top: stage.offsetTop + 'px', width: stage.offsetWidth + 'px', height: stage.offsetHeight + 'px' });
+  return FX.host;
+}
+function fxGhost(stage) {
+  const g = stage.cloneNode(true);
+  g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  g.classList.add('fx-ghost'); g.setAttribute('aria-hidden', 'true');
+  g.style.backgroundPosition = getComputedStyle(stage).backgroundPosition;
+  const to = g.querySelectorAll('canvas');
+  stage.querySelectorAll('canvas').forEach((c, i) => { try { to[i].width = c.width; to[i].height = c.height; to[i].getContext('2d').drawImage(c, 0, 0); } catch (e) {} });
+  return g;
+}
+function fxClearTransition() {
+  FX.timers.splice(0).forEach(clearTimeout);
+  FX.paint = null;
+  if (FX.host) FX.host.querySelectorAll('.fx-ghost, .fx-ring, .fx-band, .fx-back').forEach(x => x.remove());
+  const st = $('slideStage'); if (st) st.getAnimations({ subtree: true }).forEach(a => { if (!a.animationName && !a.transitionProperty) a.cancel(); });
+}
+// Called as a redraw starts. Returns what to run once the new slide is on the stage
+function stageFxBefore() {
+  const stage = $('slideStage'), s = fxSlide(), id = s ? s.id : null;
+  const changed = FX.id !== undefined && FX.id !== id, dir = STATE.active < FX.at ? -1 : 1;
+  FX.id = id; FX.at = STATE.active;
+  let ghost = null;
+  const tr = STATE.transition || 'fade';
+  if (changed && tr !== 'none' && stage.offsetWidth && stage.firstElementChild) ghost = fxGhost(stage);
+  return () => {
+    if (changed) { fxClearTransition(); FX.bits = []; }
+    if (ghost) fxTransition(ghost, fxCalm() ? 'fade' : tr, dir);
+  };
+}
+function previewTransition() {
+  const stage = $('slideStage'), tr = STATE.transition || 'fade';
+  if (tr === 'none' || !stage.offsetWidth || !stage.firstElementChild) return;
+  fxClearTransition(); fxTransition(fxGhost(stage), fxCalm() ? 'fade' : tr, 1);
+}
+function fxLater(ms, fn) { FX.timers.push(setTimeout(fn, ms)); }
+function fxTransition(ghost, tr, dir) {
+  const host = fxHost(), layer = host.querySelector('.fx-ghosts'), stage = $('slideStage');
+  layer.appendChild(ghost);
+  const W = host.offsetWidth, H = host.offsetHeight, col = fxCardColors(fxSlide());
+  const kids = [...stage.children].filter(x => !x.classList.contains('ink-layer') && !x.classList.contains('slide-backdrop'));
+  const card = el => el.querySelector('.slide-card-stack, .slide-left > .slide-card-frame');
+  const run = (el, frames, o) => el.animate(frames, { duration: 600, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards', ...o });
+  const out = (frames, o) => { const a = run(ghost, frames, { fill: 'forwards', ...o }); a.onfinish = () => ghost.remove(); fxLater((o.duration || 600) + (o.delay || 0) + 250, () => ghost.remove()); };
+  const rise = (ms, step) => kids.forEach((k, i) => run(k, [{ opacity: 0, translate: '0 1.6cqi' }, { opacity: 1, translate: '0 0' }], { duration: 520, delay: ms + i * step }));
+  if (tr === 'push') {
+    out([{ translate: '0 0' }, { translate: `${-dir * 100}% 0` }], { duration: 620, easing: 'cubic-bezier(0.65,0,0.25,1)' });
+    kids.forEach(k => run(k, [{ translate: `${dir * W}px 0` }, { translate: '0 0' }], { duration: 620, easing: 'cubic-bezier(0.65,0,0.25,1)' }));
+  } else if (tr === 'zoom') {
+    out([{ opacity: 1, scale: 1, filter: 'blur(0px)' }, { opacity: 0, scale: 1.22, filter: 'blur(10px)' }], { duration: 520, easing: 'ease-in' });
+    kids.forEach(k => run(k, [{ opacity: 0, scale: 0.82 }, { opacity: 1, scale: 1 }], { duration: 640, delay: 120 }));
+  } else if (tr === 'deal') {
+    out([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 120 });
+    const old = card(ghost), next = card(stage);
+    if (old) run(old, [{ translate: '0 0', rotate: '0deg' }, { translate: `${-dir * W * 0.55}px ${H * 0.5}px`, rotate: `${-dir * 28}deg` }], { duration: 520, fill: 'forwards', easing: 'cubic-bezier(0.55,0,0.9,0.5)' });
+    if (next) {
+      run(next, [{ translate: `${dir * W * 0.75}px ${-H * 0.35}px`, rotate: `${dir * 24}deg`, transform: 'perspective(900px) rotateY(-95deg)', opacity: 0.2 }, { translate: '0 0', rotate: '0deg', transform: 'perspective(900px) rotateY(0deg)', opacity: 1 }], { duration: 720, delay: 180, easing: 'cubic-bezier(0.2,1.15,0.35,1)', composite: 'replace' });
+      fxLater(820, () => fxBurst(next, col, 26, 0.7));
+    }
+    kids.filter(k => !next || (k !== next && !k.contains(next))).forEach((k, i) => run(k, [{ opacity: 0, translate: `${dir * 5}cqi 0` }, { opacity: 1, translate: '0 0' }], { duration: 560, delay: 240 + i * 90 }));
+  } else if (tr === 'portal') {
+    const ring = document.createElement('div'); ring.className = 'fx-ring'; ring.style.setProperty('--fx', col[0]);
+    ring.style.left = W / 2 + 'px'; ring.style.top = H / 2 + 'px'; layer.appendChild(ring);
+    const R = Math.hypot(W, H) / 2 + 40, t0 = performance.now(), D = 820;
+    const step = now => {
+      const p = Math.min(1, Math.max(0, (now - t0) / D)), r = R * (p * p * (3 - 2 * p));
+      const m = `radial-gradient(circle at 50% 50%, transparent ${r}px, #000 ${r + 2}px)`;
+      ghost.style.maskImage = ghost.style.webkitMaskImage = m;
+      ring.style.width = ring.style.height = r * 2 + 'px'; ring.style.opacity = p < 0.85 ? 1 : (1 - p) / 0.15;
+      if (p < 0.9) for (let i = 0; i < 4; i++) { const a = Math.random() * 6.283; fxBit({ x: W / 2 + Math.cos(a) * r, y: H / 2 + Math.sin(a) * r, vx: -Math.sin(a) * 260, vy: Math.cos(a) * 260, c: col[i % col.length], r: W * 0.004, life: 0.55 }); }
+      if (p < 1 && ghost.isConnected) requestAnimationFrame(step); else { ghost.remove(); ring.remove(); }
+    };
+    requestAnimationFrame(step); fxLater(D + 250, () => { ghost.remove(); ring.remove(); });
+    kids.forEach(k => run(k, [{ scale: 0.86, filter: 'brightness(2)' }, { scale: 1, filter: 'brightness(1)' }], { duration: D }));
+    fxLoop();
+  } else if (tr === 'wipe') {
+    const band = document.createElement('div'); band.className = 'fx-band'; band.style.setProperty('--fx', col[0]); layer.appendChild(band);
+    const D = 700, ease = 'cubic-bezier(0.7,0,0.3,1)', right = dir > 0;
+    out([{ clipPath: 'polygon(-30% 0, 130% 0, 130% 100%, -30% 100%)' }, { clipPath: right ? 'polygon(143% 0, 130% 0, 130% 100%, 115% 100%)' : 'polygon(-30% 0, -15% 0, -43% 100%, -30% 100%)' }], { duration: D, easing: ease });
+    run(band, [{ left: right ? '-30%' : '108%' }, { left: right ? '122%' : '-44%' }], { duration: D, easing: ease, fill: 'forwards' }).onfinish = () => band.remove();
+    fxLater(D + 250, () => band.remove());
+    rise(D * 0.55, 80);
+  } else if (tr === 'shatter') {
+    const cols = 4, rows = 3, pts = [];
+    for (let y = 0; y <= rows; y++) for (let x = 0; x <= cols; x++) pts.push([x / cols * 100 + (x && x < cols ? (Math.random() - 0.5) * 14 : 0), y / rows * 100 + (y && y < rows ? (Math.random() - 0.5) * 18 : 0)]);
+    const at = (x, y) => pts[y * (cols + 1) + x];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const piece = ghost.cloneNode(true), q = [at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1)];
+      const from = ghost.querySelectorAll('canvas'); piece.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d').drawImage(from[i], 0, 0));
+      piece.style.clipPath = `polygon(${q.map(p => `${p[0]}% ${p[1]}%`).join(', ')})`;
+      const cx = (q[0][0] + q[2][0]) / 2, cy = (q[0][1] + q[2][1]) / 2;
+      piece.style.transformOrigin = `${cx}% ${cy}%`; layer.appendChild(piece);
+      run(piece, [{ translate: '0 0', rotate: '0deg', scale: 1, opacity: 1 }, { translate: `${(cx - 50) * W / 160}px ${(cy - 50) * H / 190}px`, rotate: `${(Math.random() - 0.5) * 30}deg`, scale: 1.03, opacity: 1, offset: 0.3 }, { translate: `${(cx - 50) * W / 90}px ${H * (0.7 + Math.random() * 0.6)}px`, rotate: `${(Math.random() - 0.5) * 140}deg`, scale: 0.85, opacity: 0 }], { duration: 860, delay: Math.random() * 90, easing: 'cubic-bezier(0.45,0,0.8,0.4)', fill: 'forwards' }).onfinish = () => piece.remove();
+      fxLater(1200, () => piece.remove());
+    }
+    ghost.remove(); rise(260, 70);
+  } else if (tr === 'burn') { // the old slide burns away from the bottom up, along a ragged glowing edge
+    const D = 1150, t0 = performance.now(), N = 90, ph = [Math.random() * 6.283, Math.random() * 6.283, Math.random() * 6.283], grain = Array.from({ length: N + 1 }, () => Math.random());
+    let edge = [];
+    const step = now => {
+      const p = Math.min(1, Math.max(0, (now - t0) / D)), base = 108 - p * 124;
+      // a few slow waves make the big tongues, a little grain makes it ragged
+      edge = grain.map((g, i) => { const u = i / N; return [u * 100, base + Math.sin(u * 9 + ph[0] + now / 420) * 4 + Math.sin(u * 23 + ph[1] - now / 260) * 2.2 + Math.sin(u * 61 + ph[2] + now / 150) * 0.9 + (g - 0.5) * 1.8]; });
+      ghost.style.clipPath = `polygon(0% -20%, 100% -20%, ${edge.slice().reverse().map(e => `${e[0]}% ${e[1]}%`).join(', ')})`;
+      ghost.style.filter = `sepia(${p}) brightness(${1 - p * 0.45})`;
+      if (p < 0.92) for (let i = 0; i < 5; i++) { const e = edge[Math.floor(Math.random() * edge.length)]; fxBit({ x: e[0] / 100 * W, y: e[1] / 100 * H, vx: (Math.random() - 0.5) * W * 0.07, vy: -W * (0.05 + Math.random() * 0.2), g: -W * 0.05, c: ['#ff3b12', '#ff7a18', '#ffc23d'][i % 3], r: W * (0.0016 + Math.random() * 0.0035), life: 0.4 + Math.random() * 0.6 }); }
+      if (p < 1 && ghost.isConnected) requestAnimationFrame(step); else { ghost.remove(); FX.paint = null; }
+    };
+    FX.paint = c => {
+      if (!edge.length || !ghost.isConnected) return;
+      [[W * 0.022, 'rgba(255,60,10,0.35)'], [W * 0.009, 'rgba(255,130,20,0.85)'], [W * 0.0028, '#ffe9a0']].forEach(([w, col2]) => {
+        c.strokeStyle = col2; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.beginPath();
+        edge.forEach((e, i) => c[i ? 'lineTo' : 'moveTo'](e[0] / 100 * W, e[1] / 100 * H)); c.stroke();
+      });
+    };
+    requestAnimationFrame(step); fxLater(D + 300, () => { ghost.remove(); FX.paint = null; });
+    rise(D * 0.45, 90); fxLoop();
+  } else if (tr === 'vortex') { // the old slide spins down into the middle and the next one unwinds out of it
+    out([{ scale: 1, rotate: '0deg', opacity: 1, filter: 'blur(0px) brightness(1)', borderRadius: '2%' }, { scale: 0.45, rotate: `${dir * 150}deg`, opacity: 1, filter: 'blur(3px) brightness(1.6)', borderRadius: '50%', offset: 0.6 }, { scale: 0, rotate: `${dir * 420}deg`, opacity: 0, filter: 'blur(9px) brightness(2.6)', borderRadius: '50%' }], { duration: 820, easing: 'cubic-bezier(0.6,0,0.8,0.35)' });
+    fxLater(640, () => { for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283, v = W * (0.2 + Math.random() * 0.5); fxBit({ x: W / 2, y: H / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: col[i % col.length], r: W * 0.0032, life: 0.5 + Math.random() * 0.4 }); } fxLoop(); });
+    kids.forEach((k, i) => run(k, [{ opacity: 0, scale: 0.15, rotate: `${-dir * 55}deg` }, { opacity: 1, scale: 1, rotate: '0deg' }], { duration: 640, delay: 560 + i * 60 }));
+  } else if (tr === 'storm') { // a riffle of card backs sweeps the screen and the slide changes underneath
+    const D = 1000, cw = W / 4.6, ch = cw * 1.4, cols = 6, rows = Math.ceil(H / (ch * 0.72)) + 1;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const b = document.createElement('div'); b.className = 'fx-back';
+      const tx = (x + 0.5) / cols * W - cw / 2 + (Math.random() - 0.5) * cw * 0.2, ty = (y + 0.35) / rows * H * 1.08 - ch / 2, tilt = (Math.random() - 0.5) * 22;
+      Object.assign(b.style, { width: cw + 'px', height: ch + 'px' }); layer.appendChild(b);
+      const at = (dx, dy, r) => `translate(${tx + dx}px, ${ty + dy}px) rotate(${r}deg)`;
+      const a = b.animate([{ transform: at(-dir * W * 1.15, H * 0.25, tilt - dir * 90), easing: 'cubic-bezier(0.15,0.8,0.3,1)' }, { transform: at(0, 0, tilt), offset: 0.42 }, { transform: at(dir * cw * 0.12, 0, tilt + dir * 3), offset: 0.54, easing: 'cubic-bezier(0.7,0,0.85,0.3)' }, { transform: at(dir * W * 1.15, -H * 0.25, tilt + dir * 90) }], { duration: D * 0.86, delay: (dir > 0 ? cols - 1 - x : x) * 26 + Math.random() * 40, fill: 'both' });
+      a.onfinish = () => b.remove(); fxLater(D + 300, () => b.remove());
+    }
+    out([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0, offset: 0.46 }, { opacity: 0 }], { duration: D });
+    kids.forEach(k => run(k, [{ scale: 1.06 }, { scale: 1 }], { duration: 500, delay: D * 0.55 }));
+  } else if (tr === 'tap') { // the old slide is tapped (turned sideways) and leaves; the next one untaps into place
+    out([{ rotate: '0deg', scale: 1, translate: '0 0', opacity: 1 }, { rotate: `${dir * 90}deg`, scale: 0.5, translate: '0 0', opacity: 1, offset: 0.45 }, { rotate: `${dir * 90}deg`, scale: 0.5, translate: `${dir * W * 1.1}px 0`, opacity: 0.9 }], { duration: 900, easing: 'cubic-bezier(0.6,0,0.3,1)' });
+    kids.forEach((k, i) => run(k, [{ opacity: 0, rotate: `${-dir * 14}deg`, scale: 0.8 }, { opacity: 1, rotate: '0deg', scale: 1 }], { duration: 650, delay: 430 + i * 70, easing: 'cubic-bezier(0.2,1.3,0.4,1)' }));
+  } else { // crossfade: the old slide dissolves as the new one settles in
+    out([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-out' });
+    kids.forEach((k, i) => run(k, [{ opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1 }], { duration: 560, delay: 160 + i * 60 }));
+  }
+}
+
+// ---- Sparks and embers thrown off by some transitions ----
+function fxBit(b) { if (FX.bits.length < 700) FX.bits.push({ vx: 0, vy: 0, g: 0, age: 0, life: 1, r: 3, c: '#fff', ...b }); }
+function fxRect(el) { const h = fxHost().getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - h.left, y: r.top - h.top, w: r.width, h: r.height, cx: r.left - h.left + r.width / 2, cy: r.top - h.top + r.height / 2 }; }
+function fxBurst(el, col, n, power) {
+  if (fxCalm() || !el.isConnected) return;
+  const r = fxRect(el), W = FX.host.offsetWidth;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.283 + Math.random() * 0.4, v = W * (0.16 + Math.random() * 0.3) * power;
+    fxBit({ x: r.cx + Math.cos(a) * r.w * 0.45, y: r.cy + Math.sin(a) * r.h * 0.45, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: W * 0.12, c: col[i % col.length], r: W * (0.002 + Math.random() * 0.004), life: 0.6 + Math.random() * 0.6 });
+  }
+  fxLoop();
+}
+function fxLoop() {
+  if (FX.raf) return;
+  FX.last = performance.now();
+  const frame = now => {
+    const dt = Math.min(0.05, Math.max(0, (now - FX.last) / 1000)); FX.last = now;
+    const host = fxHost(), cv = host.querySelector('.fx-canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = host.offsetWidth, H = host.offsetHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'lighter';
+    if (FX.paint) FX.paint(c);
+    FX.bits = FX.bits.filter(b => (b.age += dt) < b.life);
+    FX.bits.forEach(b => {
+      b.vx *= 1 - dt * 1.6; b.vy = b.vy * (1 - dt * 1.6) + b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      fxDot(c, b.x, b.y, b.r * (1 - b.age / b.life * 0.5), b.c, 1 - b.age / b.life);
+    });
+    FX.raf = (FX.paint || FX.bits.length) && !document.hidden ? requestAnimationFrame(frame) : 0;
+    if (!FX.raf) c.clearRect(0, 0, W, H);
+  };
+  FX.raf = requestAnimationFrame(frame);
+}
+function fxDot(c, x, y, r, col, a) {
+  c.fillStyle = col;
+  c.globalAlpha = Math.max(0, a) * 0.25; c.beginPath(); c.arc(x, y, r * 2.6, 0, 6.283); c.fill();
+  c.globalAlpha = Math.max(0, a); c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill();
+  c.globalAlpha = 1;
+}
+window.addEventListener('resize', () => { if (FX.host) { fxClearTransition(); fxHost(); } });
 </script>
 <script>
 const STORE_KEY = 'spellslingerCreatorSlidesV3';
@@ -4001,12 +4216,12 @@ function renderEditor() {
 }
 
 function renderSlide() {
-  queueMicrotask(decorateStage); queueMicrotask(fitPointBoxes); queueMicrotask(mountInk);
+  const enter = stageFxBefore(); // keeps a copy of the slide you are leaving
+  queueMicrotask(decorateStage); queueMicrotask(fitPointBoxes); queueMicrotask(mountInk); queueMicrotask(enter);
   const stage = $('slideStage');
   const s = STATE.slides[STATE.active];
   const fullCol = s && (s.tech || s.kind === 'images' || s.kind === 'strategy' || s.kind === 'ratios' || s.kind === 'upgrades' || s.kind === 'group' || s.kind === 'swap' || s.kind === 'results' || s.kind === 'tier' || s.kind === 'title' || s.kind === 'end');
-  const tr = STATE.transition && STATE.transition !== 'none' ? ' anim-' + STATE.transition : '';
-  stage.className = 'slide-stage theme-' + (PLAIN_THEMES.includes(themeNow()) ? themeNow() : backdropNow() ? 'picture' : 'prismatic') + (backdropNow() ? ' painted' : '') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (s && s.tech ? ' tech' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '') + tr;
+  stage.className = 'slide-stage theme-' + (PLAIN_THEMES.includes(themeNow()) ? themeNow() : backdropNow() ? 'picture' : 'prismatic') + (backdropNow() ? ' painted' : '') + (fullCol ? ' full-col' : '') + (s && s.kind === 'images' ? ' images' : '') + (s && s.tech ? ' tech' : '') + (STATE.showCam ? ' has-cam' : '') + ((STATE.spotlight || (s && s.spot)) && !fullCol ? ' spotlight' : '');
   paintStage(stage);
   if ($('navPos')) $('navPos').textContent = STATE.slides.length ? `${STATE.active + 1} / ${STATE.slides.length}` : '0 / 0';
   if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', !!(STATE.spotlight || (s && s.spot)));
@@ -4369,6 +4584,7 @@ function setTransition(tr) {
   syncStyleControls();
   saveState();
   renderSlide();
+  previewTransition(); // show what you just picked
 }
 function toggleSpotlight() {
   const s = STATE.slides[STATE.active];

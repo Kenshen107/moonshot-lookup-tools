@@ -1,0 +1,54 @@
+// Creator Studio slide transitions (2026-12-29): the slide you leave stays on screen while the next one arrives.
+'use strict';
+const path = require('path');
+const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
+const OUT = n => path.join(ROOT, 'tests', '.out', n);
+const art = (label, fill) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" rx="24" fill="#111"/><rect x="22" y="22" width="444" height="636" rx="14" fill="${fill}"/><rect x="40" y="100" width="408" height="270" fill="#ffffff" opacity="0.25"/><rect x="40" y="410" width="408" height="200" fill="#eee4cf"/><text x="44" y="70" font-size="34" font-family="serif" fill="#fff">${label}</text></svg>`).toString('base64');
+(async () => {
+    const checks = [], ok = (l, c, d) => checks.push(...formatChecks([[l, !!c, d]]));
+    const h = await launch(), errs = [];
+    await h.ctx.route(/json\.edhrec\.com|cloud\.spellslingerduels\.app|api\.scryfall\.com/, r => r.abort());
+    const open = async (q = '') => { const p = await h.ctx.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.setViewportSize({ width: 1500, height: 900 }); await p.goto(new URL('Creator_Slides.html' + q, h.server.url || h.server).href); return p; };
+    const page = await open(); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(500);
+    const wait = ms => page.waitForTimeout(ms), n = sel => page.evaluate(s => document.querySelectorAll(s).length, sel);
+    const shot = f => page.screenshot({ path: OUT(`fx-${f}.png`), clip: stageBox });
+    await page.evaluate(([a, b]) => {
+        const mk = (id, name, img, color) => ({ id, kind: 'card', group: 'CARDS', rank: '#' + id, sc: { name, img, type: 'Creature — Dragon', mana: '{4}{R}', cmc: 5, oracle: 'x', artist: 'A', set: 'S', colors: [color], backChecked: true }, edh: { numDecks: 5000, pct: 12, potentialDecks: 40000 }, _enriched: true, _userEdited: true, good: 'Draws you cards\nHits hard in the air', why: 'Fits the deck plan', flipped: false });
+        STATE.slides = [mk(1, 'Ember Drake', a, 'R'), mk(2, 'Tide Sphinx', b, 'U')]; STATE.openSpot = false; selectSlide(0); document.activeElement.blur();
+    }, [art('Ember Drake', '#8a3320'), art('Tide Sphinx', '#1d5585')]);
+    await wait(900);
+    ok('every transition has a button', await page.evaluate(() => [...document.querySelectorAll('#trPills .tr-pill')].map(b => b.dataset.tr).join() === 'fade,push,zoom,deal,portal,wipe,shatter,burn,vortex,storm,tap,none'));
+    const stageBox = await page.locator('#slideStage').boundingBox();
+    const lay = await page.evaluate(() => { const a = $('slideStage').getBoundingClientRect(), b = document.querySelector('.fx-host').getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.width - b.width, a.height - b.height].map(Math.abs); });
+    ok('the effects layer sits exactly over the stage', Math.max(...lay) <= 1.5, lay);
+    for (const tr of ['fade', 'push', 'zoom', 'deal', 'portal', 'wipe', 'shatter', 'burn', 'vortex', 'storm', 'tap']) {
+        await page.evaluate(t => { setTransition(t); }, tr); await wait(1700);
+        await page.evaluate(() => stepSlide(1)); await wait(300);
+        const mid = await n('.fx-host .fx-ghost'); await shot('tr-' + tr);
+        ok(`${tr}: the old slide is still there part way through`, mid >= 1, mid);
+        await wait(1500);
+        ok(`${tr}: and nothing is left over afterwards`, await n('.fx-host .fx-ghost, .fx-host .fx-band, .fx-host .fx-ring, .fx-host .fx-back') === 0);
+    }
+    await page.evaluate(() => setTransition('none')); await page.evaluate(() => stepSlide(1)); await wait(60);
+    ok('Instant keeps no copy', await n('.fx-host .fx-ghost') === 0);
+    await page.evaluate(() => setTransition('fade')); await wait(900);
+    await page.evaluate(() => { STATE.slides[STATE.active].good = 'Typing does not replay the transition'; renderAll(); }); await wait(60);
+    ok('redrawing the same slide plays no transition', await n('.fx-host .fx-ghost') === 0);
+    for (let i = 0; i < 6; i++) await page.evaluate(() => stepSlide(1));
+    await wait(100); ok('stepping fast never piles up copies', await n('.fx-host .fx-ghost') <= 1); await wait(900);
+    ok('the slide is clickable through the layer', await page.evaluate(() => { const r = document.querySelector('#slideStage .slide-card-frame').getBoundingClientRect(); return $('slideStage').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }));
+
+    await page.evaluate(() => selectSlide(0)); await wait(1200);
+    const stage = await open('?stage=1'); await stage.waitForTimeout(700);
+    for (const tr of ['burn', 'storm']) {
+        await page.evaluate(t => { setTransition(t); }, tr); await wait(1700); await page.evaluate(() => stepSlide(1)); await wait(350);
+        ok(`${tr} plays in the pop-out too`, await stage.evaluate(() => document.querySelectorAll('.fx-host .fx-ghost').length) >= 1); await wait(1600);
+    }
+    ok('no animation is left running on the slide', await page.evaluate(() => $('slideStage').getAnimations({ subtree: true }).filter(a => !a.animationName && !a.transitionProperty).length) === 0);
+    await page.evaluate(() => setVideoOpt('vertical', true)); await wait(700); await page.evaluate(() => { setTransition('tap'); }); await wait(1500); await page.evaluate(() => stepSlide(1)); await wait(380);
+    await page.locator('#slideStage').boundingBox().then(b => page.screenshot({ path: OUT('fx-vertical.png'), clip: b }));
+    ok('the layer follows the vertical stage', await page.evaluate(() => { const a = $('slideStage').getBoundingClientRect(), b = document.querySelector('.fx-host').getBoundingClientRect(); return Math.abs(a.width - b.width) < 1.5 && Math.abs(a.left - b.left) < 1.5 && a.height > a.width; }));
+    await page.evaluate(() => setVideoOpt('vertical', false));
+    ok('no page errors', !errs.length, errs);
+    const good = printResults('studiofx', checks); writeOut('studiofx', checks); await h.close(); process.exit(good ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(2); });
