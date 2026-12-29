@@ -40,11 +40,14 @@ const art = (label, fill) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xm
 
     await page.evaluate(() => selectSlide(0)); await wait(1200);
     const stage = await open('?stage=1'); await stage.waitForTimeout(700);
+    await page.bringToFront(); // a window behind another doesn't advance its animations
     for (const tr of ['burn', 'storm']) {
         await page.evaluate(t => { setTransition(t); }, tr); await wait(1700); await page.evaluate(() => stepSlide(1)); await wait(350);
         ok(`${tr} plays in the pop-out too`, await stage.evaluate(() => document.querySelectorAll('.fx-host .fx-ghost').length) >= 1); await wait(1600);
     }
-    ok('no animation is left running on the slide', await page.evaluate(() => $('slideStage').getAnimations({ subtree: true }).filter(a => !a.animationName && !a.transitionProperty).length) === 0);
+    await page.bringToFront(); await wait(900);
+    const left = await page.evaluate(() => $('slideStage').getAnimations({ subtree: true }).filter(a => !a.animationName && !a.transitionProperty).map(a => [a.playState, a.effect.getTiming().duration, a.effect.getTiming().fill, a.effect.target.className]));
+    ok('no animation is left running on the slide', !left.length, left);
     await page.evaluate(() => setVideoOpt('vertical', true)); await wait(700); await page.evaluate(() => { setTransition('tap'); }); await wait(1500); await page.evaluate(() => stepSlide(1)); await wait(380);
     await page.locator('#slideStage').boundingBox().then(b => page.screenshot({ path: OUT('fx-vertical.png'), clip: b }));
     ok('the layer follows the vertical stage', await page.evaluate(() => { const a = $('slideStage').getBoundingClientRect(), b = document.querySelector('.fx-host').getBoundingClientRect(); return Math.abs(a.width - b.width) < 1.5 && Math.abs(a.left - b.left) < 1.5 && a.height > a.width; }));
