@@ -42,7 +42,7 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880"><r
     up = /./; await page.waitForTimeout(2600); s = await shown(); ok('the pictures come back by themselves', s.ok && /cards\.scryfall/.test(s.src), s);
     // 4. The controls window
     const has = await page.evaluate(() => !!window.documentPictureInPicture); console.log('floating window supported here:', has);
-    await seed(); const [pop] = await Promise.all([h.ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null), page.click('text=🎛️ Controls')]);
+    await seed(); const [pop] = await Promise.all([h.ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null), page.click('#presentMenuBtn').then(() => page.click('#presentMenu >> text=Floating controls'))]);
     await page.waitForTimeout(500);
     const R = f => page.evaluate(f);
     ok('it opens as a window of its own', await R(() => !!REMOTE && !REMOTE.closed && REMOTE !== window && REMOTE.document.querySelectorAll('button').length === 10));
