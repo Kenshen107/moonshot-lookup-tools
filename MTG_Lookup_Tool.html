@@ -9048,7 +9048,7 @@
             <div class="formats-intro">
                 Commander Brackets are Wizards' official 1-5 scale for the kind of
                 game a deck is built for - from a casual theme deck to a
-                tournament cEDH list. Saying your bracket before the game starts
+                no-limits deck. Saying your bracket before the game starts
                 gets everyone a game they'll enjoy.
             </div>
             <div class="bk-asof" id="bracketsAsOf"></div>
@@ -9070,7 +9070,7 @@
                 <div class="bk-why-grid">
                     <div class="bk-why-item">
                         <strong>It's a pre-game conversation</strong>
-                        <span>Before shuffling up, everyone says their deck's bracket, plus anything worth knowing ("Bracket 3, with a late-game combo"). Matching brackets means a pet theme deck doesn't get run over and a tuned deck isn't stuck at a table it will steamroll.</span>
+                        <span>Before shuffling up, everyone says their deck's bracket, plus anything worth knowing ("Bracket 3, with one extra-turn card"). Matching brackets means a pet theme deck doesn't get run over and a tuned deck isn't stuck at a table it will steamroll.</span>
                     </div>
                     <div class="bk-why-item">
                         <strong>It describes the game, not just the cards</strong>
@@ -9082,13 +9082,13 @@
                     </div>
                     <div class="bk-why-item">
                         <strong>At the store</strong>
-                        <span>At Commander nights, ask each player's bracket and seat similar brackets together; keep cEDH (Bracket 5) at its own table. When a customer asks "will this card push my deck up?", use Check a card below.</span>
+                        <span>At Commander nights, ask each player's bracket and seat similar brackets together; keep Bracket 5 at its own table. When a customer asks "will this card push my deck up?", use Check a card below.</span>
                     </div>
                 </div>
                 <h3 class="bk-subhead">Finding a deck's bracket in 3 steps</h3>
                 <ol class="bk-steps">
-                    <li><strong>Count its Game Changers.</strong> None: Bracket 1 or 2. One to three: Bracket 3 or higher. Four or more: Bracket 4 or higher.</li>
-                    <li><strong>Check the hard lines.</strong> Mass land denial, chained extra turns, or a two-card combo that can win early each mean Bracket 4 or higher. A two-card combo that only comes together late (around turn 6+) is fine in Bracket 3.</li>
+                    <li><strong>Count its Game Changers.</strong> None: Bracket 1 or 2. One to three: Bracket 3 or higher. Four to six, or any fast-mana one: Bracket 4 or higher. Seven or more, or four or more fast-mana ones: Bracket 5.</li>
+                    <li><strong>Check the hard lines.</strong> A plan to take more than one extra turn, or a two-card combo, means Bracket 4 or higher. Mass land denial means Bracket 5.</li>
                     <li><strong>Compare it to the game length.</strong> If the deck usually wins before its bracket's expected turn, move it up a bracket.</li>
                 </ol>
                 <p class="bk-note">The deck checker below does steps 1 and 2 for you. Step 3 is the player's honest call.</p>
@@ -10359,7 +10359,7 @@
                     'Your commander starts in the command zone. Each time you cast it from there, it costs 2 more.',
                     'If your commander would go to your hand, library, graveyard or exile, you can put it back in the command zone.',
                     '21 combat damage from one commander over the game and you lose.',
-                    'Brackets 1-5 (Exhibition, Core, Upgraded, Optimized, cEDH) help match decks of similar power. Talk about them before the game.'
+                    'Brackets 1-5 (Exhibition, Battlecruiser, Clash, High-Power, Unlimited) help match decks of similar power. Talk about them before the game.'
                 ],
                 exampleQuery: 'f:commander t:legendary t:creature -is:digital order:edhrec',
                 exampleLabel: 'For example, this is a popular commander:',
@@ -14272,8 +14272,8 @@
             1: 'Bracket 1 allows no Game Changers.',
             2: 'Bracket 2 allows no Game Changers.',
             3: 'Bracket 3 allows up to 3 Game Changers.',
-            4: 'Bracket 4 allows any number of Game Changers.',
-            5: 'Bracket 5 (cEDH) allows any number of Game Changers.'
+            4: 'Bracket 4 allows up to 6 Game Changers, 3 of them fast mana.',
+            5: 'Bracket 5 allows any number of Game Changers.'
         };
 
         // The page the card lists come from: the chosen bracket's, or all decks.
@@ -18060,9 +18060,9 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
         // warns on its own if the live Game Changers list stops matching the
         // one this text was written against (a sure sign of a new update).
         const BRACKETS_RULES_AS_OF = {
-            update: 'February 9, 2026',
-            url: 'https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026',
-            lastChecked: 'September 24, 2026'
+            update: 'December 14, 2026',
+            url: 'https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026',
+            lastChecked: 'December 30, 2026'
         };
 
         const BRACKET_INFO = [
@@ -18071,71 +18071,88 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
                 name: 'Exhibition',
                 tagline: 'Theme over winning',
                 who: 'Players who want a story, a joke, or a tightly themed build - the fun is seeing the theme come together, not racing to win.',
-                games: 'Long and relaxed - expect at least 9 turns.',
+                games: 'Long and relaxed - around 9 turns of setup before anyone loses.',
                 allowed: ['Any theme or restriction you like', 'Tutors', 'Normal removal and interaction'],
-                notAllowed: ['Game Changers', 'Mass land denial', 'Extra-turn cards (none at all)', 'Intentional two-card infinite combos'],
+                notAllowed: ['Game Changers', 'Mass land denial', 'Planning on more than one extra turn', 'Two-card combos'],
                 example: 'Only creatures with hats in the art, or a deck that retells a story from Magic lore.',
                 say: '"Mine\'s a Bracket 1 theme deck - it isn\'t really trying to win."'
             },
             {
                 number: 2,
-                name: 'Core',
-                tagline: 'Straightforward and fair',
-                who: 'Most casual players. The deck has a clear plan, and its cards are picked for fun and synergy more than maximum efficiency.',
-                games: 'Everyone gets to do their thing - expect at least 8 turns. Interaction is there, but it isn\'t oppressive.',
-                allowed: ['Tutors', 'A few extra-turn cards, as long as they aren\'t chained or looped'],
-                notAllowed: ['Game Changers', 'Mass land denial', 'Intentional two-card infinite combos', 'Chaining extra turns'],
+                name: 'Battlecruiser',
+                tagline: 'Big, gradual games',
+                who: 'Players who like traditional Commander: a clear game plan, low early pressure, and wins that build up over several turns.',
+                games: 'Around 8 turns of setup before anyone loses. Everyone gets to do their thing.',
+                allowed: ['Tutors', 'One extra-turn card'],
+                notAllowed: ['Game Changers', 'Mass land denial', 'Two-card combos', 'Planning on more than one extra turn'],
                 example: 'A Dragons deck with a normal amount of ramp and removal, and big splashy finishers.',
                 say: '"Bracket 2 - no Game Changers, nothing crazy."'
             },
             {
                 number: 3,
-                name: 'Upgraded',
+                name: 'Clash',
                 tagline: 'Tuned, but still fair',
-                who: 'Decks upgraded past a typical precon: strong synergy, good card quality, efficient removal, and a few of the format\'s best cards.',
-                games: 'Powerful turns happen, but games shouldn\'t be decided early - expect at least 6 turns.',
-                allowed: ['Up to 3 Game Changers', 'A few extra-turn cards (not chained)', 'Two-card combos that only come together late (around turn 6+)', 'Tutors'],
-                notAllowed: ['4 or more Game Changers', 'Mass land denial', 'Cheap two-card infinite combos that can win early', 'Chaining extra turns'],
-                example: 'A tuned Aristocrats deck running Smothering Tithe and Rhystic Study, with a combo finish that needs a lot of mana.',
-                say: '"Bracket 3, two Game Changers, and a combo that shows up late."'
+                who: 'Decks with a lot more disruption, consistency and power: strong synergy, efficient removal, and a few of the format\'s best cards.',
+                games: 'Around 7 turns of setup before anyone loses.',
+                allowed: ['Up to 3 Game Changers', 'One extra-turn card', 'Tutors'],
+                notAllowed: ['4 or more Game Changers', 'Fast-mana Game Changers', 'Two-card combos', 'Mass land denial', 'Planning on more than one extra turn'],
+                example: 'A tuned Aristocrats deck running Smothering Tithe and Rhystic Study.',
+                say: '"Bracket 3, two Game Changers."'
             },
             {
                 number: 4,
-                name: 'Optimized',
-                tagline: 'Lethal, consistent, fast',
-                who: 'Players bringing their highest-power builds - fast mana, efficient tutors, strong interaction - without tuning for a tournament metagame.',
-                games: 'Can end as early as turn 4. Expect a lot of interaction and a real race.',
-                allowed: ['Any number of Game Changers', 'Mass land denial', 'Extra turns, chained or not', 'Two-card combos at any point', 'Anything not on the banned list'],
-                notAllowed: ['Banned cards'],
-                example: 'A combo deck with fast mana and a tutor package, built to win as soon as it can.',
+                name: 'High-Power',
+                tagline: 'Explosive and well tuned',
+                who: 'Players who want to cast really powerful spells: combos, extra turns and a good number of Game Changers.',
+                games: 'Around 5 turns of setup before anyone loses.',
+                allowed: ['Up to 6 Game Changers, up to 3 of them fast mana', 'Two-card combos', 'Extra turns'],
+                notAllowed: ['7 or more Game Changers', 'More than 3 fast-mana Game Changers', 'Mass land denial'],
+                example: 'A combo deck with a few pieces of fast mana and a tutor package.',
                 say: '"Bracket 4 - it\'s fast, and it has combos."'
             },
             {
                 number: 5,
-                name: 'cEDH',
-                tagline: 'Competitive metagame',
-                who: 'Tournament players. The difference from Bracket 4 isn\'t the cards - it\'s that the deck is built and tested to beat the current competitive metagame.',
-                games: 'Can end on any turn. Tight play and knowing the metagame are expected.',
+                name: 'Unlimited',
+                tagline: 'Play to win, cEDH included',
+                who: 'The strongest decks you can build, cEDH or not. Winning comes first.',
+                games: 'Can end very quickly. Tight play is expected.',
                 allowed: ['Everything not on the banned list'],
                 notAllowed: ['Banned cards'],
-                example: 'An established cEDH list, tuned against what\'s winning tournaments right now.',
-                say: '"This is a cEDH deck." (and play it at a cEDH table)'
+                example: 'A cEDH list, or any deck built with no limits to be as strong as possible.',
+                say: '"Bracket 5 - no limits." (say so if it\'s a cEDH list)'
             }
         ];
 
         // Side-by-side chart. Each cell: [kind, text] - kind colors it
         // (yes = allowed, no = not allowed, limit = allowed with a limit).
         const BRACKET_COMPARE = [
-            { label: 'Game Changers', cells: [['no', 'None'], ['no', 'None'], ['limit', 'Up to 3'], ['yes', 'Unlimited'], ['yes', 'Unlimited']] },
-            { label: 'Mass land denial', cells: [['no', 'No'], ['no', 'No'], ['no', 'No'], ['yes', 'Yes'], ['yes', 'Yes']] },
-            { label: 'Extra-turn cards', cells: [['no', 'None'], ['limit', 'A few, never chained'], ['limit', 'A few, never chained'], ['yes', 'Yes'], ['yes', 'Yes']] },
-            { label: 'Two-card infinite combos', cells: [['no', 'No'], ['no', 'No'], ['limit', 'Only late (turn 6+)'], ['yes', 'Yes'], ['yes', 'Yes']] },
+            { label: 'Game Changers', cells: [['no', 'None'], ['no', 'None'], ['limit', 'Up to 3'], ['limit', 'Up to 6'], ['yes', 'Unlimited']] },
+            { label: 'Fast-mana Game Changers', cells: [['no', 'None'], ['no', 'None'], ['no', 'None'], ['limit', 'Up to 3'], ['yes', 'Unlimited']] },
+            { label: 'Mass land denial', cells: [['no', 'No'], ['no', 'No'], ['no', 'No'], ['no', 'No'], ['yes', 'Yes']] },
+            { label: 'Extra turns', cells: [['limit', 'No plan for 2+'], ['limit', 'No plan for 2+'], ['limit', 'No plan for 2+'], ['yes', 'Yes'], ['yes', 'Yes']] },
+            { label: 'Two-card combos', cells: [['no', 'No'], ['no', 'No'], ['no', 'No'], ['yes', 'Yes'], ['yes', 'Yes']] },
             { label: 'Tutors', cells: [['yes', 'Yes'], ['yes', 'Yes'], ['yes', 'Yes'], ['yes', 'Yes'], ['yes', 'Yes']] },
-            { label: 'Games usually last', cells: [['info', '9+ turns'], ['info', '8+ turns'], ['info', '6+ turns'], ['info', '4+ turns'], ['info', 'Any length']] }
+            { label: 'Turns before losing', cells: [['info', 'About 9'], ['info', 'About 8'], ['info', 'About 7'], ['info', 'About 5'], ['info', 'Any']] }
         ];
+
+        // Wizards' "Permanent Fast Mana" category of Game Changers (December 14, 2026).
+        // Bracket 3 allows none of them, Bracket 4 up to three.
+        const FAST_MANA_GAME_CHANGERS = ['Ancient Tomb', 'Chrome Mox', 'Gaea\'s Cradle', 'Gemstone Caverns', 'Grim Monolith', 'Lion\'s Eye Diamond',
+            'Mana Vault', 'Mishra\'s Workshop', 'Mox Amber', 'Mox Diamond', 'Mox Opal', 'Serra\'s Sanctum'];
 
         // Newest first. Summaries of Wizards' own announcements (linked).
         const BRACKET_HISTORY = [
+            {
+                date: 'December 14, 2026',
+                url: 'https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026',
+                changes: [
+                    'Bracket 2 is now Battlecruiser, 3 is Clash, 4 is High-Power and 5 is Unlimited (which includes cEDH). The old 4 and 5 were combined into the new 5.',
+                    'Bracket 3 no longer allows fast-mana Game Changers, and allows no two-card combos (the "before turn six" wording is gone).',
+                    'Bracket 4 allows up to six Game Changers, up to three of them fast mana.',
+                    'Extra turns: the question is now "Do you intend to take more than one additional turn?"',
+                    'Game Changers: Griselbrand and Sylvan Primordial (both unbanned), Entomb, Demonic Consultation, Tainted Pact, Displacer Kitten, Mana Drain, Mox Opal, Mox Amber and Gemstone Caverns added; Biorhythm, Coalition Victory, Consecrated Sphinx and Panoptic Mirror removed.'
+                ]
+            },
             {
                 date: 'February 9, 2026',
                 url: 'https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026',
@@ -18183,17 +18200,17 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
         // "brackets may have been updated" warning.
         const GAME_CHANGER_GROUPS = [
             { label: '⚡ Fast mana', blurb: 'Gets far ahead on mana, usually in the first few turns.',
-              cards: ['Ancient Tomb', 'Chrome Mox', 'Gaea\'s Cradle', 'Grim Monolith', 'Jeska\'s Will', 'Lion\'s Eye Diamond', 'Mana Vault', 'Mishra\'s Workshop', 'Mox Diamond', 'Serra\'s Sanctum'] },
+              cards: ['Ancient Tomb', 'Chrome Mox', 'Gaea\'s Cradle', 'Grim Monolith', 'Gemstone Caverns', 'Jeska\'s Will', 'Lion\'s Eye Diamond', 'Mana Vault', 'Mishra\'s Workshop', 'Mox Amber', 'Mox Diamond', 'Mox Opal', 'Serra\'s Sanctum'] },
             { label: '🔎 Tutors', blurb: 'Finds exactly the card the deck needs, making it far more consistent.',
-              cards: ['Crop Rotation', 'Demonic Tutor', 'Enlightened Tutor', 'Gamble', 'Gifts Ungiven', 'Imperial Seal', 'Intuition', 'Mystical Tutor', 'Natural Order', 'Survival of the Fittest', 'Vampiric Tutor', 'Worldly Tutor'] },
+              cards: ['Crop Rotation', 'Demonic Consultation', 'Demonic Tutor', 'Enlightened Tutor', 'Entomb', 'Gamble', 'Gifts Ungiven', 'Imperial Seal', 'Intuition', 'Mystical Tutor', 'Natural Order', 'Survival of the Fittest', 'Tainted Pact', 'Vampiric Tutor', 'Worldly Tutor'] },
             { label: '🛡️ Free or one-sided interaction', blurb: 'Answers or protection so efficient it swings the whole game.',
-              cards: ['Cyclonic Rift', 'Farewell', 'Fierce Guardianship', 'Force of Will', 'Teferi\'s Protection'] },
+              cards: ['Cyclonic Rift', 'Farewell', 'Fierce Guardianship', 'Force of Will', 'Mana Drain', 'Teferi\'s Protection'] },
             { label: '📈 Card and value engines', blurb: 'Snowballing advantage the table struggles to keep up with.',
-              cards: ['Ad Nauseam', 'Bolas\'s Citadel', 'Consecrated Sphinx', 'Field of the Dead', 'Necropotence', 'Notion Thief', 'Orcish Bowmasters', 'Panoptic Mirror', 'Rhystic Study', 'Seedborn Muse', 'Smothering Tithe', 'The One Ring', 'Underworld Breach'] },
+              cards: ['Ad Nauseam', 'Bolas\'s Citadel', 'Field of the Dead', 'Griselbrand', 'Necropotence', 'Notion Thief', 'Orcish Bowmasters', 'Rhystic Study', 'Seedborn Muse', 'Smothering Tithe', 'Sylvan Primordial', 'The One Ring', 'Underworld Breach'] },
             { label: '🔒 Locks and taxes', blurb: 'Stops opponents from playing the game the way they want to.',
               cards: ['Aura Shards', 'Braids, Cabal Minion', 'Drannith Magistrate', 'Glacial Chasm', 'Grand Arbiter Augustin IV', 'Humility', 'Narset, Parter of Veils', 'Opposition Agent', 'Tergrid, God of Fright // Tergrid\'s Lantern', 'The Tabernacle at Pendrell Vale'] },
             { label: '🏆 Win the game', blurb: 'Ends the game on the spot, or close to it.',
-              cards: ['Biorhythm', 'Coalition Victory', 'Thassa\'s Oracle'] }
+              cards: ['Displacer Kitten', 'Thassa\'s Oracle'] }
         ];
 
         let bracketsRendered = false;
@@ -18259,15 +18276,22 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
         // card advantage, one-sided board control, hard locks, alternate
         // win cons) is what's worth a newcomer actually absorbing.
         const GAME_CHANGER_REASONS = {
+            'Demonic Consultation': 'Digs for one named card at instant speed - mostly used to empty the library for Thassa\'s Oracle.',
+            'Displacer Kitten': 'Blinks your own permanents with every noncreature spell - quick loops, and it protects itself and your board.',
+            'Entomb': 'Puts any card into your graveyard at instant speed - with reanimation, close to a one-mana tutor.',
+            'Gemstone Caverns': 'Starts on the battlefield when you aren\'t going first - a free mana source before turn 1.',
+            'Griselbrand': 'Pays 7 life to draw 7 cards, again and again.',
+            'Mana Drain': 'A two-mana counterspell that also hands you that spell\'s mana next turn.',
+            'Mox Amber': 'A free mana rock once you control a legendary creature or planeswalker.',
+            'Mox Opal': 'A free mana rock for artifact decks.',
+            'Sylvan Primordial': 'Destroys a noncreature permanent of each opponent and ramps you for it, and it gets worse when blinked.',
+            'Tainted Pact': 'Instant-speed digging through your library - mostly used to empty it for Thassa\'s Oracle.',
             'Ad Nauseam': 'Refills your hand in one shot by paying life per card - often the back half of a same-turn combo kill.',
             'Ancient Tomb': 'Taps for 2 colorless at the cost of 2 life - explosive acceleration on turn 1.',
             'Aura Shards': 'Free, repeatable removal for any noncreature permanent the moment a creature dies - relentless value/punishment.',
-            'Biorhythm': 'One card that can just end the game by converting every creature\'s power into a life swing.',
             'Bolas\'s Citadel': 'Lets you cast spells for life instead of mana straight off the top of your library - a snowballing free-spells engine.',
             'Braids, Cabal Minion': 'A symmetric sacrifice effect that\'s rarely actually symmetric in practice - can strip a table bare.',
             'Chrome Mox': 'Free mana a turn early, at the cost of permanently exiling a card - explosive acceleration.',
-            'Coalition Victory': 'An alternate win condition - meeting the conditions just ends the game on the spot.',
-            'Consecrated Sphinx': 'Draws you 2 cards every time any opponent draws a card - snowballs into an overwhelming card advantage lead.',
             'Crop Rotation': 'Instant-speed tutor for any land - usually fetches something as busted as Gaea\'s Cradle the same turn.',
             'Cyclonic Rift': 'Overloaded, it bounces every nonland permanent your opponents control for one card - a one-sided reset.',
             'Demonic Tutor': 'Unconditional "search your library for any card" for 2 mana - the gold standard for consistency.',
@@ -18298,7 +18322,6 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
             'Notion Thief': 'Redirects every extra card your opponents would draw to you instead - can be a total blowout.',
             'Opposition Agent': 'Hijacks opponents\' tutors and searches to benefit you instead - massive, ongoing disruption.',
             'Orcish Bowmasters': 'An efficient token generator that also pings 1 damage and strips a card whenever anyone draws extra - very disruptive for the cost.',
-            'Panoptic Mirror': 'Lets you recast the same instant or sorcery for free, every turn - a repeatable value engine.',
             'Rhystic Study': 'Draws you a card whenever an opponent casts a spell, unless they pay 1 extra - snowballing advantage that\'s awkward to consistently stop.',
             'Seedborn Muse': 'Untaps all your permanents on every player\'s untap step - functionally doubles your mana and blockers.',
             'Serra\'s Sanctum': 'Taps for mana equal to the enchantments you control - can generate an overwhelming amount of mana.',
@@ -18414,24 +18437,17 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
 
         // Lowest bracket a deck (or one card) can be, from the hard lines
         // alone, with a plain-English reason for each step up.
-        function lowestBracketFor({ gameChangers, mld, extraTurns }) {
+        function lowestBracketFor({ gameChangers, mld, extraTurns, fastMana = 0 }) {
             let bracket = 1;
             const reasons = [];
-            if (extraTurns > 0) {
-                bracket = Math.max(bracket, 2);
-                reasons.push(`Extra-turn card${extraTurns === 1 ? '' : 's'} → Bracket 2+ (Bracket 1 allows none; 4+ if they're meant to chain)`);
-            }
-            if (gameChangers > 3) {
-                bracket = 4;
-                reasons.push(`${gameChangers} Game Changers → Bracket 4+ (Bracket 3 allows up to 3)`);
-            } else if (gameChangers > 0) {
-                bracket = Math.max(bracket, 3);
-                reasons.push(`${gameChangers} Game Changer${gameChangers === 1 ? '' : 's'} → Bracket 3+`);
-            }
-            if (mld > 0) {
-                bracket = 4;
-                reasons.push('Mass land denial → Bracket 4+');
-            }
+            const up = (to, why) => { bracket = Math.max(bracket, to); reasons.push(why); };
+            if (extraTurns > 1) up(4, `${extraTurns} extra-turn cards → Bracket 4+ (Brackets 1-3 are for decks that don't plan on more than one extra turn)`);
+            if (gameChangers > 6) up(5, `${gameChangers} Game Changers → Bracket 5 (Bracket 4 allows up to 6)`);
+            else if (gameChangers > 3) up(4, `${gameChangers} Game Changers → Bracket 4+ (Bracket 3 allows up to 3)`);
+            else if (gameChangers > 0) up(3, `${gameChangers} Game Changer${gameChangers === 1 ? '' : 's'} → Bracket 3+`);
+            if (fastMana > 3) up(5, `${fastMana} fast-mana Game Changers → Bracket 5 (Bracket 4 allows up to 3)`);
+            else if (fastMana > 0) up(4, `${fastMana} fast-mana Game Changer${fastMana === 1 ? '' : 's'} → Bracket 4+ (Bracket 3 allows none)`);
+            if (mld > 0) up(5, 'Mass land denial → Bracket 5');
             return { bracket, reasons };
         }
 
@@ -18466,15 +18482,16 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
                 };
                 const rows = [
                     ['Game Changer', flags.gameChanger, 'Counts toward Bracket 3\'s limit of 3'],
-                    ['Mass land denial', flags.mld, 'Only allowed in Bracket 4+'],
-                    ['Extra turns', flags.extraTurn, 'None in Bracket 1; a few (not chained) in 2-3'],
+                    ['Fast mana', flags.gameChanger && FAST_MANA_GAME_CHANGERS.includes(card.name), 'Needs Bracket 4+'],
+                    ['Mass land denial', flags.mld, 'Only allowed in Bracket 5'],
+                    ['Extra turns', flags.extraTurn, 'One is fine; planning on more needs Bracket 4+'],
                     ['Banned in Commander', flags.banned, 'Not allowed in any bracket']
                 ];
                 let verdict;
                 if (legality !== 'legal') {
                     verdict = `<span class="bk-verdict bk-banned">${flags.banned ? 'Banned in Commander' : 'Not legal in Commander'}</span>`;
                 } else {
-                    const { bracket } = lowestBracketFor({ gameChangers: flags.gameChanger ? 1 : 0, mld: flags.mld ? 1 : 0, extraTurns: flags.extraTurn ? 1 : 0 });
+                    const { bracket } = lowestBracketFor({ gameChangers: flags.gameChanger ? 1 : 0, mld: flags.mld ? 1 : 0, extraTurns: flags.extraTurn ? 1 : 0, fastMana: flags.gameChanger && FAST_MANA_GAME_CHANGERS.includes(card.name) ? 1 : 0 });
                     verdict = `Fits in ${bracketVerdictHTML(bracket)}`;
                 }
                 const img = getCardImageSmall(card);
@@ -18548,7 +18565,8 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
                 });
                 const totalCards = [...counts.values()].reduce((sum, n) => sum + n, 0);
                 const { bracket, reasons } = lowestBracketFor({
-                    gameChangers: found.gameChangers.length, mld: found.mld.length, extraTurns: found.extraTurns.length
+                    gameChangers: found.gameChangers.length, mld: found.mld.length, extraTurns: found.extraTurns.length,
+                    fastMana: found.gameChangers.filter(n => FAST_MANA_GAME_CHANGERS.includes(n)).length
                 });
                 const group = (label, names, note) => `
                     <div class="bk-deck-group${names.length ? ' bk-flag-on' : ''}">
@@ -18567,12 +18585,12 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
                             : '<li>No Game Changers, mass land denial or extra turns - Bracket 1 if it\'s built around a theme, Bracket 2 otherwise.</li>'}</ul>
                         ${group('Game Changers', found.gameChangers, found.gameChangers.length > 3 ? 'Bracket 3 allows up to 3.' : '')}
                         ${group('Mass land denial', found.mld, BRACKET_TAG_NOTE)}
-                        ${group('Extra-turn cards', found.extraTurns, 'Fine in small numbers from Bracket 2 up, as long as they aren\'t chained or looped.')}
+                        ${group('Extra-turn cards', found.extraTurns, 'One is fine in Brackets 1-3; more, or ways to repeat one, needs Bracket 4+.')}
                         <div id="bkDeckEdhrec">${commanders.length ? '' : '<div class="bk-note">Tip: put the commander under a "Commander" heading to also see which bracket other players build it at.</div>'}</div>
                         <div class="bk-still-check">
                             <strong>Still check with the player:</strong>
                             <ul>
-                                <li>Two-card infinite combos - these can't be checked here. Ask, or look the list up on <a href="https://commanderspellbook.com/" target="_blank" rel="noopener" class="text-link">Commander Spellbook</a>. An early combo means Bracket 4+; a late one (turn 6+) is fine in 3.</li>
+                                <li>Two-card infinite combos - these can't be checked here. Ask, or look the list up on <a href="https://commanderspellbook.com/" target="_blank" rel="noopener" class="text-link">Commander Spellbook</a>. A two-card combo means Bracket 4+.</li>
                                 <li>How fast it wins - if it usually wins before its bracket's expected turn, it belongs a bracket higher.</li>
                             </ul>
                         </div>

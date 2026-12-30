@@ -1485,7 +1485,7 @@ var TIER_PRESETS = {
   verdict: { label: 'Must play to skip', rows: [['Must play', '#ff7b7b'], ['Great', '#ffb86b'], ['Good', '#ffe66d'], ['Niche', '#9be37a'], ['Skip', '#b0b8c8']] },
   stars: { label: '5 to 1 stars', rows: [['★★★★★', '#e6be6c'], ['★★★★', '#ffe66d'], ['★★★', '#9be37a'], ['★★', '#76c7f2'], ['★', '#b0b8c8']] },
   market: { label: 'Buy, hold, sell', rows: [['Buy', '#9be37a'], ['Hold', '#ffe66d'], ['Sell', '#ff7b7b']] },
-  brackets: { label: 'Commander brackets', rows: [['5 cEDH', '#ff7b7b'], ['4 Optimized', '#ffb86b'], ['3 Upgraded', '#ffe66d'], ['2 Core', '#9be37a'], ['1 Exhibition', '#76c7f2']] }
+  brackets: { label: 'Commander brackets', rows: [['5 Unlimited', '#ff7b7b'], ['4 High-Power', '#ffb86b'], ['3 Clash', '#ffe66d'], ['2 Battlecruiser', '#9be37a'], ['1 Exhibition', '#76c7f2']] }
 };
 var TIER_ASPECT = { card: 63 / 88, art: 4 / 3, round: 1 };
 var tierId = () => 't' + Math.random().toString(36).slice(2, 9);
@@ -2374,6 +2374,29 @@ const GENERIC_STAPLES = new Set(['sol ring', 'arcane signet', 'command tower', '
 // What a card is to your mana. 'burst' = one-time mana for a big turn (Dark Ritual, Lotus Petal); 'ramp' = mana that stays (rocks, creatures, extra lands, discounts).
 // Only for cards whose job is mana: a Dragon that also makes a Treasure is still a Dragon.
 const isLandCard = c => /\bLand\b/.test(String(c.type || '').split('//')[0]);
+// The Command Zone's tapped-land count: a land that always enters tapped is 1, one that only sometimes does is 0.5. Same rules as the game's 04n-deck-health.js.
+function tappedScore(c) {
+  if (!isLandCard(c)) return 0;
+  const raw = String(c.text || '').split(/\n\/\/\n/)[0].replace(/[’]/g, "'"), makesMana = /\{T\}[^:\n]*: Add |\(\{T\}: Add/i.test(raw);
+  let worst = 0;
+  raw.replace(/\([^)]*\)/g, '').split(/\n/).forEach(line => {
+    if (/if you don't[^.]*enters?(?: the battlefield)? tapped/i.test(line)) { worst = Math.max(worst, 0.5); return; }
+    line.split(/(?<=\.)\s+/).forEach(s => {
+      if (/(?:opponents control|other [\w ]+|creatures(?: you control)?) enters?(?: the battlefield)? tapped/i.test(s)) return;
+      const fetched = !makesMana && /search your library for [^.]*land[^]*onto the battlefield tapped/i.test(line);
+      if (!/\benters?(?: the battlefield)? tapped\b/i.test(s) && !(fetched && /onto the battlefield tapped/i.test(s))) return;
+      worst = Math.max(worst, /\bunless\b|^\s*if\b|\bif it was\b/i.test(s) || (fetched && /untap that land/i.test(line)) ? 0.5 : 1);
+    });
+  });
+  return worst;
+}
+// How many lands suit this curve and commander: [low, high]
+function landTarget(avgMv, colors, cmdMv) {
+  let t = [36, 38];
+  if (colors >= 3 || avgMv >= 3.6) t = [38, 40]; else if (avgMv && avgMv <= 2.8) t = [34, 36];
+  if (cmdMv >= 6 && t[0] < 36) t = [36, 38];
+  return t;
+}
 function ownText(c) { // no reminder text, no granted abilities, nothing the other player gets
   return String(c.text || '').split(/\n\/\/\n/)[0].toLowerCase().replace(/\([^)]*\)/g, '').replace(/"[^"]*"/g, '').replace(/[^.\n]*\b(?:its|that [a-z]+'s|their) (?:controller|owner) (?:may )?(?:creates?|search|adds?)[^.\n]*\.?/g, '').replace(/[^.\n]*\b(?:that player|each opponent|target opponent) (?:may )?(?:creates?|search(?:es)?|adds?)\b[^.\n]*\.?/g, '');
 }
@@ -2455,6 +2478,7 @@ function analyzeDeck99(deck, cmdEdh) {
   const cmdTxt = ((deck.commander && deck.commander.text) || '') + ' ' + ((deck.commander2 && deck.commander2.text) || '');
 
   let lands = 0, ramp = 0, burst = 0, draw = 0, removal = 0, wipes = 0, prot = 0, totalUsd = 0, nonlandN = 0, mvSum = 0;
+  let tapped = 0;
   const curve = [0, 0, 0, 0, 0, 0, 0, 0];
   const tribeCounts = {}, wincons = [];
 
@@ -2465,7 +2489,7 @@ function analyzeDeck99(deck, cmdEdh) {
     const q = c.qty || 1, t = c.type || '', o = (c.text || '').toLowerCase(), mana = manaRole(c);
     if (c.usd) totalUsd += c.usd * q;
     const isLand = isLandCard(c);
-    if (isLand) { lands += q; return; }
+    if (isLand) { lands += q; tapped += tappedScore(c) * q; return; }
     nonlandN += q;
     const mv = Math.max(0, Math.round(c.cmc || 0));
     mvSum += mv * q;
@@ -2530,7 +2554,8 @@ function analyzeDeck99(deck, cmdEdh) {
   });
 
   return {
-    lands, ramp, burst, draw, removal, wipes, prot,
+    lands, ramp, burst, draw, removal, wipes, prot, tapped,
+    landTarget: landTarget(nonlandN ? mvSum / nonlandN : 0, new Set(String((deck.commander && deck.commander.mana) || '').concat((deck.commander2 && deck.commander2.mana) || '').match(/[WUBRG]/g) || []).size, (deck.commander && deck.commander.cmc) || 0),
     avgMv: nonlandN ? +(mvSum / nonlandN).toFixed(2) : 0,
     totalUsd: +totalUsd.toFixed(2),
     curve,
@@ -3716,7 +3741,7 @@ async function buildCommanderDeckTech(deck, mode) {
     subtitle: `Command Zone Benchmarks · ${analysis.lands} Lands · Avg MV ${analysis.avgMv} · ~$${analysis.totalUsd.toFixed(0)}`,
     sc: cmdSc, analysis, roles: `${analysis.lands} Lands, ${analysis.ramp} Ramp, ${analysis.draw} Draw`,
     headL: '📊 Package Ratios', headR: '📈 Mana Curve',
-    good: `Lands: ${analysis.lands} (33–38)\nRamp: ${analysis.ramp} (10–14)${analysis.burst ? `, ${analysis.burst} of them burst mana` : ''}\nCard Draw: ${analysis.draw} (10–14)`,
+    good: `Lands: ${analysis.lands} (${analysis.landTarget.join('–')})${analysis.tapped ? `, tapped-land score ${analysis.tapped}` : ''}\nRamp: ${analysis.ramp} (10–14)${analysis.burst ? `, ${analysis.burst} of them burst mana` : ''}\nCard Draw: ${analysis.draw} (10–14)`,
     why: `Removal: ${analysis.removal} (8–12)\nBoard Wipes: ${analysis.wipes} (2–4)\nProtection: ${analysis.prot} (4–8)`
   });
 
@@ -4509,7 +4534,8 @@ function renderSlide() {
 
   if (s.kind === 'ratios') {
     const an = s.analysis || { lands: 0, ramp: 0, draw: 0, removal: 0, wipes: 0, prot: 0, curve: [0,0,0,0,0,0,0,0] };
-    const pkgs = [['🌍 Lands', an.lands, 33, 38, 42], [an.burst ? `⚡ Ramp (${an.burst} burst)` : '⚡ Ramp', an.ramp, 10, 14, 18], ['📚 Card Draw', an.draw, 10, 14, 18], ['🎯 Removal', an.removal, 8, 12, 16], ['🌊 Board Wipes', an.wipes, 2, 4, 8], ['🛡️ Protection', an.prot, 4, 8, 12]];
+    const [landLo, landHi] = an.landTarget || [36, 38];
+    const pkgs = [[an.tapped ? `🌍 Lands (${an.tapped} tapped)` : '🌍 Lands', an.lands, landLo, landHi, 42], [an.burst ? `⚡ Ramp (${an.burst} burst)` : '⚡ Ramp', an.ramp, 10, 14, 18], ['📚 Card Draw', an.draw, 10, 14, 18], ['🎯 Removal', an.removal, 8, 12, 16], ['🌊 Board Wipes', an.wipes, 2, 4, 8], ['🛡️ Protection', an.prot, 4, 8, 12]];
     const maxC = Math.max(1, ...(an.curve || [1]));
     stage.innerHTML = `
       <div class="slide-right">

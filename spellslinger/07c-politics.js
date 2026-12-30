@@ -155,7 +155,12 @@ function politicsAttacked(att, def, n) {
     const foe = you(att) ? 'you' : who(att);
     if (def._betrayedTurn === G.turn) return; // the betrayal line already said it
     if (g >= 6) say(def, 'hitAgain', 'angry', { foe }, `hit${att.i}`);
-    else say(def, 'hit', 'annoyed', { foe, n: n || '' }, `hit${att.i}`);
+    else {
+        // Pointing at somebody else: only when it is true (a third player really holds that many cards)
+        const full = G.players.filter(X => X !== att && X !== def && !X.out && X.hand.length >= 6).sort((a, b) => b.hand.length - a.hand.length)[0];
+        if (full && g < 3) say(def, 'deflect', 'annoyed', { foe: you(full) ? 'you' : who(full), n: full.hand.length }, `hit${att.i}`);
+        else say(def, 'hit', 'annoyed', { foe, n: n || '' }, `hit${att.i}`);
+    }
 }
 function politicsTargeted(P, victim, obj) {
     if (!victim || victim === P || victim.out) return;

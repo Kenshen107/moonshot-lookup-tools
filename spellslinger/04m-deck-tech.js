@@ -151,13 +151,16 @@ function deckTechAnalyze(d, edh) {
     const cards = all.map(x => x.c), L = cfLandCount(all);
     const by = {}; DT_PACKAGES.forEach(p => { by[p.key] = []; });
     all.forEach(({ c }) => dtRoles(c).forEach(r => by[r].push(c)));
-    const packages = DT_PACKAGES.map(p => ({ ...p, n: p.key === 'lands' ? L.total : by[p.key].length, cards: p.key === 'lands' ? [] : by[p.key].map(c => c.name) }));
+    const health = dhHealth(all, cmds);
+    const packages = DT_PACKAGES.map(p => ({ ...p, ...(p.key === 'lands' ? health.target : {}), n: p.key === 'lands' ? L.total : by[p.key].length, cards: p.key === 'lands' ? [] : by[p.key].map(c => c.name) }));
     const spells = all.filter(x => !dtLand(x.c)), nSp = spells.reduce((a, x) => a + x.n, 0);
     const curve = [0, 0, 0, 0, 0, 0, 0, 0]; spells.forEach(x => { curve[Math.min(7, Math.floor(x.c.cmc || 0))] += x.n; });
     const avg = nSp ? spells.reduce((a, x) => a + (x.c.cmc || 0) * x.n, 0) / nSp : 0;
     const priced = all.filter(x => !isBasic(x.c)).concat(cmds.map(c => ({ c, n: 1 })));
     const cost = priced.reduce((a, x) => a + (Number(x.c.usd) || 0) * x.n, 0), noPrice = priced.filter(x => !Number(x.c.usd)).length;
     const themes = dtThemes(cards, cmds, edh), wins = dtWins(cards, cmds, themes, edh);
+    // With EDHREC's combo list the bracket estimate can check two-card combos
+    if (edh) health.bracket = dhBracket([...all, ...cmds.map(c => ({ c, n: 1 }))], health.avg, wins.filter(w => w.combo && w.cards.length === 2).map(w => w.cards.map(x => x.name || x)));
     const syn = c => (edh && (edh.cards.get(c.name.toLowerCase()) || edh.cards.get(String(c.fullName || '').toLowerCase()))) || null;
     const top = themes.slice(0, 2);
     // Signature order: EDHREC synergy first; a card EDHREC doesn't list is ranked by how many of this deck's own themes it serves
@@ -168,7 +171,7 @@ function deckTechAnalyze(d, edh) {
     const gems = ranked.filter(x => !sig.has(x.c) && Number(x.c.usd) > 0 && Number(x.c.usd) < 2 && (x.e ? x.e.syn >= 0.05 : x.own > 0)).slice(0, 4);
     const have = new Set(cards.concat(cmds).flatMap(c => [c.name.toLowerCase(), String(c.fullName || '').toLowerCase()]));
     const upgrades = edh ? [...edh.cards.values()].filter(e => e.syn >= 0.15 && e.inc >= 0.15 && !/land/i.test(e.tag) && !have.has(e.name.toLowerCase()) && !have.has(e.name.split(' // ')[0].toLowerCase())).sort((a, b) => b.syn - a.syn).slice(0, 4) : [];
-    return { cmds, count: all.reduce((a, x) => a + x.n, 0), unknown, packages, lands: L, curve, avg, cost, noPrice, themes, wins, ranked: ranked.map(x => x.c), signature, gems, upgrades, edh };
+    return { cmds, count: all.reduce((a, x) => a + x.n, 0), unknown, packages, lands: L, curve, avg, cost, noPrice, themes, wins, health, ranked: ranked.map(x => x.c), signature, gems, upgrades, edh };
 }
 
 // ---- Words. Everything stated here is counted from the deck or read from EDHREC; opinions are left to the person making the video ----
@@ -224,7 +227,7 @@ function deckTechSlides(d, A, up = []) {
 function dtHealthNote(A) {
     const lo = A.packages.filter(p => p.n < p.min), hi = A.packages.filter(p => p.n > p.max + 2);
     const say = l => l.map(p => `${p.name.toLowerCase()} (${p.n})`).join(', ');
-    return [lo.length ? `Light on ${say(lo)}.` : 'Every package meets the guideline.', hi.length ? `Heavy on ${say(hi)}.` : '', A.lands.mdfc ? `${A.lands.mdfc} of the lands are on the back of a spell.` : ''].filter(Boolean).join(' ');
+    return [lo.length ? `Light on ${say(lo)}.` : 'Every package meets the guideline.', hi.length ? `Heavy on ${say(hi)}.` : '', A.lands.mdfc ? `${A.lands.mdfc} of the lands are on the back of a spell.` : '', A.health.tapped ? `Tapped-land score ${A.health.tapped}.` : '', `${A.health.bracket.label}.`].filter(Boolean).join(' ');
 }
 // A saved deck -> { title, slides, edh: true|false }. Prices are refreshed first; every outside request may fail and the slides still build
 async function deckTechBuild(d) {

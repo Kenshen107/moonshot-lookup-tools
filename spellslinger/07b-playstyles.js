@@ -155,8 +155,11 @@ function podPickDefender(P) {
     const power = attackers.reduce((a, o) => a + Math.max(0, adm(o)), 0);
     const open = F => !F.bf.some(o => isCreature(o) && !o.tapped);
     const dmgTo = F => attackers.reduce((a, o) => a + dmgVs(o, F), 0); // poison counts as the life it takes away
+    // Commander damage kills too: 21 from one commander, whatever the life total
+    const cmdPow = G.format === 'commander' ? attackers.filter(o => o.isCommander).reduce((a, o) => a + Math.max(0, adm(o)), 0) : 0;
+    const cmdKill = F => cmdPow > 0 && ((F.cmdBy && F.cmdBy[P.i]) || 0) + cmdPow >= 21;
     // Lethal first - but a deal is a deal, unless this bot plays Aggro
-    const lethal = fs.filter(F => F.life <= dmgTo(F) && open(F) && (!hasPeace(P.i, F.i) || P.aiStyle === 'aggro' || (typeof charBreaksPeace === 'function' && charBreaksPeace(P, F, power, open(F))))).sort((a, b) => a.life - b.life)[0];
+    const lethal = fs.filter(F => (F.life <= dmgTo(F) || cmdKill(F)) && open(F) && (!hasPeace(P.i, F.i) || P.aiStyle === 'aggro' || (typeof charBreaksPeace === 'function' && charBreaksPeace(P, F, power, open(F))))).sort((a, b) => a.life - b.life)[0];
     if (lethal) { P._whyNow = 'lethal'; return lethal; }
     // At peace with every opponent and no kill to take: keep the word and don't attack (null; callers skip combat). Without this the bot attacked someone anyway and broke the deal it had just made.
     if (fs.length && fs.every(F => hasPeace(P.i, F.i))) return null;
