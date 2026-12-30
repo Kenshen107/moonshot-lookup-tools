@@ -165,9 +165,9 @@
       showFan: true,
       group: '🎬 Intro',
       rank: 'INTRO',
-      kicker: 'COMMANDER RANKING · INTRO',
-      title: STATE.title && STATE.title !== 'Commander Deck Tech' ? STATE.title : 'Mono-Green Card Draw Ranked',
-      note: 'Comparing draw by power, draw by creature count, and repeatable engines — ranked by floor, ceiling, and real table impact.',
+      kicker: 'COMMANDER VIDEO · INTRO',
+      title: STATE.title && STATE.title !== 'Commander Deck Tech' ? STATE.title : 'Your Video Title',
+      note: 'Set the hook for your video — what are you ranking, building, or breaking down today?',
       bgOverride: '',
     };
     // Place right at slide #1
@@ -191,8 +191,8 @@
       group: '✨ Sections',
       rank: `SEC ${nextNum}`,
       kicker: `SECTION ${String(nextNum).padStart(2, '0')} · TOPIC TRANSITION`,
-      title: 'Draw by Greatest Power',
-      note: 'High-ceiling burst draw that scales with your biggest creature — explosive ahead, rough on an empty board.',
+      title: `Section ${nextNum} Title`,
+      note: 'Introduce this category or theme and explain how these cards compare.',
       bgOverride: '',
     };
     const insertAt = STATE.slides.length ? Math.min(STATE.slides.length, STATE.active + 1) : 0;
@@ -226,16 +226,17 @@
 
     const presets = isIntro
       ? [
-          ['Mono-Green Draw', 'COMMANDER RANKING · MONO-GREEN', 'Mono-Green Card Draw Ranked', 'Power-based draw vs. creature-count draw vs. repeatable engines — which actually win games?'],
-          ['Top 10 Gems', 'UNDERRATED COMMANDER GEMS', 'Top 10 Unpopular Cards That Win Games', 'Low EDHREC playrate, huge real-table impact — ranked from #10 to #1.'],
-          ['Deck Tech Intro', 'COMMANDER DECK TECH', STATE.title || 'Commander Deck Tech', 'Core gameplan, synergy engines, key ratios, and honest weaknesses.'],
+          ['Ranking / Top 10', 'COMMANDER RANKING · INTRO', STATE.title || 'Top 10 Commander Cards', 'Ranked by floor, ceiling, mana efficiency, and real 4-player table impact.'],
+          ['Deck Tech', 'COMMANDER DECK TECH', STATE.title || 'Commander Deck Tech', 'Core gameplan, synergy engines, key ratios, and honest weaknesses.'],
+          ['Precon Upgrade', 'PRECON UPGRADE GUIDE', STATE.title || 'Precon Upgrade Guide', 'What to cut, what to add, and how to maximize every dollar of your budget.'],
+          ['Tier List', 'COMMANDER TIER LIST', STATE.title || 'Commander Tier List', 'Grading every card from S-tier staples down to trap picks.'],
         ]
       : [
-          ['Draw by Power', 'SECTION · POWER-BASED DRAW', 'Draw by Greatest Power', 'Turns one huge creature into 6+ cards at once — massive ceiling, vulnerable to instant-speed removal.'],
-          ['Draw by Creatures', 'SECTION · GO-WIDE DRAW', 'Draw by Creature Count', 'Rewards tokens and wide boards — weak right after a board wipe.'],
-          ['Draw Engines', 'SECTION · REPEATABLE ENGINES', 'Triggered & Repeatable Draw', 'Steady cards every turn cycle — wins long games if left unanswered.'],
+          ['New Category', 'SECTION · CATEGORY BREAKDOWN', 'Category Name', 'How this group of cards works, where it shines, and what to watch out for.'],
+          ['Core Engine', 'SECTION · CORE ENGINE', 'Core Synergy Engine', 'The repeatable pieces that drive the gameplan turn after turn.'],
+          ['Budget Picks', 'SECTION · BUDGET PICKS', 'Best Budget Alternatives', 'Strong performers that deliver 90% of the impact for a fraction of the price.'],
           ['Honorable Mentions', 'SECTION · HONORABLE MENTIONS', 'Honorable Mentions', 'Strong niche picks that shine in the right commander shell.'],
-          ['Final Verdict', 'SECTION · FINAL VERDICT', 'Which Should You Run?', 'How to balance burst draw and engines for your curve and bracket.'],
+          ['Final Verdict', 'SECTION · FINAL VERDICT', 'Final Verdict & Takeaways', 'How to balance these options for your mana curve, budget, and bracket.'],
         ];
 
     const box = document.createElement('div');
