@@ -5628,6 +5628,7 @@ function endGame(winner, reason) {
         <div class="row" style="justify-content:center; margin-top:14px; gap:8px; flex-wrap:wrap;">
             ${G.draftRound !== undefined ? '<button class="btn primary" onclick="closeModal(); leaveGame(); showView(\'draft\');">🃏 Back to the draft</button>' : G.campaign ? '<button class="btn primary" onclick="closeModal(); leaveGame(); showView(\'campaign\');">🗺️ Back to the map</button>' : '<button class="btn primary" onclick="closeModal(); leaveGame(); startMatch(true);">🔁 Rematch</button>'}
             ${typeof copyMatchRecap === 'function' ? '<button type="button" class="btn" onclick="copyMatchRecap(window.lastResult)">📋 Copy Recap for Discord</button>' : ''}
+            <button type="button" class="btn" onclick="downloadMatchCard(window.lastResult)">🖼️ Save Match Card</button>
             ${modeAllows('decks') ? '<button class="btn" onclick="closeModal(); leaveGame(); showView(\'decks\');">🗂️ Decks</button>' : ''}
             ${modeAllows('packs') ? '<button class="btn gold" onclick="closeModal(); leaveGame(); showView(\'packs\');">🎴 Open packs</button>' : ''}
             <button class="btn" onclick="closeModal(); leaveGame();">🏠 Lobby</button>
@@ -5651,6 +5652,77 @@ function endFriendGame(winner, reason) {
     renderGame();
     showModal(`<h2>${winner === null ? '🤝 Draw' : `🏆 ${esc(G.players[winner].name)} wins!`}</h2><p>${esc(reason)}</p><p class="note">${G.turn} turns<br>${lines.filter(Boolean).map(esc).join('<br>')}</p>
         <div class="row" style="justify-content:center; margin-top:14px;"><button class="btn primary" onclick="closeModal(); leaveGame(); showView('play');">⚔️ Back to Play</button><button class="btn" onclick="closeModal(); leaveGame();">Back</button></div>`);
+}
+function downloadMatchCard(res) {
+    try {
+        const cv = document.createElement('canvas');
+        cv.width = 1200; cv.height = 630;
+        const ctx = cv.getContext('2d');
+        const won = res && res.winner === 0;
+        const draw = !res || res.winner === null || res.winner === undefined;
+        // Background gradient
+        const bg = ctx.createLinearGradient(0, 0, 1200, 630);
+        bg.addColorStop(0, draw ? '#1b2033' : won ? '#122238' : '#26141d');
+        bg.addColorStop(0.55, '#0e1320');
+        bg.addColorStop(1, '#090b12');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 1200, 630);
+        // Gold frame
+        ctx.strokeStyle = won ? '#e6be6c' : draw ? '#93c5fd' : '#f87171';
+        ctx.lineWidth = 4; ctx.strokeRect(24, 24, 1152, 582);
+        // Header badge
+        ctx.fillStyle = 'rgba(230,190,108,0.16)';
+        ctx.fillRect(56, 56, 360, 40);
+        ctx.fillStyle = '#f6d88b';
+        ctx.font = 'bold 20px system-ui, sans-serif';
+        ctx.fillText('SPELLSLINGER DUELS · MATCH CARD', 72, 83);
+        // Outcome title
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 74px Georgia, serif';
+        ctx.fillText(draw ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT', 56, 190);
+        // Reason
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '26px system-ui, sans-serif';
+        const reason = String((res && res.reason) || (G && G.reason) || 'Match complete').slice(0, 82);
+        ctx.fillText(reason, 56, 240);
+        // Deck & format line
+        const me = G && G.players && G.players[0];
+        const deckName = (me && (me.deckName || (me.commander && me.commander.name) || me.name)) || 'Commander Deck';
+        const fmt = (G && G.format ? String(G.format).toUpperCase() : 'COMMANDER');
+        ctx.fillStyle = '#e6be6c';
+        ctx.font = 'bold 28px system-ui, sans-serif';
+        ctx.fillText(`${fmt}  ·  ${String(deckName).slice(0, 48)}`, 56, 298);
+        // Stat boxes
+        const stats = [
+            ['TURNS', String((res && res.turns) || (G && G.turn) || 0)],
+            ['YOUR LIFE', String(me ? me.life : 0)],
+            ['PLAYERS', String((G && G.players && G.players.length) || 2)],
+            ['CREATURES', String(me ? me.bf.filter(isCreature).length : 0)],
+        ];
+        stats.forEach(([lbl, val], idx) => {
+            const x = 56 + idx * 276, y = 348;
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.fillRect(x, y, 254, 140);
+            ctx.strokeStyle = 'rgba(230,190,108,0.32)';
+            ctx.lineWidth = 2; ctx.strokeRect(x, y, 254, 140);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 18px system-ui, sans-serif';
+            ctx.fillText(lbl, x + 22, y + 40);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 54px system-ui, sans-serif';
+            ctx.fillText(val, x + 22, y + 108);
+        });
+        // Footer watermark
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 22px system-ui, sans-serif';
+        ctx.fillText('Play free in your browser → spellslingerduels.app', 56, 562);
+        const a = document.createElement('a');
+        a.download = `spellslinger-match-turn-${(res && res.turns) || 0}.png`;
+        a.href = cv.toDataURL('image/png');
+        a.click();
+        if (typeof toast === 'function') toast('🖼️ Match Card PNG saved!');
+    } catch (e) {
+        if (typeof toast === 'function') toast('Could not generate match card.');
+    }
 }
 function leaveGame() {
     $('game').classList.add('hidden');

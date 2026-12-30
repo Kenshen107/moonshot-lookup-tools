@@ -4079,7 +4079,32 @@
         .qlb-other { color: var(--text-muted); }
         .qlb-cond { display: inline-block; min-width: 2.2em; text-align: center; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1px 4px; font-size: 0.85em; }
         .qlb-cond.worn { border-color: var(--color-warning); color: var(--color-warning); }
-        .qlb-foil { color: var(--color-warning); }
+        .qlb-foil { color: var(--color-warning); font-weight: 700; }
+        .qlb-foil-pill { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; background: linear-gradient(135deg, rgba(245,158,11,0.24), rgba(168,85,247,0.24)); color: #fde68a; border: 1px solid rgba(251,191,36,0.55); white-space: nowrap; }
+        .qlb-cond-sel { background: var(--bg-input, #121726); color: inherit; border: 1px solid var(--border-primary, #334155); border-radius: 6px; padding: 2px 5px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+        .qlb-cond-sel.worn { border-color: var(--color-warning); color: var(--color-warning); }
+        .qlb-offer-hero { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin: 10px 0 12px; }
+        .qlb-offer-card { flex: 1 1 190px; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.25); background: rgba(15,23,42,0.55); display: flex; flex-direction: column; justify-content: center; }
+        .qlb-offer-card.credit { flex: 1.4 1 240px; border: 2px solid rgba(74,222,128,0.65); background: linear-gradient(135deg, rgba(22,101,52,0.34), rgba(15,23,42,0.75)); box-shadow: 0 6px 22px rgba(34,197,94,0.16); }
+        .qlb-offer-lbl { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+        .qlb-offer-card.credit .qlb-offer-amt { font-size: 1.85rem; font-weight: 800; color: #86efac; line-height: 1.15; margin-top: 2px; }
+        .qlb-offer-card.cash .qlb-offer-amt { font-size: 1.35rem; font-weight: 700; color: #e2e8f0; line-height: 1.2; margin-top: 2px; }
+        .qlb-offer-sub { font-size: 0.76rem; opacity: 0.82; margin-top: 3px; }
+        .qlb-offer-tools { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+        .qlb-cust-btn { padding: 8px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .qlb-bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 8px; font-size: 0.8rem; }
+        .qlb-bulk-btn { padding: 3px 9px; border-radius: 7px; font-size: 0.76rem; font-weight: 700; cursor: pointer; width: auto; margin: 0; }
+        #qlBuy.qlb-customer-view .qlb-load,
+        #qlBuy.qlb-customer-view .qlb-add,
+        #qlBuy.qlb-customer-view .qlb-note,
+        #qlBuy.qlb-customer-view .buylist-rates,
+        #qlBuy.qlb-customer-view .qlb-bulk-bar,
+        #qlBuy.qlb-customer-view .qlb-form,
+        #qlBuy.qlb-customer-view #qlbCsvBtn,
+        #qlBuy.qlb-customer-view #qlbFullCsvBtn,
+        #qlBuy.qlb-customer-view .qlb-row-btns,
+        #qlBuy.qlb-customer-view .buylist-pct { display: none !important; }
+        #qlBuy.qlb-customer-view .qlb-offer-card.credit .qlb-offer-amt { font-size: 2.35rem; }
         .qlb-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; margin: 16px 0 10px; }
         .qlb-form label { display: block; color: var(--text-secondary); text-transform: uppercase; font-size: 0.8em; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 5px; }
         .qlb-form input[type="text"] { width: 100%; box-sizing: border-box; padding: 8px; background: var(--bg-inset); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 1em; }
@@ -25228,8 +25253,8 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             return `<tr id="qlbRow-${i}" class="${r.pct != null || r.hotlist ? 'buylist-own-rate' : ''}${r.custom ? ' qlb-custom' : ''}">
                 <td class="num">${qlbEsc(r.num)}</td><td class="num">${qtyCell}</td>
                 <td class="qlb-name">${qlbEsc(r.name)}${qlbCaseTag(r, i)}${r.slab ? ' <span class="qlb-tag qlb-tag-slab">🔖 graded slab</span>' : r.custom ? ' <span class="qlb-tag">added by hand</span>' : ''}${r.slab && qlbSlabSub(r) ? `<div class="qlb-slab-sub">${qlbEsc(qlbSlabSub(r))}</div>` : ''}</td><td>${qlbEsc(r.set)}</td>
-                <td>${r.cond ? `<span class="qlb-cond${r.slab ? ' slab' : r.cond !== 'NM' && r.cond !== 'Sealed' ? ' worn' : ''}" title="${qlbEsc(QLB_CONDS[r.cond] || r.cond)}">${qlbEsc(r.cond)}</span>` : ''}</td>
-                <td class="${/foil|etched/i.test(r.printing) ? 'qlb-foil' : ''}">${qlbEsc(r.printing)}</td><td>${qlbEsc(r.lang)}</td>
+                <td>${r.slab ? `<span class="qlb-cond slab" title="${qlbEsc(QLB_CONDS[r.cond] || r.cond)}">${qlbEsc(r.cond)}</span>` : r.cond ? `<select class="qlb-cond-sel${r.cond !== 'NM' && r.cond !== 'Sealed' ? ' worn' : ''}" aria-label="Condition for ${qlbEsc(r.name)}" onchange="qlbSetCond(${i}, this.value)">${['NM','LP','MP','HP','DMG','Sealed'].map(c => `<option value="${c}"${r.cond === c ? ' selected' : ''}>${c}</option>`).join('')}</select>` : ''}</td>
+                <td class="${/foil|etched/i.test(r.printing) ? 'qlb-foil' : ''}">${/etched/i.test(r.printing) ? `<span class="qlb-foil-pill">💎 ${qlbEsc(r.printing)}</span>` : /foil/i.test(r.printing) ? `<span class="qlb-foil-pill">✨ ${qlbEsc(r.printing)}</span>` : qlbEsc(r.printing)}</td><td>${qlbEsc(r.lang)}</td>
                 ${priceCells}
                 <td class="num" id="qlbVal-${i}">${l.unit == null ? '<span class="qlb-other">no price</span>' : qlbMoney(l.value)}</td>
                 <td><input type="number" class="buylist-pct" min="0" max="200" step="1" value="${r.pct != null ? qlbEsc(r.pct) : ''}" placeholder="${qlbEsc(QLB.cashPct)}" aria-label="Percentage for ${qlbEsc(r.name)} (blank uses ${qlbEsc(QLB.cashPct)}%)" oninput="qlbSetPct(${i}, this.value)"></td>
@@ -25251,7 +25276,25 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 </table></div>
                 <div class="qlb-compare" id="qlbCompare">${qlbCompareHTML()}</div>
             </div>` : '';
+        const hotCount = QLB.rows.filter(r => !r.maybe && r.hotlist).length;
+        const creditBonus = Math.max(0, t.credit - t.cash);
+        const custOn = document.getElementById('qlBuy')?.classList.contains('qlb-customer-view');
         body.innerHTML = `
+            <div class="qlb-offer-hero" id="qlbOfferHero">
+                <div class="qlb-offer-card credit">
+                    <span class="qlb-offer-lbl">🏷️ Store Credit Offer ${QLB.bumpPct ? '(+' + qlbEsc(QLB.bumpPct) + '% Bonus)' : ''}</span>
+                    <span class="qlb-offer-amt" id="qlbHeroCredit">${qlbMoney(t.credit)}</span>
+                    <span class="qlb-offer-sub">${creditBonus > 0.005 ? `+${qlbMoney(creditBonus)} more than cash` : `${t.cards} item${t.cards === 1 ? '' : 's'} ready for credit`}${hotCount ? ` · 🔥 ${hotCount} Hotlist (+${qlbEsc(QLB.hotlistBump)}%)` : ''}</span>
+                </div>
+                <div class="qlb-offer-card cash">
+                    <span class="qlb-offer-lbl">💵 Cash Offer</span>
+                    <span class="qlb-offer-amt" id="qlbHeroCash">${qlbMoney(t.cash)}</span>
+                    <span class="qlb-offer-sub">${t.cards} item${t.cards === 1 ? '' : 's'} · ${qlbMoney(t.value)} market value</span>
+                </div>
+                <div class="qlb-offer-tools">
+                    <button type="button" class="qlb-cust-btn" onclick="qlbToggleCustomerView()">${custOn ? '🔧 Staff View' : '🖥️ Customer View'}</button>
+                </div>
+            </div>
             <div class="qlb-meta">
                 ${m.file ? `<span class="qlb-chip">File <b>${qlbEsc(m.file)}</b></span>` : ''}
                 ${QLB.rows.some(r => r.custom) ? `<span class="qlb-chip">Added by hand <b>${QLB.rows.filter(r => r.custom).length}</b></span>` : ''}
@@ -25259,6 +25302,12 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 ${m.project ? `<span class="qlb-chip">Project <b>${qlbEsc(m.project)}</b></span>` : ''}
                 <span class="qlb-chip">Lines <b>${t.lines}</b></span>
                 <span class="qlb-chip">Items <b>${t.cards}</b></span>
+            </div>
+            <div class="qlb-bulk-bar">
+                <span>Quick condition triage:</span>
+                <button type="button" class="qlb-bulk-btn" onclick="qlbSetAllCond('NM')">Set all NM</button>
+                <button type="button" class="qlb-bulk-btn" onclick="qlbSetAllCond('LP')">Set all LP</button>
+                <button type="button" class="qlb-bulk-btn" onclick="qlbSetAllCond('MP')">Set all MP</button>
             </div>
             <div class="buylist-rates">
                 <div class="buylist-rate-field"><label>Cash payout</label>
@@ -25291,6 +25340,30 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             </div>${QLB.quote ? '<p class="qlb-quote-note">A quote prints the same prices and offer for the customer to take home, with no signature lines and a note that it is for reference only and prices can change on a later visit. Nothing is bought.</p>' : ''}`;
         qlbRenderPay(t);
     }
+    function qlbSetCond(i, cond) {
+        if (!QLB.rows[i]) return;
+        QLB.rows[i].cond = cond;
+        if (cond !== 'NM') QLB.rows[i].hotlist = false;
+        qlbSave();
+        qlbRender();
+    }
+    function qlbSetAllCond(cond) {
+        let changed = 0;
+        QLB.rows.forEach(r => {
+            if (!r.maybe && !r.slab && r.cond !== 'Sealed') {
+                r.cond = cond;
+                if (cond !== 'NM') r.hotlist = false;
+                changed++;
+            }
+        });
+        if (changed) { qlbSave(); qlbRender(); }
+    }
+    function qlbToggleCustomerView() {
+        const el = document.getElementById('qlBuy');
+        if (!el) return;
+        el.classList.toggle('qlb-customer-view');
+        qlbRender();
+    }
     function qlbCaseTag(r, i) {
         if (r.slab || r.cond !== 'NM') return '';
         const spots = qlbCaseSpots(r.name);
@@ -25305,6 +25378,9 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     }
     function qlbRenderPay(t) {
         t = t || qlbTotals();
+        const hc = document.getElementById('qlbHeroCredit'), hca = document.getElementById('qlbHeroCash');
+        if (hc) hc.textContent = qlbMoney(t.credit);
+        if (hca) hca.textContent = qlbMoney(t.cash);
         const pay = qlbPay(t), box = document.getElementById('qlbPay'), info = document.getElementById('qlbPayInfo');
         if (!box || !info) return;
         const set = qlbPaySet(t);
@@ -25484,6 +25560,30 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         qlbSave();
         const el = document.getElementById('qlbSplit'); if (el) qlbSetHTML(el, '');
         qlbRenderPay(t);
+    }
+    function qlbSetCond(i, cond) {
+        if (!QLB.rows[i]) return;
+        QLB.rows[i].cond = cond;
+        if (cond !== 'NM') QLB.rows[i].hotlist = false;
+        qlbSave();
+        qlbRender();
+    }
+    function qlbSetAllCond(cond) {
+        let changed = 0;
+        QLB.rows.forEach(r => {
+            if (!r.maybe && !r.slab && r.cond !== 'Sealed') {
+                r.cond = cond;
+                if (cond !== 'NM') r.hotlist = false;
+                changed++;
+            }
+        });
+        if (changed) { qlbSave(); qlbRender(); }
+    }
+    function qlbToggleCustomerView() {
+        const el = document.getElementById('qlBuy');
+        if (!el) return;
+        el.classList.toggle('qlb-customer-view');
+        qlbRender();
     }
     // ---- Items added by hand (sealed product, accessories...) ----
     function qlbAddCustom() {
