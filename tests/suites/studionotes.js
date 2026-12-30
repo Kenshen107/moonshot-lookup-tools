@@ -64,38 +64,49 @@ const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/h
     const kal = await full(withPT('Kalakscion, Hunger Tyrant'));
     ok('a big vanilla creature gets its stat line, the commander damage math and the exchange', /7\/2 for 3 mana: far more power/.test(kal) && /three unblocked hits reach 21/.test(kal) && /2 power trades with it/.test(kal) && /No abilities/.test(kal), kal);
     const yar = await full(withPT('Yargle, Glutton of Urborg')), ym = await full(withPT('Yargle and Multani'));
-    ok('Yargle and Yargle and Multani have talking points', /9\/3 for 5 mana/.test(yar) && /Fling throws all 9/.test(yar) && /two unblocked hits reach 21/.test(ym) && /\+3\/\+0 or more and one hit/.test(ym), [yar, ym]);
+    ok('Yargle and Yargle and Multani have talking points', /9\/3 for 5 mana/.test(yar) && /9 power fuels payoffs like Fling/.test(yar) && /two unblocked hits reach 21/.test(ym) && /\+3\/\+0 or more and one hit/.test(ym), [yar, ym]);
     const boon = await full(slim('Boon of the Wish-Giver'));
     ok('cycling is called an ability that counterspells miss, on a steep draw spell', /Cycling: pay 1 .*discard it to draw a card, at instant speed/.test(boon) && /Stifle/.test(boon) && /four cards is steep/.test(boon), boon);
     const rates = [['Lightning Bolt', /3 damage for 1 mana is as good as burn gets/], ['Swords to Plowshares', /as cheap as it gets/], ['Counterspell', /classic rate/], ['Wrath of God', /^(?![\s\S]*board wipe (?:for|is))/], ['Harmonize', /^(?![\s\S]*(?:strong rate|is steep))/], ['Final Fortune', /lose the game at the end of that extra turn/], ['Zahid, Djinn of the Lamp', /not the only way/]];
     bad = []; for (const [n, re] of rates) { const w = await full(withPT(n)); if (!re.test(w)) bad.push([n, w]); }
     ok('spells are measured against the usual rate, and odd costs are read', !bad.length, bad);
     ok('a high EDHREC rank is said with its number', /ranks #12 among/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 12 })) && !/ranks #/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 900 })));
-    ok('every creature is weighed against its price', /2\/2 for 2 mana is a normal body/.test(await full(withPT('Sculptor of Winter'))) && /3\/2 for 4 mana is a small body/.test(await full(withPT('Snapping Drake'))));
+    ok('a creature played for its text gets no stat filler; a keyword-only small one still does', !/body|for 2 mana/.test(await full(withPT('Sculptor of Winter'))) && /3\/2 for 4 mana is below average/.test(await full(withPT('Snapping Drake'))));
     // Downsides, honest verdicts and plain talking points
     const orc = async (name, type, mana, cmc, oracle, power, toughness, extra, edh) => full({ name, type, mana, cmc, oracle, power, toughness, ...extra }) && page.evaluate(([sc, edh]) => { const a = autoAnalyzeCard(sc, edh, '', null, { themes: [], deckNames: new Set(), cards: [] }); return a.good + '\n' + a.why; }, [{ name, type, mana, cmc, oracle, power, toughness, ...extra }, edh]);
-    const dn = [['Phyrexian Soulgorger', /Cumulative upkeep \(sacrifice a creature\)/, /usually buys/], ["Sorrow's Path", /damages you and your own creatures \(2 each\)/, /extra value/], ['One with Nothing', /throw away your whole hand[\s\S]*text is all cost/]];
+    const dn = [['Phyrexian Soulgorger', /Cumulative upkeep \(sacrifice a creature\)/, /usually buys/], ["Sorrow's Path", /damages you and your own creatures \(2 each\)/, /extra value/], ['One with Nothing', /Discards your entire hand[\s\S]*text is all cost/]];
     const wrong = []; for (const [n, want, not] of dn) { const w = await full(withPT(n)); if (!want.test(w) || (not && not.test(w))) wrong.push([n, w]); }
     ok('real downsides are said, and praise they cancel is not', !wrong.length, wrong);
     const fair = []; for (const n of ['Disciple of Bolas', 'Squirrel Wrangler', 'Redcap Melee', 'Deranged Hermit', 'Blind-Spot Giant']) { const w = await full(withPT(n)); if (/Honest take/.test(w)) fair.push([n, w]); }
     ok('no verdict on a card that still does something, or is big for its price', !fair.length, fair);
     ok('a gained-control drawback and a discard-to-draw are read correctly', !/gets something out of it too: life/.test(await full(withPT('Goblin Cadets'))) && !/disaster|extra card/.test(await full(withPT('Pyretic Charge'))));
-    const imp = withPT('Chimney Imp'), rareImp = { numDecks: 196, potentialDecks: 500000, pct: 0.04 }, impW = await orc(imp.name, imp.type, imp.mana, imp.cmc, imp.oracle, imp.power, imp.toughness, {}, rareImp);
+    const imp = withPT('Chimney Imp'), rareImp = { numDecks: 196, potentialDecks: 500000, pct: 0.04 }, impW = await orc(imp.name, imp.type, imp.mana, imp.cmc, imp.oracle, imp.power, imp.toughness, { released: '2003-07-28' }, rareImp);
     ok('a weak, rarely played card gets an honest verdict and no gem badge', /Honest take: 1\/2 for 5 mana is weak/.test(impW) && !/💎/.test(impW), impW);
+    const fresh = await orc(imp.name, imp.type, imp.mana, imp.cmc, imp.oracle, imp.power, imp.toughness, { released: new Date().toISOString().slice(0, 10) }, rareImp);
+    ok('a brand-new card is not judged by how few play it yet', !/Honest take/.test(fresh), fresh);
     const bear = await page.evaluate(() => [betterAmong({ name: 'Grizzly Bears', mana: '{1}{G}', oracle: '', power: '2', toughness: '2' }, [{ name: 'Grizzly Bears', mana_cost: '{1}{G}', oracle_text: '', power: '2', toughness: '2' }, { name: 'Catch', mana_cost: '{1}{G}', oracle_text: 'Defender', power: '4', toughness: '4' }, { name: 'Other', mana_cost: '{1}{G}', oracle_text: 'At the beginning of your upkeep, you lose 1 life.', power: '5', toughness: '5' }, { name: 'Ashcoat Bear', mana_cost: '{1}{G}', oracle_text: 'Flash', power: '2', toughness: '2' }]), betterAmong({ name: 'X', mana: '{1}{G}', oracle: 'Flying', power: '2', toughness: '2' }, [{ name: 'Y', mana_cost: '{1}{G}', oracle_text: '', power: '5', toughness: '5' }])]);
     ok('a better card is named only when it does everything and more', bear[0] && bear[0].name === 'Ashcoat Bear' && bear[1] === null, bear);
-    const tp = [['Skullclamp', /1 to cast and 1 to equip: 2 mana/], ['Keldon Warlord', /Its size is counted: the number of non-wall creatures/], ['Hornet Sting', /toughness 1 or less: that is about 21%/], ['Jade Monolith', /Each use costs 1 mana/], ['Shackles', /without removing it/]];
+    const tp = [['Skullclamp', /2 mana to cast and equip/], ['Keldon Warlord', /Its size grows with the number of non-wall creatures/], ['Hornet Sting', /kills about 21% of Commander creatures/], ['Jade Monolith', /1 mana per use/], ['Shackles', /remove the Aura and it is back/]];
     const miss = []; for (const [n, re] of tp) { const w = await full(withPT(n)); if (!re.test(w)) miss.push([n, w]); }
     ok('cost of use, gear, limited damage and counted sizes get talking points', !miss.length, miss);
     // Smaller catches, and two bugs: Omniscience had no cost warning, Avacyn said one thing twice
-    const sm = [['Cryptic Command', /It needs 3 blue mana/], ['Howling Mine', /Your opponents get it too/], ['Heartbeat of Spring', /Your opponents get it too/], ['Phyrexian Arena', /waits for your next upkeep/], ['Meren of Clan Nel Toth', /leans on your graveyard/], ['Omniscience', /10 mana is usually your whole turn/]];
+    const sm = [['Cryptic Command', /Needs 3 blue mana/], ['Howling Mine', /Your opponents get it too/], ['Heartbeat of Spring', /Your opponents get it too/], ['Phyrexian Arena', /waits for your next upkeep/], ['Meren of Clan Nel Toth', /leans on your graveyard/], ['Omniscience', /10 mana is usually your whole turn/]];
     const lost = []; for (const [n, re] of sm) { const w = await full(withPT(n)); if (!re.test(w)) lost.push([n, w]); }
     ok('colour cost, shared effects, upkeep waits, graveyard needs and Omniscience are warned', !lost.length, lost);
     const av = await full(withPT('Avacyn, Angel of Hope'));
     ok('the indestructible catch is said once', (av.match(/toughness loss/g) || []).length === 1, av);
     const quiet = []; for (const [n, re] of [['Black Market Connections', /next upkeep/], ['Living Tsunami', /next upkeep/], ['Wizened Snitches', /opponents get it too/], ['Trusty Retriever', /leans on your graveyard/], ['Solemn Simulacrum', /leans on your graveyard|opponents get it too/], ['Lightning Bolt', /coloured|graveyard/]]) { const w = await full(withPT(n)); if (re.test(w)) quiet.push([n, w]); }
     const mono = await page.evaluate(sc => autoAnalyzeCard(sc, null, 'Boss', null, { themes: [], deckNames: new Set(), cards: [], cmdSc: { name: 'Boss', cmc: 4, colors: ['U'], oracle: '', type: 'Legendary Creature' } }).why, slim('Cryptic Command'));
-    ok('the new catches stay quiet where they do not apply', !quiet.length && !/It needs 3 blue/.test(mono), [quiet, mono]);
+    ok('the new catches stay quiet where they do not apply', !quiet.length && !/Needs 3 blue/.test(mono), [quiet, mono]);
+    // The polish spec: limits go right, land sacrifices only count when forced and behind, two more catches
+    const boxes = n => page.evaluate(sc => { const a = autoAnalyzeCard(sc, null, '', null, { themes: [], deckNames: new Set(), cards: [] }); return [a.good, a.why]; }, withPT(n));
+    const split = []; for (const [n, re] of [['Hornet Sting', /Only hits/], ['Sword of Feast and Famine', /total mana to cast and equip/]]) { const [g, w] = await boxes(n); if (re.test(g)) split.push([n, g, w]); }
+    const [, doom] = await boxes('Doom Blade');
+    ok('limits and costs are in the warning box, not under why it is good', !split.length && /⚠️ Only hits a nonblack creature/.test(doom), [split, doom]);
+    const land = []; for (const n of ['Harrow', 'Sylvan Safekeeper', 'Zuran Orb', 'Springbloom Druid', 'Roiling Regrowth']) { const w = await full(withPT(n)); if (/mana back/.test(w)) land.push([n, w]); }
+    ok('optional or profitable land sacrifices are not a setback, and Harrow still warns about counters', !land.length && /countered/.test(await full(withPT('Harrow'))) && /mana back/.test(await full(withPT('Wood Elemental'))), land);
+    ok('graveyard-filling and two card types are warned', /Fills opponents' graveyards/.test(await full(withPT('Windfall'))) && /artifact removal hits it/.test(await full(withPT('Solemn Simulacrum'))));
+    ok('no slide says "for the price" or uses British spelling', !/for the price|colour/.test(await full(withPT('Chimney Imp')) + await full(withPT('Cryptic Command')) + await full(withPT('Yargle and Multani'))));
     ok('no page errors', !errs.length, errs.slice(0, 3));
     const good = printResults('studionotes', checks); writeOut('studionotes', checks); await h.close(); process.exit(good ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(2); });

@@ -98,7 +98,7 @@ function dhHealth(list, cmds, combos = null) {
     const tips = [];
     if (lands.total < target.min) tips.push(`${lands.total} lands is light for ${target.why}: ${target.min}–${target.max} fits better.`);
     else if (lands.total > target.max + 2) tips.push(`${lands.total} lands is a lot for ${target.why}: ${target.min}–${target.max} fits better.`);
-    if (tapped > 10) tips.push(`About ${tapped} lands come in tapped, which costs you tempo.`);
+    if (tapped > 10) tips.push(`Tapped-land score: ${tapped} (1 per always-tapped land, 0.5 per conditional), enough to slow your curve.`);
     if (cmdMv >= 4 && rampAll && rampEarly < Math.min(6, rampAll)) tips.push(`Only ${rampEarly} of ${rampAll} ramp cards cost ${earlyMv} or less, early enough to speed up your ${cmdMv}-mana commander.`);
     if (instant < 8) tips.push(`Only ${instant} instant-speed cards: you will do little on other players' turns. (Activated abilities aren't counted.)`);
     if (nAns >= 4 && etbAns / nAns > 0.6) tips.push(`${etbAns} of ${nAns} removal cards work when a creature enters. One Torpor Orb turns them off, so mix in some instants or sorceries.`);
