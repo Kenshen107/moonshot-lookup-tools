@@ -57,6 +57,8 @@ Moved word for word out of `CLAUDE.md` (2026-12-29) to keep it short. `CLAUDE.md
 
 ## Card notes: rates, downsides and verdicts (2026-12-30)
 
+- **Real size** (`cardNoteFacts`): fixed +1/+1 counters and modular are added to power and toughness; `-X/-X` on itself, variable counters or 0 toughness mean the size is unknown, and no size verdict is given. Outside audit: `docs/creature-body-rating-research.md`.
+
 - **Stat lines** (`rateNotes`): every creature with a fixed power, toughness and cost is compared with `NOTE_PAR`, the middle and 95th-percentile creature at each mana value, counted from Commander-legal creatures in `tests/data/cards_all.json`. Spells are compared with a named card (Lightning Strike, Divination/Harmonize/Tidings, Counterspell, Wrath of God); no card is called "best at its cost", since that can't be checked.
 - **Downsides** (`NOTE_DOWN`, `drawbackNotes`): upkeep, echo, untap, skipped steps, can't attack or block, sacrificed lands or creatures, self-damage, fading, own discard, opponent gifts, enters tapped. A new one goes in that table; check it against a sample of real cards, because conditional wordings and discard-then-draw read as downsides if the pattern is loose.
 - **Honest verdict**, only on hard evidence: a creature with the same cost that does everything and more (`findBetter`, a live Scryfall search, keyword-only creatures only); text that is nothing but a cost; or a weak or heavily taxed card that EDHREC shows hardly anyone plays. A card the reader didn't understand gets no verdict (Deranged Hermit and Disciple of Bolas must stay without one).

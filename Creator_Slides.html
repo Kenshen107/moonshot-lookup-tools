@@ -2604,8 +2604,20 @@ function cardNoteFacts(sc) {
   const lines = t.split('\n').map(l => l.trim()).filter(Boolean), is = w => new RegExp('\\b' + w + '\\b').test(type);
   const kw = new Set(); lines.forEach(l => { const p = l.split(/[,;] /); if (p.every(x => NOTE_KW.test(x))) p.forEach(x => kw.add(x.replace(/^(ward|protection|toxic|annihilator).*/, '$1'))); });
   const spell = is('instant') || is('sorcery'), cost = String(sc.mana || '').split('//')[0];
-  return { name, type, t, quoted, lines, kw, spell, cost, instant: is('instant'), sorcery: is('sorcery'), creature: is('creature'), artifact: is('artifact'), enchantment: is('enchantment'), land: is('land'), pw: is('planeswalker'),
-    aura: is('aura'), equipment: is('equipment'), vehicle: is('vehicle'), saga: is('saga'), cmc: Number(sc.cmc || 0), x: /\{x\}/i.test(cost), pow: Number(sc.power), tou: Number(sc.toughness), targets: (t.match(/\btarget\b/g) || []).length, modal: /choose (one|two|three|any number|up to)/.test(t) && /•/.test(t) };
+  // Printed power and toughness are not always the real size
+  const printed = [Number(sc.power), Number(sc.toughness)];
+  let [pow, tou] = printed, counters = 0, sizeUnknown = false;
+  lines.forEach(l => {
+    const m = l.match(/^~ enters with (a|one|two|three|four|five|six|seven|eight|nine|ten|\d+) \+1\/\+1 counters? on it\.?$/) || l.match(/^modular (\d+)/);
+    if (m) counters += noteN(m[1]);
+    else if (/^~ (?:enters with [^.]*\+1\/\+1 counter|gets -x\/-x)/.test(l)) sizeUnknown = true;
+  });
+  if (is('creature') && Number.isFinite(pow) && Number.isFinite(tou)) {
+    pow += counters; tou += counters;
+    if (sizeUnknown || tou <= 0) { sizeUnknown = true; pow = tou = NaN; }
+  }
+  return { name, type, t, quoted, lines, kw, spell, cost, counters, sizeUnknown, printed, instant: is('instant'), sorcery: is('sorcery'), creature: is('creature'), artifact: is('artifact'), enchantment: is('enchantment'), land: is('land'), pw: is('planeswalker'),
+    aura: is('aura'), equipment: is('equipment'), vehicle: is('vehicle'), saga: is('saga'), cmc: Number(sc.cmc || 0), x: /\{x\}/i.test(cost), pow, tou, targets: (t.match(/\btarget\b/g) || []).length, modal: /choose (one|two|three|any number|up to)/.test(t) && /•/.test(t) };
 }
 const noteKind = w => !w || /^(white|blue|black|red|green|colorless|multicolored|monocolored|legendary|nonlegendary|token|nontoken|artifact|enchantment|attacking|blocking|tapped|untapped|other|and|snow|face-down|modified|historic)$/.test(w) || /^non/.test(w) ? w : w[0].toUpperCase() + w.slice(1);
 const NOTE_LIST = s => s.replace(/\s+/g, ' ').trim();
@@ -2621,10 +2633,11 @@ function rateNotes(sc, f, cmdName) {
   const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
   if (f.land) return { rate, fit, con, stat };
   const isCmd = !!cmdName && sc.name === cmdName, legend = /\blegendary\b/.test(f.type);
+  if (f.creature && f.cost && !f.x && f.sizeUnknown && f.printed.every(Number.isFinite)) stat = `Printed ${f.printed[0]}/${f.printed[1]} for ${N} mana, but its text decides how big it really is.`;
   // --- A creature's stat line against its price ---
   if (f.creature && f.cost && !f.x && Number.isFinite(f.pow) && Number.isFinite(f.tou)) {
     const p = f.pow, u = f.tou, par = NOTE_PAR[Math.min(9, Math.max(0, Math.round(N)))], vanilla = !raw, evades = ['trample', 'flying', 'menace', 'fear', 'intimidate', 'shadow', 'skulk', 'horsemanship'].some(k => f.kw.has(k)) || /can't be blocked/.test(t);
-    const line = `${p}/${u} for ${N} mana`, usual = `The middle ${N}-mana creature is about ${par[0]}/${par[2]}`;
+    const line = `${p}/${u} for ${N} mana${f.counters ? ', counting the counters it arrives with' : ''}`, usual = `The middle ${N}-mana creature is about ${par[0]}/${par[2]}`;
     const onlyKeywords = f.lines.every(l => l.split(/[,;] /).every(x => NOTE_KW.test(x)));
     // Damage is what ends games, so every stat line says how fast it gets there (big hitters get their own line below)
     const commander = p >= 7 && (legend || isCmd), swings = p > 0 && p < 10 ? Math.ceil(40 / p) : 0;
@@ -2671,10 +2684,10 @@ function rateNotes(sc, f, cmdName) {
     }
     if (/(?:^|\n)counter target spell\.?(?:$|\n)/.test(t)) {
       if (N === 2) rate.push('Two mana to counter any spell is the classic rate, set by Counterspell itself.');
-      else if (N >= 4) rate.push(`${N} mana for a counter is expensive: Counterspell does the core job for 2.`);
+      else if (N >= 4 && !/rather than pay/.test(t)) rate.push(`${N} mana for a counter is expensive: Counterspell does the core job for 2.`);
     }
     if (/(?:^|\n)(?:destroy|exile) target (?:creature|nonland permanent|permanent)\.(?:$|\n| )/.test(t)) {
-      if (N === 1) rate.push('One mana for removal with no conditions is as cheap as it gets (Swords to Plowshares territory).');
+      if (N === 1) rate.push(`One mana for removal with no conditions is as cheap as it gets${f.name === 'Swords to Plowshares' ? '' : ' (Swords to Plowshares territory)'}.`);
       else if (N >= 5 && !flexible) rate.push(`${N} mana is a lot for one removal spell: most cost 2 or 3, so the extra has to be worth it.`);
     }
     if (/(?:^|\n)destroy all creatures\b/.test(t)) {
@@ -2748,7 +2761,7 @@ function softDownNotes(sc, f, t, mono) {
   if (!f.land && !f.aura && jobs.length && !f.kw.has('flash') && jobs.every(l => /^at the beginning of your upkeep, /.test(l) && /\b(?:draw|create|put|gain|deals?|return|search|add|exile the top|look)/.test(l) && !/\bunless\b|sacrifice ~|if you don't|return (?:a|an) [^.]*you control/.test(l)))
     add('wait', 'Its effect waits for your next upkeep, so it has to survive a full turn around the table first.');
   // Leans on your own graveyard (its own flashback and self-return are extras, not a need)
-  if (f.lines.some(l => !/~|^•|^(?:flashback|unearth|escape|encore|embalm|eternalize|disturb)/.test(l) && /cards? (?:with [^.]*?)?(?:in|from) your graveyard/.test(l)))
+  if (f.lines.some(l => !/~|exile that card from your graveyard|^•|^(?:flashback|unearth|escape|encore|embalm|eternalize|disturb)/.test(l) && /cards? (?:with [^.]*?)?(?:in|from) your graveyard/.test(l)))
     add('grave', 'It leans on your graveyard, so graveyard hate like Rest in Peace or Bojuka Bog weakens it.');
   // Two card types, two kinds of removal (said last: it matters least)
   if (f.creature && (f.artifact || f.enchantment) && !f.kw.has('indestructible') && !f.kw.has('hexproof'))
@@ -2761,7 +2774,7 @@ function drawbackNotes(sc, edh, gem, mono) {
   NOTE_DOWN.forEach(([topic, re, say, big]) => {
     if (topic === 'tapped' && f.land) return;
     const m = t.match(re); if (!m) return;
-    if (topic === 'land' && /search your library for up to (?:two|three)[^.]*\b(?:lands?|forests?|plains|islands?|swamps?|mountains?)\b[^.]*onto the battlefield/.test(t)) return; // Harrow and friends leave you ahead
+    if (topic === 'land' && /search your library for (?:an? |up to (?:two|three) )[^.]*\b(?:lands?|forests?|plains|islands?|swamps?|mountains?)\b[^.]*onto the battlefield/.test(t)) return; // Harrow and friends leave you ahead
     const line = say(m); if (!line) return;
     down.push(line); topics.push(topic); heavy = heavy || big;
   });
@@ -2817,7 +2830,7 @@ function pointNotes(sc) {
   let m = t.match(/~'s power and toughness are each equal to ([^.]*)/) || t.match(/~'s (?:power|toughness) is equal to ([^.]*)/);
   if (f.creature && m) good.push(`Its size grows with ${m[1].replace(/~/g, 'this card').replace(/\b(forest|island|swamp|mountain|plains)(s?)\b/g, (x, a, b) => a[0].toUpperCase() + a.slice(1) + b)}.`);
   // Auras and Equipment: what it takes to get going
-  if (f.equipment) { const e = t.match(/(?:^|\n)equip (\{[^\n]*?\})(?:$|\n| )/), n = e ? manaMv(e[1]) : null; if (e && f.cost) (f.cmc + n >= 4 ? con : good).push(f.cmc + n >= 4 ? `${f.cmc + n} total mana to cast and equip.` : `Cheap to set up: ${f.cmc + n} mana to cast and equip.`); }
+  if (f.equipment) { const e = t.match(/(?:^|\n)equip (\{[^\n]*?\})(?:$|\n| )/), n = e ? manaMv(e[1]) : null; if (e && f.cost && !/when ~ enters, attach it/.test(t)) (f.cmc + n >= 4 ? con : good).push(f.cmc + n >= 4 ? `${f.cmc + n} total mana to cast and equip.` : `Cheap to set up: ${f.cmc + n} mana to cast and equip.`); }
   const buff = f.aura && t.match(/enchanted creature gets \+(\d+)\/\+(\d+)/);
   if (buff && f.cost) good.push(`+${buff[1]}/+${buff[2]} for ${f.cmc} mana.`);
   else if (f.aura && /enchanted creature (?:can't|doesn't|loses|gets -)/.test(t)) con.push('The creature stays on the battlefield: remove the Aura and it is back to normal.');
@@ -2948,8 +2961,8 @@ function cardNotes(sc, cmdName) {
     if (N <= 3) C(4, 'Best in the first few turns. It does much less late in the game.');
   }
   if (!f.land && !has(/sacrifice (?:any number of|x) lands/) && (m = t.match(/search your library for (?:up to )?(a|an|one|two|three|four|x|any number of)?[^.]*?\b(?:lands?|forests?|plains|islands?|swamps?|mountains?)\b[^.]*\.?[^.]*onto the battlefield/))) {
-    const n = noteN(m[1] || 'a'); G(9, n > 1 && !/put one onto the battlefield/.test(m[0] + t) ? `Ramp: up to ${n} lands straight onto the battlefield.` : /put one onto the battlefield/.test(t) ? 'Ramp and a guaranteed land drop: one land on the battlefield, one in hand.' : 'Ramp: a land straight onto the battlefield, on top of your normal land drop.');
-    if (!f.creature) G(6, 'Lands are harder to remove than mana rocks and mana creatures, so this ramp tends to stick.'); if (/tapped/.test(m[0])) C(4, 'The land comes in tapped, so the extra mana starts next turn.');
+    const n = noteN(m[1] || 'a'), trade = n === 1 && /(?:^|\n|cast ~, )sacrifice a land\b/.test(t); G(9, trade ? 'Trades one of your lands for the land you want: a toolbox play, not extra mana.' : n > 1 && !/put one onto the battlefield/.test(m[0] + t) ? `Ramp: up to ${n} lands straight onto the battlefield.` : /put one onto the battlefield/.test(t) ? 'Ramp and a guaranteed land drop: one land on the battlefield, one in hand.' : 'Ramp: a land straight onto the battlefield, on top of your normal land drop.');
+    if (!f.creature && !trade) G(6, 'Lands are harder to remove than mana rocks and mana creatures, so this ramp tends to stick.'); if (/tapped/.test(m[0])) C(4, 'The land comes in tapped, so the extra mana starts next turn.');
     if (N <= 4) C(3, 'Best early. Late in the game you\'d rather draw a threat.');
   }
   if (has(/(?:you |, |^|\n|: |then )create (?:a|two|three|four|x|\d+|that many)[^.]*treasure token/)) G(6, 'Treasures save mana for a big turn and can make any color.');
@@ -3013,12 +3026,15 @@ function cardNotes(sc, cmdName) {
   if (has(/you may have ~ enter as a copy|enter(?:s)? as a copy of/)) { G(8, 'It becomes the best thing on the board, whoever owns it.'.replace(', whoever owns it', /you control/.test(t.match(/copy of[^.]*/)[0]) ? ' on your side' : ', whoever owns it')); C(7, 'It\'s only as good as what\'s there to copy.'); }
   if (has(/deals (\d+|x) damage to each opponent/) && !has(/each opponent loses/)) G(7, 'Hits every opponent at once, with no attacking and no blockers.');
   if (has(/^~ can't be countered/m)) G(6, 'Can\'t be countered, so blue decks can\'t say no.'.replace('blue decks can\'t say no', 'counterspells don\'t stop it'));
-  if (has(/~ costs? \{(\d+)\} more/)) C(5, 'It can cost more than printed.');
+  if (has(/exile an? [^.]*card from your hand rather than pay/)) C(6, 'Casting it for free costs you a second card from your hand.');
+  if (has(/~ gets -x\/-x, where x is your life total/)) C(9, 'It is only big when your life total is low.');
+  if (has(/when ~ enters, sacrifice it unless/)) C(9, 'You only keep it if you meet its sacrifice condition.');
+  if (has(/(?<!target )~ costs? \{(\d+)\} more/)) C(5, 'It can cost more than printed.');
   const grant = !f.spell && t.match(/(?:^|\n)(?:other )?(?:[a-z]+ )?creatures you control (?:get [^.]*? and )?have ([a-z ,]+)/);
   if (grant && !/hexproof|indestructible/.test(grant[1])) { const g = grant[1], w = !/(?:^|\n)(?:other )?creatures/.test(grant[0]) ? '' : /haste/.test(g) ? 'Haste for the team: new creatures attack the turn they land.' : /flying|menace|trample/.test(g) ? 'Makes the whole team harder to block.' : /lifelink/.test(g) ? 'Every attacker gains you life, which makes you very hard to race.' : /deathtouch/.test(g) ? 'Every one of your creatures can trade with almost anything.' : /vigilance/.test(g) ? 'The team can attack and still be there to block.' : ''; if (w) { G(8, w); if (!team) C(5, 'Does nothing without other creatures.'); } }
   if (f.instant && has(/exile (?:up to one )?(?:another )?target [^.]*you control,? then return/)) { G(8, 'Saves a creature from removal, and you get its "when this enters" ability again.'); F(7, 'Best with creatures that do something when they enter.'); }
   if (has(/you lose the game/)) C(9, has(/if you don't, you lose the game/) ? 'If you can\'t pay what it asks when the time comes, you lose the game.' : has(/(?:extra turn|end step)[^]*you lose the game/) ? 'You lose the game at the end of that extra turn, unless you win first or something stops the loss.' : 'It can make you lose the game, so read its condition carefully.');
-  if (has(/you win the game/)) { G(10, 'Wins the game by itself if you meet its condition.'); C(7, 'Everyone will see it coming, so be ready to protect it.'); }
+  if (has(/you win the game/)) { G(10, 'Wins the game by itself if you meet its condition.'); C(7, has(/when ~ enters[^\n]*you win the game/) ? 'The win is an enter trigger, so a counterspell or a Stifle effect can stop it.' : 'Everyone will see it coming, so be ready to protect it.'); }
   if (has(/each (?:opponent|other player) sacrifices/)) { G(8, 'Hits every opponent, and it gets around hexproof and indestructible.'); C(6, 'They choose what to give up, so it\'s weak against a board full of tokens.'); }
   if (has(/^\{[^\n:]*: return ~ from your graveyard to (?:the battlefield|your hand)|^(?:whenever|at the beginning)[^\n]*return ~ from your graveyard/m)) { G(8, 'Keeps coming back from the graveyard, so removing it rarely lasts.'); F(7, 'Great to sacrifice or discard, since you can get it back.'); C(4, 'Exile stops it for good.'); }
   if (perm && has(/you may cast [^.]*as though (?:they|it) had flash/)) G(8, 'You can wait until everyone else has acted, then make your move.');
@@ -3055,8 +3071,8 @@ function cardNotes(sc, cmdName) {
   if (L(/^(?:escape|unearth|encore|embalm|eternalize|disturb|retrace|jump-start|aftermath)\b/)) G(6, 'You can use it again from the graveyard.');
   if (/if ~ was cast from exile/.test(t)) F(5, 'Does more when you cast it from exile.');
   // --- Equipment, Auras, planeswalkers, vehicles, lands ---
-  if (f.equipment) { G(5, 'Equipment stays behind when the creature dies, ready for the next one.'); C(6, 'You pay the equip cost each time you move it, and only on your own turn at sorcery speed.'); }
-  if (f.aura && has(/enchanted creature (?:gets \+|has |can't be blocked)/) && !has(/can't attack|can't block|loses all|gets -|\/-|you control enchanted creature/)) { if (!has(/return (?:~|that card) to|~ to its owner's hand|umbra armor|totem armor/)) C(8, 'If the creature is removed, you lose the Aura too: two of your cards for one of theirs.'); F(5, 'Safest on a creature with hexproof, ward or indestructible.'); }
+  if (f.equipment) { G(5, 'Equipment stays behind when the creature dies, ready for the next one.'); C(6, has(/(?:^|\n)equip \{0\}/) ? 'Moving it is free, but only on your own turn at sorcery speed.' : has(/when ~ enters, attach it/) ? 'Moving it to another creature costs the equip cost, on your own turn at sorcery speed.' : 'You pay the equip cost each time you move it, and only on your own turn at sorcery speed.'); }
+  if (f.aura && has(/enchanted creature (?:gets \+|has |can't be blocked)/) && !has(/can't attack|can't block|loses all|gets -|\/-|you control enchanted creature/)) { if (!has(/return (?:~|it|that card) to|~ to its owner's hand|umbra armor|totem armor/)) C(8, 'If the creature is removed, you lose the Aura too: two of your cards for one of theirs.'); F(5, 'Safest on a creature with hexproof, ward or indestructible.'); }
   if (f.pw) { G(6, 'A planeswalker gives you an ability every turn without spending more mana.'); C(7, 'Opponents can attack it, and at a full table that\'s three players\' creatures.'); }
   if (f.vehicle) { G(5, 'It isn\'t a creature until crewed, so sorcery-speed creature removal misses it.'); C(6, 'Needs other creatures to crew it.'); }
   if (f.land) {
@@ -3256,7 +3272,7 @@ function cardNotes(sc, cmdName) {
   }
   // --- Costs and catches ---
   if (!sacDraw && (m = t.match(/as an additional cost to cast ~, ([^.]*)/)) && !/^(?:you may|choose|behold|reveal)/.test(m[1])) C(8, `Extra cost: ${plainSymbols(m[1].toUpperCase().match(/\{[^}]+\}/) ? m[1].replace(/\{[^}]+\}/g, z => z.toUpperCase()) : m[1]).replace(/~/g, 'this').replace(/\bx\b/g, 'X')}. You don't get that back if the spell is countered.`);
-  if (has(/you lose (?:half your life|life equal to|\d+ life|x life)|pay (?:\d+|x|any amount of|half your) life/) && !has(/ward—pay|as an additional cost|if you don't, it enters tapped/)) C(6, 'It costs you life, so keep an eye on your total.');
+  if (has(/you lose (?:half your life|life equal to|\d+ life|x life)|pay (?:\d+|x|any amount of|half your) life/) && !has(/ward—pay|as an additional cost|if you don't, it enters tapped|life[^.]*rather than pay/)) C(6, 'It costs you life, so keep an eye on your total.');
   if (has(/at the beginning of your upkeep,[^.]*(?:sacrifice ~ unless|you lose|deals \d+ damage to you)/)) C(8, 'It costs you something every upkeep.');
   if (has(/each player (?:may )?(?:draws?|searches|creates|puts a land)|whenever a player [^.]*that player (?:may )?draws?/)) { C(8, 'Everyone at the table benefits, not only you.'); F(4, 'Good for making friends, or if you use the extra better than they do.'); }
   if (has(/each player sacrifices/)) C(7, 'You sacrifice too.');

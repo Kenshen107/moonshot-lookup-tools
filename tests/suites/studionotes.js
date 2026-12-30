@@ -109,6 +109,16 @@ const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/h
     ok('optional or profitable land sacrifices are not a setback, and Harrow still warns about counters', !land.length && /countered/.test(await full(withPT('Harrow'))) && /mana back/.test(await full(withPT('Wood Elemental'))), land);
     ok('graveyard-filling and two card types are warned', /Fills opponents' graveyards/.test(await full(withPT('Windfall'))) && /artifact removal hits it/.test(await full(withPT('Solemn Simulacrum'))));
     ok('no slide says "for the price" or uses British spelling', !/for the price|colour/.test(await full(withPT('Chimney Imp')) + await full(withPT('Cryptic Command')) + await full(withPT('Yargle and Multani'))));
+    // Mistakes found by the outside audit, and cards whose printed stats are not their size
+    const missed = [];
+    for (const [n, bad, good] of [['Crop Rotation', /mana back|on top of your normal|tends to stick/, /Trades one of your lands/], ['Necropotence', /graveyard hate/], ['Rancor', /lose the Aura/],
+      ['Lightning Greaves', /pay the equip cost/, /Moving it is free/], ['Embercleave', /total mana to cast/, /Moving it to another creature/], ['Charix, the Raging Isle', /cost more than printed/],
+      ['Force of Will', /is expensive|costs you life/, /second card from your hand/], ["Death's Shadow", /far more power|13 power/, /only big when your life/], ['Phyrexian Dreadnought', null, /sacrifice condition/],
+      ['Swords to Plowshares', /Swords to Plowshares territory/], ["Thassa's Oracle", /see it coming/, /enter trigger/], ['Spike Feeder', /0\/0|No power/, /2\/2 for 3 mana, counting the counters/],
+      ['Triskelion', /1\/1 for|1 toughness/, /4\/4 for 6 mana, counting/]]) {
+      const w = await full(withPT(n)); if ((bad && bad.test(w)) || (good && !good.test(w))) missed.push([n, w]);
+    }
+    ok('audit mistakes are gone and printed stats are not mistaken for real size', !missed.length, missed);
     ok('no page errors', !errs.length, errs.slice(0, 3));
     const good = printResults('studionotes', checks); writeOut('studionotes', checks); await h.close(); process.exit(good ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(2); });
