@@ -21,6 +21,8 @@ const art = (label, fill) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xm
     ok('it floats', await page.evaluate(async () => { const f = document.querySelector('.c3-float'), a = getComputedStyle(f).transform; await new Promise(r => setTimeout(r, 900)); return a !== getComputedStyle(f).transform; }));
     ok('it stays on the slide', await page.evaluate(() => { const s = $('slideStage').getBoundingClientRect(), r = document.querySelector('.c3-face').getBoundingClientRect(); return r.left >= s.left && r.top >= s.top && r.bottom <= s.bottom && r.right <= s.right; }));
     await page.locator('#slideStage').screenshot({ path: OUT('studio3d-card.png') });
+    const foil = () => page.evaluate(() => [...document.querySelectorAll('#slideStage .c3-face')].map(f => ['::before', '::after'].filter(p => getComputedStyle(f, p).content !== 'none').length));
+    ok('foil on the front, none on the plain card back', (await foil()).join() === '2,0', await foil());
     await page.evaluate(() => { STATE.slides[0].good = 'A redraw keeps it floating'; renderAll(); }); await wait(100);
     ok('a redraw does not replay the entrance', await n('#slideStage .c3') === 1 && await n('#slideStage .c3.entering') === 0);
     await page.keyboard.press('s'); await wait(400);
@@ -33,6 +35,7 @@ const art = (label, fill) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xm
     const box = await page.locator('#slideStage .c3').boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await wait(1200);
     ok('a click turns a two-sided card over, in the pop-out too', await n('#slideStage .c3.swapped') === 1 && await stage.evaluate(() => !!document.querySelector('#slideStage .c3.swapped')));
+    ok('a two-sided card has foil on both of its faces', await page.evaluate(() => [...document.querySelectorAll('#slideStage .c3-face')].every(f => getComputedStyle(f, '::before').content !== 'none' && getComputedStyle(f, '::after').content !== 'none')));
     await page.locator('#slideStage').screenshot({ path: OUT('studio3d-back.png') });
     await page.keyboard.press('f'); await wait(300); ok('F turns it back', await n('#slideStage .c3.swapped') === 0);
     await page.evaluate(() => setInspectorTab('style')); await page.uncheck('#chk3d'); await wait(400);
