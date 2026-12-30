@@ -1,0 +1,47 @@
+// Creator Studio 3D card showcase (2026-12-30): the popped-out card has thickness, spins in, floats and can turn over.
+'use strict';
+const path = require('path');
+const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/harness');
+const OUT = n => path.join(ROOT, 'tests', '.out', n);
+const art = (label, fill) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680"><rect width="488" height="680" rx="24" fill="#111"/><rect x="22" y="22" width="444" height="636" rx="14" fill="${fill}"/><rect x="40" y="100" width="408" height="270" fill="#ffffff" opacity="0.25"/><rect x="40" y="410" width="408" height="200" fill="#eee4cf"/><text x="44" y="70" font-size="34" font-family="serif" fill="#fff">${label}</text></svg>`).toString('base64');
+(async () => {
+    const checks = [], ok = (l, c, d) => checks.push(...formatChecks([[l, !!c, d]]));
+    const h = await launch(), errs = [];
+    await h.ctx.route(/json\.edhrec\.com|cloud\.spellslingerduels\.app|api\.scryfall\.com/, r => r.abort());
+    const open = async (q = '') => { const p = await h.ctx.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.setViewportSize({ width: 1500, height: 900 }); await p.goto(new URL('Creator_Slides.html' + q, h.server.url || h.server).href); return p; };
+    const page = await open(); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(500);
+    const wait = ms => page.waitForTimeout(ms), n = sel => page.evaluate(s => document.querySelectorAll(s).length, sel);
+    await page.evaluate(([a, b, c]) => {
+        const mk = (id, name, img, back) => ({ id, kind: 'card', group: 'CARDS', rank: '#' + id, sc: { name, img, imgBack: back, type: 'Creature — Dragon', mana: '{4}{R}', cmc: 5, oracle: 'x', artist: 'A', set: 'S', colors: ['R'], backChecked: true }, edh: { numDecks: 5000, pct: 12, potentialDecks: 40000 }, _enriched: true, _userEdited: true, good: 'Draws you cards', why: 'Fits the deck plan', flipped: false });
+        STATE.slides = [mk(1, 'Ember Drake', a, ''), mk(2, 'Tide Sphinx // Sunken Isle', b, c)]; STATE.openSpot = true; selectSlide(0); document.activeElement.blur();
+    }, [art('Ember Drake', '#8a3320'), art('Tide Sphinx', '#1d5585'), art('Sunken Isle', '#2c6a3c')]);
+    await wait(2000);
+    ok('a popped-out card shows in 3D', await n('#slideStage .c3') === 1 && await page.evaluate(() => getComputedStyle(document.querySelector('.c3-host-hidden')).visibility === 'hidden'));
+    ok('it has thickness and two faces', await n('#slideStage .c3-edge') >= 5 && await n('#slideStage .c3-face') === 2);
+    ok('it floats', await page.evaluate(async () => { const f = document.querySelector('.c3-float'), a = getComputedStyle(f).transform; await new Promise(r => setTimeout(r, 900)); return a !== getComputedStyle(f).transform; }));
+    ok('it stays on the slide', await page.evaluate(() => { const s = $('slideStage').getBoundingClientRect(), r = document.querySelector('.c3-face').getBoundingClientRect(); return r.left >= s.left && r.top >= s.top && r.bottom <= s.bottom && r.right <= s.right; }));
+    await page.locator('#slideStage').screenshot({ path: OUT('studio3d-card.png') });
+    await page.evaluate(() => { STATE.slides[0].good = 'A redraw keeps it floating'; renderAll(); }); await wait(100);
+    ok('a redraw does not replay the entrance', await n('#slideStage .c3') === 1 && await n('#slideStage .c3.entering') === 0);
+    await page.keyboard.press('s'); await wait(400);
+    ok('Spotlight off puts the flat card back', await n('#slideStage .c3') === 0 && await n('#slideStage .c3-host-hidden') === 0);
+    await page.keyboard.press('s'); await wait(200);
+    ok('and on brings the 3D card back, with its entrance', await n('#slideStage .c3.entering') === 1);
+    const stage = await open('?stage=1'); await stage.waitForTimeout(900); await page.bringToFront();
+    await page.evaluate(() => stepSlide(1)); await wait(1800);
+    ok('the next card is in 3D, in the pop-out too', await n('#slideStage .c3') === 1 && await stage.evaluate(() => document.querySelectorAll('#slideStage .c3').length) === 1);
+    const box = await page.locator('#slideStage .c3').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await wait(1200);
+    ok('a click turns a two-sided card over, in the pop-out too', await n('#slideStage .c3.swapped') === 1 && await stage.evaluate(() => !!document.querySelector('#slideStage .c3.swapped')));
+    await page.locator('#slideStage').screenshot({ path: OUT('studio3d-back.png') });
+    await page.keyboard.press('f'); await wait(300); ok('F turns it back', await n('#slideStage .c3.swapped') === 0);
+    await page.evaluate(() => setInspectorTab('style')); await page.uncheck('#chk3d'); await wait(400);
+    ok('the switch turns it off, in the pop-out too', await n('#slideStage .c3') === 0 && await stage.evaluate(() => !document.querySelector('#slideStage .c3')));
+    await page.check('#chk3d'); await wait(400); ok('and back on', await n('#slideStage .c3') === 1);
+    await page.evaluate(() => setVideoOpt('vertical', true)); await wait(1800);
+    ok('it fits the vertical slide', await page.evaluate(() => { const s = $('slideStage').getBoundingClientRect(), r = document.querySelector('.c3-face').getBoundingClientRect(); return r.left >= s.left && r.top >= s.top && r.bottom <= s.bottom && r.right <= s.right; }));
+    await page.locator('#slideStage').screenshot({ path: OUT('studio3d-vertical.png') });
+    await page.evaluate(() => setVideoOpt('vertical', false));
+    ok('no page errors', !errs.length, errs);
+    const good = printResults('studio3d', checks); writeOut('studio3d', checks); await h.close(); process.exit(good ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(2); });

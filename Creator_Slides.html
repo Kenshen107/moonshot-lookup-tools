@@ -315,6 +315,37 @@ body.presenting .fx-ghosts { border-radius: 0; }
 }
 .slide-stage .slide-card-frame { transition: transform 0.28s cubic-bezier(0.22,1,0.36,1), box-shadow 0.28s ease; }
 .slide-stage .slide-right { transition: opacity 0.3s, filter 0.3s; }
+/* 3D card showcase: the popped-out card has real thickness, spins in, floats and catches the light like a foil.
+   .c3 sits where the flat card was; every layer under it keeps preserve-3d, so none may get overflow, filter or opacity */
+.c3 { position: absolute; z-index: 13; perspective: 110cqi; cursor: pointer; --depth: 0.55cqi; }
+.c3, .c3 * { box-sizing: border-box; }
+.c3-in, .c3-float, .c3-turn { position: absolute; inset: 0; transform-style: preserve-3d; }
+.c3-turn { transition: transform 0.9s cubic-bezier(0.3,1.25,0.4,1); }
+.c3.swapped .c3-turn { transform: rotateY(180deg); }
+.c3-face, .c3-edge { position: absolute; inset: 0; border-radius: 4.75% / 3.4%; }
+.c3-face { overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #0c101d; transform: translateZ(var(--depth)); }
+.c3-face.back { transform: rotateY(180deg) translateZ(var(--depth)); }
+.c3-face.plain { background: #120d06 url('spellslinger/art/ui/arena-cardback.jpg') center / cover; } /* our own card back */
+.c3-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.c3-edge { background: #15120c; border: 0.18cqi solid #8a7340; }
+.c3-face::before, .c3-face::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+/* the foil: a rainbow band and a white glint that cross the card as it turns */
+.c3-face::before { background: linear-gradient(115deg, transparent 22%, rgba(255,90,160,0.2) 36%, rgba(255,215,90,0.2) 43%, rgba(90,255,190,0.2) 50%, rgba(90,160,255,0.2) 57%, rgba(190,110,255,0.18) 64%, transparent 78%); background-size: 280% 280%; mix-blend-mode: color-dodge; animation: c3Foil 7s ease-in-out infinite; }
+.c3-face::after { background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.34) 50%, transparent 60%); background-size: 320% 100%; mix-blend-mode: soft-light; animation: c3Glint 7s ease-in-out infinite; }
+.c3-glow { position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(closest-side, var(--glow, rgba(230,190,108,0.45)), transparent); opacity: 0.8; animation: c3Glow 3.5s ease-in-out infinite; }
+.c3-shadow { position: absolute; left: 8%; right: 8%; bottom: -7%; height: 6%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.85), transparent); animation: c3Shadow 5s ease-in-out infinite; }
+.c3-float { animation: c3Float 7s ease-in-out infinite; }
+.c3.entering .c3-in { animation: c3In 1.35s cubic-bezier(0.18,0.9,0.28,1.08) backwards; }
+.c3.entering .c3-glow, .c3.entering .c3-shadow { animation-name: c3Fade, none; animation-duration: 1.35s; animation-iteration-count: 1; }
+@keyframes c3In { from { transform: translate3d(-18%, 34%, -70cqi) rotateX(34deg) rotateY(-540deg) rotateZ(-14deg); } }
+@keyframes c3Float { 0%, 100% { transform: translateY(0) rotateX(3deg) rotateY(-20deg); } 25% { transform: translateY(-1.7%) rotateX(-4deg) rotateY(0deg); } 50% { transform: translateY(0) rotateX(2deg) rotateY(20deg); } 75% { transform: translateY(-1.7%) rotateX(6deg) rotateY(0deg); } }
+@keyframes c3Foil { 0%, 100% { background-position: 100% 100%; } 50% { background-position: 0% 0%; } }
+@keyframes c3Glint { 0%, 100% { background-position: 110% 0; } 50% { background-position: -10% 0; } }
+@keyframes c3Glow { 50% { opacity: 0.45; } }
+@keyframes c3Shadow { 50% { transform: scaleX(0.86); opacity: 0.7; } }
+@keyframes c3Fade { from { opacity: 0; } }
+.slide-stage .c3-host-hidden { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .c3 * , .c3 *::before, .c3 *::after { animation: none !important; transition: none !important; } .c3-float { transform: rotateY(-14deg) rotateX(3deg); } }
 .slide-stage.spotlight .slide-right { opacity: 0.28; filter: blur(1.5px); }
 
 /* Built-In Eye-Line Teleprompter Presenter Mode */
@@ -1407,6 +1438,7 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
             <label><span>📱 Vertical 9:16 (Shorts)</span><input type="checkbox" id="chkVertical" onchange="setVideoOpt('vertical', this.checked); this.blur();"></label>
             <label><span>📊 Section progress bar</span><input type="checkbox" id="chkProgress" onchange="setVideoOpt('progress', this.checked); this.blur();"></label>
             <label><span>🔍 Card slides open popped out</span><input type="checkbox" id="chkSpot" checked onchange="setOpenSpot(this.checked); this.blur();"></label>
+            <label><span>🧊 3D card when popped out</span><input type="checkbox" id="chk3d" checked onchange="setVideoOpt('card3d', this.checked); this.blur();"></label>
             <label><span>✨ Cards lean toward the mouse</span><input type="checkbox" id="chkTilt" checked onchange="setFx('fxTilt', this.checked); this.blur();"></label>
             <label><span>🔦 Notes light up under the mouse</span><input type="checkbox" id="chkFollow" checked onchange="setFx('fxFollow', this.checked); this.blur();"></label>
             <label style="cursor:default;"><span>✏️ Pen color</span><span id="penColors" style="display:flex;gap:7px;"></span></label>
@@ -1902,11 +1934,11 @@ function progressData() {
   return runs.length > 1 ? runs : [];
 }
 function videoState() {
-  return { vertical: !!STATE.vertical, progress: !!STATE.progress, banner: STATE.banner || '', bannerSub: STATE.bannerSub || '', bannerOn: VX_BANNER, zoom: VX_ZOOM, prog: IS_STAGE_ONLY ? STATE.prog || [] : progressData() };
+  return { vertical: !!STATE.vertical, card3d: STATE.card3d !== false, progress: !!STATE.progress, banner: STATE.banner || '', bannerSub: STATE.bannerSub || '', bannerOn: VX_BANNER, zoom: VX_ZOOM, prog: IS_STAGE_ONLY ? STATE.prog || [] : progressData() };
 }
 function sendVideo() { if (STAGE_CH && !IS_STAGE_ONLY) STAGE_CH.postMessage({ type: 'video', v: videoState() }); }
 function takeVideo(v) {
-  Object.assign(STATE, { vertical: v.vertical, progress: v.progress, banner: v.banner, bannerSub: v.bannerSub, prog: v.prog });
+  Object.assign(STATE, { vertical: v.vertical, progress: v.progress, banner: v.banner, bannerSub: v.bannerSub, prog: v.prog, card3d: v.card3d });
   VX_BANNER = v.bannerOn; VX_ZOOM = v.zoom;
   decorateStage();
 }
@@ -1919,6 +1951,34 @@ function overlay(cls, html) {
   if (el) el.remove();
   el = document.createElement('div'); el.className = cls; el._h = html; el.innerHTML = html;
   stage.appendChild(el);
+}
+// ---- 3D card showcase ----
+let C3_LAST = null; // which card is already in the air, so a redraw doesn't replay the entrance
+function card3D(stage, s) {
+  const flat = stage.querySelector('.slide-left > .slide-card-stack, .slide-left > .slide-card-frame');
+  const on = STATE.card3d !== false && !!flat && !!s && !!s.sc && !!s.sc.img && hasPopOut(s) && stage.classList.contains('spotlight');
+  let el = stage.querySelector('.slide-left > .c3');
+  if (flat) flat.classList.toggle('c3-host-hidden', on);
+  if (!on) { if (el) el.remove(); C3_LAST = null; return; }
+  const key = [s.id, s.sc.img, s.sc.imgBack || ''].join('|');
+  if (!el || el.dataset.key !== key) {
+    if (el) el.remove();
+    const enter = C3_LAST !== key, img = (src, alt) => `<img src="${esc(src)}" alt="${esc(alt)}">`, names = s.sc.name.split(' // ');
+    el = document.createElement('div'); el.dataset.key = key; el.className = 'c3' + (enter ? ' entering' : '');
+    el.innerHTML = `<div class="c3-glow"></div><div class="c3-shadow"></div><div class="c3-in"><div class="c3-float"><div class="c3-turn">
+      ${[-0.8, -0.55, -0.3, -0.05, 0.2, 0.45, 0.7].map(z => `<div class="c3-edge" style="transform:translateZ(calc(var(--depth) * ${z}))"></div>`).join('')}
+      <div class="c3-face">${img(s.sc.img, names[0])}</div>
+      <div class="c3-face back${s.sc.imgBack ? '' : ' plain'}">${s.sc.imgBack ? img(s.sc.imgBack, names[1] || 'Back of ' + names[0]) : ''}</div>
+    </div></div></div>`;
+    flat.parentNode.appendChild(el);
+    // carry on from where the float was, instead of jumping back to the start after a redraw
+    if (!enter) requestAnimationFrame(() => el.getAnimations({ subtree: true }).forEach(a => { a.currentTime = performance.now() % 35000; }));
+    else setTimeout(() => el.classList.remove('entering'), 1400);
+    C3_LAST = key;
+  }
+  // where the popped-out flat card would be
+  Object.assign(el.style, { left: flat.offsetLeft + 'px', top: flat.offsetTop + 'px', width: flat.offsetWidth + 'px', height: flat.offsetHeight + 'px', transform: STATE.vertical ? 'scale(1.1) translateY(4cqi)' : 'scale(1.13) translateX(2.4cqi)' });
+  el.classList.toggle('swapped', !!s.flipped && !!s.sc.imgBack);
 }
 function decorateStage() {
   const stage = $('slideStage'), s = STATE.slides[STATE.active];
@@ -1939,6 +1999,7 @@ function decorateStage() {
     zoom = img ? `<div class="vx-zoom-box${whole ? ' whole' : ''}" style="background-image:url('${escA(img)}')" role="img" aria-label="Rules text of ${escA(card.sc.name)}"></div>` : null;
   }
   overlay('vx-zoom', zoom);
+  card3D(stage, s);
   if ($('btnZoom')) $('btnZoom').classList.toggle('on', VX_ZOOM);
   if ($('btnBanner')) $('btnBanner').classList.toggle('on', VX_BANNER);
 }
@@ -2250,6 +2311,7 @@ function applyStateToControls() {
   if ($('chkFollow')) $('chkFollow').checked = STATE.fxFollow !== false;
   $('chkVertical').checked = !!STATE.vertical; $('btnVertical').classList.toggle('on', !!STATE.vertical);
   $('chkProgress').checked = !!STATE.progress;
+  $('chk3d').checked = STATE.card3d !== false;
   $('edBanner').value = STATE.banner || ''; $('edBannerSub').value = STATE.bannerSub || '';
   syncTools();
   syncStyleControls();
@@ -3749,6 +3811,8 @@ function cardFrameHTML(s) {
 function applySides(s) {
   const st = document.querySelector('#slideStage .slide-card-stack');
   if (st) st.classList.toggle('swapped', !!(s && s.flipped));
+  const c3 = document.querySelector('#slideStage .c3');
+  if (c3) c3.classList.toggle('swapped', !!(s && s.flipped && s.sc && s.sc.imgBack));
 }
 // ---- Mouse effects on the slide: card tilt, notes that follow the mouse, laser pointer and pen ----
 // Positions are shares of the slide, so the pop-out window (sent the same thing) draws them at its own size.
@@ -3895,7 +3959,7 @@ function undoInk() { INK.pop(); DRAWING = null; drawInk(); sendInk(); }
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
   st.addEventListener('pointerleave', () => { if (TOOL === 'pen') return; sendMouse({ tilt: null, note: -1, laser: null }); });
   // The pop-out window follows the main one, so only the main stage answers clicks
-  st.addEventListener('click', e => { if (TOOL !== 'pen' && !IS_STAGE_ONLY && e.target.closest('.slide-card-stack')) flipActiveCard(); });
+  st.addEventListener('click', e => { if (TOOL !== 'pen' && !IS_STAGE_ONLY && e.target.closest('.slide-card-stack, .c3')) flipActiveCard(); });
   window.addEventListener('resize', drawInk);
 })();
 function hasPopOut(s) { return !!s && (!s.kind || s.kind === 'card' || s.kind === 'commander'); }
@@ -3905,9 +3969,9 @@ function applyStep(s) {
   const inCol = document.querySelector('#slideStage .sw-col.in');
   if (inCol) inCol.classList.toggle('wait', !!s.reveal && !s.shown);
   applySides(s);
-  decorateStage();
   const spot = hasPopOut(s) && !!(STATE.spotlight || s.spot);
   $('slideStage').classList.toggle('spotlight', spot);
+  decorateStage(); // after the class, which the 3D card reads
   if ($('btnSpotlight')) $('btnSpotlight').classList.toggle('on', spot);
 }
 // Set where a slide starts when you land on it (d < 0 means stepping backwards)
@@ -5958,7 +6022,7 @@ if (IS_STAGE_ONLY) {
       STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition;
       STATE.spotlight = d.state.spotlight; STATE.showCam = d.state.showCam; STATE.showSyn = d.state.showSyn;
       const v = d.state.video || {};
-      Object.assign(STATE, { vertical: v.vertical, progress: v.progress, banner: v.banner, bannerSub: v.bannerSub, prog: v.prog });
+      Object.assign(STATE, { vertical: v.vertical, progress: v.progress, banner: v.banner, bannerSub: v.bannerSub, prog: v.prog, card3d: v.card3d });
       VX_BANNER = v.bannerOn; VX_ZOOM = v.zoom;
       const next = d.state.slide, key = x => JSON.stringify([d.state.title, d.state.theme, d.state.showCam, d.state.showSyn, v.vertical, Object.assign({}, x, { shown: 0, spot: false, flipped: false, counted: false })]);
       const onlyStep = next && key(next) === stageKey;
