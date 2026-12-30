@@ -202,7 +202,8 @@
       <button type="button" class="sr-cta" id="srMainRecBtn">🔴 Start Recording Stage</button>
       <div class="sr-row" id="srLiveBtns" style="display:none; margin-top:8px;">
         <button type="button" class="sr-btn" id="srPauseBtn">⏸ Pause</button>
-        <button type="button" class="sr-btn" id="srRetakeBtn" title="Drop a [RETAKE] cut marker for fast editing">↩ Redo Slide</button>
+        <button type="button" class="sr-btn" id="srRetakeBtn" title="Drop a [RETAKE] cut marker for this slide">↩ Redo Slide</button>
+        <button type="button" class="sr-btn" id="srRedoSecBtn" title="Jump back to the start of this Section slide & drop a [RETAKE SECTION] cut marker">⏮ Redo Section</button>
       </div>
       <p class="sr-note">Captures only your 16:9 / 9:16 stage (with webcam &amp; 3D cards) + processed studio mic directly in Chrome/Edge — no OBS needed. Slide changes auto-stamp YouTube chapters.</p>
     `;
@@ -239,6 +240,7 @@
     document.getElementById('srMainRecBtn').onclick = () => { if (SR.recording) stopRecording(); else startRecording(); };
     document.getElementById('srPauseBtn').onclick = togglePause;
     document.getElementById('srRetakeBtn').onclick = markRetake;
+    document.getElementById('srRedoSecBtn').onclick = redoSection;
   }
 
   function toggleDrawer(force) {
@@ -593,6 +595,21 @@
     const label = currentSlideLabel();
     SR.retakes.push({ time: t, label });
     srToast(`↩ Retake marked at ${t} (${label}) — pause 1 second and re-read your line!`);
+  }
+
+  function redoSection() {
+    if (!SR.recording) return;
+    const secIdx = window.StudioSections ? window.StudioSections.findCurrentSectionIndex() : 0;
+    if (typeof STATE !== 'undefined' && STATE.slides && STATE.slides[secIdx]) {
+      STATE.active = secIdx;
+      if (typeof renderAll === 'function') renderAll();
+    }
+    const t = fmtTime(elapsedMs());
+    const label = currentSlideLabel();
+    SR.retakes.push({ time: t, label: `SECTION: ${label}` });
+    SR.lastSlideIdx = -1;
+    logSlideChapter();
+    srToast(`⏮ Jumped back to "${label}" & marked [RETAKE SECTION @ ${t}]!`);
   }
 
   function stopRecording() {
