@@ -71,7 +71,9 @@ const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/h
     bad = []; for (const [n, re] of rates) { const w = await full(withPT(n)); if (!re.test(w)) bad.push([n, w]); }
     ok('spells are measured against the usual rate, and odd costs are read', !bad.length, bad);
     ok('a high EDHREC rank is said with its number', /ranks #12 among/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 12 })) && !/ranks #/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 900 })));
-    ok('a creature played for its text gets no stat filler; a keyword-only small one still does', !/body|for 2 mana/.test(await full(withPT('Sculptor of Winter'))) && /3\/2 for 4 mana is below average/.test(await full(withPT('Snapping Drake'))));
+    const art = await page.evaluate(sc => autoAnalyzeCard(sc, null, '', null, { themes: [], deckNames: new Set(), cards: [] }).good.split('\n'), withPT('Blood Artist'));
+    ok('every creature gets a stat line with its damage clock, after its talking points', /2\/2 for 2 mana is above|2\/2 for 2 mana/.test(await full(withPT('Sculptor of Winter'))) && art.length > 1 && /^0\/1 for 2 mana is below average\. No power/.test(art[art.length - 1]) && /20 unblocked hits/.test(await full(withPT('Sculptor of Winter'))), art);
+    ok('a small keyword creature is called below average', /3\/2 for 4 mana is below average/.test(await full(withPT('Snapping Drake'))));
     // Downsides, honest verdicts and plain talking points
     const orc = async (name, type, mana, cmc, oracle, power, toughness, extra, edh) => full({ name, type, mana, cmc, oracle, power, toughness, ...extra }) && page.evaluate(([sc, edh]) => { const a = autoAnalyzeCard(sc, edh, '', null, { themes: [], deckNames: new Set(), cards: [] }); return a.good + '\n' + a.why; }, [{ name, type, mana, cmc, oracle, power, toughness, ...extra }, edh]);
     const dn = [['Phyrexian Soulgorger', /Cumulative upkeep \(sacrifice a creature\)/, /usually buys/], ["Sorrow's Path", /damages you and your own creatures \(2 each\)/, /extra value/], ['One with Nothing', /Discards your entire hand[\s\S]*text is all cost/]];

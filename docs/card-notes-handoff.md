@@ -8,6 +8,8 @@ Repo: `Kenshen107/moonshot-lookup-tools`. Work to read is on branch `claude/shar
 - **On the branch only, not live (`7a1a61a`):** the polish pass from `docs/card-notes-polish-spec.md`.
 - Code: `Creator_Slides.html` (`cardNotes`, `rateNotes`, `pointNotes`, `drawbackNotes`, `softDownNotes`, `findBetter`, `autoAnalyzeCard`). Notes: `docs/notes/creator-studio.md`. Tests: `tests/suites/studionotes.js`.
 
+**Owner's view (2026-12-30):** stat lines are always worth talking about, because viewers glance at them and damage is almost always what wins casual Commander. Every creature now gets one with its damage clock (newer than the counts above).
+
 ## What the card slide does now
 Two boxes: left "why it's good / what it does", right "best with and watch out for" (`⚠️` lines).
 - **Stat lines** for creatures that stand out, or are vanilla or keyword-only, using the middle and 95th-percentile creature at each mana value (`NOTE_PAR`); commander-damage math for big power; how a low toughness loses trades.

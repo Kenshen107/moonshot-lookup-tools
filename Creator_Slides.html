@@ -2616,21 +2616,29 @@ const NOTE_PAR = [[0, 1, 1, 3], [1, 2, 1, 3], [2, 3, 2, 3], [2, 4, 2, 4], [3, 5,
 const NOTE_COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 function rateNotes(sc, f, cmdName) {
   const rate = [], fit = [], con = [], t = f.t, N = f.cmc;
+  let stat = '';
   const raw = String(sc.oracle || sc.text || '').split(/\n\/\/\n/)[0].replace(/\([^)]*\)/g, '').trim();
   const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-  if (f.land) return { rate, fit, con };
+  if (f.land) return { rate, fit, con, stat };
   const isCmd = !!cmdName && sc.name === cmdName, legend = /\blegendary\b/.test(f.type);
   // --- A creature's stat line against its price ---
   if (f.creature && f.cost && !f.x && Number.isFinite(f.pow) && Number.isFinite(f.tou)) {
     const p = f.pow, u = f.tou, par = NOTE_PAR[Math.min(9, Math.max(0, Math.round(N)))], vanilla = !raw, evades = ['trample', 'flying', 'menace', 'fear', 'intimidate', 'shadow', 'skulk', 'horsemanship'].some(k => f.kw.has(k)) || /can't be blocked/.test(t);
     const line = `${p}/${u} for ${N} mana`, usual = `The middle ${N}-mana creature is about ${par[0]}/${par[2]}`;
     const onlyKeywords = f.lines.every(l => l.split(/[,;] /).every(x => NOTE_KW.test(x)));
+    // Damage is what ends games, so every stat line says how fast it gets there (big hitters get their own line below)
+    const commander = p >= 7 && (legend || isCmd), swings = p > 0 && p < 10 ? Math.ceil(40 / p) : 0;
+    const clock = swings && !commander ? ` ${NOTE_COUNT[swings] ? NOTE_COUNT[swings][0].toUpperCase() + NOTE_COUNT[swings].slice(1) : swings} unblocked hits take a player from 40.` : '';
+    const said = rate.length;
     if (p > par[1]) rate.push(`${line}: far more power than ${N} mana usually buys. ${usual}, and fewer than 1 in 20 have more than ${par[1]} power.`);
     else if (u > par[3]) rate.push(`${line}: an unusually big body on defense. ${usual}.`);
     else if (p > par[0] && u >= par[2] || p >= par[0] && u > par[2]) rate.push(`${line} is above average. ${usual}.`);
     // A creature with real text is played for the text: only a vanilla or keyword-only body is worth a line when it's ordinary or small
     else if (onlyKeywords && p <= par[0] && u <= par[2] && (p < par[0] || u < par[2])) rate.push(`${line} is below average. ${usual}${vanilla ? ', so it needs something in your deck that wants this card in particular' : ''}.`);
     else if (vanilla) rate.push(`${line}: an ordinary body at ${N} mana. ${usual}.`);
+    if (rate.length > said) rate[said] += clock;
+    // A creature played for its text still gets its stat line, after the talking points
+    else stat = `${line} is ${p + u > par[0] + par[2] ? 'above' : p + u < par[0] + par[2] ? 'below' : 'about'} average.${p ? clock : ' No power, so attacking with it does nothing on its own.'}`;
     // How fast that power ends a player: 21 commander damage, or 40 life
     if (p >= 7 && (legend || isCmd)) {
       const hits = Math.ceil(21 / p), who = isCmd ? 'As your commander,' : 'As a commander,';
@@ -2697,7 +2705,7 @@ function rateNotes(sc, f, cmdName) {
     fit.push(`Blink your own creature to use its "when this enters" ability again${f.kw.has('flash') ? ', or to dodge a removal spell' : ''}.`);
   const second = raw.match(/enters[^.]*, create [A-Z][^,.]*, a (?:legendary )?(\d+\/\d+)/);
   if (second) rate.push(`Two bodies from one card: it arrives with a ${second[1]} token of its own.`);
-  return { rate, fit, con };
+  return { rate, fit, con, stat };
 }
 // ---- Downsides, said first, and an honest verdict when there is little good to say (2026-12-30, owner) ----
 // Each entry: [topic (drops a second line about the same thing), test on the card's own text, what to say, heavy = it can sink the card].
@@ -3274,7 +3282,7 @@ function cardNotes(sc, cmdName) {
   const R = rateNotes(sc, f, cmdName), merge = (a, b, n) => [...a, ...b.filter(x => !a.includes(x))].slice(0, n);
   const dupe = x => (R.con.some(y => /^Any damage/.test(y)) && /^With 1 toughness/.test(x)) || (R.rate.some(y => /can't stop it/.test(y)) && /^Cycling/.test(x));
   const said = R.rate.some(y => /cards (?:for \d+ mana|is steep)|mana for \w+ cards/.test(y));
-  return { good: best.filter(x => !dupe(x) && !(said && /cards for one: you come out/.test(x))), rate: R.rate.slice(0, 3), fit: merge(R.fit.slice(0, 1), top(fit, 2).filter(x => x), 2).concat(R.fit.slice(1, 2)).slice(0, 2), con: merge(top(con, 3).filter(x => !dupe(x)), R.con, 4).slice(0, 3), facts: f };
+  return { good: best.filter(x => !dupe(x) && !(said && /cards for one: you come out/.test(x))), rate: R.rate.slice(0, 3), stat: R.stat, fit: merge(R.fit.slice(0, 1), top(fit, 2).filter(x => x), 2).concat(R.fit.slice(1, 2)).slice(0, 2), con: merge(top(con, 3).filter(x => !dupe(x)), R.con, 4).slice(0, 3), facts: f };
 }
 // ---- Modal cards: what each mode gets you, and what you can combine (Season of Gathering, Charms, Confluences, Spree...) ----
 const HEAD_MODES = '✨ What Each Mode Gets You', HEAD_COMBO = '🧩 Combine Them & Watch Out For', HEAD_FLEX = '🧩 Why It\'s Flexible & Watch Out For';
@@ -3672,7 +3680,8 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   const notes = cardNotes({ ...sc, oracle: rawOracle }, activeCmd), read = notes.good.some(x => !/^Instant: you can cast it on any/.test(x)); // that line alone explains nothing
   const points = pointNotes({ ...sc, oracle: rawOracle }), rate = [...(notes.rate || []), ...points.good];
   // A vanilla creature has no text to explain: the stat line is the talking point
-  const good = [...rate, ...(read ? notes.good : [...(rate.some(x => /^Cycling/.test(x)) ? cardTextBullets(rawOracle).filter(x => !/cycling/i.test(x)) : cardTextBullets(rawOracle)), ...notes.good])].slice(0, notes.modal ? 8 : 5);
+  const good = [...rate, ...(read ? notes.good : [...(rate.some(x => /^Cycling/.test(x)) ? cardTextBullets(rawOracle).filter(x => !/cycling/i.test(x)) : cardTextBullets(rawOracle)), ...notes.good])].slice(0, (notes.modal ? 8 : 5) - (notes.stat ? 1 : 0));
+  if (notes.stat) good.push(notes.stat);
   const pain = /deals? (?:\d+|x) damage to you|cumulative upkeep/i.test(rawOracle);
   if (pain) good.forEach((x, i) => { good[i] = x.replace('A land with an ability: extra value without giving up a spell slot.', 'A land with an ability, but read what that ability costs you.').replace(/far more power than (\d+) mana usually buys\./, 'big for $1 mana, and the drawback is why.'); });
 
@@ -6302,7 +6311,8 @@ function techDescription() {
 }
 // The game knows how the card fits its deck; the Studio adds what the card does for you and its downsides
 function techCardNotes(sc, s) {
-  const n = cardNotes(sc), D = drawbackNotes(sc), P = pointNotes(sc), good = [...(n.rate || []), ...P.good, ...(n.good.length ? n.good : String(s.good || '').split('\n').filter(Boolean))].slice(0, 5);
+  const n = cardNotes(sc), D = drawbackNotes(sc), P = pointNotes(sc), good = [...(n.rate || []), ...P.good, ...(n.good.length ? n.good : String(s.good || '').split('\n').filter(Boolean))].filter(x => x !== n.stat).slice(0, n.stat ? 4 : 5);
+  if (n.stat) good.push(n.stat);
   return { headL: n.modal ? HEAD_MODES : n.good.length || (n.rate || []).length ? HEAD_GOOD : HEAD_TEXT, headR: n.modal ? modeHead(n.modal) : HEAD_FIT, good: good.join('\n'), why: [...String(s.why || '').split('\n').filter(Boolean).slice(0, n.modal ? 2 : 3), ...(n.modal ? n.fit.slice(0, 3) : []), ...[...D.down, ...P.con, ...n.con.filter(x => !D.topics.some(k => NOTE_DOWN_TOPIC[k] && NOTE_DOWN_TOPIC[k].test(x)))].slice(0, 3).map(x => '⚠️ ' + x)].join('\n') };
 }
 // A whole deck tech from Spellslinger Duels: the drawn slides as they are, the signature cards with their live Scryfall and EDHREC numbers
