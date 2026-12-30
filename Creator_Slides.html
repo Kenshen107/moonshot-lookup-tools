@@ -3009,6 +3009,16 @@ function cardNotes(sc) {
   if (f.sorcery && !con.some(x => /^Sorcery/.test(x.s))) C(3, 'Sorcery: only on your own turn, in a main phase.');
   if (f.instant && !good.some(x => /Instant/.test(x.s)) && !has(/counter target/) && !/^add \{/.test(t)) G(4, 'Instant: you can cast it on any player\'s turn, even in response to something.');
   if (N >= 6 && !f.x && !has(/costs? \{?[^.]*less|without paying|affinity|convoke|cycling|foretell|delve/)) C(N >= 7 ? 7 : 5, `${N} mana is usually your whole turn.`);
+  // --- Catches from the creator research (2026-12-30) ---
+  // Sacrificed at the end step, not exiled: death and sacrifice payoffs see it
+  const both = t + '\n' + f.quoted, endSac = [...both.matchAll(/at the beginning of (?:the |your )?(?:next )?end step, sacrifice (it|them|that creature|the creature|that token|those tokens|this token|~)(?![a-z])|sacrifice (it|them|that creature|the creature|that token|those tokens|~) at the beginning of the (?:next )?end step/g)].map(x => x[1] || x[2]);
+  if (endSac.length && (endSac.some(w => w === '~' && f.creature || /creature|token/.test(w)) || endSac.some(w => /^(?:it|them)$/.test(w)) && /creature/.test(t)) && !/exile (?:it|~|that [a-z]+|them) instead|(?:^|\n)unearth /.test(both))
+    F(7, 'At the end step it\'s sacrificed, not exiled, so "when this dies" and sacrifice payoffs still trigger.');
+  // An opponent gets something out of it (triggered clauses are left alone)
+  if (f.lines.some(l => !/^(?:[ivx, ]+ — )?(?:when|whenever|if)\b/.test(l) && /(?:^|[:—] ?)you and target opponent each draw\b/.test(l))) C(8, 'The opponent you pick draws too, so it isn\'t all card advantage for you.');
+  if ((m = t.match(/(?:^|\n)gift a (card|tapped fish|treasure|food)\b/))) C(8, `Promising the gift hands an opponent a ${m[1] === 'treasure' ? 'Treasure' : m[1] === 'food' ? 'Food' : m[1]}, so only promise it when what you get is worth that.`);
+  // A once-a-turn limit, said plainly (it may or may not come up on other turns)
+  if (/(?:triggers?|activate|do this)\b[^.\n]*only once each turn|for the first time each turn/.test(t)) C(5, f.lines.filter(l => /:|^(?:[^,]* — )?(?:when|whenever|at the beginning)/.test(l)).length > 1 ? 'One of its abilities is capped at once each turn.' : 'Capped at once each turn.');
   if (good.some(x => /^A burst of mana/.test(x.s))) good.splice(0, good.length, ...good.filter(x => !/^Burst mana: a one-time/.test(x.s))); // one line about it is enough
   const top = (a, n) => a.sort((x, y) => y.p - x.p).slice(0, n).map(x => x.s);
   const best = top(good, 4); if (life && !best.includes(life)) best[best.length - 1] = life; // life gain always gets its line
@@ -3319,10 +3329,60 @@ function commanderDiscountNote(sc, cmdSc, cmdName) {
   return `${when}${cmdName} drops this from ${sc.cmc} mana to ${now}.`;
 }
 
+// How many of a card type (or creature type) the 99 holds, when this card cares about it. A plain count, not a warning.
+const DECK_KINDS = [
+  ['Artifact', 'artifact', 'artifacts', /\bartifacts? (?:creatures? )?you control|whenever (?:an|another) artifact\b[^.]*\benters|\bartifact spells? (?:you cast|costs?)|whenever you cast an artifact|affinity for artifacts|sacrifice (?:an|another) artifact/],
+  ['Enchantment', 'enchantment', 'enchantments', /\benchantments? (?:creatures? )?you control|whenever (?:an|another) enchantment\b[^.]*\benters|\benchantment spells? (?:you cast|costs?)|whenever you cast an enchantment|affinity for enchantments|\bconstellation\b|sacrifice (?:an|another) enchantment/],
+  ['Instant|Sorcery', 'instant or sorcery', 'instants and sorceries', /whenever you (?:cast|copy)(?: or (?:cast|copy))? an instant or sorcery|instant (?:and|or) sorcery (?:spells? you cast|cards? (?:in|from) your graveyard)|\bmagecraft\b/]
+];
+function deckCountNote(sc, cards) {
+  const main = (cards || []).filter(c => !c.isCommander), size = main.reduce((n, c) => n + (c.qty || 1), 0);
+  if (size < 90) return ''; // only a whole deck is "your 99"
+  const text = String(sc.oracle || sc.text || '').replace(/\([^)]*\)/g, ''), low = text.toLowerCase();
+  const front = c => String(c.type || '').split('//')[0], count = re => main.reduce((n, c) => n + (re.test(front(c)) ? c.qty || 1 : 0), 0), found = [];
+  const say = (n, one, many) => { if (n) found.push(`${n} ${n === 1 ? one : many}`); };
+  DECK_KINDS.forEach(([type, one, many, re]) => { if (re.test(low)) say(count(new RegExp('\\b(?:' + type + ')\\b')), one, many); });
+  const types = new Set();
+  main.forEach(c => { if (/\bCreature\b/.test(front(c))) (front(c).split('—')[1] || '').trim().split(/\s+/).forEach(x => { if (x) types.add(x); }); });
+  [...types].forEach(k => {
+    const many = { Elf: 'Elves', Wolf: 'Wolves', Dwarf: 'Dwarves', Merfolk: 'Merfolk' }[k] || k + 's', w = `(?:${k}|${many})`;
+    // Capitalised in card text means the creature type, not the plain word
+    if (new RegExp(`(?<!non-)\\b${w}\\b(?: creatures?)? you (?:control|cast)|[Ww]henever (?:a|an|another)(?: nontoken)? ${k}\\b|\\b${k} (?:spells?|cards?|creature cards?)\\b|[Oo]ther ${many}\\b`).test(text)) say(count(new RegExp('\\b' + k + '\\b')), k, many);
+  });
+  if (!found.length) return '';
+  const list = found.slice(0, 2).join(' and ');
+  return `Your 99 has ${list}.`;
+}
+// Land searches and mana permanents only, and only where the turn count is simple arithmetic
+function rampCurveNote(sc, cmdSc, cmdName) {
+  const cost = cmdSc && Number(cmdSc.cmc), mv = Number(sc.cmc || 0), text = String(sc.oracle || sc.text || ''), card = { name: sc.name, type: sc.type, text };
+  if (!cost || !(cost === 5 && mv === 3 || cost === 4 && mv >= 1 && mv <= 2) || sc.name === cmdName || /\{X\}/i.test(sc.mana || '')) return '';
+  if (/affinity|convoke|delve|emerge|ninjutsu|costs? \{[^}]+\} less|without paying/i.test(String(cmdSc.oracle || cmdSc.text || ''))) return '';
+  if (manaRole(card) !== 'ramp') return '';
+  const t = ownText(card);
+  // A search you pay for later, or one that costs a land, doesn't fit the simple turn count
+  if (t.split('\n').some(l => /^[^:"]*\{(?:\d+|[wubrgc])\}[^:"]*:.*search your library/.test(l.trim())) || /sacrifice a land/.test(t)) return '';
+  if (/additional lands?|spells you cast[^.]*less|untap all lands|activate only|spend this mana only|for each/.test(t)) return '';
+  const land = /search your library for [^.]*\b(?:lands?|plains|islands?|swamps?|mountains?|forests?)\b[^.]*(?:\.[^.]*)?\bputs? [^.]*onto the battlefield/.test(t);
+  const taps = t.split('\n').some(l => /^\{t\}: add (?:\{[wubrgc]\}(?![{])|one mana)/.test(l.trim()));
+  if (!land && !taps) return '';
+  if (/search your library for up to (?:two|three)[^.]*\.?[^.]*put (?:them|those)/.test(t)) return '';
+  return cost === 5
+    ? `With a 5-mana commander, 3-mana ramp still drops ${cmdName} on turn 4, assuming you hit your land drops.`
+    : `${mv}-mana ramp puts ${cmdName} (4 mana) onto the board a turn early, on turn 3, assuming you hit your land drops.`;
+}
+// Few of the decks that could run it do: EDHREC's own numbers, with a big enough sample to mean something
+function lowPlayNote(sc, edh, synVal, cmdName) {
+  if (!edh || !(edh.potentialDecks >= 50000) || !(edh.pct < 1.5) || !edh.numDecks) return '';
+  if (/\bLand\b/.test(String(sc.type || '').split('//')[0]) || GENERIC_STAPLES.has(String(sc.name || '').toLowerCase())) return '';
+  const gem = cmdName && typeof synVal === 'number' && synVal >= 0.15;
+  return `💎 ${gem ? 'Hidden Gem' : 'Low-Play Pick'}: ${edh.pct < 0.1 ? 'under 0.1' : edh.pct.toFixed(1)}% of the ${edh.potentialDecks.toLocaleString()} EDHREC decks that could run it play it.`;
+}
+
 function getStudioDeckCtx() {
   const dm = STATE.deckMeta || {};
-  const names = (STATE.fullDeck && STATE.fullDeck.cards ? STATE.fullDeck.cards.map(c => c.name) : []);
-  return { cmdSc: dm.cmdSc || null, themes: dm.themes || [], avgMv: dm.avgMv || null, deckNames: new Set(names.map(n => n.toLowerCase())) };
+  const cards = (STATE.fullDeck && STATE.fullDeck.cards) || [];
+  return { cmdSc: dm.cmdSc || null, themes: dm.themes || [], avgMv: dm.avgMv || null, cards, deckNames: new Set(cards.map(c => c.name.toLowerCase())) };
 }
 
 function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
@@ -3366,16 +3426,22 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   const usesSpeed = /your speed|max speed/.test(plain);
   const discount = activeCmd ? commanderDiscountNote(sc, cmdSc, activeCmd) : '';
   if (discount) why.push(discount);
+  const curve = activeCmd ? rampCurveNote({ ...sc, oracle: rawOracle }, cmdSc, activeCmd) : '';
+  if (curve) why.push(curve);
   if (/max speed/.test(plain)) why.push('Its max speed ability does nothing until your speed is 4.');
   if (/x is your speed/.test(plain)) why.push('X is your speed, so it gets 4 at most.');
   if (usesSpeed && /start your engines/.test(cmdTxt)) why.push(`${activeCmd} starts your speed. It rises once on each of your turns when an opponent loses life.`);
   if (activeCmd && typeof synVal === 'number' && synVal > 0.05) why.push(`+${Math.round(synVal * 100)}% EDHREC synergy with ${activeCmd}.`);
+  const counted = deckCountNote({ ...sc, oracle: rawOracle }, ctx.cards);
+  if (counted) why.push(counted);
+  const rare = lowPlayNote(sc, edh, synVal, activeCmd);
+  if (rare) why.push(rare);
   if (why.length < 3 && edh && edh.topSynergies && ctx.deckNames) {
     const inDeck = edh.topSynergies.filter(x => ctx.deckNames.has(x.name.toLowerCase())).slice(0, 2).map(x => x.name);
     if (inDeck.length) why.push(`EDHREC often pairs it with ${inDeck.join(' and ')}, also in this deck.`);
   }
   // Deck facts first, then where the card fits, then its downsides
-  const lines = why.slice(0, 2);
+  const lines = why.slice(0, 3);
   const modal = !!notes.modal; // ways to combine the modes are the point of these cards, so they get more room
   lines.push(...notes.fit.slice(0, modal ? 4 : lines.length ? 1 : 2));
   lines.push(...notes.con.slice(0, modal ? Math.max(1, 6 - lines.length) : 5 - lines.length).map(x => '⚠️ ' + x));
@@ -3658,6 +3724,7 @@ async function buildCommanderDeckTech(deck, mode) {
     cmdSc,
     themes: analysis.themes.map(t => t.name),
     avgMv: analysis.avgMv,
+    cards: deck.cards || [],
     deckNames: new Set((deck.cards || []).map(c => (c.name || '').toLowerCase()))
   };
 
