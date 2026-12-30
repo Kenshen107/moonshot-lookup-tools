@@ -132,7 +132,7 @@
     const kicker = s.kicker || (isIntro ? 'COMMANDER RANKING · INTRO' : `SECTION ${String(secNum).padStart(2, '0')} · TOPIC TRANSITION`);
     const title = s.title || (isIntro ? (typeof STATE !== 'undefined' && STATE.title ? STATE.title : 'Top Commander Cards') : 'Next Category');
     const note = s.note || '';
-    const showFan = s.showFan !== false;
+    const showFan = !!s.showFan;
     const cards = showFan ? gatherPreviewCards(s) : [];
     const cnt = countSectionCards(s);
     const bgUrl = s.bgOverride || '';
@@ -162,7 +162,7 @@
       kind: 'title',
       pageStyle: 'intro',
       isChapter: true,
-      showFan: true,
+      showFan: false,
       group: '🎬 Intro',
       rank: 'INTRO',
       kicker: 'COMMANDER VIDEO · INTRO',
@@ -187,7 +187,7 @@
       kind: 'title',
       pageStyle: 'section',
       isChapter: true,
-      showFan: true,
+      showFan: false,
       group: '✨ Sections',
       rank: `SEC ${nextNum}`,
       kicker: `SECTION ${String(nextNum).padStart(2, '0')} · TOPIC TRANSITION`,
@@ -254,7 +254,7 @@
       <label class="ss-ed-lbl" for="ssBgOvr">Section Art Backdrop (Show Off Your Art!)</label>
       <select class="ss-ed-sel" id="ssBgOvr">${bgOpts}</select>
       <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
-        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#e2e8f0;cursor:pointer;"><input type="checkbox" id="ssFanChk" ${s.showFan !== false ? 'checked' : ''}> Auto-fan upcoming cards</label>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#e2e8f0;cursor:pointer;"><input type="checkbox" id="ssFanChk" ${s.showFan ? 'checked' : ''}> Card fan preview (optional — off avoids spoilers)</label>
         <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#e2e8f0;cursor:pointer;"><input type="checkbox" id="ssChapChk" ${s.isChapter !== false ? 'checked' : ''}> YouTube Chapter start</label>
       </div>
     `;
