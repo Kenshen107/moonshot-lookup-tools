@@ -71,7 +71,7 @@ const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/h
     bad = []; for (const [n, re] of rates) { const w = await full(withPT(n)); if (!re.test(w)) bad.push([n, w]); }
     ok('spells are measured against the usual rate, and odd costs are read', !bad.length, bad);
     ok('a high EDHREC rank is said with its number', /ranks #12 among/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 12 })) && !/ranks #/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 900 })));
-    ok('every creature is weighed against its price', /small body for the price/.test(await full(withPT('Sculptor of Winter'))) && /3\/2 for 4 mana is a small body/.test(await full(withPT('Snapping Drake'))));
+    ok('every creature is weighed against its price', /2\/2 for 2 mana is a normal body/.test(await full(withPT('Sculptor of Winter'))) && /3\/2 for 4 mana is a small body/.test(await full(withPT('Snapping Drake'))));
     ok('no page errors', !errs.length, errs.slice(0, 3));
     const good = printResults('studionotes', checks); writeOut('studionotes', checks); await h.close(); process.exit(good ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(2); });
