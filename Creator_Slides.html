@@ -2078,6 +2078,7 @@ function fxHost() {
 function fxGhost(stage) {
   const g = stage.cloneNode(true);
   g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  g.querySelectorAll('.sr-cam-pip').forEach(x => x.remove()); // the live webcam box stays put; its copy would be a black box
   g.classList.add('fx-ghost'); g.setAttribute('aria-hidden', 'true');
   g.style.backgroundPosition = getComputedStyle(stage).backgroundPosition;
   const to = g.querySelectorAll('canvas');

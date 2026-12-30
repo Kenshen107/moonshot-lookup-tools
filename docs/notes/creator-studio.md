@@ -67,3 +67,11 @@ Moved word for word out of `CLAUDE.md` (2026-12-29) to keep it short. `CLAUDE.md
 - **Talking points** (`pointNotes`): cost of each use, cast plus equip, Auras, damage limits (share of creatures killed, `NOTE_TOUGH`), removal that can't hit everything, sizes counted from something.
 - Test: `tests/suites/studionotes.js`.
 - **Polish pass (2026-12-30, `docs/card-notes-polish-spec.md`):** limits and costs go in the warning box (`pointNotes` returns `{ good, con }`); every creature gets a stat line with its damage clock (owner, 2026-12-30: stats are what people glance at, and casual Commander is won by damage), placed after the talking points when the body doesn't stand out; a land sacrifice warns only when forced and not netting lands; EDHREC play rate is held against a card only if it is 180+ days old (by Scryfall's `released_at` of the printing loaded) and is a creature no bigger than usual, or heavily taxed and small; wording says "N mana", never "for the price" (it sits under the dollar price); US spelling.
+
+## Built-in recording studio (2026-12-30, `spellslinger/studio-recorder.js`; test `node tests/suites/studiorecorder.js`)
+Built by another assistant (commit 66e0b77), then audited. Records the tab cropped to `#slideStage` (Region Capture, Chromium only; otherwise it warns that everything shared is recorded), mic through high-pass, presence EQ, compressor, gain and limiter, webcam box inside the stage, chapters per slide, retake marks. Rules that matter:
+- Anything drawn over the stage is filmed: the panel closes on record and the controls move to the top bar.
+- One AudioContext and one output track for the whole take; settings changes rewire the nodes only (a new context leaves the recorder holding a silent track).
+- The webcam box is one element, re-appended after every stage redraw (MutationObserver), position kept as fractions; `fxGhost` drops it from transition copies.
+- The Studio tab's iframe needs `camera; microphone; display-capture` in `allow`.
+- Not done: no resume of a closed take, no recording of the pop-out window, MP4 only where the browser's recorder supports it (else WebM).

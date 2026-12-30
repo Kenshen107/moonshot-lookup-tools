@@ -39,6 +39,19 @@ async function main() {
         return { vs: !!vs && /VS/.test(vs.textContent), you: !!vs && vs.textContent.includes('You'), h: Math.round(b.getBoundingClientRect().height), steps: document.querySelectorAll('#view-play h2 .step-n').length, scrollX: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
     results.push({ label: 'Play tab: VS strip, numbered steps, a tall Start button, no sideways scroll', ok: pv.vs && pv.you && pv.steps === 2 && pv.h >= 44 && pv.scrollX <= 0, detail: JSON.stringify(pv) });
+    const extra = await page.evaluate(async () => {
+        closeModal(); showView('home'); renderHome();
+        [...document.querySelectorAll('#view-home .al-qlink')].find(b => /Invite Friend/.test(b.textContent)).click();
+        const invite = !!$('modalHost').querySelector('button[onclick="liveHostClick()"]');
+        closeModal();
+        let href = '';
+        const real = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { href = this.href; };
+        downloadMatchCard({ winner: 0, reason: 'Test', turns: 7 });
+        HTMLAnchorElement.prototype.click = real;
+        return { invite, png: href.startsWith('data:image/png') && href.length > 10000 };
+    });
+    results.push({ label: 'Invite Friend opens Play online', ok: extra.invite, detail: JSON.stringify(extra) });
+    results.push({ label: 'a match card saves as a PNG', ok: extra.png, detail: JSON.stringify(extra) });
     const good = printResults('home', results, errors);
     writeOut('home', { results, errors });
     await h.close();

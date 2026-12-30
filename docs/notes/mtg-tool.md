@@ -190,3 +190,7 @@ The bracket rules are written out by hand, because Wizards publishes them as art
 - Add the update to the top of `BRACKET_HISTORY` and set `BRACKETS_RULES_AS_OF` (the update's date and link, plus today's date as `lastChecked`).
 - Update `GAME_CHANGER_GROUPS` (sort each card into a group) and `GAME_CHANGER_REASONS` (a one-line reason) so they match Scryfall's `is:gamechanger` list exactly. If they don't match, the page shows a "list has changed" warning.
 
+
+## Quicklist counter upgrades (2026-12-30, audited)
+Offer banner (`#qlbOfferHero`), condition menu per row with "Set all NM/LP/MP", foil pills, Customer View (`.qlb-customer-view` hides staff controls). **Changing a condition does not reprice the line** (the printout's prices are for its listed condition): `qlbApplyCond` leaves the old SKU off the export and shows "price is for NM"; going back restores SKU and hotlist bump. Pricing by condition would be a new rule for the owner to decide.
+Optional art: the page no longer looks for `art/site/scene-*`, `realm-*`, `loading-card`, `cursor-hand` or `frame-uncommon` (none exist, so each was a 404). If that art is generated, add the names back to `pxProbeArt` / the realm loader.

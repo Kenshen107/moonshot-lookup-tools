@@ -5671,9 +5671,9 @@ function downloadMatchCard(res) {
         ctx.lineWidth = 4; ctx.strokeRect(24, 24, 1152, 582);
         // Header badge
         ctx.fillStyle = 'rgba(230,190,108,0.16)';
-        ctx.fillRect(56, 56, 360, 40);
-        ctx.fillStyle = '#f6d88b';
         ctx.font = 'bold 20px system-ui, sans-serif';
+        ctx.fillRect(56, 56, ctx.measureText('SPELLSLINGER DUELS · MATCH CARD').width + 32, 40);
+        ctx.fillStyle = '#f6d88b';
         ctx.fillText('SPELLSLINGER DUELS · MATCH CARD', 72, 83);
         // Outcome title
         ctx.fillStyle = '#ffffff';

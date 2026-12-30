@@ -112,7 +112,7 @@
                     </button>
 
                     <div class="al-quick-links" aria-label="Quick shortcuts">
-                        <button type="button" class="al-qlink" data-needs="play" onclick="livePanel(); setTimeout(() => { if (typeof liveCreateRoom === 'function' && !document.getElementById('liveRoomCode')) { const b = document.querySelector('#modalHost button[onclick*=\"liveCreateRoom\"]'); if (b) b.focus(); } }, 200);">👥 Invite Friend</button>
+                        <button type="button" class="al-qlink" data-needs="play" onclick="livePanel(); document.querySelector('#modalHost .lh-host button')?.focus();">👥 Invite Friend</button>
                         <button type="button" class="al-qlink" data-needs="play" onclick="tutorialPanel()">🎓 Learn to play</button>
                         <button type="button" class="al-qlink" data-needs="decks" onclick="showView('decks'); importDialog();">📋 Import Deck</button>
                         <button type="button" class="al-qlink" data-needs="precons" onclick="showView('precons')">📚 Precons</button>

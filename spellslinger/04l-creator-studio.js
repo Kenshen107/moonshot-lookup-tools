@@ -42,7 +42,7 @@
                 </div>
                 <a class="btn small" href="Creator_Slides.html" target="_blank" rel="noopener" style="text-decoration:none;">↗ Open Full Tab</a>
             </div>
-            <iframe id="creatorStudioFrame" title="Spellslinger Creator Studio" allow="fullscreen; clipboard-write" style="width:100%;height:calc(100vh - 145px);min-height:640px;border:1px solid rgba(230,190,108,0.24);border-radius:14px;background:#070910;display:block;"></iframe>`;
+            <iframe id="creatorStudioFrame" title="Spellslinger Creator Studio" allow="fullscreen; clipboard-write; camera; microphone; display-capture" style="width:100%;height:calc(100vh - 145px);min-height:640px;border:1px solid rgba(230,190,108,0.24);border-radius:14px;background:#070910;display:block;"></iframe>`;
         if (anchor.id === 'view-rules') anchor.insertAdjacentElement('afterend', sec);
         else anchor.appendChild(sec);
     }

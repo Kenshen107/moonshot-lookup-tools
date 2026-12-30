@@ -52,3 +52,6 @@ Moved word for word out of `CLAUDE.md` (2026-12-29) to keep it short. `CLAUDE.md
 
 **Click a two-sided card to flip it (2026-12-29):** in the card popup (game and deck builder) and the builder preview, clicking the picture shows the other face; 🔍 keeps the zoom. The game popup swaps the picture only (`cfSheetArt`, `cfOtherFace` in `04l-card-faces.js`; face-down cards offer nothing) and never changes the card in play.
 
+
+## Home and match card (2026-12-30, audited)
+No starter pop-up at startup (still on switching to a brand-new player or Start over). Home with no deck offers Import and Precons. The hero video loads after 900 ms and not under 768px, with reduced motion or data saver. Invite Friend opens Play online (an inline handler must not use `\"`: it broke the button). `downloadMatchCard` draws the 1200x630 PNG.

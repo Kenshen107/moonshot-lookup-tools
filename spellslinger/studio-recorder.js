@@ -31,6 +31,10 @@
     analyser: null,
     dspDest: null,
     vuRaf: 0,
+    audioNodes: [],
+    pip: null,
+    camPos: null, // dragged position, as fractions of the stage
+    saved: true,
     // Webcam PiP
     camEnabled: false,
     camDeviceId: '',
@@ -85,6 +89,10 @@
 
       .sr-drawer { position:fixed; top:56px; right:14px; width:348px; max-width:calc(100vw - 24px); max-height:calc(100vh - 74px); overflow-y:auto; z-index:2600; background:rgba(11,16,29,0.96); backdrop-filter:blur(16px); border:1px solid rgba(230,190,108,0.34); border-radius:14px; box-shadow:0 22px 54px rgba(0,0,0,0.72); color:#e2e8f0; padding:14px; font:500 12.5px/1.4 Inter,system-ui,sans-serif; display:none; }
       .sr-drawer.open { display:block; }
+      body.presenting .sr-drawer { display:none; }
+      .sr-live-ctl { display:none; gap:4px; }
+      .sr-live-ctl.on { display:inline-flex; }
+      .sr-live-ctl button { height:32px; min-width:34px; border-radius:8px; border:1px solid rgba(148,163,184,0.35); background:rgba(255,255,255,0.06); color:#f1f5f9; cursor:pointer; font:600 12px/1 Inter,system-ui,sans-serif; padding:0 8px; }
       .sr-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.09); }
       .sr-head strong { font-size:13.5px; color:#f8fafc; display:flex; align-items:center; gap:6px; }
       .sr-x { background:transparent; border:0; color:#94a3b8; font-size:16px; cursor:pointer; padding:2px 6px; border-radius:6px; }
@@ -146,6 +154,15 @@
     btn.innerHTML = '<span class="sr-dot"></span><span id="srTopTxt">Record</span>';
     btn.onclick = toggleDrawer;
     host.insertBefore(btn, presentBtn.parentElement);
+    // While recording, the panel stays shut (it would sit over the slide and be filmed): these stay in the top bar
+    const ctl = document.createElement('span');
+    ctl.id = 'srLiveCtl';
+    ctl.className = 'sr-live-ctl';
+    ctl.innerHTML = '<button type="button" id="srTopPause" title="Pause or resume">⏸</button><button type="button" id="srTopRetake" title="Mark a retake">↩ Redo</button><button type="button" id="srTopStop" title="Stop and preview">⏹ Stop</button>';
+    host.insertBefore(ctl, presentBtn.parentElement);
+    ctl.querySelector('#srTopPause').onclick = () => togglePause();
+    ctl.querySelector('#srTopRetake').onclick = () => markRetake();
+    ctl.querySelector('#srTopStop').onclick = () => stopRecording();
 
     const drawer = document.createElement('aside');
     drawer.id = 'srDrawer';
@@ -165,7 +182,7 @@
         </div>
         <select id="srMicSel" class="sr-sel" aria-label="Microphone device"><option value="">Default Microphone</option></select>
         <div class="sr-row">
-          <label class="sr-chk" title="80Hz rumble cut + Radio Compressor + Brickwall Limiter so you never clip"><input type="checkbox" id="srDspOn" checked> Studio Voice Polish</label>
+          <label class="sr-chk" title="Cuts low rumble, evens out your volume and holds down loud peaks"><input type="checkbox" id="srDspOn" checked> Studio Voice Polish</label>
           <label class="sr-chk"><input type="checkbox" id="srNsOn" checked> Noise Suppression</label>
         </div>
         <div class="sr-vu-wrap"><div class="sr-vu-bar" id="srVuBar"></div></div>
@@ -204,7 +221,7 @@
         <button type="button" class="sr-btn" id="srPauseBtn">⏸ Pause</button>
         <button type="button" class="sr-btn" id="srRetakeBtn" title="Drop a [RETAKE] cut marker for fast editing">↩ Redo Slide</button>
       </div>
-      <p class="sr-note">Captures only your 16:9 / 9:16 stage (with webcam &amp; 3D cards) + processed studio mic directly in Chrome/Edge — no OBS needed. Slide changes auto-stamp YouTube chapters.</p>
+      <p class="sr-note">In Chrome or Edge, pick <b>this tab</b> when asked: the video is then cropped to your slide (webcam and 3D cards included). Slide changes stamp YouTube chapters. This panel closes while you record; use the buttons in the top bar.</p>
     `;
     document.body.appendChild(drawer);
 
@@ -246,6 +263,7 @@
     const d = document.getElementById('srDrawer');
     if (d) d.classList.toggle('open', SR.open);
     if (SR.open) refreshDevices();
+    else if (!SR.recording) stopMic();
   }
   window.__srToggleDrawer = toggleDrawer;
 
@@ -288,6 +306,7 @@
         video: false,
       };
       SR.micStream = await navigator.mediaDevices.getUserMedia(constraints);
+      if (SR.micMuted) SR.micStream.getAudioTracks().forEach(t => { t.enabled = false; });
       rebuildAudioGraph();
       refreshDevices();
       const muteBtn = document.getElementById('srMuteBtn');
@@ -304,14 +323,16 @@
   function rebuildAudioGraph() {
     if (!SR.micStream) return;
     if (SR.vuRaf) cancelAnimationFrame(SR.vuRaf);
-    if (SR.audioCtx) { try { SR.audioCtx.close(); } catch (_) {} }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    const ctx = new AC();
+    // The recorder holds dest's track, so ctx and dest live until the mic is fully released
+    unwireAudio();
+    const ctx = SR.audioCtx || new AC();
     const src = ctx.createMediaStreamSource(SR.micStream);
-    const dest = ctx.createMediaStreamDestination();
+    const dest = SR.dspDest || ctx.createMediaStreamDestination();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 512;
+    SR.audioNodes = [src, analyser];
 
     if (SR.studioDsp) {
       // 1. 80Hz High-Pass Filter (cuts desk/AC rumble)
@@ -342,6 +363,7 @@
       lim.attack.value = 0.001;
       lim.release.value = 0.04;
 
+      SR.audioNodes.push(hpf, eq, comp, gain, lim);
       src.connect(hpf); hpf.connect(eq); eq.connect(comp); comp.connect(gain); gain.connect(lim);
       lim.connect(analyser); lim.connect(dest);
     } else {
@@ -380,12 +402,25 @@
     if (btn) btn.textContent = SR.micMuted ? '🔊 Unmute' : '🔇 Mute';
   }
 
+  function unwireAudio() {
+    SR.audioNodes.forEach(n => { try { n.disconnect(); } catch (_) {} });
+    SR.audioNodes = [];
+  }
+
   function stopMic() {
     if (SR.vuRaf) cancelAnimationFrame(SR.vuRaf);
     SR.vuRaf = 0;
     if (SR.micStream) { SR.micStream.getTracks().forEach(t => t.stop()); SR.micStream = null; }
-    if (SR.audioCtx) { try { SR.audioCtx.close(); } catch (_) {} SR.audioCtx = null; }
-    SR.analyser = null; SR.dspDest = null;
+    unwireAudio();
+    SR.analyser = null;
+    // Mid-recording the output stays (silent) so turning the mic back on is heard
+    if (!SR.recording) {
+      if (SR.audioCtx) { try { SR.audioCtx.close(); } catch (_) {} SR.audioCtx = null; }
+      if (SR.dspDest) SR.dspDest.stream.getTracks().forEach(t => t.stop());
+      SR.dspDest = null;
+    }
+    const muteBtn = document.getElementById('srMuteBtn');
+    if (muteBtn) muteBtn.style.display = 'none';
     const bar = document.getElementById('srVuBar');
     if (bar) bar.style.width = '0%';
   }
@@ -411,7 +446,7 @@
   function mountCamPip() {
     const stage = document.getElementById('slideStage');
     if (!stage || !SR.camStream) return;
-    let pip = document.getElementById('srCamPip');
+    let pip = SR.pip;
     if (!pip) {
       pip = document.createElement('div');
       pip.id = 'srCamPip';
@@ -419,9 +454,10 @@
       const v = document.createElement('video');
       v.autoplay = true; v.muted = true; v.playsInline = true;
       pip.appendChild(v);
-      stage.appendChild(pip);
       makeDraggable(pip, stage);
+      SR.pip = pip;
     }
+    if (pip.parentNode !== stage) stage.appendChild(pip);
     const vid = pip.querySelector('video');
     vid.srcObject = SR.camStream;
     vid.play().catch(() => {});
@@ -429,10 +465,13 @@
   }
 
   function syncCamPipClasses(resetDrag) {
-    const pip = document.getElementById('srCamPip');
+    const pip = SR.pip;
     if (!pip) return;
     pip.className = `sr-cam-pip shape-${SR.camShape} size-${SR.camSize} pos-${SR.camCorner}${SR.camMirror ? ' mirror' : ''}`;
-    if (resetDrag) { pip.style.left = ''; pip.style.top = ''; pip.style.right = ''; pip.style.bottom = ''; }
+    if (resetDrag) SR.camPos = null;
+    const at = SR.camPos;
+    pip.style.left = at ? (at.x * 100) + '%' : ''; pip.style.top = at ? (at.y * 100) + '%' : '';
+    pip.style.right = pip.style.bottom = at ? 'auto' : '';
   }
 
   function makeDraggable(el, box) {
@@ -450,22 +489,24 @@
       const br = box.getBoundingClientRect();
       const nx = Math.max(0, Math.min(br.width - el.offsetWidth, sl + (e.clientX - sx)));
       const ny = Math.max(0, Math.min(br.height - el.offsetHeight, st + (e.clientY - sy)));
-      el.style.left = nx + 'px'; el.style.top = ny + 'px';
-      el.style.right = 'auto'; el.style.bottom = 'auto';
+      SR.camPos = { x: nx / br.width, y: ny / br.height };
+      syncCamPipClasses();
     });
     el.addEventListener('pointerup', () => { dragging = false; });
+    el.addEventListener('pointercancel', () => { dragging = false; });
   }
 
   function stopCam() {
     if (SR.camStream) { SR.camStream.getTracks().forEach(t => t.stop()); SR.camStream = null; }
-    const pip = document.getElementById('srCamPip');
-    if (pip) pip.remove();
+    if (SR.pip) { SR.pip.remove(); SR.pip = null; }
   }
 
   // ---- Stage Recording (Region Capture CropTarget + Studio Mic DSP + MediaRecorder) ----
   function pickMime() {
     const candidates = [
-      ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'mp4'],
+      ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'mp4'],
+      ['video/mp4;codecs=avc1.4d0028,mp4a.40.2', 'mp4'],
+      ['video/mp4;codecs=avc1,mp4a.40.2', 'mp4'],
       ['video/webm;codecs=vp9,opus', 'webm'],
       ['video/webm;codecs=vp8,opus', 'webm'],
       ['video/webm', 'webm'],
@@ -503,6 +544,8 @@
       srToast('⚠️ Browser tab recording requires Chrome or Edge on desktop.');
       return;
     }
+    if (SR.recording) return;
+    if (!SR.saved && !window.confirm('Your last recording has not been downloaded. Recording again throws it away. Continue?')) return;
     if (SR.micEnabled && !SR.micStream) await startMic();
     if (SR.audioCtx && SR.audioCtx.state === 'suspended') await SR.audioCtx.resume().catch(() => {});
 
@@ -518,11 +561,13 @@
       // Crop strictly to #slideStage when Chromium Region Capture is available!
       const vTrack = disp.getVideoTracks()[0];
       const stageEl = document.getElementById('slideStage');
+      let cropped = false;
       if (stageEl && window.CropTarget && typeof window.CropTarget.fromElement === 'function' && vTrack && typeof vTrack.cropTo === 'function') {
         try {
           const target = await window.CropTarget.fromElement(stageEl);
           await vTrack.cropTo(target);
-        } catch (_) { /* Graceful fallback to full tab if user picked another window */ }
+          cropped = true;
+        } catch (_) { /* another window or screen was picked: it records uncropped, and says so below */ }
       }
 
       // Combine cropped stage video + Studio DSP mic audio
@@ -544,6 +589,7 @@
       const rec = new MediaRecorder(combined, opts);
       rec.ondataavailable = e => { if (e.data && e.data.size > 0) SR.chunks.push(e.data); };
       rec.onstop = onRecordingFinished;
+      rec.onerror = () => { srToast('⚠️ The recorder stopped with an error. Saving what it has.'); stopRecording(); };
       vTrack.onended = () => { if (SR.recording) stopRecording(); };
 
       SR.recorder = rec;
@@ -553,12 +599,11 @@
       SR.pausedAccumMs = 0;
       rec.start(1000);
 
+      toggleDrawer(false);
       logSlideChapter();
-      // Keep Webcam PiP mounted if slide re-renders clear #slideStage
       updateLiveUi();
       SR.timerId = setInterval(() => {
         logSlideChapter();
-        if (SR.camEnabled && !document.getElementById('srCamPip')) mountCamPip();
         const t = fmtTime(elapsedMs());
         const topTxt = document.getElementById('srTopTxt');
         if (topTxt) topTxt.textContent = SR.paused ? `PAUSED ${t}` : t;
@@ -566,9 +611,13 @@
         if (st) st.textContent = SR.paused ? `⏸ Recording paused at ${t}` : `🔴 Recording Stage · ${t} · ${SR.chapters.length} chapter${SR.chapters.length === 1 ? '' : 's'}`;
       }, 400);
 
-      srToast('🔴 Recording started! Advance slides normally — click Stop when finished.');
+      srToast(cropped ? '🔴 Recording the slide. Stop is in the top bar.' : '⚠️ Recording everything you shared, not just the slide. To crop to the slide, stop and pick this tab.');
     } catch (e) {
-      srToast('Recording canceled.');
+      if (SR.displayStream) { SR.displayStream.getTracks().forEach(t => t.stop()); SR.displayStream = null; }
+      SR.recording = false;
+      updateLiveUi();
+      stopMic();
+      srToast(e && e.name === 'NotAllowedError' ? 'Recording canceled.' : `⚠️ Could not start recording: ${(e && e.message) || e}`);
     }
   }
 
@@ -579,11 +628,13 @@
       SR.paused = true;
       SR.pauseAtMs = Date.now();
       document.getElementById('srPauseBtn').textContent = '▶ Resume';
+      document.getElementById('srTopPause').textContent = '▶';
     } else {
       SR.pausedAccumMs += Date.now() - SR.pauseAtMs;
       SR.recorder.resume();
       SR.paused = false;
       document.getElementById('srPauseBtn').textContent = '⏸ Pause';
+      document.getElementById('srTopPause').textContent = '⏸';
     }
   }
 
@@ -603,6 +654,9 @@
     SR.timerId = null;
     if (SR.recorder && SR.recorder.state !== 'inactive') SR.recorder.stop();
     if (SR.displayStream) { SR.displayStream.getTracks().forEach(t => t.stop()); SR.displayStream = null; }
+    stopMic();
+    document.getElementById('srPauseBtn').textContent = '⏸ Pause';
+    document.getElementById('srTopPause').textContent = '⏸';
     updateLiveUi();
   }
 
@@ -619,6 +673,8 @@
       mainBtn.textContent = SR.recording ? '⏹ Stop & Preview Video' : '🔴 Start Recording Stage';
     }
     if (liveBtns) liveBtns.style.display = SR.recording ? 'flex' : 'none';
+    const ctl = document.getElementById('srLiveCtl');
+    if (ctl) ctl.classList.toggle('on', SR.recording);
     if (st) st.style.display = SR.recording ? 'block' : 'none';
   }
 
@@ -641,6 +697,8 @@
     if (SR.lastBlobUrl) URL.revokeObjectURL(SR.lastBlobUrl);
     const blob = new Blob(SR.chunks, { type: SR.mimeType || 'video/webm' });
     SR.lastBlobUrl = URL.createObjectURL(blob);
+    SR.chunks = [];
+    SR.saved = false;
     const mb = (blob.size / (1024 * 1024)).toFixed(1);
     const chapTxt = buildChaptersText();
 
@@ -651,18 +709,26 @@
     bg.className = 'sr-modal-bg';
     bg.innerHTML = `
       <div class="sr-modal" role="dialog" aria-modal="true" aria-label="Recording Ready">
-        <h3><span>🎬 Recording Ready (${mb} MB · .${SR.lastExt})</span><button type="button" class="sr-x" onclick="document.getElementById('srExportModal').remove()">✕</button></h3>
+        <h3><span>🎬 Recording Ready (${mb} MB · .${SR.lastExt})</span><button type="button" class="sr-x" aria-label="Close" data-close>✕</button></h3>
         <video src="${SR.lastBlobUrl}" controls playsinline></video>
         <textarea class="sr-chap-box" id="srChapOut" readonly></textarea>
         <div class="sr-row" style="margin-top:12px;">
-          <a class="sr-cta" style="text-decoration:none;flex:1.4;" href="${SR.lastBlobUrl}" download="spellslinger-video-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.${SR.lastExt}">💾 Download Video (.${SR.lastExt})</a>
+          <a class="sr-cta" id="srDownload" style="text-decoration:none;flex:1.4;" href="${SR.lastBlobUrl}" download="spellslinger-video-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.${SR.lastExt}">💾 Download Video (.${SR.lastExt})</a>
           <button type="button" class="sr-btn" id="srCopyChapBtn">📋 Copy Chapters &amp; Cuts</button>
-          <button type="button" class="sr-btn" onclick="document.getElementById('srExportModal').remove()">Close</button>
+          <button type="button" class="sr-btn" data-close>Close</button>
         </div>
       </div>
     `;
     document.body.appendChild(bg);
     document.getElementById('srChapOut').value = chapTxt;
+    document.getElementById('srDownload').onclick = () => { SR.saved = true; };
+    bg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => {
+      if (!SR.saved && !window.confirm('Close without downloading? This recording will be lost.')) return;
+      SR.saved = true;
+      bg.remove();
+      URL.revokeObjectURL(SR.lastBlobUrl);
+      SR.lastBlobUrl = '';
+    });
     document.getElementById('srCopyChapBtn').onclick = () => {
       navigator.clipboard.writeText(chapTxt).then(() => srToast('✅ Copied YouTube chapters & retake cut markers!'));
     };
@@ -681,6 +747,10 @@
   function boot() {
     injectStyles();
     mountUI();
+    // Slide changes replace the stage's contents, which drops the webcam box: put it straight back
+    const stage = document.getElementById('slideStage');
+    if (stage) new MutationObserver(() => { if (SR.camStream && SR.pip && SR.pip.parentNode !== stage) mountCamPip(); }).observe(stage, { childList: true });
+    window.addEventListener('beforeunload', e => { if (SR.recording || !SR.saved) { e.preventDefault(); e.returnValue = ''; } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

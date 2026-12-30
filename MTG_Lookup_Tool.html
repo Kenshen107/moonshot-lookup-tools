@@ -4103,7 +4103,15 @@
         #qlBuy.qlb-customer-view #qlbCsvBtn,
         #qlBuy.qlb-customer-view #qlbFullCsvBtn,
         #qlBuy.qlb-customer-view .qlb-row-btns,
+        #qlBuy.qlb-customer-view .qlb-case-note,
+        #qlBuy.qlb-customer-view #qlbUndo,
+        #qlBuy.qlb-customer-view .qlb-actions,
+        #qlBuy.qlb-customer-view .qlb-quote-note,
+        #qlBuy.qlb-customer-view .qlb-cart .qlb-add-grid,
+        #qlBuy.qlb-customer-view .qlb-rate-col,
         #qlBuy.qlb-customer-view .buylist-pct { display: none !important; }
+        #qlBuy.qlb-customer-view .qlb-cond-sel:disabled { appearance: none; border-color: transparent; background: transparent; opacity: 1; cursor: default; }
+        .qlb-cond-was { font-size: 0.72rem; color: var(--color-warning); white-space: nowrap; }
         #qlBuy.qlb-customer-view .qlb-offer-card.credit .qlb-offer-amt { font-size: 2.35rem; }
         .qlb-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; margin: 16px 0 10px; }
         .qlb-form label { display: block; color: var(--text-secondary); text-transform: uppercase; font-size: 0.8em; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 5px; }
@@ -25268,14 +25276,15 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             const priceCells = r.custom
                 ? `<td colspan="2" class="num qlb-each">each $<input type="number" class="qlb-mini qlb-mini-price" min="0" step="0.01" value="${r.price != null ? qlbEsc(r.price) : ''}" aria-label="Value of one ${qlbEsc(r.name)}" onchange="qlbSetCustom(${i}, 'price', this.value)"></td>`
                 : `<td class="num">${pc(r.market, 'market')}</td><td class="num">${pc(r.low, 'low')}</td>`;
+            const custOn = document.getElementById('qlBuy')?.classList.contains('qlb-customer-view');
             return `<tr id="qlbRow-${i}" class="${r.pct != null || r.hotlist ? 'buylist-own-rate' : ''}${r.custom ? ' qlb-custom' : ''}">
                 <td class="num">${qlbEsc(r.num)}</td><td class="num">${qtyCell}</td>
                 <td class="qlb-name">${qlbEsc(r.name)}${qlbCaseTag(r, i)}${r.slab ? ' <span class="qlb-tag qlb-tag-slab">🔖 graded slab</span>' : r.custom ? ' <span class="qlb-tag">added by hand</span>' : ''}${r.slab && qlbSlabSub(r) ? `<div class="qlb-slab-sub">${qlbEsc(qlbSlabSub(r))}</div>` : ''}</td><td>${qlbEsc(r.set)}</td>
-                <td>${r.slab ? `<span class="qlb-cond slab" title="${qlbEsc(QLB_CONDS[r.cond] || r.cond)}">${qlbEsc(r.cond)}</span>` : r.cond ? `<select class="qlb-cond-sel${r.cond !== 'NM' && r.cond !== 'Sealed' ? ' worn' : ''}" aria-label="Condition for ${qlbEsc(r.name)}" onchange="qlbSetCond(${i}, this.value)">${['NM','LP','MP','HP','DMG','Sealed'].map(c => `<option value="${c}"${r.cond === c ? ' selected' : ''}>${c}</option>`).join('')}</select>` : ''}</td>
+                <td>${r.slab ? `<span class="qlb-cond slab" title="${qlbEsc(QLB_CONDS[r.cond] || r.cond)}">${qlbEsc(r.cond)}</span>` : r.cond ? `<select class="qlb-cond-sel${r.cond !== 'NM' && r.cond !== 'Sealed' ? ' worn' : ''}" aria-label="Condition for ${qlbEsc(r.name)}" onchange="qlbSetCond(${i}, this.value)"${custOn ? ' disabled' : ''}>${[...new Set(['NM','LP','MP','HP','DMG','Sealed', r.cond])].map(c => `<option value="${c}"${r.cond === c ? ' selected' : ''}>${c}</option>`).join('')}</select>${r.condWas != null && !r.custom ? `<div class="qlb-cond-was">price is for ${qlbEsc(r.condWas)}</div>` : ''}` : ''}</td>
                 <td class="${/foil|etched/i.test(r.printing) ? 'qlb-foil' : ''}">${/etched/i.test(r.printing) ? `<span class="qlb-foil-pill">💎 ${qlbEsc(r.printing)}</span>` : /foil/i.test(r.printing) ? `<span class="qlb-foil-pill">✨ ${qlbEsc(r.printing)}</span>` : qlbEsc(r.printing)}</td><td>${qlbEsc(r.lang)}</td>
                 ${priceCells}
                 <td class="num" id="qlbVal-${i}">${l.unit == null ? '<span class="qlb-other">no price</span>' : qlbMoney(l.value)}</td>
-                <td><input type="number" class="buylist-pct" min="0" max="200" step="1" value="${r.pct != null ? qlbEsc(r.pct) : ''}" placeholder="${qlbEsc(QLB.cashPct)}" aria-label="Percentage for ${qlbEsc(r.name)} (blank uses ${qlbEsc(QLB.cashPct)}%)" oninput="qlbSetPct(${i}, this.value)"></td>
+                <td class="qlb-rate-col"><input type="number" class="buylist-pct" min="0" max="200" step="1" value="${r.pct != null ? qlbEsc(r.pct) : ''}" placeholder="${qlbEsc(QLB.cashPct)}" aria-label="Percentage for ${qlbEsc(r.name)} (blank uses ${qlbEsc(QLB.cashPct)}%)" oninput="qlbSetPct(${i}, this.value)"></td>
                 <td class="num buylist-cash-val" id="qlbCash-${i}">${qlbMoney(l.cash)}</td>
                 <td class="num buylist-credit-val" id="qlbCredit-${i}">${qlbMoney(l.credit)}</td>
                 <td class="qlb-row-btns"><button type="button" class="qlb-maybe-btn" title="${r.maybe ? 'Move this card back into the buy' : 'Not sure yet? Put it in the Maybe pile. It stays out of the totals until you move it back.'}" onclick="qlbToggleMaybe(${i})">${r.maybe ? '↩ Back to buy' : '🤔 Maybe'}</button><button type="button" class="buylist-remove-btn" title="Remove this item (Undo can bring it back)" onclick="qlbRemove(${i})">✕</button></td></tr>`;
@@ -25283,7 +25292,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         const firm = [], maybe = [];
         QLB.rows.forEach((r, i) => (r.maybe ? maybe : firm).push(rowHTML(r, i)));
         const rowsHTML = firm.join('') || `<tr><td colspan="14" class="qlb-empty-row">Every item is in Maybe below.</td></tr>`;
-        const head = `<thead><tr><th class="num">#</th><th class="num">Qty</th><th>Item</th><th>Set / type</th><th>Cond.</th><th>Printing</th><th>Lang.</th><th class="num">Market</th><th class="num">Low Price</th><th class="num">Value</th><th title="The % of value paid for this card. Blank uses the cash payout % above.">Rate %</th><th class="num">Cash</th><th class="num">Store credit</th><th></th></tr></thead>`;
+        const head = `<thead><tr><th class="num">#</th><th class="num">Qty</th><th>Item</th><th>Set / type</th><th>Cond.</th><th>Printing</th><th>Lang.</th><th class="num">Market</th><th class="num">Low Price</th><th class="num">Value</th><th class="qlb-rate-col" title="The % of value paid for this card. Blank uses the cash payout % above.">Rate %</th><th class="num">Cash</th><th class="num">Store credit</th><th></th></tr></thead>`;
         const maybeHTML = maybe.length ? `
             <div class="qlb-maybe">
                 <h3>🤔 Maybe pile <span class="qlb-maybe-sub">Not bought, and not in the totals above. Tap ↩ Back to buy to move a card into the buy.</span></h3>
@@ -25358,23 +25367,31 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             </div>${QLB.quote ? '<p class="qlb-quote-note">A quote prints the same prices and offer for the customer to take home, with no signature lines and a note that it is for reference only and prices can change on a later visit. Nothing is bought.</p>' : ''}`;
         qlbRenderPay(t);
     }
+    // Changing the condition does not reprice a line: the Market and Low prices are the printout's, for the condition it was listed in.
+    // So the old condition's SKU is left off the export, the row says whose price it shows, and going back restores both.
+    function qlbApplyCond(r, cond) {
+        if (r.condWas == null) { r.condWas = r.cond; r.skuWas = r.sku || ''; r.hotWas = !!r.hotlist; }
+        r.cond = cond;
+        const back = cond === r.condWas;
+        r.sku = back ? r.skuWas : '';
+        r.hotlist = back ? r.hotWas : cond === 'NM' && r.hotlist;
+        if (back) { delete r.condWas; delete r.skuWas; delete r.hotWas; }
+    }
     function qlbSetCond(i, cond) {
-        if (!QLB.rows[i]) return;
-        QLB.rows[i].cond = cond;
-        if (cond !== 'NM') QLB.rows[i].hotlist = false;
+        const r = QLB.rows[i];
+        if (!r || r.cond === cond) return;
+        qlbSnap('condition change');
+        qlbApplyCond(r, cond);
         qlbSave();
         qlbRender();
     }
     function qlbSetAllCond(cond) {
-        let changed = 0;
-        QLB.rows.forEach(r => {
-            if (!r.maybe && !r.slab && r.cond !== 'Sealed') {
-                r.cond = cond;
-                if (cond !== 'NM') r.hotlist = false;
-                changed++;
-            }
-        });
-        if (changed) { qlbSave(); qlbRender(); }
+        const rows = QLB.rows.filter(r => !r.maybe && !r.slab && r.cond && r.cond !== 'Sealed' && r.cond !== cond);
+        if (!rows.length) return;
+        qlbSnap('set all ' + cond);
+        rows.forEach(r => qlbApplyCond(r, cond));
+        qlbSave();
+        qlbRender();
     }
     function qlbToggleCustomerView() {
         const el = document.getElementById('qlBuy');
@@ -25578,30 +25595,6 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         qlbSave();
         const el = document.getElementById('qlbSplit'); if (el) qlbSetHTML(el, '');
         qlbRenderPay(t);
-    }
-    function qlbSetCond(i, cond) {
-        if (!QLB.rows[i]) return;
-        QLB.rows[i].cond = cond;
-        if (cond !== 'NM') QLB.rows[i].hotlist = false;
-        qlbSave();
-        qlbRender();
-    }
-    function qlbSetAllCond(cond) {
-        let changed = 0;
-        QLB.rows.forEach(r => {
-            if (!r.maybe && !r.slab && r.cond !== 'Sealed') {
-                r.cond = cond;
-                if (cond !== 'NM') r.hotlist = false;
-                changed++;
-            }
-        });
-        if (changed) { qlbSave(); qlbRender(); }
-    }
-    function qlbToggleCustomerView() {
-        const el = document.getElementById('qlBuy');
-        if (!el) return;
-        el.classList.toggle('qlb-customer-view');
-        qlbRender();
     }
     // ---- Items added by hand (sealed product, accessories...) ----
     function qlbAddCustom() {
