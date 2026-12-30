@@ -78,7 +78,7 @@ Older plans and histories are in `docs/spellslinger-*.md`.
 - **Beginner Guides:** the Magic prerelease card shares its saved edits and default text with the MTG tool (`mtgPrereleaseCardHTML`, `prDeckCardV3`): change both.
 - **Printed handouts:** keep Wizards' full Fan Content Policy notice (and Riot's exact notice for Riftbound), no logos, card art or set symbols, never "official", free.
 - **Public repo:** no store merchandising notes (Case Map), no real store layouts in the Shelf Planner or Drawer Map seed data.
-- **Update by hand:** Format Rules dates and Standard sets (`FORMATS_AS_OF`), Brackets (`BRACKET_INFO`, `GAME_CHANGER_GROUPS`, history), holiday date tables before 2031, Pokémon set codes and product counts, `DS_SLEEVES`.
+- **Update by hand:** Format Rules dates and Standard sets (`FORMATS_AS_OF`), Brackets (`BRACKET_INFO`, `GAME_CHANGER_GROUPS`, `FAST_MANA_GAME_CHANGERS`, history, and the game's copy in `04n-deck-health.js`), holiday date tables before 2031, Pokémon set codes and product counts, `DS_SLEEVES`.
 
 ## Prerelease upkeep (a monthly routine reads this)
 
@@ -138,7 +138,7 @@ Holidays on lunar or lunisolar calendars use `HOLIDAY_DATE_TABLES`, which covers
 
 Files: `Spellslinger_Duels.html` (markup and the script list, order matters) plus plain scripts and `styles.css` in `spellslinger/`. No modules, names are shared between files. Card wordings go in `spellslinger/rules/<pack>.js` (`registerRules` / whole-line `clx` readers, first match wins, `RULE_PACK_ORDER`), their engine code in a matching `15*.js` file, and a test in `tests/suites/`. It stands alone: no links to the other tools, no Moonshot branding.
 
-- **Tests:** `python3 tests/run_all.py` before every commit that touches the game. `--cards` after any card-reader or rules-pack change, `--games` after big AI or engine changes. See `tests/README.md`.
+- **Tests (owner, 2026-12-30: run only what is relevant to what changed):** before every commit run `python3 tests/run_all.py --changed` (`--dry` lists what it picked). It chooses by area (`AREAS` in `run_all.py`): card tests only for card reading or card behavior (`02*`, `rules/`, `14*`, `15*`), the lookup tool's `tests/mtg_*.js` only for `MTG_Lookup_Tool.html`, nothing for docs. Don't add `--cards`, `--games` or the full set on top unless the change calls for it (a big engine rewrite) or the owner asks. A new area of files gets a row in `AREAS`. See `tests/README.md`.
 - **Card rounds:** the Automated count never goes down. `node tests/card_status.js "Card"` shows unread lines. After a round update `CARD_COVERAGE`, re-save the coverage and rules baselines (`--update`), rerun `python3 tests/precon_audit.py` and `node tests/precon_audit.js --write`, and after adding cards rerun `python3 tests/dry_ids.py` (`DRY_CMD`). A change meant to alter 2-player play needs a new `tests/baseline_lab2p.json`.
 - **New deck:** the list in `tests/decks/<name>.txt` or a `VERIFIED_DECKS` entry, and it passes `node tests/check.js`. Changing the verified list changes which deck the weekly challenge picks.
 - **Randomness:** never `Math.random` for a game rule; use `grand()` / `rand()` / `shuffle()`, or online games and replays break.

@@ -11,6 +11,8 @@ const ABOUT_FEATURES = [
     ['📖 Rules built in', 'Search the official Comprehensive Rules, tap a keyword for its rules wording, and see the rule number in the game log. Every 3 or 4 player game can be copied or exported from Game records.']
 ];
 const ABOUT_LOG = [
+    ['Dec 30 (deck health and smarter pods)', ['Deck Lab and Deck Tech now set the land target by your curve, colors and commander, count tapped lands, and point out slow ramp, few instant-speed cards and removal that one card can shut off. Studio\'s ratio slide does the land target and tapped lands too.', 'In pods, computer players now see card-draw and mana engines as threats and remove them, watch a few run-away commanders, notice a full hand, and take a commander-damage kill.']],
+    ['Dec 30 (Creator Studio)', ['Popped-out cards in the Creator Studio now show in 3D.', 'Creator Studio card notes point out more: gifts and shared draws, once-a-turn limits, end-step sacrifices, how many of a card type your deck runs, when ramp lands your commander early, and little-played cards.']],
     ['Dec 29 (slide transitions)', ['Creator Studio slides now blend into each other, with new transitions: Deal, Portal, Mana wipe, Shatter, Burn away, Vortex, Card storm and Tap.', 'Two-sided cards in the Studio now switch sides on a click, not on hover.']],
     ['Dec 29 (tier lists and Shorts)', ['The Creator Studio has its own tier list builder, a Top 10 countdown, rating stamps, an end screen, a section progress bar, zoom to card text, a name banner and a vertical 9:16 layout for Shorts.']],
     ['Dec 29 (thumbnail maker)', ['The Creator Studio thumbnail maker is rebuilt: ten Magic templates, drag the words and cards, see it at phone size, pick other card art and download up to 4K.']],

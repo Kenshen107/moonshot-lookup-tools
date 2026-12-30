@@ -91,6 +91,9 @@ const TALK = {
     },
     noMoreDeals: { _: ["No more deals with you, {foe}. Twice is enough.", "I'm done making promises with you, {foe}."], greg: ["I tried, {foe}. I really tried."] },
     // ---- The table ----
+    deflect: {
+        _: ["Me? Cards in hand, {foe}: {n}. Just saying.", "I'm not the problem here. Count the cards: {foe}, {n}.", "Swing at me if you like. Somebody else at this table is holding {n} cards."]
+    },
     archenemy: {
         _: ["{foe} is getting out of hand. Somebody has to deal with that.", "Everybody, look at {foe}'s board.", "{foe} is winning this and we all know it.", "Let's slow {foe} down together."],
         marcus: ["{foe} is the threat. The math is not close."], greg: ["{foe}, nothing personal, but you're the big guy."], sam: ["{foe}! Everyone get {foe}!"],

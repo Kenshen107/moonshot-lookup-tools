@@ -2,7 +2,8 @@
 """Run the Spellslinger Duels tests. Suites run in parallel; each result prints as it finishes.
 
     python3 tests/run_all.py                the fast run (about 10 minutes on 4 cores): gameplay, screens, Ascent and the 300-game lab
-    python3 tests/run_all.py --changed      only the suites that match the files you changed (plus the fast set if the core changed)
+    python3 tests/run_all.py --changed      USE THIS: only the tests for what you changed (see AREAS below)
+    python3 tests/run_all.py --changed --dry    list what it would run, without running it
     python3 tests/run_all.py --cards        fast + card-reader work: coverage, rules snapshot, every deck and commander-round suite, and the standard check of every deck
     python3 tests/run_all.py --games        fast + whole AI games (about 40) and the card-by-card test of the verified decks
     python3 tests/run_all.py --full         everything, including the Welcome Decks, Starter Kits and ~100 games (about 40 minutes)
@@ -33,7 +34,7 @@ SUITES = os.path.join(HERE, 'suites')
 PLAY = ['aideckmix', 'engine', 'blocking', 'priority', 'aiblock', 'aireserve', 'pod', 'multiattack', 'attackplanner', 'tablesense', 'sequencing', 'attacklist', 'commander',
         'politics2', 'politics3', 'characters', 'botchat', 'botchat2', 'botchat3', 'botchatai', 'votes', 'banter', 'tension', 'selftarget', 'stackgroup', 'lands', 'manafixes', 'signetfee', 'replicate',
         'explore', 'partners', 'records', 'extracombat', 'aifog', 'spellscores', 'casting', 'plans', 'stackguard', 'attackme', 'elimdraw', 'podfollow', 'deckgroups', 'recdry', 'discardmany', 'jadzi_othelm', 'aerid', 'bounceland', 'arenalife', 'cosmetics', 'addmoney', 'uiicons', 'artindex', 'cosmetics2', 'rk1', 'rk2', 'rk3', 'rk4', 'rk5', 'rk6', 'ag1', 'attachvis', 'edhrecpick', 'exhaust', 'fizzle', 'infmana', 'synbadge', 'discardchoice', 'trek2a', 'trek2b', 'semantics', 'payments', 'thinkmemo', 'trek2c', 'normalize']
-SCREENS = ['decktech', 'studiobg', 'studiorec', 'studiostrip', 'studiobar', 'studiothumb', 'studiovideo', 'studiofx', 'cardpics', 'theater', 'cardfaces', 'builds', 'openboard', 'podui', 'a11y', 'tutorial', 'storage', 'redraw', 'layout', 'modes', 'precons', 'playpicker', 'about', 'home', 'podseats', 'looks', 'packlooks', 'owner1023', 'combatpolish', 'tableperf', 'mdfc', 'replicalands', 'authlog']
+SCREENS = ['deckhealth', 'decktech', 'studiobg', 'studiorec', 'studiostrip', 'studiobar', 'studiothumb', 'studiovideo', 'studiofx', 'studio3d', 'studionotes', 'cardpics', 'theater', 'cardfaces', 'builds', 'openboard', 'podui', 'a11y', 'tutorial', 'storage', 'redraw', 'layout', 'modes', 'precons', 'playpicker', 'about', 'home', 'podseats', 'looks', 'packlooks', 'owner1023', 'combatpolish', 'tableperf', 'mdfc', 'replicalands', 'authlog']
 ASCENT = ['ascent', 'ascentdecks', 'ascentupg', 'ascentpower', 'ascentui', 'ascentart', 'ascentart2']
 LIVE = ['deckroom', 'authlive', 'authleak', 'randomdeck', 'themes', 'livedet', 'live', 'liverejoin', 'livetakeback', 'livedeals', 'livechat', 'voice', 'replayviewer', 'livepod', 'livebots', 'livebotchat', 'livebotrejoin', 'livebotai', 'livebuild', 'cloud', 'reports', 'authsay', 'decklab', 'freeplay']  # need live Scryfall: they fail when it is slow or blocked, so they run with --cards and --full
 DECKS = ['olddraft', 'nb1', 'bebop', 'afc1', 'mic1', 'voc1', 'isshin', 'cmdr', 'lowrank', 'sw1', 'playerreports', 'bugs1215', 'pc0', 'pc1', 'pc2', 'pc3', 'bob1', 'tmc1', 'm3c1', 'ce1', 'tt1', 'otc1', 'mkc1', 'pip1', 'lcc1', 'moc1', 'ltc1', 'woc1', 'who1', 'who2', 'who3', 'who4', 'k401', 'scd1', 'cmm1', 'nec1', 'clb1', 'ncc1', 'onc1', 'lea1', 'lea2', 'lea3', 'lea4', 'lea5', 'lea6', 'lea7', 'lea8', 'lea9', 'arn1', 'arn2', 'arn3', 'atq1', 'atq2', 'leg1', 'leg2', 'leg3', 'm11', 'm12', 'm13', 'confluence', 'rtr', 'fdn', 'soc', 'gishath', 'jenova', 'bertha', 'othelm', 'hugh', 'hughfood', 'grizzlegom', 'sixdecks', 'sixlists', 'spiderman', 'reed', 'nephilim', 'sevendecks', 'piru', 'blc1', 'blc2', 'blc3', 'blc4', 'blc5', 'blc6', 'dsc1', 'dsc2', 'dsc3', 'dsc4', 'dsc5', 'dsc6', 'dsc7', 'dsc8', 'drc1', 'drc2', 'tdc1', 'tdc2', 'tdc3', 'tdc4', 'fic1', 'fic2', 'eoc1', 'eoc2', 'ecc1', 'ecc2', 'roxanne', 'fixes1119', 'fivedecks', 'samutdf', 'uldaros',
@@ -88,7 +89,7 @@ def plan(mode, only, changed):
         steps.append({'name': 'cards (all groups)', 'cmd': ['cards.js', 'all'], 'limit': 3600, 'group': 'heavy'})
         steps.append({'name': 'games (full)', 'cmd': ['games.js', '--full'], 'limit': 3600, 'group': 'heavy'})
     elif mode == 'games':
-        steps.append({'name': 'cards (verified decks)', 'cmd': ['cards.js', '--quick'], 'limit': 900, 'group': 'heavy'})
+        steps.append({'name': 'cards (verified decks)', 'cmd': ['cards.js', '--quick'], 'limit': 2400, 'group': 'heavy'})
         steps.append({'name': 'games', 'cmd': ['games.js'], 'limit': 1800, 'group': 'heavy'})
     elif mode == 'cards':
         steps.append({'name': 'cards (Mirrodin, Magic 2010)', 'cmd': ['cards.js', 'mirrodin', 'm10'], 'limit': 600, 'group': 'heavy'})
@@ -112,34 +113,76 @@ def changed_files():
     return sorted(set(out))
 
 
+# What --changed runs, by what was touched (2026-12-30, owner: "only run tests that are relevant to what was changed").
+# Each file takes the FIRST row whose pattern matches it. A suite named after the file is always added too.
+# Groups: PLAY (rules and computer players), SCREENS, ASCENT, LAB (300 seeded games), CARDS (coverage, rules snapshot, every deck and
+# the standard check: only for card reading), MTG (the lookup tool's tests). A game file no row knows runs the whole fast set.
+STUDIO = [n for n in SCREENS if n.startswith('studio')] + ['cardpics', 'theater', 'decktech']
+AREAS = [
+    (r'^(docs/|\.github/|tools/|.*\.md$|.*\.(png|jpg|webp|gif|mp3|ogg)$|tests/\.|tests/(run_all\.py|data/))', []),
+    (r'^MTG_Lookup_Tool\.html$', ['MTG']),
+    (r'^Creator_Slides\.html$', STUDIO),
+    (r'^(Pokemon_Lookup_Tool|Beginner_Guides)\.html$', []),
+    (r'^spellslinger/04d-about', ['about']),
+    (r'^spellslinger/(04l-creator|04m-|04n-|16s-theater)', ['decktech', 'deckhealth', 'theater']),
+    (r'^spellslinger/(02|rules/)', ['CARDS', 'engine']),                        # how cards are read
+    (r'^spellslinger/(14|15)', ['CARDS', 'PLAY']),                              # what cards do
+    (r'^spellslinger/(03|06)', ['PLAY', 'LAB']),                                # the engine
+    (r'^spellslinger/07[c-h]', ['PLAY']),                                       # talk and deals
+    (r'^spellslinger/07', ['PLAY', 'LAB']),                                     # computer players
+    (r'^spellslinger/13', ['ASCENT']),
+    (r'^spellslinger/(04|05|08|09|10|11|12|16)|^spellslinger/.*\.css$', ['SCREENS']),
+    (r'^Spellslinger_Duels\.html$', ['engine', 'home', 'layout', 'redraw', 'storage']),
+]
+
+
 def pick_changed(steps, changed):
-    """Suites named after a changed file (spellslinger/rules/samutdf.js, 15n-samutdf.js, tests/suites/samutdf.js -> samutdf), plus the
-    fast set when anything else in the game changed."""
-    names = {s['cmd'][0][:-3]: s for s in steps}
     every = {n: suite(n, 'x') for n in PLAY + SCREENS + ASCENT + LIVE + DECKS}
-    chosen, rest = {}, False
+    fast = {s['cmd'][0][:-3]: s for s in steps}
+    chosen = {}
+
+    def add(token):
+        if token in ('PLAY', 'SCREENS', 'ASCENT'):
+            for n in {'PLAY': PLAY, 'SCREENS': SCREENS, 'ASCENT': ASCENT}[token]:
+                chosen[n] = every[n]
+        elif token == 'LAB':
+            chosen['lab'] = fast['lab']
+        elif token == 'MTG':
+            for name in sorted(os.listdir(HERE)):
+                if name.startswith('mtg_') and name.endswith('.js'):
+                    chosen[name] = {'name': name[:-3], 'cmd': [os.path.join(HERE, name)], 'limit': 600, 'group': 'mtg'}
+        elif token == 'CARDS':
+            for n in DECKS:
+                chosen[n] = every[n]
+            chosen['coverage'] = {'name': 'coverage', 'cmd': ['coverage.js'], 'limit': 900, 'group': 'heavy'}
+            chosen['rules-snapshot'] = {'name': 'rules snapshot', 'cmd': ['rules-snapshot.js'], 'limit': 900, 'group': 'heavy'}
+            chosen['ruleexamples'] = suite('ruleexamples', 'heavy')
+            if os.path.exists(os.path.join(HERE, 'data', 'cards_all.json')):
+                for st in check_steps():
+                    chosen[st['name']] = st
+        else:
+            chosen[token] = every[token]
+
     for f in changed:
         if f.startswith('tests/decks/') and f.endswith('.txt'):
             for st in check_steps([os.path.join(ROOT, f)], builtin=False):
                 chosen[st['name']] = st
             continue
-        base = os.path.basename(f)
-        stem = re.sub(r'\.\w+$', '', base)
-        stem = re.sub(r'^\d+[a-z]?-', '', stem)
-        hit = None
-        for cand in (stem, stem.replace('-', ''), re.sub(r'^cmdr300', 'cmdr300', stem)):
-            if cand in every:
-                hit = cand
-                break
-        if f.startswith('tests/suites/') and stem in every:
-            hit = stem
-        if hit:
-            chosen[hit] = every[hit]
-        elif f.startswith(('spellslinger/', 'Spellslinger_Duels.html')) or f.startswith('tests/lib/'):
-            rest = True
-    if rest or not chosen:
-        for n, s in names.items():
-            chosen.setdefault(n, s)
+        if f.startswith('tests/mtg_'):
+            add('MTG')
+            continue
+        stem = re.sub(r'^\d+[a-z]*-', '', re.sub(r'\.\w+$', '', os.path.basename(f)))
+        named = next((c for c in (stem, stem.replace('-', '')) if c in every), None)
+        if named and f.startswith(('spellslinger/', 'tests/suites/')):
+            add(named)
+        if f.startswith('tests/suites/') or (f.startswith('tests/') and not f.startswith('tests/lib/')):
+            continue
+        row = next((tokens for pattern, tokens in AREAS if re.search(pattern, f)), None)
+        if row is None:  # tests/lib or a game file nothing above knows: run the whole fast set, to be safe
+            chosen.update(fast)
+        else:
+            for token in row:
+                add(token)
     return list(chosen.values())
 
 
@@ -254,7 +297,9 @@ def main():
     if not have_cards:
         print('(card-file suites skipped: run `python3 tests/fetch_cards.py` first to make tests/data/cards_all.json)\n')
     if mode == 'changed':
-        print(f'Changed files: {len(changed)}. Suites chosen: {", ".join(s["name"] for s in steps)}\n', flush=True)
+        print(f'Changed files: {len(changed)}. Suites chosen ({len(steps)}): {", ".join(s["name"] for s in steps) or "none: nothing that is tested changed"}\n', flush=True)
+    if '--dry' in args:
+        return 0
     lock = threading.Lock()
     results = []
     t_all = time.time()

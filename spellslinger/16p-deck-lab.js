@@ -910,6 +910,11 @@
         const audit = analyzeRoles(d);
         const sig = deckSig(d);
         const t = LAB.tuneRes && LAB.tuneSig === sig ? LAB.tuneRes : null;
+        const health = d.format === 'commander' ? dhHealth(Object.entries(d.cards || {}).map(([id, n]) => ({ c: CARDS.get(id), n })).filter(x => x.c && x.n > 0), [d.commander, d.commander2].map(id => id && CARDS.get(id)).filter(Boolean)) : null;
+        const healthHTML = health ? `<div class="dl-gaps dl-health"><h4>🩺 Deck health</h4>
+            <div class="dl-gap">Lands <strong>${health.lands.total}</strong> (aim ${health.target.min}–${health.target.max} for ${esc(health.target.why)}) · tapped-land score <strong>${health.tapped}</strong> · early ramp <strong>${health.rampEarly}</strong> of ${health.rampAll} · instant speed <strong>${health.instant}</strong></div>
+            <div class="dl-gap">🎲 Rule 0: ${esc(health.bracket.say)}</div>
+            ${health.tips.map(x => `<div class="dl-gap">⚠ ${esc(x)}</div>`).join('')}</div>` : '';
         const roleRows = audit.roles.map(r => {
             const pct = Math.min(100, Math.round((r.count / Math.max(1, r.max)) * 100));
             const badge = r.status === 'low' ? '⚠ Low' : r.status === 'high' ? 'ℹ Heavy' : '✓ Good';
@@ -939,6 +944,7 @@
         </div>` : `<div class="dl-tip" style="margin-top:8px;">✅ <strong>Your basic land split is already optimal!</strong> (${t.cols.map(k => `${t.curBasics[k]} ${typeof BASIC_FOR !== 'undefined' ? BASIC_FOR[k] : COL_NAME[k]}`).join(' · ')} — ${t.baseStress.colorScrewPct}% color-screw across 150 seeds.)</div>`) : '';
 
         return `
+            ${healthHTML}
             <div class="dl-roles-grid">${roleRows}</div>
             ${audit.gaps.length ? `<div class="dl-gaps"><h4>🔎 Engine Role Callouts</h4>${audit.gaps.map(g => `<div class="dl-gap">${g}</div>`).join('')}</div>` : '<div class="dl-tip">✅ <strong>Well-balanced deck roles!</strong> Every core category hits its format target.</div>'}
             <div class="dl-tuner-box">
