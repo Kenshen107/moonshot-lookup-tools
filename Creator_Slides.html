@@ -2609,7 +2609,97 @@ function cardNoteFacts(sc) {
 }
 const noteKind = w => !w || /^(white|blue|black|red|green|colorless|multicolored|monocolored|legendary|nonlegendary|token|nontoken|artifact|enchantment|attacking|blocking|tapped|untapped|other|and|snow|face-down|modified|historic)$/.test(w) || /^non/.test(w) ? w : w[0].toUpperCase() + w.slice(1);
 const NOTE_LIST = s => s.replace(/\s+/g, ' ').trim();
-function cardNotes(sc) {
+// ---- Rate notes: what the mana buys (2026-12-30, owner: vanilla cards still have talking points) ----
+// The middle and the 95th-percentile power and toughness of creatures at each mana value, counted from Scryfall's Commander-legal
+// creatures (X costs and two-faced cards left out). Index = mana value, the last row is 9 and up: [power, high power, toughness, high toughness].
+const NOTE_PAR = [[0, 1, 1, 3], [1, 2, 1, 3], [2, 3, 2, 3], [2, 4, 2, 4], [3, 5, 3, 5], [3, 6, 4, 6], [4, 6, 5, 7], [5, 8, 5, 8], [6, 9, 6, 9], [8, 12, 8, 12]];
+const NOTE_COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+function rateNotes(sc, f, cmdName) {
+  const rate = [], fit = [], con = [], t = f.t, N = f.cmc;
+  const raw = String(sc.oracle || sc.text || '').split(/\n\/\/\n/)[0].replace(/\([^)]*\)/g, '').trim();
+  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  if (f.land) return { rate, fit, con };
+  const isCmd = !!cmdName && sc.name === cmdName, legend = /\blegendary\b/.test(f.type);
+  // --- A creature's stat line against its price ---
+  if (f.creature && f.cost && !f.x && Number.isFinite(f.pow) && Number.isFinite(f.tou)) {
+    const p = f.pow, u = f.tou, par = NOTE_PAR[Math.min(9, Math.max(0, Math.round(N)))], vanilla = !raw, evades = ['trample', 'flying', 'menace', 'fear', 'intimidate', 'shadow', 'skulk', 'horsemanship'].some(k => f.kw.has(k)) || /can't be blocked/.test(t);
+    const line = `${p}/${u} for ${N} mana`, usual = `The middle ${N}-mana creature is about ${par[0]}/${par[2]}`;
+    if (p > par[1]) rate.push(`${line}: far more power than the price usually buys. ${usual}, and fewer than 1 in 20 have more than ${par[1]} power.`);
+    else if (u > par[3]) rate.push(`${line}: an unusually big body on defense. ${usual}.`);
+    else if (p > par[0] && u >= par[2] || p >= par[0] && u > par[2]) rate.push(`${line} is above average. ${usual}.`);
+    else if (vanilla && p <= par[0] && u <= par[2] && (p < par[0] || u < par[2])) rate.push(`${line} is below average. ${usual}, so it needs something in your deck that wants this card in particular.`);
+    else if (vanilla) rate.push(`${line}: an ordinary body for the price. ${usual}.`);
+    else if (p + u < par[0] + par[2]) rate.push(`${line} is a small body for the price (the middle one is about ${par[0]}/${par[2]}), so what you are paying for is the text.`);
+    else rate.push(`${line} is a normal body for the price, so the abilities come on top of a fair fighter.`);
+    // How fast that power ends a player: 21 commander damage, or 40 life
+    if (p >= 7 && (legend || isCmd)) {
+      const hits = Math.ceil(21 / p), who = isCmd ? 'As your commander,' : 'As a commander,';
+      rate.push(hits === 1 ? `${who} one unblocked hit is 21 or more commander damage: the player is out.`
+        : `${who} ${NOTE_COUNT[hits] || hits} unblocked hits reach 21 commander damage and knock a player out.${hits === 2 && 21 - p <= 6 ? ` Give it +${21 - p}/+0 or more and one hit does it.` : ''}`);
+    } else if (p >= 10) rate.push(`${NOTE_COUNT[Math.ceil(40 / p)][0].toUpperCase() + NOTE_COUNT[Math.ceil(40 / p)].slice(1)} unblocked hits take a player from 40 life to zero.`);
+    // Who comes out ahead in the fight
+    if (N >= 3 && u <= 2 && p >= u + 2) con.push(u === 1 ? 'Any damage at all kills it, so a 1-mana creature can trade with it and you lose mana on the deal.'
+      : `Any creature with ${u} power trades with it. If that creature cost less than ${N}, you come out behind, so attack when the way is clear.`);
+    if (p >= 6 && !evades) con.push(`No trample or evasion: one tiny blocker soaks the whole ${p}-power hit.`);
+    if (p >= 6) fit.push(`Its power is something other cards can use: Fling throws all ${p} at any target, and Greater Good turns it into ${p} cards (then you discard three).`);
+    else if (vanilla && N <= 2) fit.push('Nothing but a cheap body, so it is at its best carrying equipment or counters, or as an early blocker.');
+    if (p >= 6 && !evades) fit.push('Give it trample or make it unblockable and that power starts connecting.');
+    if (vanilla) con.push('No abilities: it does nothing the turn it arrives except stand there.');
+  }
+  // --- A spell's rate, measured against a well-known card at the same job ---
+  if (f.spell && !f.modal && f.cost && !f.x) {
+    let m;
+    const flexible = /overload|kicker|cycling|flashback|rather than pay|without paying|costs? \{[^}]+\} less|affinity|convoke|delve/.test(t);
+    if ((m = t.match(/(?:^|\n)(?:~ )?deals (\d+) damage to (any target|target creature or planeswalker|target creature)\b/))) {
+      const d = Number(m[1]);
+      if (d > 2 * N && d >= 3) rate.push(`${d} damage for ${N} mana is as good as burn gets: the usual rate is nearer 3 damage for 2 mana (Lightning Strike).`);
+      else if (d > N + 1) rate.push(`${d} damage for ${N} mana beats the usual rate of about 3 for 2 (Lightning Strike).`);
+      else if (d < N && !flexible) rate.push(`${N} mana for ${d} damage is a high price (Lightning Strike does 3 for 2), so the rest of the card has to earn it.`);
+    }
+    if ((m = t.match(/(?:^|\n)draw (two|three|four|five|six|seven) cards\b/)) && !/discard|sacrifice|lose|each player|opponent/.test(t)) {
+      const n = noteN(m[1]), usual = n <= 3 ? n + 1 : n + 1, ref = n === 2 ? 'Divination is 3 mana for two' : n === 3 ? 'Harmonize is 4 mana for three' : 'Tidings is 5 mana for four';
+      if (N < usual) rate.push(`${NOTE_COUNT[n][0].toUpperCase() + NOTE_COUNT[n].slice(1)} cards for ${N} mana is a strong rate: ${ref}.`);
+      else if (N > usual) rate.push(`${N} mana for ${NOTE_COUNT[n]} cards is steep (${ref}), so you are paying for what else the card can do.`);
+    }
+    if (/(?:^|\n)counter target spell\.?(?:$|\n)/.test(t)) {
+      if (N === 2) rate.push('Two mana to counter any spell is the classic rate, set by Counterspell itself.');
+      else if (N >= 4) rate.push(`${N} mana for a counter is expensive: Counterspell does the core job for 2.`);
+    }
+    if (/(?:^|\n)(?:destroy|exile) target (?:creature|nonland permanent|permanent)\.(?:$|\n| )/.test(t)) {
+      if (N === 1) rate.push('One mana for removal with no conditions is as cheap as it gets (Swords to Plowshares territory).');
+      else if (N >= 5 && !flexible) rate.push(`${N} mana is a lot for one removal spell: most cost 2 or 3, so the extra has to be worth it.`);
+    }
+    if (/(?:^|\n)destroy all creatures\b/.test(t)) {
+      if (N <= 3) rate.push(`A board wipe for ${N} mana is early: Wrath of God, the classic, costs 4.`);
+      else if (N >= 6 && !flexible) rate.push(`${N} mana is late for a board wipe (Wrath of God costs 4).`);
+    }
+  }
+  // Scryfall's edhrec_rank: how often Commander decks actually play it
+  if (sc.edhrecRank && sc.edhrecRank <= 200 && !/\bbasic\b/.test(f.type)) rate.push(`Proven: it ranks #${sc.edhrecRank} among the most-played cards in Commander on EDHREC.`);
+  // --- Abilities used from the hand: not spells, so counterspells miss them ---
+  const cyc = lines.find(l => /^(?:[a-z]+ )?cycling\b/i.test(l));
+  if (cyc) {
+    const m = cyc.match(/^((?:[a-z]+ )?)cycling(?: |—)((?:\{[^}]+\})+|[^.(]+)/i), kind = m ? m[1].trim().toLowerCase() : '', cost = m ? m[2].trim() : '';
+    const sym = /^(\{[^}]+\})+$/.test(cost), pay = sym ? `pay ${cost.replace(/[{}]/g, '')}` : 'pay its cycling cost', anyMana = /^\{\d+\}$/.test(cost) ? ' (mana of any color, or colorless)' : '';
+    const get = !kind ? 'draw a card' : kind === 'basic land' ? 'fetch a basic land' : `fetch a${/^[aeiou]/.test(kind) ? 'n' : ''} ${kind === 'land' ? 'land' : kind[0].toUpperCase() + kind.slice(1)} card`;
+    rate.push(`Cycling: ${pay}${anyMana} and discard it to ${get}, at instant speed.${!kind && N >= 4 ? ` So the ${N}-mana card is never stuck: at worst it swaps itself for a new one.` : ''}`);
+    rate.push('Cycling is an ability, not a spell, so Counterspell can\'t stop it. It takes something like Stifle.');
+  }
+  if (/^channel —/im.test(raw)) rate.push('Channel is an ability used from your hand, not a spell, so Counterspell can\'t stop it. It takes something like Stifle.');
+  // A second way to pay
+  const alt = t.match(/you may ([^.]*?) rather than pay (?:~'s|this spell's|its) mana cost/);
+  if (alt) rate.push(`The printed cost is not the only way: you can ${alt[1].replace(/\{[^}]+\}/g, x => x.toUpperCase().replace(/[{}]/g, ''))} instead.`);
+  // --- Effects that used to get no note ---
+  if (/your life total can't change|you gain protection from everything/.test(t)) rate.push('Nothing can damage or target you until then, which stops a lethal swing or a drain combo cold.');
+  if (/whenever an opponent draws a card[^.]*unless|whenever an opponent draws a card, that player may pay[^]*?treasure/.test(t)) rate.push('Every opposing draw is a choice: they spend mana, or you get a Treasure. With three opponents that adds up fast.');
+  if (/each player returns a creature (?:they control )?to (?:its owner's|their owner's) hand/.test(t)) fit.push('Everyone bounces one, so return your own creature with a "when this enters" ability and you come out ahead.');
+  if (f.creature && /when(?:ever)? [^.]*enters[^.]*, exile (?:up to one )?(?:other )?(?:another )?target creature[^.]*\. return (?:it|that card) to the battlefield/.test(t))
+    fit.push(`Blink your own creature to use its "when this enters" ability again${f.kw.has('flash') ? ', or to dodge a removal spell' : ''}.`);
+  const second = raw.match(/enters[^.]*, create [A-Z][^,.]*, a (?:legendary )?(\d+\/\d+)/);
+  if (second) rate.push(`Two bodies from one card: it arrives with a ${second[1]} token of its own.`);
+  return { rate, fit, con };
+}
+function cardNotes(sc, cmdName) {
   const M = noteModes(sc); if (M) return modalNotes(sc, M);
   const f = cardNoteFacts(sc), t = f.t, good = [], fit = [], con = [];
   const G = (p, s) => { if (!good.some(x => x.s === s)) good.push({ p, s }); }, F = (p, s) => { if (!fit.some(x => x.s === s)) fit.push({ p, s }); }, C = (p, s) => { if (!con.some(x => x.s === s)) con.push({ p, s }); };
@@ -2785,7 +2875,7 @@ function cardNotes(sc) {
   const grant = !f.spell && t.match(/(?:^|\n)(?:other )?(?:[a-z]+ )?creatures you control (?:get [^.]*? and )?have ([a-z ,]+)/);
   if (grant && !/hexproof|indestructible/.test(grant[1])) { const g = grant[1], w = !/(?:^|\n)(?:other )?creatures/.test(grant[0]) ? '' : /haste/.test(g) ? 'Haste for the team: new creatures attack the turn they land.' : /flying|menace|trample/.test(g) ? 'Makes the whole team harder to block.' : /lifelink/.test(g) ? 'Every attacker gains you life, which makes you very hard to race.' : /deathtouch/.test(g) ? 'Every one of your creatures can trade with almost anything.' : /vigilance/.test(g) ? 'The team can attack and still be there to block.' : ''; if (w) { G(8, w); if (!team) C(5, 'Does nothing without other creatures.'); } }
   if (f.instant && has(/exile (?:up to one )?(?:another )?target [^.]*you control,? then return/)) { G(8, 'Saves a creature from removal, and you get its "when this enters" ability again.'); F(7, 'Best with creatures that do something when they enter.'); }
-  if (has(/you lose the game/)) C(9, 'If you can\'t meet its demand, you lose the game.');
+  if (has(/you lose the game/)) C(9, has(/if you don't, you lose the game/) ? 'If you can\'t pay what it asks when the time comes, you lose the game.' : has(/(?:extra turn|end step)[^]*you lose the game/) ? 'You lose the game at the end of that extra turn, unless you win first or something stops the loss.' : 'It can make you lose the game, so read its condition carefully.');
   if (has(/you win the game/)) { G(10, 'Wins the game by itself if you meet its condition.'); C(7, 'Everyone will see it coming, so be ready to protect it.'); }
   if (has(/each (?:opponent|other player) sacrifices/)) { G(8, 'Hits every opponent, and it gets around hexproof and indestructible.'); C(6, 'They choose what to give up, so it\'s weak against a board full of tokens.'); }
   if (has(/^\{[^\n:]*: return ~ from your graveyard to (?:the battlefield|your hand)|^(?:whenever|at the beginning)[^\n]*return ~ from your graveyard/m)) { G(8, 'Keeps coming back from the graveyard, so removing it rarely lasts.'); F(7, 'Great to sacrifice or discard, since you can get it back.'); C(4, 'Exile stops it for good.'); }
@@ -2814,7 +2904,6 @@ function cardNotes(sc) {
   const L = re => f.lines.some(l => re.test(l));
   if (L(/^flashback\b/)) G(7, 'Flashback: two casts from one card.');
   if (L(/^foretell\b/)) G(6, 'Foretell splits the cost: pay 2 on one turn, then a lower cost later.'.replace('a lower cost', 'the foretell cost'));
-  if (L(/^(?:[a-z]+ ?)?cycling\b/)) G(6, 'Cycling means it\'s never a dead card: trade it in when you don\'t need it.');
   if (L(/^(?:multi)?kicker\b/)) G(5, 'Fine early on, better later when you can pay the kicker.');
   if (L(/^overload\b/)) G(9, 'Overload changes "target" to "each", so late in the game it hits everything it can.');
   if (L(/^cascade\b/)) G(8, 'Cascade: a second, cheaper spell for free with every cast.');
@@ -3033,7 +3122,7 @@ function cardNotes(sc) {
   if (f.spell && f.targets === 1 && has(/target (?:creature|artifact|permanent)/) && (pump || has(/target creature you control/))) C(6, 'It has one target. If that creature is removed in response, the whole spell does nothing.');
   if (f.sorcery && !con.some(x => /^Sorcery/.test(x.s))) C(3, 'Sorcery: only on your own turn, in a main phase.');
   if (f.instant && !good.some(x => /Instant/.test(x.s)) && !has(/counter target/) && !/^add \{/.test(t)) G(4, 'Instant: you can cast it on any player\'s turn, even in response to something.');
-  if (N >= 6 && !f.x && !has(/costs? \{?[^.]*less|without paying|affinity|convoke|cycling|foretell|delve/)) C(N >= 7 ? 7 : 5, `${N} mana is usually your whole turn.`);
+  if (N >= 6 && !f.x && !has(/costs? \{?[^.]*less|without paying|rather than pay|affinity|convoke|cycling|foretell|delve/)) C(N >= 7 ? 7 : 5, `${N} mana is usually your whole turn.`);
   // --- Catches from the creator research (2026-12-30) ---
   // Sacrificed at the end step, not exiled: death and sacrifice payoffs see it
   const both = t + '\n' + f.quoted, endSac = [...both.matchAll(/at the beginning of (?:the |your )?(?:next )?end step, sacrifice (it|them|that creature|the creature|that token|those tokens|this token|~)(?![a-z])|sacrifice (it|them|that creature|the creature|that token|those tokens|~) at the beginning of the (?:next )?end step/g)].map(x => x[1] || x[2]);
@@ -3047,7 +3136,11 @@ function cardNotes(sc) {
   if (good.some(x => /^A burst of mana/.test(x.s))) good.splice(0, good.length, ...good.filter(x => !/^Burst mana: a one-time/.test(x.s))); // one line about it is enough
   const top = (a, n) => a.sort((x, y) => y.p - x.p).slice(0, n).map(x => x.s);
   const best = top(good, 4); if (life && !best.includes(life)) best[best.length - 1] = life; // life gain always gets its line
-  return { good: best, fit: top(fit, 2).filter(x => x), con: top(con, 3), facts: f };
+  // What the mana buys: said first, and it takes a place among the warnings and fits when it has something there
+  const R = rateNotes(sc, f, cmdName), merge = (a, b, n) => [...a, ...b.filter(x => !a.includes(x))].slice(0, n);
+  const dupe = x => (R.con.some(y => /^Any damage/.test(y)) && /^With 1 toughness/.test(x)) || (R.rate.some(y => /can't stop it/.test(y)) && /^Cycling/.test(x));
+  const said = R.rate.some(y => /cards (?:for \d+ mana|is steep)|mana for \w+ cards/.test(y));
+  return { good: best.filter(x => !dupe(x) && !(said && /cards for one: you come out/.test(x))), rate: R.rate.slice(0, 3), fit: merge(R.fit.slice(0, 1), top(fit, 2).filter(x => x), 2).concat(R.fit.slice(1, 2)).slice(0, 2), con: merge(top(con, 3).filter(x => !dupe(x)), R.con, 4).slice(0, 3), facts: f };
 }
 // ---- Modal cards: what each mode gets you, and what you can combine (Season of Gathering, Charms, Confluences, Spree...) ----
 const HEAD_MODES = '✨ What Each Mode Gets You', HEAD_COMBO = '🧩 Combine Them & Watch Out For', HEAD_FLEX = '🧩 Why It\'s Flexible & Watch Out For';
@@ -3442,8 +3535,10 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   if (!roles.length) roles.push(mainType);
 
   // 2. Left box: what the card says it does, conditions included
-  const notes = cardNotes({ ...sc, oracle: rawOracle }), read = notes.good.some(x => !/^Instant: you can cast it on any/.test(x)); // that line alone explains nothing
-  const good = read ? notes.good : [...cardTextBullets(rawOracle), ...notes.good];
+  const notes = cardNotes({ ...sc, oracle: rawOracle }, activeCmd), read = notes.good.some(x => !/^Instant: you can cast it on any/.test(x)); // that line alone explains nothing
+  const rate = notes.rate || [];
+  // A vanilla creature has no text to explain: the stat line is the talking point
+  const good = [...rate, ...(read ? notes.good : [...(rate.some(x => /^Cycling/.test(x)) ? cardTextBullets(rawOracle).filter(x => !/cycling/i.test(x)) : cardTextBullets(rawOracle)), ...notes.good])].slice(0, notes.modal ? 8 : 5);
 
   // 3. Right box: only things that can be checked against card text or live numbers
   const why = [];
@@ -3472,7 +3567,7 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   lines.push(...notes.con.slice(0, modal ? Math.max(1, 6 - lines.length) : 5 - lines.length).map(x => '⚠️ ' + x));
   if (lines.length < 2 && edh && edh.numDecks) lines.push(`In ${edh.numDecks.toLocaleString()} decks on EDHREC.`);
   if (lines.length < 2 && sc.usd) lines.push(`About $${sc.usd.toFixed(2)} right now.`);
-  return { roles: roles.slice(0, 3).join(', '), good: good.join('\n'), why: lines.join('\n'), headL: modal ? HEAD_MODES : read ? HEAD_GOOD : HEAD_TEXT, headR: modal ? modeHead(notes.modal) : HEAD_FIT };
+  return { roles: roles.slice(0, 3).join(', '), good: good.join('\n'), why: lines.join('\n'), headL: modal ? HEAD_MODES : read || rate.length ? HEAD_GOOD : HEAD_TEXT, headR: modal ? modeHead(notes.modal) : HEAD_FIT };
 }
 const HEAD_GOOD = "✨ Why It's Good", HEAD_TEXT = '✨ What It Does', HEAD_FIT = '🎯 Best With & Watch Out For';
 const OLD_HEADS = [HEAD_GOOD, HEAD_TEXT, HEAD_FIT, HEAD_MODES, HEAD_COMBO, HEAD_FLEX, '🎯 Why Play It In Your Deck', '🤝 Commander & Deck Synergy'];
@@ -3662,14 +3757,14 @@ function setDeckBoard(deck, cmdSc, cmdEdh, analysis) {
   if (deck.commander) {
     fullCards.push({
       id: 'cmd-1', name: cmdSc.name, type: cmdSc.type, cmc: cmdSc.cmc, mana: cmdSc.mana,
-      text: cmdSc.oracle, usd: cmdSc.usd, img: cmdSc.img, qty: 1, isCommander: true,
+      text: cmdSc.oracle, power: cmdSc.power, toughness: cmdSc.toughness, usd: cmdSc.usd, img: cmdSc.img, qty: 1, isCommander: true,
       syn: null, themeBucket: '👑 Commander'
     });
   }
   if (deck.commander2) {
     fullCards.push({
       id: 'cmd-2', name: deck.commander2.name, type: deck.commander2.type || '', cmc: deck.commander2.cmc || 0,
-      mana: deck.commander2.mana || '', text: deck.commander2.text || '', usd: deck.commander2.usd || null,
+      mana: deck.commander2.mana || '', text: deck.commander2.text || '', power: deck.commander2.power, toughness: deck.commander2.toughness, usd: deck.commander2.usd || null,
       img: deck.commander2.img || '', qty: 1, isCommander: true, syn: null, themeBucket: '👑 Commander'
     });
   }
@@ -3678,7 +3773,7 @@ function setDeckBoard(deck, cmdSc, cmdEdh, analysis) {
     const e = synMap.get((c.name || '').toLowerCase());
     fullCards.push({
       id: 'c-' + idx, name: c.name, type: c.type || '', cmc: Number(c.cmc) || 0,
-      mana: c.mana || '', text: c.text || '', usd: c.usd != null ? Number(c.usd) : null,
+      mana: c.mana || '', text: c.text || '', power: c.power, toughness: c.toughness, usd: c.usd != null ? Number(c.usd) : null,
       img: c.img || '', qty: Number(c.qty) || 1, isCommander: false,
       syn: e ? e.syn : null,
       themeBucket: isLand ? '🌍 Lands' : classifyCardBucket(c, analysis.themes)
@@ -3771,7 +3866,7 @@ async function buildCommanderDeckTech(deck, mode) {
       });
       // Individual Card Breakdown Slides for every card in this theme
       items.forEach((c, idx) => {
-        const scObj = { name: c.name, mana: c.mana || '', cmc: c.cmc || 0, type: c.type || '', oracle: c.text || '', artist: c.artist || '', set: c.set || '', year: '', colors: c.colors || [], usd: c.usd, img: c.img || '', imgBack: '' };
+        const scObj = { name: c.name, mana: c.mana || '', cmc: c.cmc || 0, type: c.type || '', oracle: c.text || '', power: c.power, toughness: c.toughness, artist: c.artist || '', set: c.set || '', year: '', colors: c.colors || [], usd: c.usd, img: c.img || '', imgBack: '' };
         const auto = autoAnalyzeCard(scObj, null, cmdSc.name, c.syn, deckCtx);
         slides.push({
           id: Date.now() + seq++, kind: 'card', group: bucket, rank: `${bucket.split(' ')[0]} #${idx + 1}`,
@@ -6066,8 +6161,8 @@ function techDescription() {
 }
 // The game knows how the card fits its deck; the Studio adds what the card does for you and its downsides
 function techCardNotes(sc, s) {
-  const n = cardNotes(sc);
-  return { headL: n.modal ? HEAD_MODES : n.good.length ? HEAD_GOOD : HEAD_TEXT, headR: n.modal ? modeHead(n.modal) : HEAD_FIT, good: n.good.length ? n.good.join('\n') : s.good, why: [...String(s.why || '').split('\n').filter(Boolean).slice(0, n.modal ? 2 : 3), ...(n.modal ? n.fit.slice(0, 3) : []), ...n.con.slice(0, 2).map(x => '⚠️ ' + x)].join('\n') };
+  const n = cardNotes(sc), good = [...(n.rate || []), ...(n.good.length ? n.good : String(s.good || '').split('\n').filter(Boolean))].slice(0, 5);
+  return { headL: n.modal ? HEAD_MODES : n.good.length || (n.rate || []).length ? HEAD_GOOD : HEAD_TEXT, headR: n.modal ? modeHead(n.modal) : HEAD_FIT, good: good.join('\n'), why: [...String(s.why || '').split('\n').filter(Boolean).slice(0, n.modal ? 2 : 3), ...(n.modal ? n.fit.slice(0, 3) : []), ...n.con.slice(0, 2).map(x => '⚠️ ' + x)].join('\n') };
 }
 // A whole deck tech from Spellslinger Duels: the drawn slides as they are, the signature cards with their live Scryfall and EDHREC numbers
 async function loadTech(d) {

@@ -58,6 +58,20 @@ const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/h
     ok('a little-played card says so with its numbers', /💎 Low-Play Pick: 0\.7% of the 90,000 EDHREC decks/.test(await run('Guttersnipe', null, rare)), await run('Guttersnipe', null, rare));
     ok('with high synergy it is a hidden gem', /💎 Hidden Gem/.test(await run('Guttersnipe', null, rare, 'Big Boss', 0.2)));
     ok('not on a small sample, a common card, a land or a staple', !/💎/.test(await run('Guttersnipe', null, { numDecks: 60, potentialDecks: 9000, pct: 0.67 })) && !/💎/.test(await run('Guttersnipe', null, { numDecks: 9000, potentialDecks: 90000, pct: 10 })) && !/💎/.test(await run('Command Tower', null, rare)) && !/💎/.test(await run('Sol Ring', null, rare)));
+    // Rate notes: stat lines, spell rates and abilities used from the hand
+    const full = (sc, cmdName) => page.evaluate(([sc, cmdName]) => { const a = autoAnalyzeCard(sc, null, cmdName || '', null, { themes: [], deckNames: new Set(), cards: [] }); return a.good + '\n' + a.why; }, [sc, cmdName]);
+    const withPT = n => { const c = by.get(n); return { ...slim(n), power: c.power, toughness: c.toughness }; };
+    const kal = await full(withPT('Kalakscion, Hunger Tyrant'));
+    ok('a big vanilla creature gets its stat line, the commander damage math and the exchange', /7\/2 for 3 mana: far more power/.test(kal) && /three unblocked hits reach 21/.test(kal) && /2 power trades with it/.test(kal) && /No abilities/.test(kal), kal);
+    const yar = await full(withPT('Yargle, Glutton of Urborg')), ym = await full(withPT('Yargle and Multani'));
+    ok('Yargle and Yargle and Multani have talking points', /9\/3 for 5 mana/.test(yar) && /Fling throws all 9/.test(yar) && /two unblocked hits reach 21/.test(ym) && /\+3\/\+0 or more and one hit/.test(ym), [yar, ym]);
+    const boon = await full(slim('Boon of the Wish-Giver'));
+    ok('cycling is called an ability that counterspells miss, on a steep draw spell', /Cycling: pay 1 .*discard it to draw a card, at instant speed/.test(boon) && /Stifle/.test(boon) && /four cards is steep/.test(boon), boon);
+    const rates = [['Lightning Bolt', /3 damage for 1 mana is as good as burn gets/], ['Swords to Plowshares', /as cheap as it gets/], ['Counterspell', /classic rate/], ['Wrath of God', /^(?![\s\S]*board wipe (?:for|is))/], ['Harmonize', /^(?![\s\S]*(?:strong rate|is steep))/], ['Final Fortune', /lose the game at the end of that extra turn/], ['Zahid, Djinn of the Lamp', /not the only way/]];
+    bad = []; for (const [n, re] of rates) { const w = await full(withPT(n)); if (!re.test(w)) bad.push([n, w]); }
+    ok('spells are measured against the usual rate, and odd costs are read', !bad.length, bad);
+    ok('a high EDHREC rank is said with its number', /ranks #12 among/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 12 })) && !/ranks #/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 900 })));
+    ok('every creature is weighed against its price', /small body for the price/.test(await full(withPT('Sculptor of Winter'))) && /3\/2 for 4 mana is a small body/.test(await full(withPT('Snapping Drake'))));
     ok('no page errors', !errs.length, errs.slice(0, 3));
     const good = printResults('studionotes', checks); writeOut('studionotes', checks); await h.close(); process.exit(good ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(2); });
