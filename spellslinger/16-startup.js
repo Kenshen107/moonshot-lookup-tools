@@ -8,11 +8,14 @@ async function init() {
     showView(VIEWS.includes(v) ? v : 'home');
     window.addEventListener('beforeunload', persistCards);
     loadBasics().catch(() => {});
-    if (!AUTOPLAY && !window.__LAB && typeof ascProbeArt === 'function') ascProbeArt(); // optional pixel art: icons, backdrops, effects (13h, 13j)
+    if (!AUTOPLAY && !window.__LAB && typeof ascProbeArt === 'function') {
+        const deferProbe = () => { if (typeof ascProbeArt === 'function') ascProbeArt(); };
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(deferProbe, { timeout: 5000 });
+        else setTimeout(deferProbe, 3500);
+    }
     if (AUTOPLAY) autoTest();
     else if (typeof studioLinkCheck === 'function' && studioLinkCheck()) { /* a deck or test link from Creator Studio (#deck=, #test=) */ }
     else if (typeof drInviteCheck === 'function' && drInviteCheck()) { /* an invite to a shared deck (?deck=CODE) */ }
-    else if (needsOnboarding()) preconPicker(true);
     if (typeof liveInviteCheck === 'function') liveInviteCheck(); // an invite link (?join=CODE) opens Play online and joins that room
     if (typeof liveAutoResume === 'function') liveAutoResume();
     if (window.spReveal) spReveal(); // the page was hidden while it filled in (Spellslinger_Duels.html)

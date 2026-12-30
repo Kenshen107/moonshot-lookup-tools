@@ -356,5 +356,12 @@ const VALUE = Math.round(LOWER.reduce((a, b) => a + b, 0) * 100) / 100;
   ok(pk[9].name === 'Plusle' && pk[3].name === 'Squirtle - 082/112', `pokemon: neighbours not merged`);
   await p.evaluate(() => { QLB.rows = []; qlbLoadText('Rattata  EX FireRed & LeafGreen  MP  Reverse Holofoil  EN  1  1  $19.98  $19.98\nDragonite EX  XY - Evolutions  DG  Holofoil  EN  1  9  $2.80  $2.69', 'pasted'); });
   ok(await p.evaluate(() => QLB.rows.length === 2 && QLB.rows[0].printing === 'Reverse Holofoil' && QLB.rows[1].cond === 'DG'), 'pokemon: pasted text with Reverse Holofoil and DG');
+  // Hotlist bump: a checked card gets 20% on top of the normal offer, in cash and in store credit
+  const hb = await p.evaluate(() => { QLB.cashPct = 50; QLB.bumpPct = 20; const r = { qty: 1, market: 100, low: 100 }; const a = qlbLine(r); r.hotlist = true; const c = qlbLine(r); r.pct = 40; const o = qlbLine(r); return [QLB.hotlistBump, a.cash, a.credit, c.cash, c.credit, o.cash].map(n => Math.round(n * 100) / 100).join(); });
+  ok(hb === '20,50,60,60,72,48', 'hotlist: +20% on the card\'s own or normal rate, cash and credit (' + hb + ')');
+  // Full Buylist CSV: one header row, one row per card bought, no totals or Maybe items
+  const csv = await p.evaluate(() => { QLB.rows = [{ name: 'Blood Crypt', set: 'RVR', game: 'Magic', categoryId: 1, sku: '111', cond: 'NM', printing: 'Normal', lang: 'EN', qty: 2, market: 10, low: 10, hotlist: true }, { name: 'Left Out', qty: 1, market: 1, low: 1, maybe: true }]; QLB.cashPct = 50; QLB.bumpPct = 20; QLB.quote = false; return qlbBuildFullCSV(); });
+  const cl = csv.replace(/^\uFEFF/, '').trim().split('\r\n');
+  ok(cl.length === 2 && cl[0].startsWith('Category ID,TCGplayer SKU,Quantity,Card Name') && cl[1].startsWith('1,111,2,Blood Crypt,RVR,Magic,NM,Normal,EN,10.00,10.00,60,6.00,7.20,12.00,14.40,Yes,') && !/Left Out|Totals/.test(csv), 'full CSV: header plus one row per bought card (' + cl[1] + ')');
   await b.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

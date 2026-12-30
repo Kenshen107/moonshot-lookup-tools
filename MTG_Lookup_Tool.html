@@ -815,6 +815,10 @@
            so never edit these values for a season - add a theme instead. The
            original values are also recorded in CLAUDE.md. */
         :root {
+            --foil-gradient: linear-gradient(90deg, #ffd86b, #ff8ad4, #8ab8ff, #7dffc0);
+            --foil-edge: #ff8ad4;
+            --foil-tint: rgba(255, 138, 212, 0.12);
+            --foil-text: #111111;
             /* Brand accent (Moonshot Games teal) - the one accent color used
                throughout, rather than mixing in other one-off accents. */
             --brand: #1777a1;
@@ -4075,7 +4079,32 @@
         .qlb-other { color: var(--text-muted); }
         .qlb-cond { display: inline-block; min-width: 2.2em; text-align: center; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1px 4px; font-size: 0.85em; }
         .qlb-cond.worn { border-color: var(--color-warning); color: var(--color-warning); }
-        .qlb-foil { color: var(--color-warning); }
+        .qlb-foil { color: var(--color-warning); font-weight: 700; }
+        .qlb-foil-pill { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; background: linear-gradient(135deg, rgba(245,158,11,0.24), rgba(168,85,247,0.24)); color: #fde68a; border: 1px solid rgba(251,191,36,0.55); white-space: nowrap; }
+        .qlb-cond-sel { background: var(--bg-input, #121726); color: inherit; border: 1px solid var(--border-primary, #334155); border-radius: 6px; padding: 2px 5px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+        .qlb-cond-sel.worn { border-color: var(--color-warning); color: var(--color-warning); }
+        .qlb-offer-hero { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin: 10px 0 12px; }
+        .qlb-offer-card { flex: 1 1 190px; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.25); background: rgba(15,23,42,0.55); display: flex; flex-direction: column; justify-content: center; }
+        .qlb-offer-card.credit { flex: 1.4 1 240px; border: 2px solid rgba(74,222,128,0.65); background: linear-gradient(135deg, rgba(22,101,52,0.34), rgba(15,23,42,0.75)); box-shadow: 0 6px 22px rgba(34,197,94,0.16); }
+        .qlb-offer-lbl { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+        .qlb-offer-card.credit .qlb-offer-amt { font-size: 1.85rem; font-weight: 800; color: #86efac; line-height: 1.15; margin-top: 2px; }
+        .qlb-offer-card.cash .qlb-offer-amt { font-size: 1.35rem; font-weight: 700; color: #e2e8f0; line-height: 1.2; margin-top: 2px; }
+        .qlb-offer-sub { font-size: 0.76rem; opacity: 0.82; margin-top: 3px; }
+        .qlb-offer-tools { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+        .qlb-cust-btn { padding: 8px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .qlb-bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 8px; font-size: 0.8rem; }
+        .qlb-bulk-btn { padding: 3px 9px; border-radius: 7px; font-size: 0.76rem; font-weight: 700; cursor: pointer; width: auto; margin: 0; }
+        #qlBuy.qlb-customer-view .qlb-load,
+        #qlBuy.qlb-customer-view .qlb-add,
+        #qlBuy.qlb-customer-view .qlb-note,
+        #qlBuy.qlb-customer-view .buylist-rates,
+        #qlBuy.qlb-customer-view .qlb-bulk-bar,
+        #qlBuy.qlb-customer-view .qlb-form,
+        #qlBuy.qlb-customer-view #qlbCsvBtn,
+        #qlBuy.qlb-customer-view #qlbFullCsvBtn,
+        #qlBuy.qlb-customer-view .qlb-row-btns,
+        #qlBuy.qlb-customer-view .buylist-pct { display: none !important; }
+        #qlBuy.qlb-customer-view .qlb-offer-card.credit .qlb-offer-amt { font-size: 2.35rem; }
         .qlb-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; margin: 16px 0 10px; }
         .qlb-form label { display: block; color: var(--text-secondary); text-transform: uppercase; font-size: 0.8em; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 5px; }
         .qlb-form input[type="text"] { width: 100%; box-sizing: border-box; padding: 8px; background: var(--bg-inset); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 1em; }
@@ -6456,15 +6485,15 @@
         }
 
         .pulllist-item-img {
-            width: 40px;
+            width: 56px;
             border-radius: var(--radius-sm);
             flex-shrink: 0;
             display: block;
         }
 
         .pulllist-item-noimg {
-            width: 40px;
-            height: 56px;
+            width: 56px;
+            height: 78px;
             background: var(--bg-inset);
             border-radius: var(--radius-sm);
             flex-shrink: 0;
@@ -6501,6 +6530,15 @@
             min-width: 60px;
             text-align: right;
         }
+
+        .pulllist-item.foil { background: var(--foil-tint); box-shadow: inset 5px 0 0 var(--foil-edge); padding-left: 10px; }
+        .pulllist-item.foil .pulllist-item-img { outline: 3px solid var(--foil-edge); }
+        .pl-flags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 3px 0; }
+        .pl-tag { display: inline-block; padding: 1px 7px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-inset); color: var(--text-heading); font-size: 0.8em; font-weight: 700; text-transform: uppercase; }
+        .pl-tag-foil { background: var(--foil-gradient); border-color: transparent; color: var(--foil-text); font-size: 0.95em; letter-spacing: 0.08em; }
+        .pl-tag-hot, .pl-tag-kkd { border: 2px solid var(--color-warning); color: var(--color-warning); text-transform: none; }
+        .pulllist-item-meta a { color: var(--color-link); }
+        .pl-artnote { color: var(--color-warning); font-size: 0.8em; }
 
         .pulllist-notfound {
             max-width: 800px;
@@ -7406,7 +7444,12 @@
             .plp-rar { display: inline-block; min-width: 0.15in; text-align: center; font: 700 7pt sans-serif; border: 1px solid #98a3a9; border-radius: 3px; color: #4c585f; margin-left: 4px; vertical-align: 1px; }
             .c-num { width: 0.5in; font-variant-numeric: tabular-nums; color: #4c585f; }
             .c-cond { width: 0.5in; font-weight: 600; }
-            .plp-foil { display: inline-block; font: 700 7.5pt sans-serif; letter-spacing: 0.06em; color: #fff; background: linear-gradient(90deg, #7a3fc0, #1f8ac0, #2fae6f); border-radius: 3px; padding: 1px 5px; }
+            .plp-foil { display: inline-block; font: 800 9.5pt sans-serif; letter-spacing: 0.1em; color: #fff; background: linear-gradient(90deg, #7a3fc0, #1f8ac0, #2fae6f); border-radius: 3px; padding: 2px 7px; }
+            .plp-table tr.plp-isfoil td:first-child { border-left: 5px solid #7a3fc0; }
+            .plp-art { display: inline-block; font: 700 7.5pt sans-serif; text-transform: uppercase; border: 1px solid #1b1f23; border-radius: 3px; padding: 0 4px; }
+            .plp-hot { display: inline-block; font: 700 8pt sans-serif; border: 1.5px solid #b3261e; color: #b3261e; border-radius: 3px; padding: 0 4px; }
+            .plp-artnote { font-size: 7.5pt; color: #8a4b00; }
+            .plp-kkd h2 { margin: 0; padding: 5px 9px; font-size: 12pt; background: #1b1f23; color: #fff; border-radius: 5px 5px 0 0; }
             .plp-sku { font: 7.5pt ui-monospace, Menlo, Consolas, monospace; color: #6a757b; }
             .c-loc { font: 8.5pt ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
             .c-price { text-align: right; width: 0.62in; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -22841,6 +22884,38 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
             return name.replace(/\s*\([^)]*\)\s*/g, '').trim();
         }
 
+        // KKD case listings are titled "KKDP - a346" (no "SET:" prefix, and the SKU repeats the
+        // title word for word). Each is a one-off, so only the first time a code shows up starts a line.
+        const PL_KKD_LINE = /^(KKD[A-Z]?)\s*[-–]\s*([A-Za-z]?\d+[A-Za-z]?)(?![A-Za-z0-9])/i;
+        function plHeaderIndices(lines, headerRegex) {
+            const seen = new Set(), out = [];
+            lines.forEach((line, i) => {
+                const k = line.match(PL_KKD_LINE);
+                if (k) {
+                    const code = (k[1] + '-' + k[2]).toLowerCase();
+                    if (!seen.has(code)) { seen.add(code); out.push(i); }
+                } else if (headerRegex.test(line)) out.push(i);
+            });
+            return out;
+        }
+        function plKkdItem(chunk, k) {
+            const title = `${k[1].toUpperCase()} - ${k[2]}`;
+            const text = chunk.join('\n');
+            const price = text.match(/Unit price\s*\$?([\d.]+)/);
+            let quantity = 1, loc = '', orderNo = '';
+            const xIdx = chunk.findIndex(l => l === '×' || l.toLowerCase() === 'x');
+            if (xIdx !== -1) {
+                const q = chunk.slice(xIdx + 1).find(l => /^\d+$/.test(l));
+                if (q) quantity = parseInt(q, 10);
+            }
+            chunk.forEach(line => {
+                const m = line.match(/^([A-Za-z0-9]*)×(\d+)(?:#(\d+))?$/);
+                if (m) { loc = m[1]; quantity = parseInt(m[2], 10); orderNo = m[3] || ''; }
+            });
+            return { kkd: true, setCode: k[1].toUpperCase(), rawName: title, baseName: title, condition: '', sku: '', isFoil: chunk.some(l => /^FOIL$/i.test(l)), loc, orderNo, unitPrice: price ? parseFloat(price[1]) : null, quantity };
+        }
+        function plKkdUrl(item) { return `${MOONSHOT_BASE}/products/${item.rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`; }
+
         function parseShopifyPullListText(text) {
             const lines = text.split('\n').map(l => l.trim());
             // Set codes are always rendered UPPERCASE in this paste ("BFZ:",
@@ -22852,15 +22927,14 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
             // extra line item. Ship orders don't have this problem since
             // their fulfillment line is just "ship" with no colon at all.
             const headerRegex = /^([A-Z0-9]{2,6}):\s*(.+)$/;
-            const headerIndices = [];
-            lines.forEach((line, i) => {
-                if (headerRegex.test(line)) headerIndices.push(i);
-            });
+            const headerIndices = plHeaderIndices(lines, headerRegex);
 
             const items = [];
             headerIndices.forEach((startIdx, k) => {
                 const endIdx = k + 1 < headerIndices.length ? headerIndices[k + 1] : lines.length;
                 const chunk = lines.slice(startIdx, endIdx);
+                const kkd = chunk[0].match(PL_KKD_LINE);
+                if (kkd) { items.push(plKkdItem(chunk, kkd)); return; }
                 const headerMatch = chunk[0].match(headerRegex);
                 if (!headerMatch) return;
 
@@ -22910,15 +22984,14 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
         function parsePickTicketPullListText(text) {
             const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
             const headerRegex = /^([A-Z0-9]{2,6}):\s*(.+)$/;
-            const headerIndices = [];
-            lines.forEach((line, i) => {
-                if (headerRegex.test(line)) headerIndices.push(i);
-            });
+            const headerIndices = plHeaderIndices(lines, headerRegex);
 
             const items = [];
             headerIndices.forEach((startIdx, k) => {
                 const endIdx = k + 1 < headerIndices.length ? headerIndices[k + 1] : lines.length;
                 const chunk = lines.slice(startIdx, endIdx);
+                const kkd = chunk[0].match(PL_KKD_LINE);
+                if (kkd) { items.push(plKkdItem(chunk, kkd)); return; }
                 const headerMatch = chunk[0].match(headerRegex);
                 if (!headerMatch) return;
 
@@ -22959,24 +23032,50 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
             return items;
         }
 
-        // A purely-numeric parenthetical in the name (e.g. "(0229)") is a
-        // collector number, not a printing modifier - Shopify's listing
-        // titles use that format for sets with multiple arts of the same
-        // basic land/name. That gives an exact, unambiguous lookup instead of
-        // the exact-name-in-this-set endpoint, which just returns "a"
-        // printing of that name in the set, not necessarily this one.
-        async function lookupPullListCard(item) {
-            const numericParen = item.rawName.match(/\((\d+)\)/);
-            if (numericParen) {
-                try {
-                    const res = await fetch(`${API_BASE}/cards/${item.setCode.toLowerCase()}/${numericParen[1]}`);
-                    if (res.ok) return await res.json();
-                } catch (err) {
-                    // fall through to the name-based lookup below
-                }
-            }
+        // What the listing's parentheses say about the copy: "(0347)" is a collector number,
+        // "(Foil)" a finish, anything else a treatment ("(Borderless)", "(Extended Art)", "(Surge Foil)").
+        function plNameTags(rawName) {
+            const out = { number: '', foil: false, wanted: [], labels: [] };
+            (String(rawName).match(/\([^)]*\)/g) || []).forEach(part => {
+                const t = part.slice(1, -1).trim(), low = t.toLowerCase();
+                if (/^\d+$/.test(t)) { out.number = String(parseInt(t, 10)); return; }
+                if (low === 'foil') { out.foil = true; return; }
+                if (/foil|etched/.test(low)) out.foil = true;
+                out.labels.push(t);
+                out.wanted.push(/etched/.test(low) ? 'etched' : low === 'retro' ? 'retroframe' : low.replace(/[^a-z0-9]/g, ''));
+            });
+            return out;
+        }
 
-            const url = `${API_BASE}/cards/named?exact=${encodeURIComponent(item.baseName)}&set=${encodeURIComponent(item.setCode.toLowerCase())}`;
+        function plArtTags(card, prints) {
+            const t = new Set(card.promo_types || []), fx = card.frame_effects || [];
+            if (card.border_color === 'borderless') t.add('borderless');
+            if (fx.includes('extendedart')) t.add('extendedart');
+            if (fx.includes('showcase')) t.add('showcase');
+            if (card.full_art) t.add('fullart');
+            if ((card.frame === '1993' || card.frame === '1997') && prints.some(p => p.frame === '2015')) t.add('retroframe');
+            if ((card.finishes || []).includes('etched')) t.add('etched');
+            return t;
+        }
+
+        // Of a card's printings in one set, the one that fits the listing best: nothing asked for
+        // missing first, then the fewest treatments nobody asked for, then the lowest number.
+        function plPickPrinting(prints, tags) {
+            const scored = prints.map(card => {
+                const t = plArtTags(card, prints);
+                const missing = tags.wanted.filter(w => !t.has(w)).length;
+                let extra = [...t].filter(x => !tags.wanted.includes(x) && (['borderless', 'extendedart', 'showcase', 'fullart', 'retroframe'].includes(x) || /foil/.test(x))).length;
+                if ((card.finishes || []).join() === 'etched' && !tags.wanted.includes('etched')) extra++;
+                return { card, missing, score: missing * 10 + extra };
+            }).sort((x, y) => x.score - y.score || (parseInt(x.card.collector_number, 10) || 0) - (parseInt(y.card.collector_number, 10) || 0));
+            const best = scored[0], fits = scored.filter(x => x.score === best.score).length;
+            let artNote = '';
+            if (prints.length > 1 && best.missing) artNote = `Couldn't match the ${tags.labels.join(', ')} art: check the card`;
+            else if (fits > 1) artNote = `${fits} arts fit this listing: check the card`;
+            return { card: best.card, artNote };
+        }
+
+        async function plFetchJson(url) {
             const res = await fetch(url);
             if (!res.ok) {
                 const err = new Error(`HTTP ${res.status}`);
@@ -22984,6 +23083,34 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
                 throw err;
             }
             return await res.json();
+        }
+
+        // Some listings put the printed (flavor) name first: "Warrior of Light - Jodah, the Unifier".
+        // The whole name is tried first, then each side of the dash.
+        async function lookupPullListCard(item) {
+            const set = item.setCode.toLowerCase(), tags = plNameTags(item.rawName);
+            const parts = item.baseName.split(/\s+[-–]\s+/);
+            const names = parts.length > 1 ? [item.baseName, parts[parts.length - 1], parts[0]] : [item.baseName];
+            if (tags.number) {
+                try {
+                    const card = await plFetchJson(`${API_BASE}/cards/${set}/${tags.number}`);
+                    const have = [card.name, card.flavor_name, ...String(card.name).split(' // ')].filter(Boolean).map(qlbCaseKey);
+                    if (names.some(n => have.includes(qlbCaseKey(n)))) return { card, artNote: '' };
+                } catch (err) {
+                    if (!err.isNotFound) throw err;
+                }
+            }
+            for (const name of names) {
+                try {
+                    const q = `!"${name.replace(/"/g, '')}" set:${set} include:extras`;
+                    const found = await plFetchJson(`${API_BASE}/cards/search?unique=prints&q=${encodeURIComponent(q)}`);
+                    if (found.data && found.data.length) return plPickPrinting(found.data, tags);
+                } catch (err) {
+                    if (!err.isNotFound) throw err;
+                }
+            }
+            // last resort: the exact-name endpoint (handles names the search syntax can't, such as quoted nicknames)
+            return { card: await plFetchJson(`${API_BASE}/cards/named?exact=${encodeURIComponent(item.baseName)}&set=${encodeURIComponent(set)}`), artNote: '' };
         }
 
         // On a long order, a request or two near the end can hit a transient
@@ -23026,16 +23153,71 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
             pullListNotFound = [];
 
             for (const item of parsed) {
+                if (item.kkd) { pullListItems.push({ ...item, checked: false }); continue; }
                 try {
-                    const card = await lookupPullListCardWithRetry(item);
-                    pullListItems.push({ ...item, card, checked: false });
+                    const hit = await lookupPullListCardWithRetry(item);
+                    pullListItems.push({ ...item, card: hit.card, artNote: hit.artNote, checked: false });
                 } catch (err) {
                     pullListNotFound.push(item);
                 }
-                await new Promise(r => setTimeout(r, 120)); // gentle pacing on Scryfall
+                await new Promise(r => setTimeout(r, 500)); // Scryfall allows 2 searches a second
             }
 
             renderPullList();
+        }
+
+        // FOIL if the listing or ticket says so, or the printing only comes in foil.
+        function plIsFoil(item) {
+            const fin = item.card && item.card.finishes;
+            return !!item.isFoil || plNameTags(item.rawName).foil || !!(fin && !fin.includes('nonfoil'));
+        }
+
+        // Where this card sits in the hotlist case (Case Map), or [] if it isn't a hotlist card.
+        function plHotSpots(item) {
+            if (item.kkd) return [];
+            const name = (item.card && item.card.name) || item.baseName;
+            const oil = /oil slick/i.test(item.rawName) ? qlbCaseSpots('Oil Slick ' + name) : null;
+            return oil || qlbCaseSpots(name) || qlbCaseSpots(item.baseName) || [];
+        }
+
+        // Some case slots hold one particular printing ("Mana Crypt (0017f)"): say which if this isn't it.
+        function plSpotText(d, item) {
+            const n = String(d.name).match(/\((\d+)[a-z]?\)/);
+            const other = n && item.card && String(parseInt(n[1], 10)) !== item.card.collector_number;
+            return qlbSpotLong(d) + (other ? ` (case copy is #${parseInt(n[1], 10)})` : '');
+        }
+
+        function plFlagsHTML(item) {
+            const spots = plHotSpots(item);
+            return (plIsFoil(item) ? '<span class="pl-tag pl-tag-foil">✨ FOIL</span>' : '')
+                + plNameTags(item.rawName).labels.map(l => `<span class="pl-tag">${escapeAttr(l)}</span>`).join('')
+                + (spots.length ? `<span class="pl-tag pl-tag-hot">🔥 HOTLIST: ${escapeAttr(spots.map(d => plSpotText(d, item)).join('; '))}</span>` : '');
+        }
+
+        function pullListRowHTML(idx, byDrawer) {
+            const item = pullListItems[idx];
+            const imgUrl = item.card ? getCardImageSmall(item.card) : null;
+            const safeName = escapeAttr(item.rawName);
+            const meta = item.kkd
+                ? `<a href="${escapeAttr(plKkdUrl(item))}" target="_blank" rel="noopener">See the listing photo →</a>`
+                : `${escapeAttr(item.condition)}${item.sku ? ' · ' + escapeAttr(item.sku) : ''}${byDrawer ? ' · ' + escapeAttr(item.card.set.toUpperCase()) + ' #' + escapeAttr(item.card.collector_number) : ' · #' + escapeAttr(item.card.collector_number) + plDrawerBadge(item)}`;
+            const flags = item.kkd
+                ? '<span class="pl-tag pl-tag-kkd">🔎 Look in system / case</span>' + (item.isFoil ? '<span class="pl-tag pl-tag-foil">✨ FOIL</span>' : '')
+                : plFlagsHTML(item);
+            return `
+                <div class="pulllist-item${item.checked ? ' checked' : ''}${plIsFoil(item) ? ' foil' : ''}" id="pulllistItem-${idx}">
+                    <input type="checkbox" class="pulllist-item-checkbox" ${item.checked ? 'checked' : ''} onchange="togglePullListItem(${idx})">
+                    ${imgUrl ? `<img class="pulllist-item-img" src="${imgUrl}" alt="${safeName}">` : `<div class="pulllist-item-noimg"></div>`}
+                    <div class="pulllist-item-info">
+                        <div class="pulllist-item-name">${safeName}</div>
+                        ${flags ? `<div class="pl-flags">${flags}</div>` : ''}
+                        ${item.artNote ? `<div class="pl-artnote">⚠ ${escapeAttr(item.artNote)}</div>` : ''}
+                        <div class="pulllist-item-meta">${meta}</div>
+                    </div>
+                    <div class="pulllist-item-qty">×${item.quantity}</div>
+                    <div class="pulllist-item-price">${item.unitPrice !== null ? '$' + item.unitPrice.toFixed(2) : ''}</div>
+                </div>
+            `;
         }
 
         function renderPullList() {
@@ -23051,7 +23233,10 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
             const drawerOrder = plrDrawerIds();
             pullListItems.forEach((item, idx) => {
                 let key, init;
-                if (byDrawer) {
+                if (item.kkd) {
+                    key = 'kkd';
+                    init = { kkd: true, sortKey: -1, itemIdxs: [] };
+                } else if (byDrawer) {
                     const hit = plDrawerFor(item)[0] || '';
                     key = hit || 'none';
                     init = { setCode: hit ? plrName(hit) : '', setName: hit ? plrName(hit) : 'No drawer set', drawerNote: hit ? plrSummary((dcGet().cells[hit] || {}).range) : 'No drawer range covers these cards yet', sortKey: hit ? drawerOrder.indexOf(hit) : 9999, itemIdxs: [] };
@@ -23062,10 +23247,11 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
                 if (!groups[key]) groups[key] = init;
                 groups[key].itemIdxs.push(idx);
             });
-            const groupList = byDrawer ? Object.values(groups).sort((a, b) => a.sortKey - b.sortKey) : Object.values(groups).sort((a, b) => new Date(b.releasedAt) - new Date(a.releasedAt));
+            // the KKD case goes first, then sets newest first (or drawers in order)
+            const groupList = Object.values(groups).sort((a, b) => (b.kkd ? 1 : 0) - (a.kkd ? 1 : 0) || (byDrawer ? a.sortKey - b.sortKey : new Date(b.releasedAt) - new Date(a.releasedAt)));
             if (byDrawer) {
                 const dir = plrDir();
-                groupList.forEach(g => g.itemIdxs.sort((x, y) => { const p = plrCardPos(pullListItems[x].card, pullListItems[x].baseName), q = plrCardPos(pullListItems[y].card, pullListItems[y].baseName); return plrCmpSet(p, q) || (p.name < q.name ? -1 : p.name > q.name ? 1 : 0); }));
+                groupList.filter(g => !g.kkd).forEach(g => g.itemIdxs.sort((x, y) => { const p = plrCardPos(pullListItems[x].card, pullListItems[x].baseName), q = plrCardPos(pullListItems[y].card, pullListItems[y].baseName); return plrCmpSet(p, q) || (p.name < q.name ? -1 : p.name > q.name ? 1 : 0); }));
             }
 
             let html = `<div class="pulllist-progress">${pullListProgressHTML()}</div>${pullListPrintBarHTML()}`;
@@ -23075,7 +23261,7 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
                     <div class="pulllist-notfound">
                         <strong>Couldn't find ${pullListNotFound.length} item${pullListNotFound.length === 1 ? '' : 's'}</strong> - double check the set code/spelling and look these up by hand:
                         <ul style="margin:6px 0 0 18px;">
-                            ${pullListNotFound.map(i => `<li>${i.setCode}: ${i.rawName} (×${i.quantity})</li>`).join('')}
+                            ${pullListNotFound.map(i => `<li>${i.setCode}: ${escapeAttr(i.rawName)} (×${i.quantity}) ${plFlagsHTML(i)}</li>`).join('')}
                         </ul>
                     </div>
                 `;
@@ -23083,7 +23269,7 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
 
             groupList.forEach(group => {
                 const year = group.releasedAt ? new Date(group.releasedAt).getFullYear() : '?';
-                const adjacent = byDrawer ? { prev: null, next: null } : getAdjacentSets(group.setCode, group.releasedAt);
+                const adjacent = byDrawer || group.kkd ? { prev: null, next: null } : getAdjacentSets(group.setCode, group.releasedAt);
                 const adjacentParts = [];
                 if (adjacent.prev) adjacentParts.push(`← Before: ${adjacent.prev.name} (${new Date(adjacent.prev.released_at).getFullYear()})`);
                 if (adjacent.next) adjacentParts.push(`After →: ${adjacent.next.name} (${new Date(adjacent.next.released_at).getFullYear()})`);
@@ -23091,26 +23277,10 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
                 html += `
                     <div class="pulllist-group">
                         <div class="pulllist-group-header">
-                            <span class="pulllist-group-title">${byDrawer ? escapeAttr(group.setName) + ' <span class="pulllist-group-year">' + escapeAttr(group.drawerNote) + '</span>' : group.setName + ' <span class="pulllist-group-year">(' + group.setCode + ', ' + year + ')</span>'}</span>
+                            <span class="pulllist-group-title">${group.kkd ? '🔎 KKD case <span class="pulllist-group-year">Look it up in the system or look in the case</span>' : byDrawer ? escapeAttr(group.setName) + ' <span class="pulllist-group-year">' + escapeAttr(group.drawerNote) + '</span>' : group.setName + ' <span class="pulllist-group-year">(' + group.setCode + ', ' + year + ')</span>'}</span>
                         </div>
                         ${adjacentParts.length > 0 ? `<div class="pulllist-adjacent">${adjacentParts.join(' &nbsp;·&nbsp; ')}</div>` : ''}
-                        ${group.itemIdxs.map(idx => {
-                            const item = pullListItems[idx];
-                            const imgUrl = getCardImageSmall(item.card);
-                            const safeName = item.rawName.replace(/"/g, '&quot;');
-                            return `
-                                <div class="pulllist-item${item.checked ? ' checked' : ''}" id="pulllistItem-${idx}">
-                                    <input type="checkbox" class="pulllist-item-checkbox" ${item.checked ? 'checked' : ''} onchange="togglePullListItem(${idx})">
-                                    ${imgUrl ? `<img class="pulllist-item-img" src="${imgUrl}" alt="${safeName}">` : `<div class="pulllist-item-noimg"></div>`}
-                                    <div class="pulllist-item-info">
-                                        <div class="pulllist-item-name">${item.rawName}</div>
-                                        <div class="pulllist-item-meta">${item.condition}${item.isFoil ? ' · FOIL' : ''}${item.sku ? ' · ' + item.sku : ''}${byDrawer ? ' · ' + escapeAttr(item.card.set.toUpperCase()) : plDrawerBadge(item)}</div>
-                                    </div>
-                                    <div class="pulllist-item-qty">×${item.quantity}</div>
-                                    <div class="pulllist-item-price">${item.unitPrice !== null ? '$' + item.unitPrice.toFixed(2) : ''}</div>
-                                </div>
-                            `;
-                        }).join('')}
+                        ${group.itemIdxs.map(idx => pullListRowHTML(idx, byDrawer)).join('')}
                     </div>
                 `;
             });
@@ -23564,6 +23734,31 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
             }
         }
 
+        // Hotlist case check (2026-11-14, owner): cards that sit in the case map only matter when the copy is NM.
+        // Names are matched loosely: lowercase, letters and digits only, "(...)" dropped, either face of "A // B".
+        function qlbCaseKey(n) { return String(n || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ''); }
+        let qlbCaseIdx = null;
+        function qlbCaseIndex() {
+            if (qlbCaseIdx) return qlbCaseIdx;
+            qlbCaseIdx = new Map();
+            const data = typeof CASE_MAP_DATA !== 'undefined' ? CASE_MAP_DATA : [];
+            data.forEach(d => {
+                if (!d || !d.name || /^n\/?a$/i.test(String(d.name).trim())) return;
+                const k = qlbCaseKey(d.name); if (!k) return;
+                if (!qlbCaseIdx.has(k)) qlbCaseIdx.set(k, []);
+                qlbCaseIdx.get(k).push(d);
+            });
+            return qlbCaseIdx;
+        }
+        function qlbCaseSpots(name) {
+            const idx = qlbCaseIndex(), keys = [qlbCaseKey(name)];
+            String(name || '').split(/\s*\/\/?\s*/).forEach(part => keys.push(qlbCaseKey(part)));
+            for (const k of keys) if (k && idx.has(k)) return idx.get(k);
+            return null;
+        }
+        function qlbSpotShort(d) { return 'S' + String(d.shelf || '').replace(/\D/g, '') + (d.side ? d.side[0].toUpperCase() : '') + ' · ' + d.spot; }
+        function qlbSpotLong(d) { return (d.shelf || 'Case') + (d.side ? ', ' + d.side.toLowerCase() + ' side' : '') + ', spot ' + d.spot + (d.category ? ' (' + d.category + ')' : ''); }
+
         // ===== Printing the pull list =====
         // A clean letter-size sheet: a summary, then every set newest to
         // oldest, each with its own table (checkbox, quantity, card, number,
@@ -23608,6 +23803,7 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
         function plBuildSheetHTML() {
             const groups = {};
             pullListItems.forEach((item, idx) => {
+                if (item.kkd) return;
                 const key = item.card.set.toUpperCase();
                 if (!groups[key]) groups[key] = { setCode: key, setName: item.card.set_name, releasedAt: item.card.released_at || '', rows: [] };
                 groups[key].rows.push({ item, idx });
@@ -23626,12 +23822,19 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
             const now = new Date();
             const when = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + ' at ' + now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
             const stat = (n, label) => `<div class="plp-stat"><b>${n}</b><span>${label}</span></div>`;
+            const kkd = pullListItems.map((item, idx) => ({ item, idx })).filter(r => r.item.kkd);
+            const foils = pullListItems.filter(plIsFoil).reduce((n, i) => n + i.quantity, 0);
+            const hots = pullListItems.filter(i => plHotSpots(i).length).reduce((n, i) => n + i.quantity, 0);
 
             let html = `<div class="plp-head">
                 <div><h1>Pull List</h1><p>Printed ${escapeAttr(when)}</p></div>
-                <div class="plp-stats">${stat(list.length, list.length === 1 ? 'set' : 'sets')}${stat(pullListItems.length, pullListItems.length === 1 ? 'line' : 'lines')}${stat(totalCopies, totalCopies === 1 ? 'copy' : 'copies')}${priced ? stat(plMoney(totalValue), 'order value') : ''}${pulled ? stat(pulled + ' of ' + totalCopies, 'already pulled') : ''}</div>
+                <div class="plp-stats">${stat(list.length, list.length === 1 ? 'set' : 'sets')}${stat(pullListItems.length, pullListItems.length === 1 ? 'line' : 'lines')}${stat(totalCopies, totalCopies === 1 ? 'copy' : 'copies')}${priced ? stat(plMoney(totalValue), 'order value') : ''}${foils ? stat(foils, 'foil') : ''}${hots ? stat(hots, 'hotlist') : ''}${pulled ? stat(pulled + ' of ' + totalCopies, 'already pulled') : ''}</div>
             </div>
             <p class="plp-sub">Newest set first. ${plPrintOpts.within === 'name' ? 'Cards A to Z within each set.' : plPrintOpts.within === 'number' ? 'Cards by collector number within each set.' : 'Cards in the order they were pasted.'}</p>`;
+
+            if (kkd.length) {
+                html += `<section class="plp-set plp-kkd"><h2>KKD case: look in the system or look in the case</h2><table class="plp-table"><tbody>${kkd.map(({ item }) => `<tr class="${item.checked ? 'done' : ''}"><td class="c-box"><span class="plp-box">${item.checked ? '✔' : ''}</span></td><td class="c-qty">×${item.quantity}</td><td class="c-name">${escapeAttr(item.rawName)}${item.isFoil ? ' <span class="plp-foil">✨ FOIL</span>' : ''}</td><td class="c-loc">${escapeAttr(item.loc || '')}${item.orderNo ? ' #' + escapeAttr(item.orderNo) : ''}</td><td class="c-price">${item.unitPrice !== null ? plMoney(item.unitPrice) : ''}</td></tr>`).join('')}</tbody></table></section>`;
+            }
 
             list.forEach(g => {
                 const year = g.releasedAt ? g.releasedAt.slice(0, 4) : '?';
@@ -23644,9 +23847,17 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
                 g.rows.forEach(({ item }) => {
                     const card = item.card, img = plPrintOpts.pictures ? getCardImageSmall(card) : null;
                     const dHit = plDrawerFor(item)[0];
-                    const notes = [item.isFoil ? '<span class="plp-foil">FOIL</span>' : '', item.sku ? `<span class="plp-sku">${escapeAttr(item.sku)}</span>` : '', dHit ? `<span class="plp-sku">📍 ${escapeAttr(plrName(dHit))}</span>` : ''].filter(Boolean).join(' ');
+                    const foil = plIsFoil(item), spots = plHotSpots(item);
+                    const notes = [
+                        foil ? '<span class="plp-foil">✨ FOIL</span>' : '',
+                        ...plNameTags(item.rawName).labels.map(l => `<span class="plp-art">${escapeAttr(l)}</span>`),
+                        spots.length ? `<span class="plp-hot">🔥 HOTLIST: ${escapeAttr(spots.map(d => plSpotText(d, item)).join('; '))}</span>` : '',
+                        item.artNote ? `<span class="plp-artnote">⚠ ${escapeAttr(item.artNote)}</span>` : '',
+                        item.sku ? `<span class="plp-sku">${escapeAttr(item.sku)}</span>` : '',
+                        dHit ? `<span class="plp-sku">📍 ${escapeAttr(plrName(dHit))}</span>` : ''
+                    ].filter(Boolean).join(' ');
                     const rar = plRarityLabel(card);
-                    html += `<tr class="${item.checked ? 'done' : ''}"><td class="c-box"><span class="plp-box">${item.checked ? '✔' : ''}</span></td>
+                    html += `<tr class="${item.checked ? 'done' : ''}${foil ? ' plp-isfoil' : ''}"><td class="c-box"><span class="plp-box">${item.checked ? '✔' : ''}</span></td>
                         <td class="c-qty">${item.quantity > 1 ? `<b class="plp-multi">×${item.quantity}</b>` : '×1'}</td>
                         ${plPrintOpts.pictures ? `<td class="c-img">${img ? `<img src="${img}" alt="">` : ''}</td>` : ''}
                         <td class="c-name">${escapeAttr(item.rawName)}${rar ? ` <span class="plp-rar">${rar}</span>` : ''}</td>
@@ -23660,7 +23871,7 @@ window.showShelfPlanner=function(){if(!started){started=true;init();}else{render
             });
 
             if (pullListNotFound.length) {
-                html += `<section class="plp-missing"><h2>Not found: look these up by hand</h2><ul>${pullListNotFound.map(i => `<li><b>${escapeAttr(i.setCode)}</b> ${escapeAttr(i.rawName)} ×${i.quantity}${i.condition && i.condition !== '?' ? ' · ' + escapeAttr(i.condition) : ''}</li>`).join('')}</ul></section>`;
+                html += `<section class="plp-missing"><h2>Not found: look these up by hand</h2><ul>${pullListNotFound.map(i => `<li><b>${escapeAttr(i.setCode)}</b> ${escapeAttr(i.rawName)} ×${i.quantity}${plIsFoil(i) ? ' · <b>✨ FOIL</b>' : ''}${plHotSpots(i).length ? ' · <b>🔥 HOTLIST: ' + escapeAttr(plHotSpots(i).map(d => plSpotText(d, i)).join('; ')) + '</b>' : ''}${i.condition && i.condition !== '?' ? ' · ' + escapeAttr(i.condition) : ''}</li>`).join('')}</ul></section>`;
             }
             return html;
         }
@@ -24584,7 +24795,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         function pxProbeArt() {
             if (PX.probed) return Promise.resolve();
             PX.probed = true;
-            const names = ['cursor-arrow', 'cursor-hand', 'loading-card', ...Object.keys(PX_SCENES).map(k => 'scene-' + k), ...['common', 'uncommon', 'rare', 'mythic', 'special'].map(r => 'frame-' + r)];
+            const names = ['cursor-arrow', ...['common', 'rare', 'mythic', 'special'].map(r => 'frame-' + r)];
             const falls = [...new Set(Object.values(PX_FALL_MAP))].map(id => 'fall-' + id);
             return Promise.all([...names, ...falls].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PX.art[n] = true; if (n.startsWith('fall-')) PX.fallImg[n.slice(5)] = i; if (n === 'mascot' || n === 'loading-card') PX.frames[n] = Math.max(1, Math.round(i.naturalWidth / Math.max(1, i.naturalHeight))); if (n.startsWith('scene-')) PX.sceneImg[n.slice(6)] = i; res(); }; i.onerror = res; i.src = `art/site/${n}.png`; })));
         }
@@ -24671,7 +24882,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     const qlbCents = n => { n = Number(n) || 0; return Math.sign(n) * Math.round(Number((Math.abs(n) * 100).toPrecision(12))) / 100; };
 
     let QLB = qlbDefaults();
-    function qlbDefaults() { return { rows: [], cart: [], printMaybe: true, meta: {}, cashPct: 50, bumpPct: 0, hotlistPct: 60, seller: '', employee: '', pay: '', payDetail: '', cashOk: false, splitCash: null, splitHow: 'cash', splitOk: false, quote: false, caseChecked: '' }; }
+    function qlbDefaults() { return { rows: [], cart: [], printMaybe: true, meta: {}, cashPct: 50, bumpPct: 0, hotlistBump: 20, seller: '', employee: '', pay: '', payDetail: '', cashOk: false, splitCash: null, splitHow: 'cash', splitOk: false, quote: false, caseChecked: '' }; }
     try { const s = JSON.parse(localStorage.getItem(QLB_KEY) || 'null'); if (s && Array.isArray(s.rows)) QLB = Object.assign(qlbDefaults(), s); } catch (e) {}
     function qlbSave() { try { localStorage.setItem(QLB_KEY, JSON.stringify(QLB)); } catch (e) {} }
     // Undo (2026-11-14, owner): a snapshot is taken before anything is deleted or replaced; ↶ Undo puts it back.
@@ -24974,8 +25185,8 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         // A buy started by hand keeps its seller and payment; a fresh printout over an old one starts clean.
         if (oldQl.length) qlbSnap('replaced the loaded printout');
         const keep = oldQl.length
-            ? { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistPct: QLB.hotlistPct, employee: QLB.employee, cart: QLB.cart }
-            : { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistPct: QLB.hotlistPct, employee: QLB.employee, cart: QLB.cart, seller: QLB.seller, pay: QLB.pay, payDetail: QLB.payDetail, splitCash: QLB.splitCash, splitHow: QLB.splitHow };
+            ? { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistBump: QLB.hotlistBump, employee: QLB.employee, cart: QLB.cart }
+            : { cashPct: QLB.cashPct, bumpPct: QLB.bumpPct, hotlistBump: QLB.hotlistBump, employee: QLB.employee, cart: QLB.cart, seller: QLB.seller, pay: QLB.pay, payDetail: QLB.payDetail, splitCash: QLB.splitCash, splitHow: QLB.splitHow };
         QLB = Object.assign(qlbDefaults(), keep, { rows: res.rows.concat(customs), meta: Object.assign({ file: label, loaded: new Date().toISOString() }, res.meta) });
         if (qlbPendingLog && !res.rows.some(r => r.sku)) {
             const pend = qlbPendingLog; qlbPendingLog = null;
@@ -24995,13 +25206,15 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     function qlbUsed(r) { if (r.custom) return 'custom'; const u = qlbUnit(r); if (u == null) return null; return r.market != null && r.low != null ? (r.low < r.market ? 'low' : 'market') : (r.market != null ? 'market' : 'low'); }
     function qlbPct(r) {
         if (r.pct != null && r.pct !== '' && !isNaN(r.pct)) return Number(r.pct);
-        if (r.hotlist) return QLB.hotlistPct != null && !isNaN(QLB.hotlistPct) ? Number(QLB.hotlistPct) : QLB.cashPct;
         return QLB.cashPct;
     }
+    // A checked hotlist card gets a bump on top of its normal offer (owner, 2026-12-29: "an automatic 20% bump on top
+    // of either cash or store credit"). Cash is raised here, and store credit is worked out from cash, so both get it.
+    function qlbEffPct(r) { return Math.round(qlbPct(r) * (r.hotlist ? 1 + (Number(QLB.hotlistBump) || 0) / 100 : 1) * 100) / 100; }
     function qlbLine(r) {
         // Lines keep their exact amounts; only the sums are rounded (owner, 2026-11-14). A line is shown to the cent.
         const unit = qlbUnit(r), value = unit == null ? 0 : unit * (r.qty || 1);
-        const cash = value * qlbPct(r) / 100, credit = cash * (1 + (Number(QLB.bumpPct) || 0) / 100);
+        const cash = value * qlbEffPct(r) / 100, credit = cash * (1 + (Number(QLB.bumpPct) || 0) / 100);
         return { unit, value, cash, credit };
     }
     // which: undefined = the buy (maybe items left out), 'maybe' = only the maybe items, 'all' = both.
@@ -25058,11 +25271,11 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             return `<tr id="qlbRow-${i}" class="${r.pct != null || r.hotlist ? 'buylist-own-rate' : ''}${r.custom ? ' qlb-custom' : ''}">
                 <td class="num">${qlbEsc(r.num)}</td><td class="num">${qtyCell}</td>
                 <td class="qlb-name">${qlbEsc(r.name)}${qlbCaseTag(r, i)}${r.slab ? ' <span class="qlb-tag qlb-tag-slab">🔖 graded slab</span>' : r.custom ? ' <span class="qlb-tag">added by hand</span>' : ''}${r.slab && qlbSlabSub(r) ? `<div class="qlb-slab-sub">${qlbEsc(qlbSlabSub(r))}</div>` : ''}</td><td>${qlbEsc(r.set)}</td>
-                <td>${r.cond ? `<span class="qlb-cond${r.slab ? ' slab' : r.cond !== 'NM' && r.cond !== 'Sealed' ? ' worn' : ''}" title="${qlbEsc(QLB_CONDS[r.cond] || r.cond)}">${qlbEsc(r.cond)}</span>` : ''}</td>
-                <td class="${/foil|etched/i.test(r.printing) ? 'qlb-foil' : ''}">${qlbEsc(r.printing)}</td><td>${qlbEsc(r.lang)}</td>
+                <td>${r.slab ? `<span class="qlb-cond slab" title="${qlbEsc(QLB_CONDS[r.cond] || r.cond)}">${qlbEsc(r.cond)}</span>` : r.cond ? `<select class="qlb-cond-sel${r.cond !== 'NM' && r.cond !== 'Sealed' ? ' worn' : ''}" aria-label="Condition for ${qlbEsc(r.name)}" onchange="qlbSetCond(${i}, this.value)">${['NM','LP','MP','HP','DMG','Sealed'].map(c => `<option value="${c}"${r.cond === c ? ' selected' : ''}>${c}</option>`).join('')}</select>` : ''}</td>
+                <td class="${/foil|etched/i.test(r.printing) ? 'qlb-foil' : ''}">${/etched/i.test(r.printing) ? `<span class="qlb-foil-pill">💎 ${qlbEsc(r.printing)}</span>` : /foil/i.test(r.printing) ? `<span class="qlb-foil-pill">✨ ${qlbEsc(r.printing)}</span>` : qlbEsc(r.printing)}</td><td>${qlbEsc(r.lang)}</td>
                 ${priceCells}
                 <td class="num" id="qlbVal-${i}">${l.unit == null ? '<span class="qlb-other">no price</span>' : qlbMoney(l.value)}</td>
-                <td><input type="number" class="buylist-pct" min="0" max="200" step="1" value="${r.pct != null ? qlbEsc(r.pct) : ''}" placeholder="${qlbEsc(r.hotlist ? QLB.hotlistPct : QLB.cashPct)}" aria-label="Percentage for ${qlbEsc(r.name)} (blank uses ${qlbEsc(r.hotlist ? QLB.hotlistPct : QLB.cashPct)}%)" oninput="qlbSetPct(${i}, this.value)"></td>
+                <td><input type="number" class="buylist-pct" min="0" max="200" step="1" value="${r.pct != null ? qlbEsc(r.pct) : ''}" placeholder="${qlbEsc(QLB.cashPct)}" aria-label="Percentage for ${qlbEsc(r.name)} (blank uses ${qlbEsc(QLB.cashPct)}%)" oninput="qlbSetPct(${i}, this.value)"></td>
                 <td class="num buylist-cash-val" id="qlbCash-${i}">${qlbMoney(l.cash)}</td>
                 <td class="num buylist-credit-val" id="qlbCredit-${i}">${qlbMoney(l.credit)}</td>
                 <td class="qlb-row-btns"><button type="button" class="qlb-maybe-btn" title="${r.maybe ? 'Move this card back into the buy' : 'Not sure yet? Put it in the Maybe pile. It stays out of the totals until you move it back.'}" onclick="qlbToggleMaybe(${i})">${r.maybe ? '↩ Back to buy' : '🤔 Maybe'}</button><button type="button" class="buylist-remove-btn" title="Remove this item (Undo can bring it back)" onclick="qlbRemove(${i})">✕</button></td></tr>`;
@@ -25081,7 +25294,25 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 </table></div>
                 <div class="qlb-compare" id="qlbCompare">${qlbCompareHTML()}</div>
             </div>` : '';
+        const hotCount = QLB.rows.filter(r => !r.maybe && r.hotlist).length;
+        const creditBonus = Math.max(0, t.credit - t.cash);
+        const custOn = document.getElementById('qlBuy')?.classList.contains('qlb-customer-view');
         body.innerHTML = `
+            <div class="qlb-offer-hero" id="qlbOfferHero">
+                <div class="qlb-offer-card credit">
+                    <span class="qlb-offer-lbl">🏷️ Store Credit Offer ${QLB.bumpPct ? '(+' + qlbEsc(QLB.bumpPct) + '% Bonus)' : ''}</span>
+                    <span class="qlb-offer-amt" id="qlbHeroCredit">${qlbMoney(t.credit)}</span>
+                    <span class="qlb-offer-sub">${creditBonus > 0.005 ? `+${qlbMoney(creditBonus)} more than cash` : `${t.cards} item${t.cards === 1 ? '' : 's'} ready for credit`}${hotCount ? ` · 🔥 ${hotCount} Hotlist (+${qlbEsc(QLB.hotlistBump)}%)` : ''}</span>
+                </div>
+                <div class="qlb-offer-card cash">
+                    <span class="qlb-offer-lbl">💵 Cash Offer</span>
+                    <span class="qlb-offer-amt" id="qlbHeroCash">${qlbMoney(t.cash)}</span>
+                    <span class="qlb-offer-sub">${t.cards} item${t.cards === 1 ? '' : 's'} · ${qlbMoney(t.value)} market value</span>
+                </div>
+                <div class="qlb-offer-tools">
+                    <button type="button" class="qlb-cust-btn" onclick="qlbToggleCustomerView()">${custOn ? '🔧 Staff View' : '🖥️ Customer View'}</button>
+                </div>
+            </div>
             <div class="qlb-meta">
                 ${m.file ? `<span class="qlb-chip">File <b>${qlbEsc(m.file)}</b></span>` : ''}
                 ${QLB.rows.some(r => r.custom) ? `<span class="qlb-chip">Added by hand <b>${QLB.rows.filter(r => r.custom).length}</b></span>` : ''}
@@ -25090,13 +25321,19 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 <span class="qlb-chip">Lines <b>${t.lines}</b></span>
                 <span class="qlb-chip">Items <b>${t.cards}</b></span>
             </div>
+            <div class="qlb-bulk-bar">
+                <span>Quick condition triage:</span>
+                <button type="button" class="qlb-bulk-btn" onclick="qlbSetAllCond('NM')">Set all NM</button>
+                <button type="button" class="qlb-bulk-btn" onclick="qlbSetAllCond('LP')">Set all LP</button>
+                <button type="button" class="qlb-bulk-btn" onclick="qlbSetAllCond('MP')">Set all MP</button>
+            </div>
             <div class="buylist-rates">
                 <div class="buylist-rate-field"><label>Cash payout</label>
                     <div><input type="number" id="qlbCashPct" value="${qlbEsc(QLB.cashPct)}" min="0" max="200" step="1" onchange="qlbSetRate('cashPct', this.value)"> % of each card's value</div></div>
                 <div class="buylist-rate-field"><label>Store credit bump</label>
                     <div>+<input type="number" id="qlbBumpPct" value="${qlbEsc(QLB.bumpPct)}" min="0" max="500" step="1" onchange="qlbSetRate('bumpPct', this.value)"> % on top of the cash amount</div></div>
                 <div class="buylist-rate-field"><label>🔥 Hotlist payout</label>
-                    <div><input type="number" id="qlbHotlistPct" value="${qlbEsc(QLB.hotlistPct)}" min="0" max="200" step="1" onchange="qlbSetRate('hotlistPct', this.value)"> % when checked on the hotlist</div></div>
+                    <div>+<input type="number" id="qlbHotlistBump" value="${qlbEsc(QLB.hotlistBump)}" min="0" max="200" step="1" onchange="qlbSetRate('hotlistBump', this.value)"> % on top (cash and store credit) when checked on the hotlist</div></div>
             </div>
             <p class="qlb-note">Value = the lower of Market and Low Price (shown in green) × quantity. Type a % in a card's row to pay a different rate on that card (blank uses ${qlbEsc(QLB.cashPct)}%); rows with their own % are highlighted. Prices are TCGplayer's${m.printed ? ' as of ' + qlbEsc(m.printed) : ''}, for the condition printed on each line.</p>
             <div class="buylist-table-wrap"><table class="buylist-table">${head}
@@ -25116,17 +25353,41 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 <label class="qlb-chk"><input type="checkbox" id="qlbQuote" ${QLB.quote ? 'checked' : ''} onchange="qlbSetQuote(this.checked)"> 📝 Make a quote (no signatures)</label>
                 <button type="button" id="qlbPrintBtn" onclick="qlbPrint()">🖨️ ${QLB.quote ? 'Print quote' : 'Print buy slip'}</button>
                 <button type="button" id="qlbCsvBtn" onclick="qlbExportBackendCSV()" title="Export bought items (with TCGplayer SKU IDs) as 3-column TCGplayer Import Log.csv for tcg.moonshotbackend.com">📥 Backend CSV</button>
-                <button type="button" id="qlbFullCsvBtn" onclick="qlbExportFullCSV()" title="Export a full spreadsheet CSV with card names, sets, conditions, prices, hotlist flags, payout rates, cash/credit offers, and totals">📊 Full Buylist CSV</button>
+                <button type="button" id="qlbFullCsvBtn" onclick="qlbExportFullCSV()" title="One row per card bought: SKU, card details, prices, offers and hotlist spot, ready to import">📊 Full Buylist CSV</button>
                 <button type="button" class="clear-history" onclick="qlbClear()">Start over</button>
             </div>${QLB.quote ? '<p class="qlb-quote-note">A quote prints the same prices and offer for the customer to take home, with no signature lines and a note that it is for reference only and prices can change on a later visit. Nothing is bought.</p>' : ''}`;
         qlbRenderPay(t);
+    }
+    function qlbSetCond(i, cond) {
+        if (!QLB.rows[i]) return;
+        QLB.rows[i].cond = cond;
+        if (cond !== 'NM') QLB.rows[i].hotlist = false;
+        qlbSave();
+        qlbRender();
+    }
+    function qlbSetAllCond(cond) {
+        let changed = 0;
+        QLB.rows.forEach(r => {
+            if (!r.maybe && !r.slab && r.cond !== 'Sealed') {
+                r.cond = cond;
+                if (cond !== 'NM') r.hotlist = false;
+                changed++;
+            }
+        });
+        if (changed) { qlbSave(); qlbRender(); }
+    }
+    function qlbToggleCustomerView() {
+        const el = document.getElementById('qlBuy');
+        if (!el) return;
+        el.classList.toggle('qlb-customer-view');
+        qlbRender();
     }
     function qlbCaseTag(r, i) {
         if (r.slab || r.cond !== 'NM') return '';
         const spots = qlbCaseSpots(r.name);
         if (!spots) return '';
         const on = !!r.hotlist;
-        return ` <label class="qlb-tag qlb-tag-case" style="cursor:pointer;user-select:none;" title="In the hotlist case: ${qlbEsc(spots.map(qlbSpotLong).join('; '))}. Check to apply ${qlbEsc(QLB.hotlistPct)}% hotlist rate."><input type="checkbox" style="margin:0 4px 0 0;vertical-align:middle;" ${on ? 'checked' : ''} onchange="qlbToggleHotlist(${i}, this.checked)">🔥 Hotlist${on ? ' (' + qlbEsc(QLB.hotlistPct) + '%)' : ' · ' + qlbEsc(spots.map(qlbSpotShort).join(', '))}</label>`;
+        return ` <label class="qlb-tag qlb-tag-case" style="cursor:pointer;user-select:none;" title="In the hotlist case: ${qlbEsc(spots.map(qlbSpotLong).join('; '))}. Check to add the ${qlbEsc(QLB.hotlistBump)}% hotlist bump."><input type="checkbox" style="margin:0 4px 0 0;vertical-align:middle;" ${on ? 'checked' : ''} onchange="qlbToggleHotlist(${i}, this.checked)">🔥 Hotlist${on ? ' (+' + qlbEsc(QLB.hotlistBump) + '%)' : ' · ' + qlbEsc(spots.map(qlbSpotShort).join(', '))}</label>`;
     }
     function qlbFootCells(t, label) {
         return `<td></td><td class="num">${t.cards}</td><td colspan="5">${label || 'Total'} (${t.lines} line${t.lines === 1 ? '' : 's'})${t.noPrice ? ` · ${t.noPrice} with no price` : ''}</td>
@@ -25135,6 +25396,9 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     }
     function qlbRenderPay(t) {
         t = t || qlbTotals();
+        const hc = document.getElementById('qlbHeroCredit'), hca = document.getElementById('qlbHeroCash');
+        if (hc) hc.textContent = qlbMoney(t.credit);
+        if (hca) hca.textContent = qlbMoney(t.cash);
         const pay = qlbPay(t), box = document.getElementById('qlbPay'), info = document.getElementById('qlbPayInfo');
         if (!box || !info) return;
         const set = qlbPaySet(t);
@@ -25194,7 +25458,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             const c = document.getElementById('qlbCash-' + i), d = document.getElementById('qlbCredit-' + i), row = document.getElementById('qlbRow-' + i);
             if (c) c.textContent = qlbMoney(l.cash); if (d) d.textContent = qlbMoney(l.credit);
             if (row) row.classList.toggle('buylist-own-rate', r.pct != null || !!r.hotlist);
-            const inp = row && row.querySelector('input.buylist-pct'); if (inp) inp.placeholder = r.hotlist ? QLB.hotlistPct : QLB.cashPct;
+            const inp = row && row.querySelector('input.buylist-pct'); if (inp) inp.placeholder = QLB.cashPct;
         });
         const f = document.getElementById('qlbFoot'); if (f) f.innerHTML = qlbFootCells(t);
         const mf = document.getElementById('qlbMaybeFoot'); if (mf) mf.innerHTML = qlbFootCells(qlbTotals('maybe'), 'Maybe items');
@@ -25238,68 +25502,58 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         qlbDownloadCSV('TCGplayer Import Log.csv', lines.join('\r\n') + '\r\n');
         qlbStatus(`Exported ${withSku.length} row${withSku.length === 1 ? '' : 's'} to TCGplayer Import Log.csv for tcg.moonshotbackend.com${skipped ? ` (${skipped} row${skipped === 1 ? '' : 's'} without a SKU skipped)` : ''}.`);
     }
+    // Full Buylist CSV (2026-12-29, owner: "more export friendly ... only relevant information"): one header row
+    // and one row per card being bought, so it imports cleanly. No title lines, totals or Maybe items. The first
+    // three columns are the ones tcg.moonshotbackend.com already takes (category ID, SKU, quantity).
+    const QLB_FULL_COLS = ['Category ID', 'TCGplayer SKU', 'Quantity', 'Card Name', 'Set', 'Game', 'Condition', 'Printing', 'Language',
+        'Market Price', 'Low Price', 'Buy Rate %', 'Cash Offer Each', 'Credit Offer Each', 'Cash Offer Total', 'Credit Offer Total',
+        'Hotlist', 'Hotlist Location', 'Notes', 'Buy Date', 'Employee', 'Payment'];
     function qlbBuildFullCSV() {
-        const m = QLB.meta || {}, t = qlbTotals(), tm = qlbTotals('maybe');
-        const pay = qlbPay(t);
-        const sp = pay === 'split' ? qlbSplit(t) : null;
-        const payLabel = pay === 'split' ? `Split (${sp.how === 'digital' ? 'Digital' : 'Cash'} $${qlbDollars(sp.cash)} + Store credit $${qlbDollars(sp.credit)})`
-            : pay === 'credit' ? 'Store credit' : pay === 'digital' ? 'Digital payment' : pay === 'cash' ? 'Cash' : (QLB.quote ? 'Quote' : '');
+        const pay = qlbPay(qlbTotals());
+        const sp = pay === 'split' ? qlbSplit() : null;
+        const payment = QLB.quote ? 'Quote (not bought)'
+            : sp ? `Split: $${qlbDollars(sp.cash)} ${sp.how === 'digital' ? 'digital' : 'cash'} + $${qlbDollars(sp.credit)} store credit`
+            : pay === 'credit' ? 'Store credit' : pay === 'digital' ? 'Digital' : pay === 'cash' ? 'Cash' : '';
         const money = n => n == null || isNaN(n) ? '' : Number(n).toFixed(2);
-        const row = arr => arr.map(qlbCSVCell).join(',');
-        const out = [];
-        out.push(row(['Project', m.project || m.file || 'Quicklist Buy', 'Date', new Date().toISOString().slice(0, 10)]));
-        out.push(row(['Seller', QLB.seller || '', 'Employee', QLB.employee || '', 'Payment', payLabel]));
-        out.push(row(['Cash Payout %', QLB.cashPct, 'Store Credit Bump %', QLB.bumpPct, 'Hotlist Payout %', QLB.hotlistPct]));
-        out.push('');
-        out.push(row(['#', 'Qty', 'Card Name', 'Set', 'Game', 'Condition', 'Printing', 'Language', 'TCGplayer SKU', 'Category ID', 'Market', 'Low Price', 'Price Used', 'Unit Value', 'Line Value', 'Hotlist', 'Hotlist Spot', 'Rate %', 'Cash Offer', 'Store Credit Offer', 'Status', 'Notes']));
-        const ordered = [...QLB.rows.filter(r => !r.maybe), ...QLB.rows.filter(r => r.maybe)];
-        ordered.forEach((r, idx) => {
-            const l = qlbLine(r), used = qlbUsed(r);
+        const now = new Date(), pad = n => String(n).padStart(2, '0');
+        const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        const rows = QLB.rows.filter(r => !r.maybe).map(r => {
+            const l = qlbLine(r), qty = r.qty || 1, priced = l.unit != null;
             const spots = !r.slab && r.cond === 'NM' ? qlbCaseSpots(r.name) : null;
-            const spotStr = spots ? spots.map(qlbSpotLong).join('; ') : '';
-            const notes = r.slab ? ('Graded slab' + (qlbSlabSub(r) ? ': ' + qlbSlabSub(r) : '')) : (r.custom ? 'Added by hand' : '');
-            out.push(row([
-                r.num || (idx + 1),
-                r.qty || 1,
-                r.name || '',
-                r.set || '',
+            const notes = [
+                r.slab ? 'Graded slab' + (qlbSlabSub(r) ? ': ' + qlbSlabSub(r) : '') : '',
+                r.custom ? 'Added by hand' : '',
+                !priced ? 'No price' : '',
+                !r.sku ? 'No SKU' : ''
+            ].filter(Boolean).join('; ');
+            return [
+                r.categoryId || (r.game ? qlbCategoryId(r.game) : ''), r.sku || '', qty,
+                r.name || '', r.set || '',
                 r.game || (r.categoryId === 3 ? 'Pokémon' : r.categoryId === 1 ? 'Magic' : ''),
-                r.cond || '',
-                r.printing || '',
-                r.lang || '',
-                r.sku || '',
-                r.categoryId || '',
-                money(r.market),
-                money(r.low),
-                used || '',
-                money(l.unit),
-                money(l.value),
-                r.hotlist ? 'Yes' : 'No',
-                spotStr,
-                qlbPct(r),
-                money(l.cash),
-                money(l.credit),
-                r.maybe ? 'Maybe' : 'Bought',
-                notes
-            ]));
+                r.cond || '', r.printing || '', r.lang || '',
+                money(r.market), money(r.low),
+                priced ? qlbEffPct(r) : '',
+                priced ? money(l.cash / qty) : '', priced ? money(l.credit / qty) : '',
+                priced ? money(l.cash) : '', priced ? money(l.credit) : '',
+                r.hotlist ? 'Yes' : 'No', spots ? spots.map(qlbSpotLong).join('; ') : '',
+                notes, date, QLB.employee || '', payment
+            ];
         });
-        out.push('');
-        out.push(row(['', t.cards, `Bought Totals (${t.lines} lines)`, '', '', '', '', '', '', '', money(t.market), money(t.low), '', '', money(t.value), '', '', '', money(t.cash), money(t.credit), 'Bought', payLabel]));
-        if (tm.lines) {
-            out.push(row(['', tm.cards, `Maybe Totals (${tm.lines} lines)`, '', '', '', '', '', '', '', money(tm.market), money(tm.low), '', '', money(tm.value), '', '', '', money(tm.cash), money(tm.credit), 'Maybe', 'Excluded from buy']));
-        }
-        return out.join('\r\n') + '\r\n';
+        // The leading byte-order mark makes Excel read accented names ("Pokémon") correctly.
+        return '\uFEFF' + [QLB_FULL_COLS, ...rows].map(c => c.map(qlbCSVCell).join(',')).join('\r\n') + '\r\n';
     }
     function qlbExportFullCSV() {
-        if (!QLB.rows.length) { qlbStatus('Load a Quicklist file or add items before exporting.', true); return; }
+        const firm = QLB.rows.filter(r => !r.maybe);
+        if (!firm.length) { qlbStatus('Load a Quicklist file or add items before exporting.', true); return; }
         const m = QLB.meta || {};
         const slug = String(m.project || 'buylist').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'buylist';
         const fname = `Buylist_${slug}_${new Date().toISOString().slice(0, 10)}.csv`;
         qlbDownloadCSV(fname, qlbBuildFullCSV());
-        qlbStatus(`Exported full buylist (${QLB.rows.length} line${QLB.rows.length === 1 ? '' : 's'}) to ${fname}.`);
+        const noSku = firm.filter(r => !r.sku).length;
+        qlbStatus(`Exported ${firm.length} line${firm.length === 1 ? '' : 's'} to ${fname}.` + (noSku ? ` ${noSku} ${noSku === 1 ? 'has' : 'have'} no TCGplayer SKU: load the 3-column Import Log.csv with the PDF to fill them in.` : ''), !!noSku);
     }
     function qlbSetPct(i, v) { const r = QLB.rows[i]; if (!r) return; const n = parseFloat(v); r.pct = v === '' || isNaN(n) ? null : n; qlbSave(); qlbRefreshNumbers(); }
-    function qlbSetRate(k, v) { const n = parseFloat(v); QLB[k] = isNaN(n) ? (k === 'cashPct' ? 50 : k === 'hotlistPct' ? 60 : 0) : n; qlbSave(); qlbRefreshNumbers(); }
+    function qlbSetRate(k, v) { const n = parseFloat(v); QLB[k] = isNaN(n) ? (k === 'cashPct' ? 50 : k === 'hotlistBump' ? 20 : 0) : n; qlbSave(); qlbRefreshNumbers(); }
     function qlbSet(k, v) { QLB[k] = v; qlbSave(); }
     // Tick or untick one payment box. Ticking cash unticks digital and the other way round; store credit
     // pairs with either (a split: the employee types the cash / digital part, the rest is store credit).
@@ -25324,6 +25578,30 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         qlbSave();
         const el = document.getElementById('qlbSplit'); if (el) qlbSetHTML(el, '');
         qlbRenderPay(t);
+    }
+    function qlbSetCond(i, cond) {
+        if (!QLB.rows[i]) return;
+        QLB.rows[i].cond = cond;
+        if (cond !== 'NM') QLB.rows[i].hotlist = false;
+        qlbSave();
+        qlbRender();
+    }
+    function qlbSetAllCond(cond) {
+        let changed = 0;
+        QLB.rows.forEach(r => {
+            if (!r.maybe && !r.slab && r.cond !== 'Sealed') {
+                r.cond = cond;
+                if (cond !== 'NM') r.hotlist = false;
+                changed++;
+            }
+        });
+        if (changed) { qlbSave(); qlbRender(); }
+    }
+    function qlbToggleCustomerView() {
+        const el = document.getElementById('qlBuy');
+        if (!el) return;
+        el.classList.toggle('qlb-customer-view');
+        qlbRender();
     }
     // ---- Items added by hand (sealed product, accessories...) ----
     function qlbAddCustom() {
@@ -25450,30 +25728,6 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     function qlbCartClear() { if (!QLB.cart.length) return; qlbSnap('cleared the cart'); QLB.cart = []; qlbSave(); qlbRenderCart(); qlbRenderUndo(); }
 
     // ---- The printed buy slip ----
-    // Hotlist case check (2026-11-14, owner): cards that sit in the case map only matter when the copy is NM.
-    // Names are matched loosely: lowercase, letters and digits only, "(...)" dropped, either face of "A // B".
-    function qlbCaseKey(n) { return String(n || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ''); }
-    let qlbCaseIdx = null;
-    function qlbCaseIndex() {
-        if (qlbCaseIdx) return qlbCaseIdx;
-        qlbCaseIdx = new Map();
-        const data = typeof CASE_MAP_DATA !== 'undefined' ? CASE_MAP_DATA : [];
-        data.forEach(d => {
-            if (!d || !d.name || /^n\/?a$/i.test(String(d.name).trim())) return;
-            const k = qlbCaseKey(d.name); if (!k) return;
-            if (!qlbCaseIdx.has(k)) qlbCaseIdx.set(k, []);
-            qlbCaseIdx.get(k).push(d);
-        });
-        return qlbCaseIdx;
-    }
-    function qlbCaseSpots(name) {
-        const idx = qlbCaseIndex(), keys = [qlbCaseKey(name)];
-        String(name || '').split(/\s*\/\/?\s*/).forEach(part => keys.push(qlbCaseKey(part)));
-        for (const k of keys) if (k && idx.has(k)) return idx.get(k);
-        return null;
-    }
-    function qlbSpotShort(d) { return 'S' + String(d.shelf || '').replace(/\D/g, '') + (d.side ? d.side[0].toUpperCase() : '') + ' · ' + d.spot; }
-    function qlbSpotLong(d) { return (d.shelf || 'Case') + (d.side ? ', ' + d.side.toLowerCase() + ' side' : '') + ', spot ' + d.spot + (d.category ? ' (' + d.category + ')' : ''); }
     // NM rows (not slabs) whose card is in the case map; firm rows only unless asked.
     function qlbCaseHits(all) {
         const hits = [];
@@ -25493,7 +25747,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         const allOn = checkedN === hits.length;
         return `<div class="qlb-case-note${ok ? ' ok' : ''}" id="qlbCaseNote">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                <span>${ok ? '✅ Case checked. ' : '🔥 Hotlist checklist — '}check items to apply the <b>${qlbEsc(QLB.hotlistPct)}%</b> hotlist rate (${checkedN}/${hits.length} checked):</span>
+                <span>${ok ? '✅ Case checked. ' : '🔥 Hotlist checklist — '}check items to add the <b>+${qlbEsc(QLB.hotlistBump)}%</b> hotlist bump (${checkedN}/${hits.length} checked):</span>
                 ${hits.length > 1 ? `<button type="button" class="qlb-maybe-btn" onclick="qlbToggleAllHotlist(${!allOn})">${allOn ? 'Uncheck all' : 'Check all'}</button>` : ''}
             </div>
             <ul style="list-style:none;padding-left:0;margin:6px 0;">${hits.map(h => `<li style="margin:4px 0;"><label style="display:inline-flex;align-items:baseline;gap:6px;cursor:pointer;"><input type="checkbox" ${h.r.hotlist ? 'checked' : ''} onchange="qlbToggleHotlist(${h.i}, this.checked)"><span><b>${qlbEsc(h.r.name)}</b>${h.r.qty > 1 ? ' ×' + qlbEsc(h.r.qty) : ''} — ${h.spots.map(d => qlbEsc(qlbSpotLong(d))).join('; ')}</span></label></li>`).join('')}</ul>
@@ -25523,7 +25777,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
             return `<tr><td class="c n">${qlbEsc(r.num)}</td><td class="c">${qlbEsc(r.qty)}</td><td class="nm">${qlbEsc(r.name)}${r.slab ? `<span class="sub">Graded slab${qlbSlabSub(r) ? ' · ' + qlbEsc(qlbSlabSub(r)) : ''}</span>` : ''}</td><td>${qlbEsc(r.set)}</td>
                 <td class="c">${qlbEsc(r.cond || '')}</td><td>${qlbEsc(r.printing || '')}</td><td class="c">${qlbEsc(r.lang || '')}</td>
                 ${prices}<td class="r">${l.unit == null ? '—' : qlbMoney(l.value)}</td>
-                <td class="r">${qlbPct(r)}%</td><td class="r b">${qlbMoney(l.cash)}</td><td class="r">${qlbMoney(l.credit)}</td></tr>`;
+                <td class="r">${qlbEffPct(r)}%${r.hotlist ? ' 🔥' : ''}</td><td class="r b">${qlbMoney(l.cash)}</td><td class="r">${qlbMoney(l.credit)}</td></tr>`;
         };
         const itemsHead = `<thead><tr><th class="c">#</th><th class="c">Qty</th><th>Item</th><th>Set / type</th><th class="c">Cond.</th><th>Printing</th><th class="c">Lang.</th><th class="r">Market</th><th class="r">Low</th><th class="r">Value</th><th class="r">Rate</th><th class="r">Cash</th><th class="r">Credit</th></tr></thead>`;
         const payLines = tt => {
@@ -28347,8 +28601,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         const load = (name, cb) => new Promise(res => { const i = new Image(); i.onload = () => { cb(i); res(); }; i.onerror = res; i.src = `art/site/${name}.png`; });
         const tasks = [
             ...['gold', 'ember', 'ice', 'leaf', 'garland', 'bloom'].map(s => load('letters-' + s, i => { PX.letterImg[s] = i; })),
-            ...['default', 'halloween', 'autumn', 'winter', 'christmas', 'spring', 'newyear'].map(n => load('frame-panel-' + n, i => { PX.art['frame-panel-' + n] = true; })),
-            ...REALM.biomes.flatMap(b => ['far', 'mid', 'near'].map(l => new Promise(res => { const i = new Image(); i.onload = () => { REALM.art[b + '-' + l] = i; res(); }; i.onerror = res; i.src = `art/site/realm-${b}-${l}.png`; })))
+            ...['default', 'halloween', 'autumn', 'winter', 'christmas', 'spring', 'newyear'].map(n => load('frame-panel-' + n, i => { PX.art['frame-panel-' + n] = true; }))
         ];
         return Promise.all(tasks).then(() => { if (Object.keys(PX.letterImg).length || Object.keys(PX.art).some(k => k.startsWith('frame-panel')) || Object.keys(REALM.art).length) pxrAll(); }).then(() => window.pxArtDone && pxArtDone('b'));
     }
@@ -28539,8 +28792,8 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     }
     function cardyPlace() {
         const b = cardyBubbleEl(), r = CARDY.cv.getBoundingClientRect(), narrow = innerWidth < 700;
-        if (narrow) { b.style.left = '10px'; b.style.right = '10px'; b.style.top = Math.min(innerHeight - 60, r.bottom + 6) + 'px'; b.classList.add('narrow'); }
-        else { b.classList.remove('narrow'); b.style.right = 'auto'; b.style.left = Math.min(innerWidth - 380, r.right + 10) + 'px'; b.style.top = Math.max(6, r.top - 22) + 'px'; }
+        if (narrow) { b.style.left = '10px'; b.style.right = '10px'; b.style.top = 'auto'; b.classList.add('narrow'); }
+        else { b.classList.remove('narrow'); b.style.right = 'auto'; b.style.left = Math.max(12, Math.min(innerWidth - 380, r.left)) + 'px'; b.style.top = Math.min(innerHeight - 140, r.bottom + 8) + 'px'; }
     }
     function cardyAct(id) { const f = CARDY.actions[id]; if (f) f(); }
     function cardyClose() { const b = document.getElementById('cardyBubble'); if (b) b.hidden = true; clearTimeout(CARDY.bubbleT); CARDY.bubbleT = 0; CARDY.talking = false; if (!CARDY.until && ['talk', 'wave', 'think', 'cheer', 'look', 'point', 'surprised'].includes(CARDY.pose)) cardyPose(CARDY.sleeping ? 'sleep' : 'idle'); }

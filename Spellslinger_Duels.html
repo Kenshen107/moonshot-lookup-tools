@@ -77,9 +77,7 @@
         <!-- ============ HOME (Arena Lobby) ============ -->
         <section id="view-home" class="arena-lobby">
             <div class="al-stage">
-                <video class="al-hero-video" autoplay loop muted playsinline poster="art/site/aether-hero.webp" aria-hidden="true">
-                    <source src="art/site/aether-hero-loop.mp4" type="video/mp4">
-                </video>
+                <video class="al-hero-video" loop muted playsinline preload="none" poster="art/site/aether-hero.webp" aria-hidden="true"></video>
                 <div class="al-scrim" aria-hidden="true"></div>
                 <canvas class="al-motes" id="alMotes" aria-hidden="true"></canvas>
                 <div class="al-left">
@@ -114,6 +112,7 @@
                     </button>
 
                     <div class="al-quick-links" aria-label="Quick shortcuts">
+                        <button type="button" class="al-qlink" data-needs="play" onclick="livePanel(); setTimeout(() => { if (typeof liveCreateRoom === 'function' && !document.getElementById('liveRoomCode')) { const b = document.querySelector('#modalHost button[onclick*=\"liveCreateRoom\"]'); if (b) b.focus(); } }, 200);">👥 Invite Friend</button>
                         <button type="button" class="al-qlink" data-needs="play" onclick="tutorialPanel()">🎓 Learn to play</button>
                         <button type="button" class="al-qlink" data-needs="decks" onclick="showView('decks'); importDialog();">📋 Import Deck</button>
                         <button type="button" class="al-qlink" data-needs="precons" onclick="showView('precons')">📚 Precons</button>

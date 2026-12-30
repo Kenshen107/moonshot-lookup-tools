@@ -5436,6 +5436,14 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
 .al-badge-green { background: rgba(74, 222, 128, 0.14); color: #6ee7b7; border: 1px solid rgba(74, 222, 128, 0.34); }
 .al-badge-gold { background: rgba(230, 190, 108, 0.16); color: #f6d88b; border: 1px solid rgba(230, 190, 108, 0.38); }
 .al-badge-blue { background: rgba(88, 166, 255, 0.15); color: #93c5fd; border: 1px solid rgba(88, 166, 255, 0.36); }
+.al-deck-action {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 11px; min-height: 34px; border-radius: 9px;
+    font-size: 0.74rem; font-weight: 700; color: #eef3ff; cursor: pointer;
+    background: rgba(230, 190, 108, 0.14); border: 1px solid rgba(230, 190, 108, 0.42);
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.al-deck-action:hover { background: rgba(230, 190, 108, 0.24); border-color: rgba(230, 190, 108, 0.72); transform: translateY(-1px); }
 
 /* Giant Gold PLAY CTA */
 .al-play-cta {
@@ -5513,7 +5521,11 @@ body:has(#liveDock:not(.hidden)) #game:not(.pod-mode) #oppBar { padding-right: 2
     .al-online-cta { padding: 12px 14px; }
     .al-quests { flex-direction: column; align-items: stretch; gap: 8px; padding: 11px 12px; }
     .al-lv-ring { width: 100%; height: auto; flex-direction: row; gap: 8px; padding: 6px 10px; }
-    .al-quick-links { justify-content: flex-start; gap: 4px 8px; }
+    .al-quick-links { justify-content: flex-start; gap: 6px 8px; }
+    .al-qlink { min-height: 38px; padding: 8px 10px; display: inline-flex; align-items: center; }
+    .al-swap-btn { min-height: 36px; padding: 6px 12px; }
+    .al-deck-action { min-height: 38px; padding: 7px 12px; }
+    .al-hero-video { display: none; }
 }
 
 .al-hero-video {

@@ -109,10 +109,17 @@ function applyHomeScene(id) {
     if (vid && vid.dataset.scene !== sc.id) {
         vid.dataset.scene = sc.id;
         vid.poster = sc.poster;
-        const src = vid.querySelector('source');
-        if (src) src.src = sc.video; else vid.src = sc.video;
-        vid.load();
-        vid.play().catch(() => {});
+        const skipVideo = window.innerWidth < 768
+            || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+            || (navigator.connection && navigator.connection.saveData);
+        if (!skipVideo) {
+            setTimeout(() => {
+                if (vid.dataset.scene !== sc.id) return;
+                vid.src = sc.video;
+                vid.load();
+                vid.play().catch(() => {});
+            }, 900);
+        }
     }
     const btn = $('homeSceneBtn');
     if (btn) btn.textContent = sc.label;
@@ -129,7 +136,6 @@ function homePrimaryPlay() {
     const m = modeKey();
     if (m === 'campaign') { showView('campaign'); return; }
     if (m === 'shop') { showView('shop'); return; }
-    if (!profile.decks.length) { preconPicker(); return; }
     showView('play');
 }
 function homeCycleDeck() {
@@ -189,16 +195,17 @@ function renderHomeShowcase() {
     }
     if (!profile.decks.length) {
         el.innerHTML = `<div class="al-deck-head">
-                <span class="al-deck-lbl">BEGIN YOUR JOURNEY · FREE STARTER</span>
-                <button type="button" class="al-swap-btn" onclick="preconPicker()">Choose Deck ▾</button>
+                <span class="al-deck-lbl">COMMANDER · QUICK START</span>
+                <button type="button" class="al-swap-btn" onclick="showView('precons')">📚 Precons ›</button>
             </div>
             <div class="al-deck-body">
                 ${fanHTML('')}
                 <div class="al-deck-meta">
-                    <h3>Claim Your Starter</h3>
-                    <p>Free 60-card or Commander precon in 1 click</p>
+                    <h3>Jump Into Commander</h3>
+                    <p>Import from Moxfield/Archidekt, pick a 100-card precon, or launch a 4P pod right away</p>
                     <div class="al-deck-tags">
-                        <span class="al-badge al-badge-green">✓ 100% Automated Starters</span>
+                        <button type="button" class="al-deck-action" onclick="showView('decks'); importDialog();">📋 Import Deck</button>
+                        <button type="button" class="al-deck-action" onclick="showView('precons')">📚 Commander Precons</button>
                     </div>
                 </div>
             </div>`;
@@ -265,8 +272,8 @@ function renderHome() {
             pt.textContent = '🏪 OPEN SHOP';
             ps.textContent = 'Stock cases · Haggle with buyers · Distributor';
         } else if (!profile.decks.length) {
-            pt.textContent = '✨ PLAY FIRST DUEL';
-            ps.textContent = 'Pick a free Starter Deck & jump into battle';
+            pt.textContent = '⚔️ PLAY COMMANDER';
+            ps.textContent = 'Solo vs. AI · 4P Commander Pod · Pick a Precon';
         } else {
             pt.textContent = '⚔️ PLAY';
             ps.textContent = 'Solo vs. AI · 4P Commander Pod · Draft · Weekly';
