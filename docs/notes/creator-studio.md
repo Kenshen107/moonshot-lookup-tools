@@ -57,6 +57,7 @@ Moved word for word out of `CLAUDE.md` (2026-12-29) to keep it short. `CLAUDE.md
 
 ## Card notes: rates, downsides and verdicts (2026-12-30)
 
+- **Body labels** (`rateNotes`, owner OK 2026-12-30): the stat line starts with Big body (both 1.25x the middle creature or more), Glass cannon (1.5x power, toughness no higher than usual, power 3+ over toughness) or Wall (1.5x toughness, little power). No label for small bodies.
 - **Real size** (`cardNoteFacts`): fixed +1/+1 counters and modular are added to power and toughness; `-X/-X` on itself, variable counters or 0 toughness mean the size is unknown, and no size verdict is given. Outside audit: `docs/creature-body-rating-research.md`.
 
 - **Stat lines** (`rateNotes`): every creature with a fixed power, toughness and cost is compared with `NOTE_PAR`, the middle and 95th-percentile creature at each mana value, counted from Commander-legal creatures in `tests/data/cards_all.json`. Spells are compared with a named card (Lightning Strike, Divination/Harmonize/Tidings, Counterspell, Wrath of God); no card is called "best at its cost", since that can't be checked.

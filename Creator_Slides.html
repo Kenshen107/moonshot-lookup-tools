@@ -2637,7 +2637,9 @@ function rateNotes(sc, f, cmdName) {
   // --- A creature's stat line against its price ---
   if (f.creature && f.cost && !f.x && Number.isFinite(f.pow) && Number.isFinite(f.tou)) {
     const p = f.pow, u = f.tou, par = NOTE_PAR[Math.min(9, Math.max(0, Math.round(N)))], vanilla = !raw, evades = ['trample', 'flying', 'menace', 'fear', 'intimidate', 'shadow', 'skulk', 'horsemanship'].some(k => f.kw.has(k)) || /can't be blocked/.test(t);
-    const line = `${p}/${u} for ${N} mana${f.counters ? ', counting the counters it arrives with' : ''}`, usual = `The middle ${N}-mana creature is about ${par[0]}/${par[2]}`;
+    // The shape of the body, named only when it stands out against the middle creature at that mana value
+    const shape = p >= par[0] * 1.25 && u >= par[2] * 1.25 ? 'Big body' : p >= par[0] * 1.5 && u <= par[2] && p >= u + 3 ? 'Glass cannon' : u >= par[2] * 1.5 && p <= par[0] * 0.7 ? 'Wall' : '';
+    const line = `${shape ? shape + ': ' : ''}${p}/${u} for ${N} mana${f.counters ? ', counting the counters it arrives with' : ''}`, usual = `The middle ${N}-mana creature is about ${par[0]}/${par[2]}`;
     const onlyKeywords = f.lines.every(l => l.split(/[,;] /).every(x => NOTE_KW.test(x)));
     // Damage is what ends games, so every stat line says how fast it gets there (big hitters get their own line below)
     const commander = p >= 7 && (legend || isCmd), swings = p > 0 && p < 10 ? Math.ceil(40 / p) : 0;

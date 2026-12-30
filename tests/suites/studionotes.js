@@ -119,6 +119,10 @@ const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/h
       const w = await full(withPT(n)); if ((bad && bad.test(w)) || (good && !good.test(w))) missed.push([n, w]);
     }
     ok('audit mistakes are gone and printed stats are not mistaken for real size', !missed.length, missed);
+    const shaped = [];
+    for (const [n, re] of [['Sheoldred, the Apocalypse', /Big body: 4\/5/], ['Kalakscion, Hunger Tyrant', /Glass cannon: 7\/2/], ['Charix, the Raging Isle', /Wall: 0\/17/]]) { const w = await full(withPT(n)); if (!re.test(w)) shaped.push([n, w]); }
+    for (const n of ['Blood Artist', 'Grizzly Bears', 'Serra Angel']) { const w = await full(withPT(n)); if (/Big body|Glass cannon|Wall:/.test(w)) shaped.push([n, w]); }
+    ok('big bodies, glass cannons and walls are labeled, ordinary bodies are not', !shaped.length, shaped);
     ok('no page errors', !errs.length, errs.slice(0, 3));
     const good = printResults('studionotes', checks); writeOut('studionotes', checks); await h.close(); process.exit(good ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(2); });
