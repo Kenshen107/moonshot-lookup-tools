@@ -24752,7 +24752,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         function pxProbeArt() {
             if (PX.probed) return Promise.resolve();
             PX.probed = true;
-            const names = ['cursor-arrow', 'cursor-hand', 'loading-card', ...Object.keys(PX_SCENES).map(k => 'scene-' + k), ...['common', 'uncommon', 'rare', 'mythic', 'special'].map(r => 'frame-' + r)];
+            const names = ['cursor-arrow', ...['common', 'rare', 'mythic', 'special'].map(r => 'frame-' + r)];
             const falls = [...new Set(Object.values(PX_FALL_MAP))].map(id => 'fall-' + id);
             return Promise.all([...names, ...falls].map(n => new Promise(res => { const i = new Image(); i.onload = () => { PX.art[n] = true; if (n.startsWith('fall-')) PX.fallImg[n.slice(5)] = i; if (n === 'mascot' || n === 'loading-card') PX.frames[n] = Math.max(1, Math.round(i.naturalWidth / Math.max(1, i.naturalHeight))); if (n.startsWith('scene-')) PX.sceneImg[n.slice(6)] = i; res(); }; i.onerror = res; i.src = `art/site/${n}.png`; })));
         }
@@ -28483,8 +28483,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         const load = (name, cb) => new Promise(res => { const i = new Image(); i.onload = () => { cb(i); res(); }; i.onerror = res; i.src = `art/site/${name}.png`; });
         const tasks = [
             ...['gold', 'ember', 'ice', 'leaf', 'garland', 'bloom'].map(s => load('letters-' + s, i => { PX.letterImg[s] = i; })),
-            ...['default', 'halloween', 'autumn', 'winter', 'christmas', 'spring', 'newyear'].map(n => load('frame-panel-' + n, i => { PX.art['frame-panel-' + n] = true; })),
-            ...REALM.biomes.flatMap(b => ['far', 'mid', 'near'].map(l => new Promise(res => { const i = new Image(); i.onload = () => { REALM.art[b + '-' + l] = i; res(); }; i.onerror = res; i.src = `art/site/realm-${b}-${l}.png`; })))
+            ...['default', 'halloween', 'autumn', 'winter', 'christmas', 'spring', 'newyear'].map(n => load('frame-panel-' + n, i => { PX.art['frame-panel-' + n] = true; }))
         ];
         return Promise.all(tasks).then(() => { if (Object.keys(PX.letterImg).length || Object.keys(PX.art).some(k => k.startsWith('frame-panel')) || Object.keys(REALM.art).length) pxrAll(); }).then(() => window.pxArtDone && pxArtDone('b'));
     }
@@ -28675,8 +28674,8 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
     }
     function cardyPlace() {
         const b = cardyBubbleEl(), r = CARDY.cv.getBoundingClientRect(), narrow = innerWidth < 700;
-        if (narrow) { b.style.left = '10px'; b.style.right = '10px'; b.style.top = Math.min(innerHeight - 60, r.bottom + 6) + 'px'; b.classList.add('narrow'); }
-        else { b.classList.remove('narrow'); b.style.right = 'auto'; b.style.left = Math.min(innerWidth - 380, r.right + 10) + 'px'; b.style.top = Math.max(6, r.top - 22) + 'px'; }
+        if (narrow) { b.style.left = '10px'; b.style.right = '10px'; b.style.top = 'auto'; b.classList.add('narrow'); }
+        else { b.classList.remove('narrow'); b.style.right = 'auto'; b.style.left = Math.max(12, Math.min(innerWidth - 380, r.left)) + 'px'; b.style.top = Math.min(innerHeight - 140, r.bottom + 8) + 'px'; }
     }
     function cardyAct(id) { const f = CARDY.actions[id]; if (f) f(); }
     function cardyClose() { const b = document.getElementById('cardyBubble'); if (b) b.hidden = true; clearTimeout(CARDY.bubbleT); CARDY.bubbleT = 0; CARDY.talking = false; if (!CARDY.until && ['talk', 'wave', 'think', 'cheer', 'look', 'point', 'surprised'].includes(CARDY.pose)) cardyPose(CARDY.sleeping ? 'sleep' : 'idle'); }
