@@ -2699,6 +2699,108 @@ function rateNotes(sc, f, cmdName) {
   if (second) rate.push(`Two bodies from one card: it arrives with a ${second[1]} token of its own.`);
   return { rate, fit, con };
 }
+// ---- Downsides, said first, and an honest verdict when there is little good to say (2026-12-30, owner) ----
+// Each entry: [topic (drops a second line about the same thing), test on the card's own text, what to say, heavy = it can sink the card].
+const NOTE_DOWN = [
+  ['cumulative', /(?:^|\n)cumulative upkeep[— ]*([^\n]*)/, m => `Cumulative upkeep${m[1] ? ` (${plainSymbols(m[1].replace(/\{[^}]+\}/g, x => x.toUpperCase())).replace(/\.$/, '')})` : ''}: you pay it every turn and the bill grows each time, so it rarely lasts.`, true],
+  ['echo', /(?:^|\n)echo\b(?! \{0\})/, () => 'Echo: pay its echo cost on your next turn or sacrifice it.', true],
+  ['untap', /(?:^|\n|\. )(?:~|enchanted creature) doesn't untap during (?:your|its controller's) untap step(?! if)/, m => /enchanted/.test(m[0]) ? '' : 'It doesn\'t untap on its own, so you get one use and then pay or wait to get it back.', true],
+  ['skip', /(?:^|[.\n] ?|, )(?:you )?skips? your (next |)(turn|draw step|untap step|combat phase)|(?:^|\n)skip your (draw step|untap step|combat phase)/, m => `You give up ${m[2] ? (m[1] ? 'your next ' : 'your ') + m[2] : 'your ' + m[3]} for it, which is a very steep price.`, true],
+  ['noblock', /(?:^|\n)(?:~|this creature) can't (?:attack or )?block\b(?! (?:alone|unless|if|creatures|more))/, () => 'It can\'t block, so it does nothing to protect you.', false],
+  ['mustattack', /(?:^|\n)(?:~|this creature) attacks each (?:combat|turn) if able/, () => 'It has to attack every turn, even into a board that eats it.', false],
+  ['cantattack', /(?:^|\n)(?:~|this creature) can't attack (?:or block )?unless ([^.\n]*)/, m => `It can't attack unless ${m[1]}, and that won't always be true.`, true],
+  ['needsland', /when you control no (islands|swamps|mountains|forests|plains)\b[^.]*sacrifice[^.]*|sacrifice ~ when you control no (islands|swamps|mountains|forests|plains)/, m => `You lose it if you control no ${(m[1] || m[2]).replace(/^./, c => c.toUpperCase())}.`, false],
+  ['land', /(?:^|\n|, |\. )(?:as an additional cost to cast ~, |as ~ enters, |when ~ enters, |at the beginning of your upkeep, )?(?:you )?sacrifices? (a|an|two|three|any number of)? ?(?:untapped |basic )?(lands?|forests?|islands?|swamps?|mountains?|plains)\b/, m => `You give up your own ${/lands?/.test(m[2]) ? m[2] : m[2].replace(/^./, c => c.toUpperCase())} for it, which sets your mana back.`, true],
+  ['creaturecost', /(?:when ~ enters|at the beginning of your (?:upkeep|end step)), sacrifice (?:a|another|two) (?:other )?creatures?\b/, () => 'It makes you sacrifice your own creatures, so it needs spare ones to feed it.', true],
+  ['pain', /deals (\d+|x) damage to you(?: and each creature you control)?\b/, m => /creature you control/.test(m[0]) ? `It damages you and your own creatures (${m[1]} each), which can wipe out your side.` : `It damages you (${m[1]} at a time), so it costs you life.`, false],
+  ['fade', /(?:^|\n)(fading|vanishing) (\d+)/, m => `${m[1].replace(/^./, c => c.toUpperCase())} ${m[2]}: it is only around for a few turns, then it is gone.`, true],
+  ['discard', /(?:^|\n)discard your hand(?![^\n]*\bdraw)|(?:as an additional cost to cast ~, |when ~ enters, |at the beginning of your upkeep, )(?:you )?discard (your hand|a card|two cards|a creature card|a land card|three cards)(?! or )(?![^.\n]*\bdraw)|(?:^|\n)(?:\{[^\n:]*, )?discard your hand:/, m => /hand/.test(m[0]) ? 'You throw away your whole hand, which is usually a disaster.' : `You have to discard ${m[1]}, so it costs you an extra card.`, true],
+  ['gift', /(?:^|[.\n] ?|, )(?:each opponent|target opponent|an opponent of your choice|each other player) (?:may )?(draws?|gains? (?:\d+ |x |that much )?life|creates?)\b|\bopponent gains control of ~/, m => m[1] ? `An opponent gets something out of it too: ${/draw/.test(m[1]) ? 'cards' : /life/.test(m[1]) ? 'life' : 'a token or more'}.` : 'An opponent can end up in control of it.', false],
+  ['tapped', /(?:^|\n)~ enters (?:the battlefield )?tapped\.?(?:$|\n)/, () => 'It enters tapped, so tapping it and blocking with it wait a turn.', false]
+];
+const NOTE_DOWN_TOPIC = { cumulative: /upkeep/i, echo: /upkeep/i, untap: /untap/i, land: /land|extra cost/i, creaturecost: /sacrific|extra cost/i, pain: /hurts you|costs you life|damages you/i, discard: /hand|discard|extra cost/i, gift: /opponent|other player|everyone/i, tapped: /enters tapped/i, noblock: /block/i, mustattack: /has to attack|it has to attack/i };
+function drawbackNotes(sc, edh, gem) {
+  const f = cardNoteFacts(sc), t = f.t.split('\n').filter(l => !/^\s*•/.test(l)).join('\n'), down = [], topics = [];
+  let heavy = false;
+  NOTE_DOWN.forEach(([topic, re, say, big]) => {
+    if (topic === 'tapped' && f.land) return;
+    const m = t.match(re); if (!m) return;
+    const line = say(m); if (!line) return;
+    down.push(line); topics.push(topic); heavy = heavy || big;
+  });
+  // The honest verdict, only on hard evidence: a better card exists, there is nothing but a cost in the text, or the card is weak on
+  // size AND hardly anyone plays it. A card the writer simply didn't understand gets no verdict.
+  const par = NOTE_PAR[Math.min(9, Math.max(0, Math.round(f.cmc)))], sized = f.creature && f.cost && !f.x && Number.isFinite(f.pow) && Number.isFinite(f.tou);
+  const small = sized && f.pow + f.tou < par[0] + par[2], tiny = sized && f.cmc >= 4 && f.pow + f.tou <= par[0] + par[2] - 3;
+  // What is left of the text once the costs themselves are cut out (not their whole lines: "sacrifice a land: draw a card" still draws)
+  const rest = f.lines.map(l => NOTE_DOWN.reduce((x, d) => x.replace(d[1], ' '), l).replace(/[~.,:;\s]+/g, ' ').trim()).filter(l => l && !l.split(/ /).every(x => NOTE_KW.test(x)));
+  const known = edh && edh.potentialDecks >= 50000 && !gem, played = known ? (edh.pct < 0.1 ? 'under 0.1' : edh.pct.toFixed(1)) : '';
+  let verdict = '';
+  if (sc.better) verdict = `Honest take: ${sc.better.name} costs the same ${String(sc.mana).replace(/[{}]/g, '')} and is ${sc.better.pt}${sc.better.more ? ' with ' + sc.better.more : ''}, so it does everything this does and more (creature type aside).`;
+  else if (heavy && !rest.length && !(sized && f.pow + f.tou > par[0] + par[2])) verdict = `Honest take: ${small ? 'it is under the usual size for the price, and ' : ''}its text is all cost, so it only makes sense in a deck built to use that.`;
+  else if (known && edh.pct < 1.5 && (tiny || heavy && small)) verdict = `Honest take: ${f.pow}/${f.tou} for ${f.cmc} mana is weak, and it shows up in ${played}% of the decks that could run it.`;
+  else if (known && edh.pct < 0.3 && !f.land) verdict = `Honest take: hardly anyone plays it, ${played}% of the ${edh.potentialDecks.toLocaleString()} EDHREC decks that could.`;
+  if (verdict) down.push(verdict);
+  return { down, topics, heavy, verdict };
+}
+// A creature with nothing but keywords can be checked against every other card: same mana cost, at least as big, every keyword it has
+const keywordsOnly = text => { const kw = []; const ok = String(text || '').replace(/\([^)]*\)/g, '').toLowerCase().split('\n').map(l => l.trim()).filter(Boolean).every(l => l.split(/[,;] ?/).every(x => NOTE_KW.test(x) && !/^(?:defender|annihilator|ward|protection|toxic)/.test(x) && kw.push(x))); return ok ? kw : null; };
+function betterAmong(sc, list) {
+  const kw = keywordsOnly(sc.oracle || sc.text), p = Number(sc.power), u = Number(sc.toughness);
+  if (!kw) return null;
+  for (const c of list) {
+    const cp = Number(c.power), cu = Number(c.toughness), ck = keywordsOnly(c.oracle_text);
+    if (c.name === sc.name || c.card_faces || !ck || c.mana_cost !== sc.mana || !(cp >= p && cu >= u)) continue;
+    const extra = ck.filter(k => !kw.includes(k));
+    if (kw.every(k => ck.includes(k)) && (cp > p || cu > u || extra.length)) return { name: c.name, pt: `${cp}/${cu}`, more: extra.join(' and ') };
+  }
+  return null;
+}
+async function findBetter(sc) {
+  if (!sc || sc.betterChecked || !/\bCreature\b/.test(String(sc.type || '')) || !sc.mana || /\{X\}|\/\//i.test(sc.mana) || !Number.isFinite(Number(sc.power)) || !Number.isFinite(Number(sc.toughness)) || !keywordsOnly(sc.oracle || sc.text)) return sc;
+  try {
+    const q = `t:creature f:commander mana=${sc.mana} pow>=${Number(sc.power)} tou>=${Number(sc.toughness)}`;
+    const r = await fetch('https://api.scryfall.com/cards/search?order=edhrec&q=' + encodeURIComponent(q));
+    if (r.ok) { const better = betterAmong(sc, (await r.json()).data || []); if (better) sc.better = better; sc.betterChecked = true; }
+    else if (r.status === 404) sc.betterChecked = true;
+  } catch (e) { /* no answer from Scryfall: the notes go without the comparison */ }
+  return sc;
+}
+
+// ---- Talking points for cards that do one plain thing ----
+const NOTE_TOUGH = [0, 21, 47, 69, 86, 93, 97]; // % of Commander-legal creatures with this much toughness or less
+function pointNotes(sc) {
+  const f = cardNoteFacts(sc), t = f.t, out = [];
+  if (f.modal) return out;
+  const permanent = !f.spell, lines = f.lines;
+  // A size counted from something
+  let m = t.match(/~'s power and toughness are each equal to ([^.]*)/) || t.match(/~'s (?:power|toughness) is equal to ([^.]*)/);
+  if (f.creature && m) out.push(`Its size is counted: ${m[1].replace(/~/g, 'this card').replace(/\b(forest|island|swamp|mountain|plains)(s?)\b/g, (x, a, b) => a[0].toUpperCase() + a.slice(1) + b)}. It is only as big as your game can make that number.`);
+  // Auras and Equipment: what it takes to get going
+  if (f.equipment) { const e = t.match(/(?:^|\n)equip (\{[^\n]*?\})(?:$|\n| )/), n = e ? manaMv(e[1]) : null; if (e && f.cost) out.push(`${f.cmc} to cast and ${n} to equip: ${f.cmc + n} mana before it does anything.`); }
+  const buff = f.aura && t.match(/enchanted creature gets \+(\d+)\/\+(\d+)/);
+  if (buff && f.cost) out.push(`+${buff[1]}/+${buff[2]} for ${f.cmc} mana, on a creature you already need to have.`);
+  else if (f.aura && /enchanted creature (?:can't|doesn't|loses|gets -)/.test(t)) out.push('It deals with a creature without removing it: get rid of the Aura and the creature is back to normal.');
+  // Abilities you pay for each time
+  if (permanent && !f.pw) {
+    const paid = lines.map(l => l.match(/^((?:\{[^}]+\}|[^:."•]{0,40}?, )+[^:."]{0,40}?):\s(.+)$/)).find(x => x && !/^add\b/.test(x[2]) && /\{(?:\d+|[wubrgc])/.test(x[1]) && !/^(?:equip|cycling)/.test(x[0]));
+    if (paid) {
+      const n = manaMv((paid[1].match(/\{(?:\d+|[wubrgc](?:\/[wubrgcp])?|x)\}/g) || []).join('')), once = /\{t\}/.test(paid[1]), gone = /sacrifice (?:~|this)/.test(paid[1]);
+      if (/\{x\}/.test(paid[1])) out.push('Each use costs as much as you choose to pour in, so it is a place to spend spare mana.');
+      else out.push(gone ? `A one-time effect you hold on the board: ${n} mana and the card itself when you use it.`
+        : `Each use costs ${n || 'no'} mana${once ? ' and needs it untapped' : ''}: ${n >= 4 ? 'that is expensive to keep doing, so it is a late-game tool.' : n >= 2 ? 'affordable once your other plays are made.' : 'cheap enough to use again and again.'}`);
+    }
+  }
+  // Damage and removal with limits
+  if ((m = t.match(/deals (\d+) damage to (any target|target creature or planeswalker|target creature|target attacking or blocking creature|target player or planeswalker|target player|target opponent|each creature)/))) {
+    const n = Number(m[1]), where = m[2];
+    if (/creature|any target/.test(where) && n <= 6) out.push(`${n} damage kills a creature with toughness ${n} or less: that is about ${NOTE_TOUGH[n]}% of creatures.`);
+    if (/^(?:target creature$|target attacking|each creature)/.test(where)) out.push('It only hits creatures, so it can never go at a player\'s life total.');
+    else if (/^target (?:player|opponent)/.test(where)) out.push('It only hits players, so it does nothing about their creatures.');
+  }
+  if ((m = t.match(/(?:destroy|exile) target ((?:non-?[a-z]+,? )+(?:non-?[a-z]+ )?creature|(?:attacking|blocking|tapped|untapped)(?: or (?:attacking|blocking))? creature|creature with [^.]*)(?:\.|$)/m))) out.push(`It can't hit everything: only a ${m[1]}. Check what your table plays.`);
+  return out;
+}
 function cardNotes(sc, cmdName) {
   const M = noteModes(sc); if (M) return modalNotes(sc, M);
   const f = cardNoteFacts(sc), t = f.t, good = [], fit = [], con = [];
@@ -3536,9 +3638,11 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
 
   // 2. Left box: what the card says it does, conditions included
   const notes = cardNotes({ ...sc, oracle: rawOracle }, activeCmd), read = notes.good.some(x => !/^Instant: you can cast it on any/.test(x)); // that line alone explains nothing
-  const rate = notes.rate || [];
+  const rate = [...(notes.rate || []), ...pointNotes({ ...sc, oracle: rawOracle })];
   // A vanilla creature has no text to explain: the stat line is the talking point
   const good = [...rate, ...(read ? notes.good : [...(rate.some(x => /^Cycling/.test(x)) ? cardTextBullets(rawOracle).filter(x => !/cycling/i.test(x)) : cardTextBullets(rawOracle)), ...notes.good])].slice(0, notes.modal ? 8 : 5);
+  const pain = /deals? (?:\d+|x) damage to you|cumulative upkeep/i.test(rawOracle);
+  if (pain) good.forEach((x, i) => { good[i] = x.replace('A land with an ability: extra value without giving up a spell slot.', 'A land with an ability, but read what that ability costs you.').replace('far more power than the price usually buys.', 'big for the price, and the drawback is why.'); });
 
   // 3. Right box: only things that can be checked against card text or live numbers
   const why = [];
@@ -3560,11 +3664,15 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
     const inDeck = edh.topSynergies.filter(x => ctx.deckNames.has(x.name.toLowerCase())).slice(0, 2).map(x => x.name);
     if (inDeck.length) why.push(`EDHREC often pairs it with ${inDeck.join(' and ')}, also in this deck.`);
   }
-  // Deck facts first, then where the card fits, then its downsides
-  const lines = why.slice(0, 3);
+  // Deck facts first, then the real downsides, then where the card fits and the smaller catches
   const modal = !!notes.modal; // ways to combine the modes are the point of these cards, so they get more room
-  lines.push(...notes.fit.slice(0, modal ? 4 : lines.length ? 1 : 2));
-  lines.push(...notes.con.slice(0, modal ? Math.max(1, 6 - lines.length) : 5 - lines.length).map(x => '⚠️ ' + x));
+  const D = drawbackNotes({ ...sc, oracle: rawOracle }, edh, !!(activeCmd && typeof synVal === 'number' && synVal >= 0.15));
+  if (D.verdict) why.splice(0, why.length, ...why.filter(x => !/^💎/.test(x))); // no gem badge beside an honest verdict
+  const lines = why.slice(0, D.down.length > 1 ? 2 : 3);
+  lines.push(...D.down.slice(0, 3).map(x => '⚠️ ' + x));
+  const said = x => D.topics.some(k => NOTE_DOWN_TOPIC[k] && NOTE_DOWN_TOPIC[k].test(x));
+  lines.push(...notes.fit.filter(x => !(D.heavy && /^Its power is something|^Give it trample/.test(x))).slice(0, modal ? 4 : lines.length ? 1 : 2));
+  lines.push(...notes.con.filter(x => !said(x)).slice(0, Math.max(modal ? 1 : 0, (modal ? 6 : 5) - lines.length)).map(x => '⚠️ ' + x));
   if (lines.length < 2 && edh && edh.numDecks) lines.push(`In ${edh.numDecks.toLocaleString()} decks on EDHREC.`);
   if (lines.length < 2 && sc.usd) lines.push(`About $${sc.usd.toFixed(2)} right now.`);
   return { roles: roles.slice(0, 3).join(', '), good: good.join('\n'), why: lines.join('\n'), headL: modal ? HEAD_MODES : read || rate.length ? HEAD_GOOD : HEAD_TEXT, headR: modal ? modeHead(notes.modal) : HEAD_FIT };
@@ -3730,15 +3838,16 @@ const ENRICHING = new WeakSet(); // not kept on the slide: a saved "loading" mar
 async function enrichSlideIfNeeded(s) {
   if (!s || s.kind !== 'card' || ENRICHING.has(s) || !s.sc) return;
   const needBack = / \/\/ /.test(s.sc.name) && !s.sc.imgBack && !s.sc.backChecked; // full-deck slides start with the front picture only
-  if (s._enriched && s.edh && !needBack) return;
+  if (s._enriched && s.edh && !needBack && (s.sc.betterChecked || !keywordsOnly(s.sc.oracle || s.sc.text) || !/\bCreature\b/.test(s.sc.type || ''))) return;
   ENRICHING.add(s);
   try {
     const [sc, edh] = await Promise.all([
       s.sc.artist && s.sc.img && !needBack ? Promise.resolve(s.sc) : fetchScryfallCard(s.sc.name).then(c => Object.assign(c, { backChecked: true })).catch(() => s.sc),
       s._enriched && s.edh ? Promise.resolve(s.edh) : fetchEdhrecCard(s.sc.name).catch(() => null)
     ]);
-    if (s._enriched && !edh && !sc.imgBack) return; // still no numbers: leave the slide as it is
-    s.sc = Object.assign({}, s.sc, sc);
+    const before = !!s.sc.better, checked = await findBetter(Object.assign({}, s.sc, sc));
+    if (s._enriched && !edh && !sc.imgBack && before === !!checked.better) return; // nothing new: leave the slide as it is
+    s.sc = checked;
     if (edh) s.edh = edh;
     if (!s._userEdited) {
       const auto = autoAnalyzeCard(s.sc, s.edh, s.cmdName, s.cmdSyn, getStudioDeckCtx());
@@ -3923,7 +4032,7 @@ async function addCardByName(rawName, customRank) {
   $('acList').innerHTML = '';
   setStatus(`Fetching Scryfall + EDHREC for "${name}"...`);
   try {
-    const sc = await fetchScryfallCard(name);
+    const sc = await findBetter(await fetchScryfallCard(name));
     const edh = await fetchEdhrecCard(sc.name);
     const auto = autoAnalyzeCard(sc, edh);
     const cur = STATE.slides[STATE.active];
@@ -6161,8 +6270,8 @@ function techDescription() {
 }
 // The game knows how the card fits its deck; the Studio adds what the card does for you and its downsides
 function techCardNotes(sc, s) {
-  const n = cardNotes(sc), good = [...(n.rate || []), ...(n.good.length ? n.good : String(s.good || '').split('\n').filter(Boolean))].slice(0, 5);
-  return { headL: n.modal ? HEAD_MODES : n.good.length || (n.rate || []).length ? HEAD_GOOD : HEAD_TEXT, headR: n.modal ? modeHead(n.modal) : HEAD_FIT, good: good.join('\n'), why: [...String(s.why || '').split('\n').filter(Boolean).slice(0, n.modal ? 2 : 3), ...(n.modal ? n.fit.slice(0, 3) : []), ...n.con.slice(0, 2).map(x => '⚠️ ' + x)].join('\n') };
+  const n = cardNotes(sc), D = drawbackNotes(sc), good = [...(n.rate || []), ...pointNotes(sc), ...(n.good.length ? n.good : String(s.good || '').split('\n').filter(Boolean))].slice(0, 5);
+  return { headL: n.modal ? HEAD_MODES : n.good.length || (n.rate || []).length ? HEAD_GOOD : HEAD_TEXT, headR: n.modal ? modeHead(n.modal) : HEAD_FIT, good: good.join('\n'), why: [...String(s.why || '').split('\n').filter(Boolean).slice(0, n.modal ? 2 : 3), ...(n.modal ? n.fit.slice(0, 3) : []), ...[...D.down, ...n.con.filter(x => !D.topics.some(k => NOTE_DOWN_TOPIC[k] && NOTE_DOWN_TOPIC[k].test(x)))].slice(0, 3).map(x => '⚠️ ' + x)].join('\n') };
 }
 // A whole deck tech from Spellslinger Duels: the drawn slides as they are, the signature cards with their live Scryfall and EDHREC numbers
 async function loadTech(d) {

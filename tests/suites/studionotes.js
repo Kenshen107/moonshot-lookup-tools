@@ -72,6 +72,21 @@ const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/h
     ok('spells are measured against the usual rate, and odd costs are read', !bad.length, bad);
     ok('a high EDHREC rank is said with its number', /ranks #12 among/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 12 })) && !/ranks #/.test(await full({ ...slim('Cyclonic Rift'), edhrecRank: 900 })));
     ok('every creature is weighed against its price', /2\/2 for 2 mana is a normal body/.test(await full(withPT('Sculptor of Winter'))) && /3\/2 for 4 mana is a small body/.test(await full(withPT('Snapping Drake'))));
+    // Downsides, honest verdicts and plain talking points
+    const orc = async (name, type, mana, cmc, oracle, power, toughness, extra, edh) => full({ name, type, mana, cmc, oracle, power, toughness, ...extra }) && page.evaluate(([sc, edh]) => { const a = autoAnalyzeCard(sc, edh, '', null, { themes: [], deckNames: new Set(), cards: [] }); return a.good + '\n' + a.why; }, [{ name, type, mana, cmc, oracle, power, toughness, ...extra }, edh]);
+    const dn = [['Phyrexian Soulgorger', /Cumulative upkeep \(sacrifice a creature\)/, /usually buys/], ["Sorrow's Path", /damages you and your own creatures \(2 each\)/, /extra value/], ['One with Nothing', /throw away your whole hand[\s\S]*text is all cost/]];
+    const wrong = []; for (const [n, want, not] of dn) { const w = await full(withPT(n)); if (!want.test(w) || (not && not.test(w))) wrong.push([n, w]); }
+    ok('real downsides are said, and praise they cancel is not', !wrong.length, wrong);
+    const fair = []; for (const n of ['Disciple of Bolas', 'Squirrel Wrangler', 'Redcap Melee', 'Deranged Hermit', 'Blind-Spot Giant']) { const w = await full(withPT(n)); if (/Honest take/.test(w)) fair.push([n, w]); }
+    ok('no verdict on a card that still does something, or is big for its price', !fair.length, fair);
+    ok('a gained-control drawback and a discard-to-draw are read correctly', !/gets something out of it too: life/.test(await full(withPT('Goblin Cadets'))) && !/disaster|extra card/.test(await full(withPT('Pyretic Charge'))));
+    const imp = withPT('Chimney Imp'), rareImp = { numDecks: 196, potentialDecks: 500000, pct: 0.04 }, impW = await orc(imp.name, imp.type, imp.mana, imp.cmc, imp.oracle, imp.power, imp.toughness, {}, rareImp);
+    ok('a weak, rarely played card gets an honest verdict and no gem badge', /Honest take: 1\/2 for 5 mana is weak/.test(impW) && !/💎/.test(impW), impW);
+    const bear = await page.evaluate(() => [betterAmong({ name: 'Grizzly Bears', mana: '{1}{G}', oracle: '', power: '2', toughness: '2' }, [{ name: 'Grizzly Bears', mana_cost: '{1}{G}', oracle_text: '', power: '2', toughness: '2' }, { name: 'Catch', mana_cost: '{1}{G}', oracle_text: 'Defender', power: '4', toughness: '4' }, { name: 'Other', mana_cost: '{1}{G}', oracle_text: 'At the beginning of your upkeep, you lose 1 life.', power: '5', toughness: '5' }, { name: 'Ashcoat Bear', mana_cost: '{1}{G}', oracle_text: 'Flash', power: '2', toughness: '2' }]), betterAmong({ name: 'X', mana: '{1}{G}', oracle: 'Flying', power: '2', toughness: '2' }, [{ name: 'Y', mana_cost: '{1}{G}', oracle_text: '', power: '5', toughness: '5' }])]);
+    ok('a better card is named only when it does everything and more', bear[0] && bear[0].name === 'Ashcoat Bear' && bear[1] === null, bear);
+    const tp = [['Skullclamp', /1 to cast and 1 to equip: 2 mana/], ['Keldon Warlord', /Its size is counted: the number of non-wall creatures/], ['Hornet Sting', /toughness 1 or less: that is about 21%/], ['Jade Monolith', /Each use costs 1 mana/], ['Shackles', /without removing it/]];
+    const miss = []; for (const [n, re] of tp) { const w = await full(withPT(n)); if (!re.test(w)) miss.push([n, w]); }
+    ok('cost of use, gear, limited damage and counted sizes get talking points', !miss.length, miss);
     ok('no page errors', !errs.length, errs.slice(0, 3));
     const good = printResults('studionotes', checks); writeOut('studionotes', checks); await h.close(); process.exit(good ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(2); });
