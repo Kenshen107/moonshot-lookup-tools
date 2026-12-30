@@ -2718,8 +2718,30 @@ const NOTE_DOWN = [
   ['gift', /(?:^|[.\n] ?|, )(?:each opponent|target opponent|an opponent of your choice|each other player) (?:may )?(draws?|gains? (?:\d+ |x |that much )?life|creates?)\b|\bopponent gains control of ~/, m => m[1] ? `An opponent gets something out of it too: ${/draw/.test(m[1]) ? 'cards' : /life/.test(m[1]) ? 'life' : 'a token or more'}.` : 'An opponent can end up in control of it.', false],
   ['tapped', /(?:^|\n)~ enters (?:the battlefield )?tapped\.?(?:$|\n)/, () => 'It enters tapped, so tapping it and blocking with it wait a turn.', false]
 ];
-const NOTE_DOWN_TOPIC = { cumulative: /upkeep/i, echo: /upkeep/i, untap: /untap/i, land: /land|extra cost/i, creaturecost: /sacrific|extra cost/i, pain: /hurts you|costs you life|damages you/i, discard: /hand|discard|extra cost/i, gift: /opponent|other player|everyone/i, tapped: /enters tapped/i, noblock: /block/i, mustattack: /has to attack|it has to attack/i };
-function drawbackNotes(sc, edh, gem) {
+const NOTE_DOWN_TOPIC = { cumulative: /upkeep/i, echo: /upkeep/i, untap: /untap/i, land: /land|extra cost/i, creaturecost: /sacrific|extra cost/i, pain: /hurts you|costs you life|damages you/i, discard: /hand|discard|extra cost/i, shared: /Everyone at the table benefits|get the extra cards too/i, grave: /graveyard hate/i, gift: /opponent|other player|everyone/i, tapped: /enters tapped/i, noblock: /block/i, mustattack: /has to attack|it has to attack/i };
+// Smaller catches, said after the real costs and the verdict
+function softDownNotes(sc, f, t, mono) {
+  const out = [], add = (topic, line) => out.push({ topic, line });
+  // Heavy colour cost
+  const pips = (f.cost.match(/\{[WUBRG]\}/gi) || []).map(x => x[1].toUpperCase()), count = {};
+  pips.forEach(p => { count[p] = (count[p] || 0) + 1; });
+  const top = Object.keys(count).find(k => count[k] >= 3), colour = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
+  if (!mono && top) add('pips', `It needs ${count[top]} ${colour[top]} mana, which is hard to make on time unless your deck is mostly ${colour[top]}.`);
+  else if (!mono && pips.length >= 4 && f.cmc <= 5) add('pips', `${pips.length} coloured mana symbols for ${f.cmc} mana, so your lands have to cooperate.`);
+  if (f.spell) return out;
+  // Everyone gets it
+  if (/(?:each player's [a-z ]*step[^.]*that player|whenever a player [^.]*, that player|each player|any player|players) (?:may )?(?:draws?|adds?|play(?! with)|put (?:a|an|any)|untaps?|cast)\b/.test(t))
+    add('shared', 'Your opponents get it too, and they may get to use it before you do.');
+  // Nothing until your next upkeep: only when the card's whole job is an upkeep trigger
+  const jobs = f.lines.filter(l => !l.split(/[,;] /).every(x => NOTE_KW.test(x)));
+  if (!f.land && !f.aura && jobs.length && !f.kw.has('flash') && jobs.every(l => /^at the beginning of your upkeep, /.test(l) && /\b(?:draw|create|put|gain|deals?|return|search|add|exile the top|look)/.test(l) && !/\bunless\b|sacrifice ~|if you don't|return (?:a|an) [^.]*you control/.test(l)))
+    add('wait', 'Its effect waits for your next upkeep, so it has to survive a full turn around the table first.');
+  // Leans on your own graveyard (its own flashback and self-return are extras, not a need)
+  if (f.lines.some(l => !/~|^•|^(?:flashback|unearth|escape|encore|embalm|eternalize|disturb)/.test(l) && /cards? (?:with [^.]*?)?(?:in|from) your graveyard/.test(l)))
+    add('grave', 'It leans on your graveyard, so graveyard hate like Rest in Peace or Bojuka Bog weakens it.');
+  return out;
+}
+function drawbackNotes(sc, edh, gem, mono) {
   const f = cardNoteFacts(sc), t = f.t.split('\n').filter(l => !/^\s*•/.test(l)).join('\n'), down = [], topics = [];
   let heavy = false;
   NOTE_DOWN.forEach(([topic, re, say, big]) => {
@@ -2741,6 +2763,7 @@ function drawbackNotes(sc, edh, gem) {
   else if (known && edh.pct < 1.5 && (tiny || heavy && small)) verdict = `Honest take: ${f.pow}/${f.tou} for ${f.cmc} mana is weak, and it shows up in ${played}% of the decks that could run it.`;
   else if (known && edh.pct < 0.3 && !f.land) verdict = `Honest take: hardly anyone plays it, ${played}% of the ${edh.potentialDecks.toLocaleString()} EDHREC decks that could.`;
   if (verdict) down.push(verdict);
+  softDownNotes(sc, f, t, mono).forEach(x => { down.push(x.line); topics.push(x.topic); });
   return { down, topics, heavy, verdict };
 }
 // A creature with nothing but keywords can be checked against every other card: same mana cost, at least as big, every keyword it has
@@ -2990,7 +3013,7 @@ function cardNotes(sc, cmdName) {
   if (has(/discards? your hand/) && !has(/draw/)) C(7, 'You lose the rest of your hand.');
   if (has(/target player mills|each opponent mills/)) F(6, 'Works best in a deck built to empty libraries.');
   // --- Protection, recursion, tutors, utility ---
-  if ((m = t.match(/(?:creatures|permanents) you control (?:gain|have)([^.]*?)(hexproof|indestructible)([^.]*)/))) { const w = m[0]; G(9, `Protects the whole team: ${/indestructible/.test(w) && /hexproof/.test(w) ? 'targeted removal can\'t touch it and "destroy" wipes don\'t work' : /indestructible/.test(w) ? '"destroy" board wipes and combat damage don\'t kill it' : 'opponents can\'t target it'}.`); if (f.instant) G(7, 'Instant: cast it in response, and their board wipe hits everyone but you.'.replace('hits everyone but you', /indestructible/.test(w) ? 'may only hurt everyone else' : 'or removal can be answered')); if (/indestructible/.test(w)) C(5, 'Exile, bounce, sacrifice and toughness loss still work.'); }
+  if ((m = t.match(/(?:creatures|permanents) you control (?:gain|have)([^.]*?)(hexproof|indestructible)([^.]*)/))) { const w = m[0]; G(9, `Protects the whole team: ${/indestructible/.test(w) && /hexproof/.test(w) ? 'targeted removal can\'t touch it and "destroy" wipes don\'t work' : /indestructible/.test(w) ? '"destroy" board wipes and combat damage don\'t kill it' : 'opponents can\'t target it'}.`); if (f.instant) G(7, 'Instant: cast it in response, and their board wipe hits everyone but you.'.replace('hits everyone but you', /indestructible/.test(w) ? 'may only hurt everyone else' : 'or removal can be answered')); if (/indestructible/.test(w) && !(f.creature && f.kw.has('indestructible'))) C(5, 'Exile, bounce, sacrifice and toughness loss still work.'); }
   if ((m = t.match(/(?:equipped creature|enchanted creature) (?:[^.]*? and )?has ([^.]*)/))) { if (/hexproof|shroud/.test(m[1])) G(8, 'Keeps your best creature safe from targeted removal.'); if (/haste/.test(m[1])) G(7, 'Haste lets a new creature attack or tap right away.'); if (/shroud/.test(m[1])) C(7, 'Shroud stops you from targeting the creature too.'); }
   if (has(/return (?:up to (?:one|two|three) )?target [^.]*?cards?[^.]* from (?:your|a) graveyard to the battlefield|put target [^.]*card[^.]* from a graveyard onto the battlefield/)) { G(9, 'Skips the mana cost: whatever you bring back lands straight on the battlefield.'); C(7, 'Needs a good target in a graveyard, and graveyard hate shuts it off.'); F(7, 'Loves discard, mill and sacrifice effects that fill the graveyard.'); }
   else if (has(/return (?:up to (?:one|two|three|x) )?(?:x )?target [^.]*?cards?[^.]* from your graveyard to your hand/)) { G(8, 'Gets a used or destroyed card back, so your best one counts twice.'); C(6, 'Needs something worth returning in your graveyard, so it\'s weak early.'); }
@@ -3224,7 +3247,7 @@ function cardNotes(sc, cmdName) {
   if (f.spell && f.targets === 1 && has(/target (?:creature|artifact|permanent)/) && (pump || has(/target creature you control/))) C(6, 'It has one target. If that creature is removed in response, the whole spell does nothing.');
   if (f.sorcery && !con.some(x => /^Sorcery/.test(x.s))) C(3, 'Sorcery: only on your own turn, in a main phase.');
   if (f.instant && !good.some(x => /Instant/.test(x.s)) && !has(/counter target/) && !/^add \{/.test(t)) G(4, 'Instant: you can cast it on any player\'s turn, even in response to something.');
-  if (N >= 6 && !f.x && !has(/costs? \{?[^.]*less|without paying|rather than pay|affinity|convoke|cycling|foretell|delve/)) C(N >= 7 ? 7 : 5, `${N} mana is usually your whole turn.`);
+  if (N >= 6 && !f.x && !has(/~ costs? [^.]*less|cast ~ without paying|rather than pay|affinity|convoke|emerge|evoke|cycling|foretell|delve/)) C(N >= 7 ? 7 : 5, `${N} mana is usually your whole turn.`);
   // --- Catches from the creator research (2026-12-30) ---
   // Sacrificed at the end step, not exiled: death and sacrifice payoffs see it
   const both = t + '\n' + f.quoted, endSac = [...both.matchAll(/at the beginning of (?:the |your )?(?:next )?end step, sacrifice (it|them|that creature|the creature|that token|those tokens|this token|~)(?![a-z])|sacrifice (it|them|that creature|the creature|that token|those tokens|~) at the beginning of the (?:next )?end step/g)].map(x => x[1] || x[2]);
@@ -3666,7 +3689,7 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   }
   // Deck facts first, then the real downsides, then where the card fits and the smaller catches
   const modal = !!notes.modal; // ways to combine the modes are the point of these cards, so they get more room
-  const D = drawbackNotes({ ...sc, oracle: rawOracle }, edh, !!(activeCmd && typeof synVal === 'number' && synVal >= 0.15));
+  const D = drawbackNotes({ ...sc, oracle: rawOracle }, edh, !!(activeCmd && typeof synVal === 'number' && synVal >= 0.15), !!(cmdSc && cmdSc.colors && cmdSc.colors.length === 1));
   if (D.verdict) why.splice(0, why.length, ...why.filter(x => !/^💎/.test(x))); // no gem badge beside an honest verdict
   const lines = why.slice(0, D.down.length > 1 ? 2 : 3);
   lines.push(...D.down.slice(0, 3).map(x => '⚠️ ' + x));

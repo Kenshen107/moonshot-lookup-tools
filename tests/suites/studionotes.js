@@ -87,6 +87,15 @@ const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/h
     const tp = [['Skullclamp', /1 to cast and 1 to equip: 2 mana/], ['Keldon Warlord', /Its size is counted: the number of non-wall creatures/], ['Hornet Sting', /toughness 1 or less: that is about 21%/], ['Jade Monolith', /Each use costs 1 mana/], ['Shackles', /without removing it/]];
     const miss = []; for (const [n, re] of tp) { const w = await full(withPT(n)); if (!re.test(w)) miss.push([n, w]); }
     ok('cost of use, gear, limited damage and counted sizes get talking points', !miss.length, miss);
+    // Smaller catches, and two bugs: Omniscience had no cost warning, Avacyn said one thing twice
+    const sm = [['Cryptic Command', /It needs 3 blue mana/], ['Howling Mine', /Your opponents get it too/], ['Heartbeat of Spring', /Your opponents get it too/], ['Phyrexian Arena', /waits for your next upkeep/], ['Meren of Clan Nel Toth', /leans on your graveyard/], ['Omniscience', /10 mana is usually your whole turn/]];
+    const lost = []; for (const [n, re] of sm) { const w = await full(withPT(n)); if (!re.test(w)) lost.push([n, w]); }
+    ok('colour cost, shared effects, upkeep waits, graveyard needs and Omniscience are warned', !lost.length, lost);
+    const av = await full(withPT('Avacyn, Angel of Hope'));
+    ok('the indestructible catch is said once', (av.match(/toughness loss/g) || []).length === 1, av);
+    const quiet = []; for (const [n, re] of [['Black Market Connections', /next upkeep/], ['Living Tsunami', /next upkeep/], ['Wizened Snitches', /opponents get it too/], ['Trusty Retriever', /leans on your graveyard/], ['Solemn Simulacrum', /leans on your graveyard|opponents get it too/], ['Lightning Bolt', /coloured|graveyard/]]) { const w = await full(withPT(n)); if (re.test(w)) quiet.push([n, w]); }
+    const mono = await page.evaluate(sc => autoAnalyzeCard(sc, null, 'Boss', null, { themes: [], deckNames: new Set(), cards: [], cmdSc: { name: 'Boss', cmc: 4, colors: ['U'], oracle: '', type: 'Legendary Creature' } }).why, slim('Cryptic Command'));
+    ok('the new catches stay quiet where they do not apply', !quiet.length && !/It needs 3 blue/.test(mono), [quiet, mono]);
     ok('no page errors', !errs.length, errs.slice(0, 3));
     const good = printResults('studionotes', checks); writeOut('studionotes', checks); await h.close(); process.exit(good ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(2); });
