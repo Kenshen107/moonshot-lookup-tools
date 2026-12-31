@@ -46,7 +46,7 @@ open(r'${at('art-inbox/studio')}/broken.jpg','w').write('no')`]);
     await page.waitForFunction(() => BACKDROPS.size > 200);
     const thumbs = () => asked.filter(u => /thumbs\//.test(u)).length, bigs = () => asked.filter(u => /\/(bg\.jpg|pic-\d+\.webp)$/.test(u) && !/thumbs/.test(u));
     ok('opening the Studio downloads no big picture', bigs().length === 0, bigs());
-    await page.click('#tabStyle'); await page.waitForTimeout(500);
+    await page.click('#tabStyle'); await page.click('#bgBrowse'); await page.waitForTimeout(500);
     const seen = thumbs();
     ok('only the previews near the view load, out of 300', seen > 0 && seen < 80, seen);
     ok('and still no big picture', bigs().length === 0, bigs());
@@ -54,6 +54,7 @@ open(r'${at('art-inbox/studio')}/broken.jpg','w').write('no')`]);
     await page.fill('#bgFind', 'picture 29'); ok('search narrows the list', await page.locator('#bgGrid .swatch').count() === 4, await page.locator('#bgGrid .swatch').count());
     await page.fill('#bgFind', ''); await page.selectOption('#bgGroup', 'Blue'); ok('groups filter it', await page.locator('#bgGrid .swatch').count() === 98, await page.locator('#bgGrid .swatch').count());
     await page.click('#bgGrid .bg-star >> nth=0'); await page.selectOption('#bgGroup', '★'); ok('favorites', await page.locator('#bgGrid .swatch').count() === 1);
+    await page.click('#bgClose'); ok('a favorite shows in the panel without browsing', await page.locator('#bgQuick .swatch').count() >= 1);
     // backgrounds for the deck and for one slide
     await page.evaluate(() => { const c = i => ({ id: i, kind: 'images', title: 'S' + i, cards: [], group: 'g', rank: '#' + i }); STATE.slides = [c(1), c(2), c(3)]; STATE.active = 0; renderAll(); setTheme('pic-1'); setBgScope('slide'); selectSlide(1); setTheme('pic-2'); });
     const bg = () => page.evaluate(() => $('slideStage').style.background);
@@ -65,7 +66,8 @@ open(r'${at('art-inbox/studio')}/broken.jpg','w').write('no')`]);
     ok('the pop-out shows the slide\'s own background', /studio\/pic-2\.webp/.test(await stage.evaluate(() => $('slideStage').style.background)));
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.evaluate(() => exportSlidePNG())]);
     ok('Export still saves a PNG', !!dl); await page.bringToFront();
-    await (await page.$('#slideStage')).screenshot({ path: OUT('studiobg-slide.png') }); await page.selectOption('#bgGroup', ''); await page.waitForTimeout(300); await page.screenshot({ path: OUT('studiobg-page.png') });
+    await (await page.$('#slideStage')).screenshot({ path: OUT('studiobg-slide.png') }); await page.click('#bgBrowse'); await page.selectOption('#bgGroup', ''); await page.waitForTimeout(300); await page.screenshot({ path: OUT('studiobg-page.png') });
+    await page.click('#bgClose');
     await page.click('#bgNote button'); ok('"Use the deck\'s" takes it off again', /studio\/pic-1\.webp/.test(await bg()) && await page.evaluate(() => !STATE.slides[1].bg));
     // Two-sided cards: both sides on the slide, a click brings the other one forward, here and in the pop-out
     await page.evaluate(() => {
@@ -136,7 +138,7 @@ open(r'${at('art-inbox/studio')}/broken.jpg','w').write('no')`]);
     await draw([[0.3, 0.5], [0.4, 0.5]]); await page.keyboard.press('c'); ok('C clears', await page.evaluate(() => INK.length === 0) && await inked(page) === 0); await page.keyboard.press('d');
     const pic = await page.locator('#slideStage .ci-grid img').nth(1).boundingBox(); await page.mouse.move(pic.x + 20, pic.y + 20, { steps: 3 }); await page.waitForTimeout(400);
     ok('cards on an image slide lean too, only the one under the mouse', await page.evaluate(() => { const r = [...document.querySelectorAll('#slideStage .ci-grid img')].map(x => getComputedStyle(x).rotate); return r[0] === 'none' && /deg/.test(r[1]); }));
-    await page.mouse.move(5, 5); await page.click('#tabStyle'); await page.uncheck('#chkTilt'); await page.uncheck('#chkFollow'); await page.click('#penColors button >> nth=1'); await page.evaluate(() => selectSlide(0)); await page.waitForTimeout(900);
+    await page.mouse.move(5, 5); await page.click('#tabStyle'); await page.click('#spFx summary'); await page.uncheck('#chkTilt'); await page.uncheck('#chkFollow'); await page.click('#spVid summary'); await page.click('#penColors button >> nth=1'); await page.evaluate(() => selectSlide(0)); await page.waitForTimeout(900);
     b1 = await li(1); await page.mouse.move(b1.x + 40, b1.y + b1.height / 2, { steps: 2 }); const noLit = await lit(page); await page.mouse.move(cb.x + 40, cb.y + 80, { steps: 2 }); await page.waitForTimeout(300);
     ok('the switches turn them off, and the pen color is kept', !/1/.test(noLit) && await tilt(page) === 'none' && await page.evaluate(() => penColor() === '#ff4d5e' && JSON.parse(localStorage.getItem(STORE_KEY)).fxTilt === false));
     await page.locator('#paneStyle, .ins-pane.on').first().screenshot({ path: OUT('studio-fx-switches.png') });

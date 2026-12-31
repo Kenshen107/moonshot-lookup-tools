@@ -249,17 +249,29 @@ body.hide-right .inspector { overflow: hidden; padding: 0; border: 0; opacity: 0
 .sw-gold .swatch-bar { background: linear-gradient(90deg, #271b08, #926218, #f1cb77); }
 .sw-crimson .swatch-bar { background: linear-gradient(90deg, #2b0a12, #881337, #fb7185); }
 .sw-emerald .swatch-bar { background: linear-gradient(90deg, #072217, #065f46, #34d399); }
+.sp-top { display: flex; gap: 6px; align-items: flex-start; }
+.sp-top .bg-scope { flex: 1; margin-bottom: 0; }
+.sp-sec { border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; }
+.sp-sec[open] { padding-bottom: 10px; }
+.sp-sec summary { cursor: pointer; padding: 10px 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); display: flex; gap: 8px; align-items: baseline; }
+.sp-sec summary::before { content: "\25B8"; }
+.sp-sec[open] summary::before { content: "\25BE"; }
+.sp-sec summary em { margin-left: auto; font-style: normal; font-weight: 600; letter-spacing: 0; text-transform: none; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-sec > * + * { margin-top: 8px; }
+.sp-lbl { font-size: 0.75rem; color: #94a3b8; font-weight: 600; }
+.sp-sec .btn.gold { width: 100%; justify-content: center; }
+.modal-card.bg-browser { max-width: 900px; width: 94vw; }
 .bg-tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 7px; }
 .bg-tools input, .bg-tools select { flex: 1 1 100%; min-width: 0; }
 .bg-scope { display: flex; gap: 6px; margin-bottom: 8px; }
 .bg-scope .tr-pill { flex: 1; }
-#bgGrid { max-height: 440px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
-#bgGrid .swatch { position: relative; padding: 5px 5px 7px; }
-#bgGrid img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; display: block; background: rgba(255,255,255,0.06); }
-#bgGrid .bg-cell { position: relative; }
-#bgGrid .bg-cell .swatch { width: 100%; }
-#bgGrid .bg-star { position: absolute; top: 9px; right: 9px; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; background: rgba(6,8,14,0.7); color: rgba(255,255,255,0.75); font-size: 0.95rem; line-height: 1; }
-#bgGrid .bg-star.on { color: var(--gold); }
+#bgGrid { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; padding: 2px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+:is(#bgGrid, #bgQuick) .swatch { position: relative; padding: 5px 5px 7px; }
+:is(#bgGrid, #bgQuick) img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; display: block; background: rgba(255,255,255,0.06); }
+:is(#bgGrid, #bgQuick) .bg-cell { position: relative; }
+:is(#bgGrid, #bgQuick) .bg-cell .swatch { width: 100%; }
+:is(#bgGrid, #bgQuick) .bg-star { position: absolute; top: 9px; right: 9px; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; background: rgba(6,8,14,0.7); color: rgba(255,255,255,0.75); font-size: 0.95rem; line-height: 1; }
+:is(#bgGrid, #bgQuick) .bg-star.on { color: var(--gold); }
 .bg-note { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
 .sw-clean .swatch-bar { background: linear-gradient(90deg, #0f172a, #1e293b); }
 
@@ -1164,6 +1176,17 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
 </div>
 
 <!-- Countdown builder -->
+<div class="modal-bg" id="bgModal" onclick="if(event.target===this)closeBgBrowser()">
+  <div class="modal-card bg-browser" role="dialog" aria-modal="true" aria-label="Background pictures">
+    <h2><span>🖼️ Background pictures</span><button class="btn small" id="bgClose" aria-label="Close" onclick="closeBgBrowser()">✕</button></h2>
+    <div class="bg-tools">
+      <input type="text" id="bgFind" placeholder="Find a background" aria-label="Find a background" oninput="renderBgGrid()">
+      <select id="bgGroup" aria-label="Background group" onchange="renderBgGrid()"></select>
+    </div>
+    <div class="bg-note" id="bgEmpty" aria-live="polite"></div>
+    <div class="swatch-grid" id="bgGrid"></div>
+  </div>
+</div>
 <div class="modal-bg" id="topModal" onclick="if(event.target===this)closeTopList()">
   <div class="modal-card">
     <h2><span>🔟 Top 10 Countdown</span><button class="btn small" onclick="closeTopList()">✕</button></h2>
@@ -1400,12 +1423,24 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
 
       <!-- TAB 2: STYLE & FX -->
       <div class="ins-pane" id="paneStyle">
-        <div class="field">
-          <label>Broadcast Theme</label>
+        <div class="sp-top">
           <div class="bg-scope" id="bgScope">
             <button type="button" class="tr-pill on" data-sc="all" onclick="setBgScope('all')">All slides</button>
             <button type="button" class="tr-pill" data-sc="slide" onclick="setBgScope('slide')">This slide only</button>
           </div>
+          <button type="button" class="btn small" id="spKeysBtn" aria-controls="spKeys" aria-expanded="false" title="Keyboard shortcuts" onclick="const k = $('spKeys'); k.hidden = !k.hidden; this.setAttribute('aria-expanded', !k.hidden);">⌨️ ?</button>
+        </div>
+        <div class="bg-note" id="bgNote" aria-live="polite"></div>
+        <div id="spKeys" hidden style="padding:10px;border-radius:9px;background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.22);font-size:0.74rem;line-height:1.45;color:#cbd5e1;">
+          <b style="color:#93c5fd;">⌨️ Pro Keyboard Shortcuts</b><br>
+          <b>← / →</b> Prev / Next slide · <b>S</b> Spotlight card<br>
+          <b>F</b> Flip DFC · <b>P</b> Present 16:9 · <b>/</b> Quick search<br>
+          <b>T</b> Zoom to card text · <b>B</b> Name banner<br>
+          <b>L</b> Laser pointer · <b>D</b> Draw · <b>Z</b> Undo mark · <b>C</b> Clear marks<br>
+          <b>[ / ]</b> Hide left or right panel
+        </div>
+        <details class="sp-sec" id="spBg" open>
+          <summary>Background <em id="spBgNow"></em></summary>
           <div class="swatch-grid" id="themeSwatches">
             <button type="button" class="swatch sw-prismatic" data-theme="prismatic" onclick="setTheme('prismatic')"><div class="swatch-bar"></div><span>🌈 Prismatic Flow</span></button>
             <button type="button" class="swatch sw-obsidian" data-theme="obsidian" onclick="setTheme('obsidian')"><div class="swatch-bar"></div><span>Aether Obsidian</span></button>
@@ -1414,15 +1449,11 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
             <button type="button" class="swatch sw-emerald" data-theme="emerald" onclick="setTheme('emerald')"><div class="swatch-bar"></div><span>Emerald Wilds</span></button>
             <button type="button" class="swatch sw-clean" data-theme="clean" onclick="setTheme('clean')"><div class="swatch-bar"></div><span>Clean Broadcast</span></button>
           </div>
-          <div class="bg-tools">
-            <input type="text" id="bgFind" placeholder="Find a background" aria-label="Find a background" oninput="renderBgGrid()">
-            <select id="bgGroup" aria-label="Background group" onchange="renderBgGrid()"></select>
-          </div>
-          <div class="swatch-grid" id="bgGrid"></div>
-          <div class="bg-note" id="bgNote" aria-live="polite"></div>
-        </div>
-        <div class="field">
-          <label>Slide Transition</label>
+          <div class="swatch-grid" id="bgQuick"></div>
+          <button type="button" class="btn small gold" id="bgBrowse" onclick="openBgBrowser()">🖼️ Browse all pictures</button>
+        </details>
+        <details class="sp-sec" id="spTr">
+          <summary>Transition <em id="spTrNow"></em></summary>
           <div class="pill-row" id="trPills">
             <button type="button" class="tr-pill on" data-tr="fade" onclick="setTransition('fade')">✨ Crossfade</button>
             <button type="button" class="tr-pill" data-tr="push" onclick="setTransition('push')">➡ Slide Push</button>
@@ -1437,34 +1468,37 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
             <button type="button" class="tr-pill" data-tr="tap" onclick="setTransition('tap')">↪️ Tap</button>
             <button type="button" class="tr-pill" data-tr="none" onclick="setTransition('none')">Instant</button>
           </div>
-        </div>
-        <div class="field">
-          <label>Broadcast Overlays</label>
+        </details>
+        <details class="sp-sec" id="spFx">
+          <summary>Effects <em id="spFxNow"></em></summary>
+          <div class="sp-lbl" id="fxColorLbl">Effect color</div>
+          <div class="pill-row" id="fxColorPills" role="group" aria-labelledby="fxColorLbl">
+            <button type="button" class="tr-pill" data-fx="card" onclick="setFxColor('card')">The card's colors</button>
+            <button type="button" class="tr-pill" data-fx="theme" onclick="setFxColor('theme')">Match the background</button>
+          </div>
+          <div class="sp-lbl">These apply to every slide</div>
           <div class="chk-row">
-            <label><span>📱 Vertical 9:16 (Shorts)</span><input type="checkbox" id="chkVertical" onchange="setVideoOpt('vertical', this.checked); this.blur();"></label>
-            <label><span>📊 Section progress bar</span><input type="checkbox" id="chkProgress" onchange="setVideoOpt('progress', this.checked); this.blur();"></label>
-            <label><span>🔍 Card slides open popped out</span><input type="checkbox" id="chkSpot" checked onchange="setOpenSpot(this.checked); this.blur();"></label>
             <label><span>🧊 3D card when popped out</span><input type="checkbox" id="chk3d" checked onchange="setVideoOpt('card3d', this.checked); this.blur();"></label>
             <label><span>✨ Cards lean toward the mouse</span><input type="checkbox" id="chkTilt" checked onchange="setFx('fxTilt', this.checked); this.blur();"></label>
             <label><span>🔦 Notes light up under the mouse</span><input type="checkbox" id="chkFollow" checked onchange="setFx('fxFollow', this.checked); this.blur();"></label>
-            <label style="cursor:default;"><span>✏️ Pen color</span><span id="penColors" style="display:flex;gap:7px;"></span></label>
-            <label><span>📷 Webcam Safe Zone</span><input type="checkbox" id="chkCam" onchange="saveState(); renderSlide();"></label>
-            <label><span>🔗 Strip under card notes</span><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"></label>
           </div>
-        </div>
-        <div class="field">
+        </details>
+        <details class="sp-sec" id="spVid">
+          <summary>Video setup <em>every slide</em></summary>
+          <div class="chk-row">
+            <label><span>📱 Vertical 9:16 (Shorts)</span><input type="checkbox" id="chkVertical" onchange="setVideoOpt('vertical', this.checked); this.blur();"></label>
+            <label><span>📊 Section progress bar</span><input type="checkbox" id="chkProgress" onchange="setVideoOpt('progress', this.checked); this.blur();"></label>
+            <label><span>📷 Webcam Safe Zone</span><input type="checkbox" id="chkCam" onchange="saveState(); renderSlide();"></label>
+            <label><span>🔍 Card slides open popped out</span><input type="checkbox" id="chkSpot" checked onchange="setOpenSpot(this.checked); this.blur();"></label>
+            <label><span>🔗 Strip under card notes</span><input type="checkbox" id="chkSyn" checked onchange="saveState(); renderSlide();"></label>
+            <label style="cursor:default;"><span>✏️ Pen color</span><span id="penColors" style="display:flex;gap:7px;"></span></label>
+          </div>
+          <div class="field">
           <label for="edBanner">Name banner (B)</label>
           <input type="text" id="edBanner" placeholder="Blank = the card's name" oninput="STATE.banner = this.value; saveState(); decorateStage(); sendVideo();">
           <input type="text" id="edBannerSub" placeholder="Second line, e.g. your channel" aria-label="Name banner second line" oninput="STATE.bannerSub = this.value; saveState(); decorateStage(); sendVideo();">
-        </div>
-        <div style="padding:10px;border-radius:9px;background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.22);font-size:0.74rem;line-height:1.45;color:#cbd5e1;">
-          <b style="color:#93c5fd;">⌨️ Pro Keyboard Shortcuts</b><br>
-          <b>← / →</b> Prev / Next slide · <b>S</b> Spotlight card<br>
-          <b>F</b> Flip DFC · <b>P</b> Present 16:9 · <b>/</b> Quick search<br>
-          <b>T</b> Zoom to card text · <b>B</b> Name banner<br>
-          <b>L</b> Laser pointer · <b>D</b> Draw · <b>Z</b> Undo mark · <b>C</b> Clear marks<br>
-          <b>[ / ]</b> Hide left or right panel
-        </div>
+          </div>
+        </details>
       </div>
 
       <!-- TAB 3: SPEAKER SCRIPT -->
@@ -2066,6 +2100,7 @@ const FX = { id: undefined, at: 0, host: null, bits: [], paint: null, raf: 0, la
 const fxCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fxSlide = () => STATE.slides[STATE.active] || null;
 function fxCardColors(s) {
+  if (fxModeOf(s) === 'theme') return themeTint(themeOf(s));
   const c = s && ((s.sc && s.sc.colors) || (s.cards && s.cards[0] && s.cards[0].colors) || (s.add && s.add.colors));
   return (c && c.length ? c : ['C']).map(k => FX_COLORS[k] || FX_COLORS.C);
 }
@@ -2102,15 +2137,15 @@ function stageFxBefore() {
   const changed = FX.id !== undefined && FX.id !== id, dir = STATE.active < FX.at ? -1 : 1;
   FX.id = id; FX.at = STATE.active;
   let ghost = null;
-  const tr = STATE.transition || 'fade';
+  const tr = trOf(s); // the slide you are arriving at decides
   if (changed && tr !== 'none' && stage.offsetWidth && stage.firstElementChild) ghost = fxGhost(stage);
   return () => {
     if (changed) { fxClearTransition(); FX.bits = []; }
     if (ghost) fxTransition(ghost, fxCalm() ? 'fade' : tr, dir);
   };
 }
-function previewTransition() {
-  const stage = $('slideStage'), tr = STATE.transition || 'fade';
+function previewTransition(picked) {
+  const stage = $('slideStage'), tr = picked || trOf(fxSlide());
   if (tr === 'none' || !stage.offsetWidth || !stage.firstElementChild) return;
   fxClearTransition(); fxTransition(fxGhost(stage), fxCalm() ? 'fade' : tr, 1);
 }
@@ -2294,7 +2329,7 @@ function broadcastStage() {
     STAGE_CH.postMessage({
       type: 'sync',
       state: {
-        title: STATE.title, theme: STATE.theme, transition: STATE.transition,
+        title: STATE.title, theme: STATE.theme, transition: STATE.transition, fxColor: STATE.fxColor,
         spotlight: STATE.spotlight, showCam: STATE.showCam, showSyn: STATE.showSyn,
         active: STATE.active, slide: STATE.slides[STATE.active] || null, video: videoState()
       }
@@ -5024,6 +5059,17 @@ function togglePane(side) {
   const btn = $(side === 'left' ? 'btnToggleLeft' : 'btnToggleRight');
   if (btn) btn.classList.toggle('on', document.body.classList.contains(cls));
 }
+// Which panel sections you keep open
+const PANEL_KEY = 'spellslinger-studio-panel';
+function keepPanelSections() {
+  let was = {};
+  try { was = JSON.parse(localStorage.getItem(PANEL_KEY) || '{}') || {}; } catch (e) {}
+  document.querySelectorAll('#paneStyle details.sp-sec').forEach(d => {
+    if (d.id in was) d.open = !!was[d.id];
+    d.addEventListener('toggle', () => { was[d.id] = d.open; try { localStorage.setItem(PANEL_KEY, JSON.stringify(was)); } catch (e) {} });
+  });
+}
+document.addEventListener('DOMContentLoaded', keepPanelSections);
 function setInspectorTab(tab) {
   ['content', 'style', 'script'].forEach(t => {
     const cap = t[0].toUpperCase() + t.slice(1);
@@ -5094,7 +5140,7 @@ function renderBgGrid() {
   const list = [...BACKDROPS.values()].filter(b => (!g || (g === '★' ? bgFavs.has(b.id) : b.group === g)) && (!q || `${b.name} ${b.group}`.toLowerCase().includes(q)));
   // loading="lazy": only the previews scrolled into view are downloaded
   el.innerHTML = list.map(b => `<div class="bg-cell"><button type="button" class="swatch" data-theme="${b.id}" onclick="setTheme('${b.id}')"><img src="${b.thumb}" alt="" width="320" height="180" loading="lazy" decoding="async"><span>${esc(b.name)}</span></button><button type="button" class="bg-star${bgFavs.has(b.id) ? ' on' : ''}" onclick="toggleBgFav('${b.id}')" aria-pressed="${bgFavs.has(b.id)}" aria-label="Favorite ${escA(b.name)}">${bgFavs.has(b.id) ? '★' : '☆'}</button></div>`).join('');
-  $('bgNote').textContent = list.length ? '' : g === '★' && !q ? 'No favorites yet. Tap the ☆ on a picture.' : 'No background matches.';
+  $('bgEmpty').textContent = list.length ? '' : g === '★' && !q ? 'No favorites yet. Tap the ☆ on a picture.' : 'No background matches.';
   syncStyleControls();
 }
 function toggleBgFav(id) {
@@ -5103,13 +5149,67 @@ function toggleBgFav(id) {
   const at = $('bgGrid').scrollTop; renderBgGrid(); $('bgGrid').scrollTop = at;
 }
 function setBgScope(sc) { bgScope = sc; syncStyleControls(); }
+function openBgBrowser() { $('bgModal').classList.add('open'); renderBgGrid(); $('bgFind').focus(); }
+function closeBgBrowser() { $('bgModal').classList.remove('open'); }
+// In the panel: your favorites and the picture in use. Everything else is one click away
+let bgQuickKey = '';
+function renderBgQuick(picked) {
+  const el = $('bgQuick'); if (!el) return;
+  const list = [...new Set([picked, ...bgFavs])].map(id => BACKDROPS.get(id)).filter(Boolean);
+  const key = list.map(b => b.id).join() + '|' + BACKDROPS.size;
+  if (key === bgQuickKey) return;
+  bgQuickKey = key;
+  el.innerHTML = list.map(b => `<div class="bg-cell"><button type="button" class="swatch" data-theme="${b.id}" onclick="setTheme('${b.id}')"><img src="${b.thumb}" alt="" width="320" height="180" loading="lazy" decoding="async"><span>${esc(b.name)}</span></button></div>`).join('');
+  $('bgBrowse').textContent = `🖼️ Browse all ${BACKDROPS.size} pictures`;
+}
+const trOf = s => (s && s.tr) || STATE.transition || 'fade';
+const fxModeOf = s => (s && s.fxc) || STATE.fxColor || 'card';
+function setFxColor(mode) {
+  const s = STATE.slides[STATE.active];
+  if (bgScope === 'slide' && s) s.fxc = mode; else STATE.fxColor = mode;
+  syncStyleControls(); saveState(); renderSlide(); previewTransition();
+}
+// Colors for effects that match the background. A color theme names its own; a picture's is read from its small preview
+const THEME_FX = { prismatic: ['#7aa2ff', '#e879f9', '#34d399'], obsidian: ['#38bdf8'], gold: ['#f1cb77'], crimson: ['#fb7185'], emerald: ['#34d399'], clean: ['#cbd5e1'] };
+const picTints = new Map();
+function themeTint(id) {
+  if (THEME_FX[id]) return THEME_FX[id];
+  const b = BACKDROPS.get(id); if (!b) return THEME_FX.gold;
+  if (!picTints.has(id)) {
+    picTints.set(id, THEME_FX.gold);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 32; c.height = 18;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, 32, 18);
+        const d = x.getImageData(0, 0, 32, 18).data, sum = [0, 0, 0]; let w = 0;
+        // weighted toward the colorful, lit parts, then brightened so it shows on a dark slide
+        for (let i = 0; i < d.length; i += 4) { const hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]), k = (hi - lo) * (hi - lo) + 1; sum[0] += d[i] * k; sum[1] += d[i + 1] * k; sum[2] += d[i + 2] * k; w += k; }
+        const avg = sum.map(v => v / w), floor = Math.min(...avg) * 0.65, rgb = avg.map(v => v - floor), top = Math.max(...rgb, 1);
+        picTints.set(id, ['#' + rgb.map(v => Math.round(Math.min(255, v * 235 / top)).toString(16).padStart(2, '0')).join('')]);
+      } catch (e) { /* a page opened from a file may not read pictures: gold stays */ }
+    };
+    img.src = b.thumb;
+  }
+  return picTints.get(id);
+}
 function syncStyleControls() {
   const s = STATE.slides[STATE.active], th = bgScope === 'slide' ? themeOf(s) : STATE.theme || 'prismatic';
-  document.querySelectorAll('#themeSwatches .swatch, #bgGrid .swatch').forEach(b => { const on = b.dataset.theme === th; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  renderBgQuick(th);
+  document.querySelectorAll('#themeSwatches .swatch, #bgGrid .swatch, #bgQuick .swatch').forEach(b => { const on = b.dataset.theme === th; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.querySelectorAll('#bgScope .tr-pill').forEach(b => { const on = b.dataset.sc === bgScope; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  if ($('bgNote') && $('bgGrid').children.length) $('bgNote').innerHTML = s && s.bg ? 'This slide has its own background. <button type="button" class="tr-pill" onclick="clearSlideBg()">Use the deck\'s</button>' : bgScope === 'slide' ? 'Pick one for this slide. The other slides keep theirs.' : '';
-  const tr = STATE.transition || 'fade';
+  const one = bgScope === 'slide', tr = one ? trOf(s) : STATE.transition || 'fade', fx = one ? fxModeOf(s) : STATE.fxColor || 'card';
+  const own = s ? [s.bg && 'background', s.tr && 'transition', s.fxc && 'effect color'].filter(Boolean) : [];
+  const note = own.length ? `This slide has its own ${own.join(', ')}. <button type="button" class="tr-pill" onclick="clearSlideBg()">Use the deck's</button>` : one ? 'Pick a background, transition or effect color for this slide only.' : '';
+  if ($('bgNote') && $('bgNote')._h !== note) { $('bgNote')._h = note; $('bgNote').innerHTML = note; }
   document.querySelectorAll('#trPills .tr-pill').forEach(b => b.classList.toggle('on', b.dataset.tr === tr));
+  document.querySelectorAll('#fxColorPills .tr-pill').forEach(b => { const on = b.dataset.fx === fx; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const say = (id, text) => { if ($(id) && $(id).textContent !== text) $(id).textContent = text; };
+  const sw = document.querySelector(`#themeSwatches [data-theme="${th}"] span`), pick = document.querySelector(`#trPills [data-tr="${tr}"]`);
+  say('spBgNow', BACKDROPS.has(th) ? BACKDROPS.get(th).name : sw ? sw.textContent : '');
+  say('spTrNow', pick ? pick.textContent : '');
+  say('spFxNow', fx === 'theme' ? 'match the background' : "card's colors");
+  if (fx === 'theme' || fxModeOf(s) === 'theme') themeTint(themeOf(s)); // ready before the effect plays
 }
 function setTheme(t) {
   if (!PLAIN_THEMES.includes(t) && !BACKDROPS.has(t)) return;
@@ -5119,13 +5219,14 @@ function setTheme(t) {
   saveState();
   renderSlide();
 }
-function clearSlideBg() { const s = STATE.slides[STATE.active]; if (!s) return; delete s.bg; syncStyleControls(); saveState(); renderSlide(); }
+function clearSlideBg() { const s = STATE.slides[STATE.active]; if (!s) return; delete s.bg; delete s.tr; delete s.fxc; syncStyleControls(); saveState(); renderSlide(); }
 function setTransition(tr) {
-  STATE.transition = tr;
+  const s = STATE.slides[STATE.active];
+  if (bgScope === 'slide' && s) s.tr = tr; else STATE.transition = tr;
   syncStyleControls();
   saveState();
   renderSlide();
-  previewTransition(); // show what you just picked
+  previewTransition(tr); // show what you just picked
 }
 function toggleSpotlight() {
   const s = STATE.slides[STATE.active];
@@ -5349,6 +5450,7 @@ function studioKey(e) {
   const at = ((e.view || window).document || document).activeElement || {};
   if ($('tierModal').classList.contains('open')) return tbKey(e); // the tier list builder has its own keys
   if ($('topModal').classList.contains('open')) { if (e.key === 'Escape') closeTopList(); return; }
+  if ($('bgModal').classList.contains('open')) { if (e.key === 'Escape') closeBgBrowser(); return; }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(at.tagName)) return;
   if ($('thumbModal').classList.contains('open')) return; // the thumbnail maker has its own keys
   if (e.key === 'ArrowRight' || (e.key === ' ' && document.body.classList.contains('presenting'))) { e.preventDefault(); stepSlide(1); }
@@ -6497,7 +6599,7 @@ if (IS_STAGE_ONLY) {
       if (d && d.type === 'ink') { INK = d.ink; INK_SLIDE = d.slide; drawInk(); return; }
       if (d && d.type === 'video') { takeVideo(d.v); fitPointBoxes(); return; }
       if (!d || d.type !== 'sync' || !d.state) return;
-      STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition;
+      STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition; STATE.fxColor = d.state.fxColor;
       STATE.spotlight = d.state.spotlight; STATE.showCam = d.state.showCam; STATE.showSyn = d.state.showSyn;
       const v = d.state.video || {};
       Object.assign(STATE, { vertical: v.vertical, progress: v.progress, banner: v.banner, bannerSub: v.bannerSub, prog: v.prog, card3d: v.card3d });

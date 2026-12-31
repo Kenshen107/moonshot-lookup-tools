@@ -17,6 +17,18 @@ const art = (label, fill) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xm
         STATE.slides = [mk(1, 'Ember Drake', a, 'R'), mk(2, 'Tide Sphinx', b, 'U')]; STATE.openSpot = false; selectSlide(0); document.activeElement.blur();
     }, [art('Ember Drake', '#8a3320'), art('Tide Sphinx', '#1d5585')]);
     await wait(900);
+    // Per-slide transition and effect color
+    const own = await page.evaluate(() => {
+        const was = STATE.active;
+        setTransition('push'); setFxColor('card'); setBgScope('slide'); setTransition('burn'); setTheme('crimson'); setFxColor('theme');
+        const s = STATE.slides[STATE.active], here = [trOf(s), fxCardColors(s).join(), document.getElementById('spTrNow').textContent, document.getElementById('bgNote').textContent];
+        const other = STATE.slides.find(x => x !== s), there = other ? [trOf(other), fxModeOf(other)] : [STATE.transition, STATE.fxColor];
+        clearSlideBg(); setBgScope('all');
+        return { was, here, there, after: [trOf(s), fxModeOf(s), !!s.bg] };
+    });
+    ok('one slide can have its own transition and theme-colored effects', own.here[0] === 'burn' && own.here[1] === '#fb7185' && /Burn/.test(own.here[2]) && /background, transition, effect color/.test(own.here[3]), own);
+    ok('the others keep the deck\'s, and "Use the deck\'s" clears all three', own.there[0] === 'push' && own.there[1] === 'card' && own.after.join() === 'push,card,false', own);
+    await page.evaluate(() => setTransition('fade'));
     ok('every transition has a button', await page.evaluate(() => [...document.querySelectorAll('#trPills .tr-pill')].map(b => b.dataset.tr).join() === 'fade,push,zoom,deal,portal,wipe,shatter,burn,vortex,storm,tap,none'));
     const stageBox = await page.locator('#slideStage').boundingBox();
     const lay = await page.evaluate(() => { const a = $('slideStage').getBoundingClientRect(), b = document.querySelector('.fx-host').getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.width - b.width, a.height - b.height].map(Math.abs); });
