@@ -38,6 +38,18 @@ const art = (label, fill) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xm
     const said = await page.evaluate(() => ({ for: spTrFor.textContent, own: STATE.slides[STATE.active].tr, deck: STATE.transition }));
     ok('picking for one slide says so and leaves the rest', /slide 1\b/.test(said.for) && said.own === 'vortex' && said.deck === 'fade', said);
     await page.evaluate(() => { clearSlideBg(); setBgScope('all'); document.activeElement.blur(); });
+    // Speed and the Card storm sleeve
+    ok('the sleeve picker only shows for Card storm', await page.evaluate(() => { setTransition('push'); const hid = stormBox.hidden; setTransition('storm'); return hid && !stormBox.hidden; }));
+    const missing = await page.evaluate(() => STORM_SLEEVES.map(([id]) => sleeveArt(id))).then(list => list.filter(f => !require('fs').existsSync(require('path').join(__dirname, '../..', f))));
+    ok('every sleeve has its art', missing.length === 0, missing);
+    await wait(1700); await page.click('#sleeveGrid [data-slv=koi-pair]'); await wait(80);
+    ok('the storm uses the sleeve you chose', await page.evaluate(() => { const b = [...document.querySelectorAll('.fx-back')]; return b.length > 0 && b.every(x => /koi-pair/.test(x.style.backgroundImage)); }));
+    const rates = async v => { await wait(2600); await page.evaluate(v => setTrSpeed(v), v); await wait(60); return page.evaluate(() => ({ rate: [...new Set([...document.querySelectorAll('.fx-back')].flatMap(x => x.getAnimations().map(a => a.playbackRate)))].join(), saved: STATE.trSpeed, say: spTrNow.textContent })); };
+    const slow = await rates(0.5), fast = await rates(2);
+    ok('the speed slider slows it down and speeds it up', slow.rate === '0.5' && fast.rate === '2' && fast.saved === 2 && /2×/.test(fast.say), { slow, fast });
+    await wait(1200); await page.evaluate(() => { setBgScope('slide'); setTrSpeed(0.75); setSleeve('night-owl'); });
+    ok('one slide can keep its own speed and sleeve', await page.evaluate(() => { const s = STATE.slides[STATE.active], had = speedOf(s) === 0.75 && sleeveOf(s) === 'night-owl' && STATE.sleeve === 'koi-pair'; clearSlideBg(); return had && speedOf(s) === 2 && sleeveOf(s) === 'koi-pair'; }));
+    await wait(2000); await page.evaluate(() => { setBgScope('all'); setTrSpeed(1); setTransition('fade'); document.activeElement.blur(); }); await wait(900);
     await page.click('#tabContent');
     ok('every transition has a button', await page.evaluate(() => [...document.querySelectorAll('#trPills .tr-pill')].map(b => b.dataset.tr).join() === 'fade,push,zoom,deal,portal,wipe,shatter,burn,vortex,storm,tap,none'));
     const stageBox = await page.locator('#slideStage').boundingBox();

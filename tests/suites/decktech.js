@@ -87,7 +87,7 @@ const COMBOS = { container: { json_dict: { cardlists: [
     await fr.evaluate(() => selectSlide(2)); await fr.fill('#tp-3', '9');
     ok('a package number can be corrected', await fr.evaluate(() => STATE.slides[2].tech.packs[3].n === 9));
     ok('and shows the cards it counted', /Swords to Plowshares/.test(await fr.textContent('.pack-ed')));
-    await fr.click('#tabStyle'); await fr.click('#spVid summary'); await fr.check('#chkCam'); for (const [i, n] of [[0, 'cmd-cam'], [1, 'plan-cam'], [2, 'health-cam']]) await shot(i, n); await fr.uncheck('#chkCam'); await fr.click('#tabContent');
+    await fr.click('#tabStyle'); await fr.evaluate(() => { document.getElementById('spVid').open = true; }); await fr.check('#chkCam'); for (const [i, n] of [[0, 'cmd-cam'], [1, 'plan-cam'], [2, 'health-cam']]) await shot(i, n); await fr.uncheck('#chkCam'); await fr.click('#tabContent');
     const desc = await fr.evaluate(async () => { let t = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async x => { t = x; } } }); copyYouTubeDesc(); await new Promise(r => setTimeout(r, 50)); return t + '\n@@' + $('statusMsg').textContent; });
     ok('the YouTube text has the commander, the pitch, the upgrades and the slides, with no made-up chapter times', /Commander: Isshin/.test(desc) && /My own words\./.test(desc) && /• Adriana/.test(desc) && /• Meet the commander/.test(desc) && !/\d:00 /.test(desc), desc.slice(0, 900));
     ok('the 100-card board shows this deck', await fr.evaluate(() => STATE.fullDeck && STATE.fullDeck.cards.reduce((n, c) => n + c.qty, 0) === 100 && STATE.deckMeta.commander === 'Isshin, Two Heavens as One'));

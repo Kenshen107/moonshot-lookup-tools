@@ -253,6 +253,14 @@ body.hide-right .inspector { overflow: hidden; padding: 0; border: 0; opacity: 0
 .sp-top { display: flex; gap: 6px; align-items: flex-start; position: sticky; top: -12px; z-index: 5; background: var(--panel); margin: -12px -12px 0; padding: 12px 12px 8px; border-bottom: 1px solid var(--border); }
 .sp-for { font-size: 0.78rem; line-height: 1.4; color: #cbd5e1; }
 .sp-for b { color: var(--cyan); }
+.sp-speed { display: flex; justify-content: space-between; }
+#trSpeed { width: 100%; accent-color: var(--gold); }
+.sp-ends { display: flex; justify-content: space-between; font-size: 0.72rem; color: #94a3b8; margin-top: 0 !important; }
+#stormBox[hidden] { display: none; }
+.sleeve-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin-top: 6px; }
+.sleeve-grid button { padding: 0; border: 2px solid var(--border); border-radius: 6px; background: none; cursor: pointer; aspect-ratio: 5 / 7; overflow: hidden; }
+.sleeve-grid button.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.sleeve-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sp-top .bg-scope { flex: 1; margin-bottom: 0; }
 .sp-sec { border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; }
 .sp-sec[open] { padding-bottom: 10px; }
@@ -1472,6 +1480,13 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
             <button type="button" class="tr-pill" data-tr="tap" onclick="setTransition('tap')">↪️ Tap</button>
             <button type="button" class="tr-pill" data-tr="none" onclick="setTransition('none')">Instant</button>
           </div>
+          <label class="sp-lbl sp-speed" for="trSpeed">Speed <b id="trSpeedNow">1×</b></label>
+          <input type="range" id="trSpeed" min="0.5" max="2" step="0.25" value="1" oninput="$('trSpeedNow').textContent = this.value + '×'" onchange="setTrSpeed(this.value)">
+          <div class="sp-ends"><span>Slower</span><span>Faster</span></div>
+          <div id="stormBox" hidden>
+            <div class="sp-lbl" id="sleeveLbl">Card storm sleeve: <b id="sleeveNow"></b></div>
+            <div class="sleeve-grid" id="sleeveGrid" role="group" aria-labelledby="sleeveLbl"></div>
+          </div>
         </details>
         <details class="sp-sec" id="spFx">
           <summary>Effects <em id="spFxNow"></em></summary>
@@ -2157,11 +2172,12 @@ function fxLater(ms, fn) { FX.timers.push(setTimeout(fn, ms)); }
 function fxTransition(ghost, tr, dir) {
   const host = fxHost(), layer = host.querySelector('.fx-ghosts'), stage = $('slideStage');
   layer.appendChild(ghost);
-  const W = host.offsetWidth, H = host.offsetHeight, col = fxCardColors(fxSlide());
+  const W = host.offsetWidth, H = host.offsetHeight, col = fxCardColors(fxSlide()), sp = speedOf(fxSlide());
+  const later = (ms, fn) => fxLater(ms / sp, fn), go = a => { a.playbackRate = sp; return a; }; // the speed slider
   const kids = [...stage.children].filter(x => !x.classList.contains('ink-layer') && !x.classList.contains('slide-backdrop'));
   const card = el => el.querySelector('.slide-card-stack, .slide-left > .slide-card-frame');
-  const run = (el, frames, o) => el.animate(frames, { duration: 600, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards', ...o });
-  const out = (frames, o) => { const a = run(ghost, frames, { fill: 'forwards', ...o }); a.onfinish = () => ghost.remove(); fxLater((o.duration || 600) + (o.delay || 0) + 250, () => ghost.remove()); };
+  const run = (el, frames, o) => go(el.animate(frames, { duration: 600, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards', ...o }));
+  const out = (frames, o) => { const a = run(ghost, frames, { fill: 'forwards', ...o }); a.onfinish = () => ghost.remove(); later((o.duration || 600) + (o.delay || 0) + 250, () => ghost.remove()); };
   const rise = (ms, step) => kids.forEach((k, i) => run(k, [{ opacity: 0, translate: '0 1.6cqi' }, { opacity: 1, translate: '0 0' }], { duration: 520, delay: ms + i * step }));
   if (tr === 'push') {
     out([{ translate: '0 0' }, { translate: `${-dir * 100}% 0` }], { duration: 620, easing: 'cubic-bezier(0.65,0,0.25,1)' });
@@ -2175,7 +2191,7 @@ function fxTransition(ghost, tr, dir) {
     if (old) run(old, [{ translate: '0 0', rotate: '0deg' }, { translate: `${-dir * W * 0.55}px ${H * 0.5}px`, rotate: `${-dir * 28}deg` }], { duration: 520, fill: 'forwards', easing: 'cubic-bezier(0.55,0,0.9,0.5)' });
     if (next) {
       run(next, [{ translate: `${dir * W * 0.75}px ${-H * 0.35}px`, rotate: `${dir * 24}deg`, transform: 'perspective(900px) rotateY(-95deg)', opacity: 0.2 }, { translate: '0 0', rotate: '0deg', transform: 'perspective(900px) rotateY(0deg)', opacity: 1 }], { duration: 720, delay: 180, easing: 'cubic-bezier(0.2,1.15,0.35,1)', composite: 'replace' });
-      fxLater(820, () => fxBurst(next, col, 26, 0.7));
+      later(820, () => fxBurst(next, col, 26, 0.7));
     }
     kids.filter(k => !next || (k !== next && !k.contains(next))).forEach((k, i) => run(k, [{ opacity: 0, translate: `${dir * 5}cqi 0` }, { opacity: 1, translate: '0 0' }], { duration: 560, delay: 240 + i * 90 }));
   } else if (tr === 'portal') {
@@ -2183,14 +2199,14 @@ function fxTransition(ghost, tr, dir) {
     ring.style.left = W / 2 + 'px'; ring.style.top = H / 2 + 'px'; layer.appendChild(ring);
     const R = Math.hypot(W, H) / 2 + 40, t0 = performance.now(), D = 820;
     const step = now => {
-      const p = Math.min(1, Math.max(0, (now - t0) / D)), r = R * (p * p * (3 - 2 * p));
+      const p = Math.min(1, Math.max(0, (now - t0) * sp / D)), r = R * (p * p * (3 - 2 * p));
       const m = `radial-gradient(circle at 50% 50%, transparent ${r}px, #000 ${r + 2}px)`;
       ghost.style.maskImage = ghost.style.webkitMaskImage = m;
       ring.style.width = ring.style.height = r * 2 + 'px'; ring.style.opacity = p < 0.85 ? 1 : (1 - p) / 0.15;
       if (p < 0.9) for (let i = 0; i < 4; i++) { const a = Math.random() * 6.283; fxBit({ x: W / 2 + Math.cos(a) * r, y: H / 2 + Math.sin(a) * r, vx: -Math.sin(a) * 260, vy: Math.cos(a) * 260, c: col[i % col.length], r: W * 0.004, life: 0.55 }); }
       if (p < 1 && ghost.isConnected) requestAnimationFrame(step); else { ghost.remove(); ring.remove(); }
     };
-    requestAnimationFrame(step); fxLater(D + 250, () => { ghost.remove(); ring.remove(); });
+    requestAnimationFrame(step); later(D + 250, () => { ghost.remove(); ring.remove(); });
     kids.forEach(k => run(k, [{ scale: 0.86, filter: 'brightness(2)' }, { scale: 1, filter: 'brightness(1)' }], { duration: D }));
     fxLoop();
   } else if (tr === 'wipe') {
@@ -2198,7 +2214,7 @@ function fxTransition(ghost, tr, dir) {
     const D = 700, ease = 'cubic-bezier(0.7,0,0.3,1)', right = dir > 0;
     out([{ clipPath: 'polygon(-30% 0, 130% 0, 130% 100%, -30% 100%)' }, { clipPath: right ? 'polygon(143% 0, 130% 0, 130% 100%, 115% 100%)' : 'polygon(-30% 0, -15% 0, -43% 100%, -30% 100%)' }], { duration: D, easing: ease });
     run(band, [{ left: right ? '-30%' : '108%' }, { left: right ? '122%' : '-44%' }], { duration: D, easing: ease, fill: 'forwards' }).onfinish = () => band.remove();
-    fxLater(D + 250, () => band.remove());
+    later(D + 250, () => band.remove());
     rise(D * 0.55, 80);
   } else if (tr === 'shatter') {
     const cols = 4, rows = 3, pts = [];
@@ -2211,14 +2227,14 @@ function fxTransition(ghost, tr, dir) {
       const cx = (q[0][0] + q[2][0]) / 2, cy = (q[0][1] + q[2][1]) / 2;
       piece.style.transformOrigin = `${cx}% ${cy}%`; layer.appendChild(piece);
       run(piece, [{ translate: '0 0', rotate: '0deg', scale: 1, opacity: 1 }, { translate: `${(cx - 50) * W / 160}px ${(cy - 50) * H / 190}px`, rotate: `${(Math.random() - 0.5) * 30}deg`, scale: 1.03, opacity: 1, offset: 0.3 }, { translate: `${(cx - 50) * W / 90}px ${H * (0.7 + Math.random() * 0.6)}px`, rotate: `${(Math.random() - 0.5) * 140}deg`, scale: 0.85, opacity: 0 }], { duration: 860, delay: Math.random() * 90, easing: 'cubic-bezier(0.45,0,0.8,0.4)', fill: 'forwards' }).onfinish = () => piece.remove();
-      fxLater(1200, () => piece.remove());
+      later(1200, () => piece.remove());
     }
     ghost.remove(); rise(260, 70);
   } else if (tr === 'burn') { // the old slide burns away from the bottom up, along a ragged glowing edge
     const D = 1150, t0 = performance.now(), N = 90, ph = [Math.random() * 6.283, Math.random() * 6.283, Math.random() * 6.283], grain = Array.from({ length: N + 1 }, () => Math.random());
     let edge = [];
     const step = now => {
-      const p = Math.min(1, Math.max(0, (now - t0) / D)), base = 108 - p * 124;
+      const p = Math.min(1, Math.max(0, (now - t0) * sp / D)), base = 108 - p * 124;
       // a few slow waves make the big tongues, a little grain makes it ragged
       edge = grain.map((g, i) => { const u = i / N; return [u * 100, base + Math.sin(u * 9 + ph[0] + now / 420) * 4 + Math.sin(u * 23 + ph[1] - now / 260) * 2.2 + Math.sin(u * 61 + ph[2] + now / 150) * 0.9 + (g - 0.5) * 1.8]; });
       ghost.style.clipPath = `polygon(0% -20%, 100% -20%, ${edge.slice().reverse().map(e => `${e[0]}% ${e[1]}%`).join(', ')})`;
@@ -2233,21 +2249,21 @@ function fxTransition(ghost, tr, dir) {
         edge.forEach((e, i) => c[i ? 'lineTo' : 'moveTo'](e[0] / 100 * W, e[1] / 100 * H)); c.stroke();
       });
     };
-    requestAnimationFrame(step); fxLater(D + 300, () => { ghost.remove(); FX.paint = null; });
+    requestAnimationFrame(step); later(D + 300, () => { ghost.remove(); FX.paint = null; });
     rise(D * 0.45, 90); fxLoop();
   } else if (tr === 'vortex') { // the old slide spins down into the middle and the next one unwinds out of it
     out([{ scale: 1, rotate: '0deg', opacity: 1, filter: 'blur(0px) brightness(1)', borderRadius: '2%' }, { scale: 0.45, rotate: `${dir * 150}deg`, opacity: 1, filter: 'blur(3px) brightness(1.6)', borderRadius: '50%', offset: 0.6 }, { scale: 0, rotate: `${dir * 420}deg`, opacity: 0, filter: 'blur(9px) brightness(2.6)', borderRadius: '50%' }], { duration: 820, easing: 'cubic-bezier(0.6,0,0.8,0.35)' });
-    fxLater(640, () => { for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283, v = W * (0.2 + Math.random() * 0.5); fxBit({ x: W / 2, y: H / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: col[i % col.length], r: W * 0.0032, life: 0.5 + Math.random() * 0.4 }); } fxLoop(); });
+    later(640, () => { for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283, v = W * (0.2 + Math.random() * 0.5); fxBit({ x: W / 2, y: H / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: col[i % col.length], r: W * 0.0032, life: 0.5 + Math.random() * 0.4 }); } fxLoop(); });
     kids.forEach((k, i) => run(k, [{ opacity: 0, scale: 0.15, rotate: `${-dir * 55}deg` }, { opacity: 1, scale: 1, rotate: '0deg' }], { duration: 640, delay: 560 + i * 60 }));
   } else if (tr === 'storm') { // a riffle of card backs sweeps the screen and the slide changes underneath
     const D = 1000, cw = W / 4.6, ch = cw * 1.4, cols = 6, rows = Math.ceil(H / (ch * 0.72)) + 1;
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const b = document.createElement('div'); b.className = 'fx-back';
+      const b = document.createElement('div'); b.className = 'fx-back'; b.style.backgroundImage = `url('${sleeveArt(sleeveOf(fxSlide()))}')`;
       const tx = (x + 0.5) / cols * W - cw / 2 + (Math.random() - 0.5) * cw * 0.2, ty = (y + 0.35) / rows * H * 1.08 - ch / 2, tilt = (Math.random() - 0.5) * 22;
       Object.assign(b.style, { width: cw + 'px', height: ch + 'px' }); layer.appendChild(b);
       const at = (dx, dy, r) => `translate(${tx + dx}px, ${ty + dy}px) rotate(${r}deg)`;
-      const a = b.animate([{ transform: at(-dir * W * 1.15, H * 0.25, tilt - dir * 90), easing: 'cubic-bezier(0.15,0.8,0.3,1)' }, { transform: at(0, 0, tilt), offset: 0.42 }, { transform: at(dir * cw * 0.12, 0, tilt + dir * 3), offset: 0.54, easing: 'cubic-bezier(0.7,0,0.85,0.3)' }, { transform: at(dir * W * 1.15, -H * 0.25, tilt + dir * 90) }], { duration: D * 0.86, delay: (dir > 0 ? cols - 1 - x : x) * 26 + Math.random() * 40, fill: 'both' });
-      a.onfinish = () => b.remove(); fxLater(D + 300, () => b.remove());
+      const a = go(b.animate([{ transform: at(-dir * W * 1.15, H * 0.25, tilt - dir * 90), easing: 'cubic-bezier(0.15,0.8,0.3,1)' }, { transform: at(0, 0, tilt), offset: 0.42 }, { transform: at(dir * cw * 0.12, 0, tilt + dir * 3), offset: 0.54, easing: 'cubic-bezier(0.7,0,0.85,0.3)' }, { transform: at(dir * W * 1.15, -H * 0.25, tilt + dir * 90) }], { duration: D * 0.86, delay: (dir > 0 ? cols - 1 - x : x) * 26 + Math.random() * 40, fill: 'both' }));
+      a.onfinish = () => b.remove(); later(D + 300, () => b.remove());
     }
     out([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0, offset: 0.46 }, { opacity: 0 }], { duration: D });
     kids.forEach(k => run(k, [{ scale: 1.06 }, { scale: 1 }], { duration: 500, delay: D * 0.55 }));
@@ -2333,7 +2349,7 @@ function broadcastStage() {
     STAGE_CH.postMessage({
       type: 'sync',
       state: {
-        title: STATE.title, theme: STATE.theme, transition: STATE.transition, fxColor: STATE.fxColor,
+        title: STATE.title, theme: STATE.theme, transition: STATE.transition, fxColor: STATE.fxColor, trSpeed: STATE.trSpeed, sleeve: STATE.sleeve,
         spotlight: STATE.spotlight, showCam: STATE.showCam, showSyn: STATE.showSyn,
         active: STATE.active, slide: STATE.slides[STATE.active] || null, video: videoState()
       }
@@ -5168,6 +5184,21 @@ function renderBgQuick(picked) {
 }
 const trOf = s => (s && s.tr) || STATE.transition || 'fade';
 const fxModeOf = s => (s && s.fxc) || STATE.fxColor || 'card';
+const speedOf = s => Math.min(2, Math.max(0.5, Number((s && s.trs) || STATE.trSpeed) || 1));
+// The game's card sleeves (names and art from 04j-cosmetics.js), for the backs in Card storm
+const STORM_SLEEVES = [['classic', 'Arena Classic'], ['aether-core', 'Aether Core'], ['storm-coil', 'Storm Coil'], ['celestial-astrolabe', 'Celestial Astrolabe'], ['etherium-dragon', 'Etherium Dragon'], ['dimir-cipher', 'Dimir Cipher'], ['rakdos-furnace', 'Rakdos Furnace'], ['gruul-surge', 'Gruul Surge'], ['selesnya-citadel', 'Selesnya Citadel'], ['orzhov-reliquary', 'Orzhov Reliquary'], ['golgari-spore', 'Golgari Spore'], ['boros-blade', 'Boros Solar Blade'], ['simic-prism', 'Simic Prism'], ['five-color-champ', 'Aether Championship'], ['eldrazi-void', 'Eldrazi Void'], ['gilded-sanctum', 'Gilded Sanctum'], ['ember-crest', 'Ember Crest'], ['dragon-coil', 'Dragon Coil'], ['koi-pair', 'Koi Pair'], ['night-owl', 'Night Owl'], ['tide-crest', 'Tide Crest'], ['grave-crest', 'Grave Crest'], ['grove-crest', 'Grove Crest'], ['dawn-crest', 'Dawn Crest'], ['onyx-plain', 'Onyx Plain'], ['pearl-plain', 'Pearl Plain']];
+const sleeveArt = id => id === 'classic' ? 'spellslinger/art/ui/arena-cardback.jpg' : `spellslinger/art/sleeves/${id}.webp`;
+const sleeveOf = s => { const id = (s && s.slv) || STATE.sleeve; return STORM_SLEEVES.some(x => x[0] === id) ? id : 'classic'; };
+function setTrSpeed(v) {
+  const s = STATE.slides[STATE.active];
+  if (bgScope === 'slide' && s) s.trs = Number(v); else STATE.trSpeed = Number(v);
+  syncStyleControls(); saveState(); renderSlide(); previewTransition();
+}
+function setSleeve(id) {
+  const s = STATE.slides[STATE.active];
+  if (bgScope === 'slide' && s) s.slv = id; else STATE.sleeve = id;
+  syncStyleControls(); saveState(); renderSlide(); previewTransition('storm');
+}
 function setFxColor(mode) {
   const s = STATE.slides[STATE.active];
   if (bgScope === 'slide' && s) s.fxc = mode; else STATE.fxColor = mode;
@@ -5203,7 +5234,7 @@ function syncStyleControls() {
   document.querySelectorAll('#themeSwatches .swatch, #bgGrid .swatch, #bgQuick .swatch').forEach(b => { const on = b.dataset.theme === th; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.querySelectorAll('#bgScope .tr-pill').forEach(b => { const on = b.dataset.sc === bgScope; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const one = bgScope === 'slide', tr = one ? trOf(s) : STATE.transition || 'fade', fx = one ? fxModeOf(s) : STATE.fxColor || 'card';
-  const own = s ? [s.bg && 'background', s.tr && 'transition', s.fxc && 'effect color'].filter(Boolean) : [];
+  const own = s ? [s.bg && 'background', s.tr && 'transition', s.trs && 'speed', s.slv && 'sleeve', s.fxc && 'effect color'].filter(Boolean) : [];
   const note = own.length ? `This slide has its own ${own.join(', ')}. <button type="button" class="tr-pill" onclick="clearSlideBg()">Use the deck's</button>` : one ? 'Pick a background, transition or effect color for this slide only.' : '';
   if ($('bgNote') && $('bgNote')._h !== note) { $('bgNote')._h = note; $('bgNote').innerHTML = note; }
   document.querySelectorAll('#trPills .tr-pill').forEach(b => b.classList.toggle('on', b.dataset.tr === tr));
@@ -5211,7 +5242,16 @@ function syncStyleControls() {
   const say = (id, text) => { if ($(id) && $(id).textContent !== text) $(id).textContent = text; };
   const sw = document.querySelector(`#themeSwatches [data-theme="${th}"] span`), pick = document.querySelector(`#trPills [data-tr="${tr}"]`);
   say('spBgNow', BACKDROPS.has(th) ? BACKDROPS.get(th).name : sw ? sw.textContent : '');
-  say('spTrNow', pick ? pick.textContent : '');
+  const speed = one ? speedOf(s) : Number(STATE.trSpeed) || 1, sleeve = one ? sleeveOf(s) : sleeveOf(null);
+  say('spTrNow', (pick ? pick.textContent : '') + (speed === 1 ? '' : ` · ${speed}×`));
+  if ($('trSpeed') && document.activeElement !== $('trSpeed')) { $('trSpeed').value = speed; say('trSpeedNow', speed + '×'); }
+  if ($('stormBox')) {
+    $('stormBox').hidden = tr !== 'storm';
+    // pictures are only fetched once someone picks Card storm
+    if (tr === 'storm' && !$('sleeveGrid').children.length) $('sleeveGrid').innerHTML = STORM_SLEEVES.map(([id, name]) => `<button type="button" data-slv="${id}" title="${name}" aria-label="${name}" onclick="setSleeve('${id}')"><img src="${sleeveArt(id)}" alt="" loading="lazy" decoding="async"></button>`).join('');
+    document.querySelectorAll('#sleeveGrid button').forEach(b => { const on = b.dataset.slv === sleeve; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    say('sleeveNow', (STORM_SLEEVES.find(x => x[0] === sleeve) || [])[1] || '');
+  }
   const where = one && s ? `slide ${STATE.active + 1}` : 'every slide';
   const forTr = `Picking for <b>${where}</b>. ${one ? 'It plays as you move onto this slide.' : 'To give one slide its own, choose “This slide only” at the top.'}`;
   if ($('spTrFor') && $('spTrFor')._h !== forTr) { $('spTrFor')._h = forTr; $('spTrFor').innerHTML = forTr; }
@@ -5226,7 +5266,7 @@ function setTheme(t) {
   saveState();
   renderSlide();
 }
-function clearSlideBg() { const s = STATE.slides[STATE.active]; if (!s) return; delete s.bg; delete s.tr; delete s.fxc; syncStyleControls(); saveState(); renderSlide(); }
+function clearSlideBg() { const s = STATE.slides[STATE.active]; if (!s) return; delete s.bg; delete s.tr; delete s.trs; delete s.slv; delete s.fxc; syncStyleControls(); saveState(); renderSlide(); }
 function setTransition(tr) {
   const s = STATE.slides[STATE.active];
   if (bgScope === 'slide' && s) s.tr = tr; else STATE.transition = tr;
@@ -6606,7 +6646,7 @@ if (IS_STAGE_ONLY) {
       if (d && d.type === 'ink') { INK = d.ink; INK_SLIDE = d.slide; drawInk(); return; }
       if (d && d.type === 'video') { takeVideo(d.v); fitPointBoxes(); return; }
       if (!d || d.type !== 'sync' || !d.state) return;
-      STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition; STATE.fxColor = d.state.fxColor;
+      STATE.title = d.state.title; STATE.theme = d.state.theme; STATE.transition = d.state.transition; STATE.fxColor = d.state.fxColor; STATE.trSpeed = d.state.trSpeed; STATE.sleeve = d.state.sleeve;
       STATE.spotlight = d.state.spotlight; STATE.showCam = d.state.showCam; STATE.showSyn = d.state.showSyn;
       const v = d.state.video || {};
       Object.assign(STATE, { vertical: v.vertical, progress: v.progress, banner: v.banner, bannerSub: v.bannerSub, prog: v.prog, card3d: v.card3d });

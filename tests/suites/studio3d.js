@@ -38,7 +38,7 @@ const art = (label, fill) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xm
     ok('a two-sided card has foil on both of its faces', await page.evaluate(() => [...document.querySelectorAll('#slideStage .c3-face')].every(f => getComputedStyle(f, '::before').content !== 'none' && getComputedStyle(f, '::after').content !== 'none')));
     await page.locator('#slideStage').screenshot({ path: OUT('studio3d-back.png') });
     await page.keyboard.press('f'); await wait(300); ok('F turns it back', await n('#slideStage .c3.swapped') === 0);
-    await page.evaluate(() => setInspectorTab('style')); await page.click('#spFx summary'); await page.uncheck('#chk3d'); await wait(400);
+    await page.evaluate(() => setInspectorTab('style')); await page.evaluate(() => { document.getElementById('spFx').open = true; }); await page.uncheck('#chk3d'); await wait(400);
     ok('the switch turns it off, in the pop-out too', await n('#slideStage .c3') === 0 && await stage.evaluate(() => !document.querySelector('#slideStage .c3')));
     await page.check('#chk3d'); await wait(400); ok('and back on', await n('#slideStage .c3') === 1);
     await page.evaluate(() => setVideoOpt('vertical', true)); await wait(1800);
