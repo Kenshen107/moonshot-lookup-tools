@@ -4779,7 +4779,7 @@ function declareAttackers(P, list) {
     G.attackedN = { turn: G.turn, p: P.i, n: list.length };
     const hitPlayers = G.players.length === 2 ? [opp(P)] : [...new Set(list.map(o => o.atkTo))].map(i => G.players[i]);
     if (list.length) hitPlayers.filter(Boolean).forEach(D => { D.attackedAt = G.turn; D.attackedBy = P.i; }); // "a player attacked you during their last turn"
-    if ((G.players.length > 2 || (G.deals && G.deals.length)) && list.length) hitPlayers.forEach(D => politicsAttacked(P, D, list.filter(o => o.atkTo === D.i).length));
+    if ((G.players.length > 2 || (G.deals && G.deals.length)) && list.length) hitPlayers.forEach(D => { const at = list.filter(o => G.players.length === 2 || o.atkTo === D.i); politicsAttacked(P, D, at.length, at); });
     G.attackers = list.map(o => o.uid);
     list.forEach(o => { o.attackedTurn = G.turn; if (has(o, 'decayed')) o.sacEndCombat = true; }); // decayed: sacrificed at end of combat
     list.forEach(o => { if (!has(o, 'vigilance')) { o.tapped = true; fire('tapped', { o }); } });

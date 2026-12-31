@@ -59,3 +59,8 @@ Moved word for word out of `CLAUDE.md` (2026-12-29) to keep it short. `CLAUDE.md
 
 ## Engine threats (2026-12-30, `spellslinger/07o-engine-threats.js`, test `tests/suites/deckhealth.js`)
 Pods only. `engineKind(o)` reads a card draw or mana engine from its text (not one-time or symmetric draws). Engines add to `podThreat` (2.5 each, up to 4), a noncreature engine is worth removing whatever it costs, eight commanders (`ANSWER_ON_SIGHT`) are always worth removal, a hand of 6+ counts for more. `podPickDefender` now sees a commander-damage kill. A hit bot may point at a third player who really holds 6+ cards (`TALK.deflect`). Not built from the corpus: trigger reminders in chat, and changes to what a doomed bot does (that behavior is the owner's).
+
+## Table talk, second round and early-game manners (2026-12-31, docs/bot-table-talk-and-politics-spec.md)
+- Lines at the end of `TALK` in `07d-lines.js`, hooks at the end of `07d4-reactions.js` (`tableTalk` gate: pods only, never autoplay, lab, dry run or one-device games): lookThere, taxAsk, openMana / tappedOut / topDeck, atkPolite / cmdDmgWarn, stackCall / inResponse / gotcha, respectPlay / gg, monarchTake / goaded. Cooldowns are `botSay`'s own (12 turns per bot per line, plus the per-bot gap); the spec said 6.
+- Chip damage (`07c-politics.js`): by turn 5, up to 3 combat damage to the highest life total adds half the grudge and never the "twice now" line. `G.turn` counts every player's turn, so in a 4-pod this is the first round and one more turn.
+- Deal tension (`07h-deal-tension.js`): +1.5 while anyone has 2+ engines or an answer-on-sight commander. Alone it is under the 2 needed to deal.

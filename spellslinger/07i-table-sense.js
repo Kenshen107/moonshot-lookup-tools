@@ -250,7 +250,7 @@ aiChooseAttackersFree = function (P) {
         const through = list.reduce((s, a) => s + dmgVs(a, D), 0);
         if (through < D.life) {
             const scared = list.filter(a => creatureValue(a) <= 6.5 && blockers.some(b => canBlock(b, a) && !combatKills(b, a) && !combatKills(a, b) && pow(b) + 2 >= tou(a) - a.dmg));
-            if (scared.length) { tsPol('fear'); list = list.filter(a => !scared.includes(a)); P.tsScared = new Set(scared.map(a => a.uid)); }
+            if (scared.length) { tsPol('fear'); if (typeof reactOpenMana === 'function') reactOpenMana(P, D); list = list.filter(a => !scared.includes(a)); P.tsScared = new Set(scared.map(a => a.uid)); }
         }
     }
     return list;

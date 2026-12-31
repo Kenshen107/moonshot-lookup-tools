@@ -146,15 +146,31 @@ function moodCheck(P) {
     if (mood === before || mood === 'calm' || mood === STYLE_MOOD[P.aiStyle]) return;
     if (['worried', 'angry', 'smug'].includes(mood)) say(P, mood, mood, {}, `mood-${mood}`);
 }
+// Early chip damage is table manners, not a feud (docs/bot-table-talk-and-politics-spec.md): in a pod, by turn 5, up to 3 combat damage from one player
+// to whoever has the most life counts half toward the grudge. If that player's damage this turn passes 3, the other half is added back.
+const topLife = (def, plus = 0) => G.players.every(X => X === def || X.out || def.life + plus >= X.life);
+const chipAttack = (def, list) => !!list && G.players.length > 2 && G.turn <= 5 && list.reduce((a, o) => a + Math.max(0, pow(o)), 0) <= 3 && topLife(def);
+{
+    const base = noteGrudge;
+    noteGrudge = function (target, src, n) {
+        if (!G || G.players.length < 3 || G.turn > 5 || !G.inCombatDamage || !src || src.owner === undefined || !target || target.life === undefined || src.owner === target.i || !(n > 0)) return base(target, src, n);
+        const all = G.chip = G.chip || {}, k = `${G.turn}:${src.owner}>${target.i}`;
+        const rec = all[k] || (all[k] = { dmg: 0, added: 0, top: topLife(target, src.card && has(src, 'infect') ? 0 : n) });
+        rec.dmg += n;
+        const want = rec.top && rec.dmg <= 3 ? rec.dmg / 2 : rec.dmg, more = want - rec.added;
+        rec.added = want;
+        return base(target, src, more);
+    };
+}
 // Your attack, a bot's answer
-function politicsAttacked(att, def, n) {
+function politicsAttacked(att, def, n, list) {
     dealsOnAttack(att, def);
     if (att && def) { const h = pol().hits; const k = `${att.i}>${def.i}`; h[k] = (h[k] || 0) + 1; }
     if (!def || !def.isAI || def.out || att === def) return;
     const g = (def.grudge && def.grudge[att.i]) || 0;
     const foe = you(att) ? 'you' : who(att);
     if (def._betrayedTurn === G.turn) return; // the betrayal line already said it
-    if (g >= 6) say(def, 'hitAgain', 'angry', { foe }, `hit${att.i}`);
+    if (g >= 6 && !chipAttack(def, list)) say(def, 'hitAgain', 'angry', { foe }, `hit${att.i}`);
     else {
         // Pointing at somebody else: only when it is true (a third player really holds that many cards)
         const full = G.players.filter(X => X !== att && X !== def && !X.out && X.hand.length >= 6).sort((a, b) => b.hand.length - a.hand.length)[0];

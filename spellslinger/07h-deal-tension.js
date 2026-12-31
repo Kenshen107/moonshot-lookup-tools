@@ -3,6 +3,7 @@
 // 120 pods). Now a bot only makes, accepts or offers a deal when something at the table gives it a reason:
 //   salt      - it is annoyed (salt 2+, more at 5+), or it holds a real grudge against the other player;
 //   power     - it is the archenemy, far behind, low on life, or one player out-values the whole table (a runaway: more power than everyone else combined);
+//   engines   - somebody has two or more card or mana engines out, or a commander that must be answered on sight (+1.5);
 //   about to win - somebody can kill a player next turn (lethal range, commander damage 14+, poison 7+ with infect or toxic on the board).
 // Each reason adds to the bot's tension (`dealTension`). Under 2 the answer to any deal is "nothing to deal over right now" and the bot offers none.
 // A gang-up on the runaway or on a player about to win is more tempting (+3), and so is peace for the runaway itself. `G.dealsAlways = true`
@@ -40,6 +41,8 @@ function dealTension(P, other) {
     if (G.arch === P.i) parts.archenemy = 2;
     if (mean >= 6 && podThreat(P) < mean * 0.6) parts.behind = 1.5;
     if (P.life <= 10) parts.lowLife = 1;
+    // Somebody is building an engine (07o-engine-threats.js): talk before it buries the table
+    if (G.players.length > 2 && live.some(X => X.bf.filter(o => engineKind(o)).length >= 2 || X.bf.some(answerOnSight))) parts.engines = 1.5;
     const R = runawayPlayer();
     if (R && R !== P) parts.runaway = 2; else if (R === P) parts.leader = 1.5;
     const wins = live.filter(X => X !== P).map(X => ({ X, w: winThreat(X) })).filter(o => o.w);

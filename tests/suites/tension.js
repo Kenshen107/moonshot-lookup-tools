@@ -50,6 +50,39 @@ const { launch, openTestPage, installHelpers, formatChecks, printResults, writeO
             A.life = 8; ok('a player about to be killed is spotted', !!winThreat(D) && winThreat(D).target === A);
             ok('the target feels it most', dealTension(A, B).parts.aboutToWin === 5);
             G.dealsAlways = true; ok('dealsAlways turns the gate off', dealsRelevant(Cc) && dealTension(Cc).relevant);
+
+            // ---- Table talk and early-game manners (docs/bot-table-talk-and-politics-spec.md) ----
+            C['Phyrexian Arena'] = { id: 'x-arena', name: 'Phyrexian Arena', type: 'Enchantment', cost: '{1}{B}{B}', cmc: 3, text: 'At the beginning of your upkeep, you draw a card and you lose 1 life.', colors: ['B'] }; CARDS.set('x-arena', C['Phyrexian Arena']);
+            [A, B, Cc, D] = await fresh(['greg', 'marcus', 'sam']); G.dealsAlways = false;
+            T.put(D, C['Phyrexian Arena']); ok('one engine adds no tension', !dealTension(B, A).parts.engines);
+            T.put(D, C['Phyrexian Arena']); ok('two engines add 1.5', dealTension(B, A).parts.engines === 1.5, dealTension(B, A).parts);
+            const hit = (turn, n) => { G.turn = turn; G.chip = {}; B.grudge = {}; const o = T.put(A, C['Grizzly Bears']); G.inCombatDamage = true; damage(B, n, o); G.inCombatDamage = false; B.life = 40; return B.grudge[A.i]; };
+            ok('an early 2-damage poke at the highest life counts half', hit(4, 2) === 1, B.grudge);
+            ok('a bigger early hit counts in full', hit(4, 5) === 5, B.grudge);
+            ok('and so does a poke later on', hit(9, 2) === 2, B.grudge);
+            G.turn = 4; G.chip = {}; B.grudge = {}; const x = T.put(A, C['Grizzly Bears']); G.inCombatDamage = true; damage(B, 2, x); damage(B, 2, x); G.inCombatDamage = false;
+            ok('pokes that add up past 3 are not chip damage', B.grudge[A.i] === 4, B.grudge);
+            B.life = 12; ok('and hitting somebody who is behind counts in full', hit(4, 2) === 2 || (B.life = 12, G.chip = {}, B.grudge = {}, G.turn = 4, G.inCombatDamage = true, damage(B, 2, x), G.inCombatDamage = false, B.grudge[A.i] === 2), B.grudge);
+
+            const talk = () => G.log.map(l => l.text || l).join(' | ');
+            const auto = AUTOPLAY; // a new game is started in autoplay (no mulligan question), then the talk is switched on
+            const calm = async () => { AUTOPLAY = auto; [A, B, Cc, D] = await fresh(['greg', 'marcus', 'sam']); AUTOPLAY = false; G.log.length = 0; talkSeen.clear(); };
+            await calm(); for (let i = 0; i < 4; i++) T.put(D, C['Serra Angel']); politicsAttacked(A, B, 1, []);
+            ok('hit while somebody else is bigger: the bot points at them', talk().includes(who(D)) && !/undefined|\{/.test(talk()), talk());
+            await calm(); B.cmdDmg = 0; const big = T.put(A, C['Serra Angel']); B.cmdDmg = 15; damage(B, 1, big);
+            ok('commander damage is called out once, at 14 or more', /15 commander damage|15\b.*commander damage/.test(talk()) && B.rCmdWarn, talk());
+            await calm(); G.monarch = B.i; fire('endStep', { P: A });
+            ok('a bot says it took the crown', /crown|monarch/i.test(talk()), talk());
+            await calm(); const g = T.put(B, C['Grizzly Bears']); goad(g, D.i, 99); G.log.length = 0; fire('attacks', { list: [g] });
+            ok('a goaded attacker says whose idea it was', talk().includes(who(D)), talk());
+            await calm(); const atk = T.put(B, C['Grizzly Bears']); G.active = B.i; G.attackers = [atk.uid]; fire('cast', { P: A, o: makeObj(C['Lightning Bolt'], A.i), target: { o: atk } });
+            G.log.length = 0; B.bf.splice(B.bf.indexOf(atk), 1); reactSweep();
+            ok('losing an attacker to your instant earns respect', /Nice play|respect/i.test(talk()), talk());
+            await calm(); A.isAI = false; G.log.length = 0; window.__LAB = true; G.monarch = null; reactState().monarch = null; G.monarch = B.i; fire('endStep', { P: A }); delete window.__LAB;
+            ok('nothing new is said in the lab', !/crown|monarch/i.test(talk()), talk());
+            await calm(); reactState().last = null; G.monarch = null;
+            const over = banterEnd(A.i); ok('somebody says good game', over && /GG|[Gg]ood game/.test(over.html), over && over.html);
+            AUTOPLAY = auto;
         } catch (e) { out.push([`threw after ${out.length} checks: ${e.message}`, false, String(e.stack).split('\n').slice(0, 4)]); }
         return out;
     });

@@ -94,6 +94,28 @@ const TALK = {
     deflect: {
         _: ["Me? Cards in hand, {foe}: {n}. Just saying.", "I'm not the problem here. Count the cards: {foe}, {n}.", "Swing at me if you like. Somebody else at this table is holding {n} cards."]
     },
+    // Table talk and politics (docs/bot-table-talk-and-politics-spec.md). Said by the hooks at the end of 07d4-reactions.js
+    lookThere: { // hit or targeted while somebody else is bigger; {foe} is that somebody
+        _: ["Why me? Look at {foe}'s board!", "Don't look at me. {foe} is the real problem."],
+        greg: ["Hey now, I'm just sitting here! {foe} is running away with it."], marcus: ["Misplaced aggression. Check {foe}'s board."],
+        trevor: ["{foe} is ahead of me. Check the math."], luke: ["I have nothing! Literally a harmless little guy. Hit {foe}!"]
+    },
+    taxAsk: {
+        _: ["Trigger on the stack: paying the {n}, {foe}?", "Do you pay the {n}, {foe}?"],
+        greg: ["Gotta ask, {foe}: paying the {n}?"], sam: ["Don't pay it, {foe}, be brave!"], marcus: ["Pay {n}, or feed my engine."], brenda: ["That's {n} mana or free value for me."]
+    },
+    openMana: { _: ["{foe} has open mana and cards in hand. I'm not walking into that."], marcus: ["Open mana from {foe}. Noted."] },
+    tappedOut: { _: ["{foe} is completely tapped out. Shields are down, table!"] },
+    topDeck: { _: ["Right off the top!", "Living off the top of the deck."] },
+    atkPolite: { _: ["Nothing personal, {foe}, just trimming the highest life total.", "Spreading the love, {foe}. You're at {n}."] },
+    cmdDmgWarn: { _: ["Heads up, table: {foe} is at {n} commander damage!"], trevor: ["{n} commander damage on {foe}. 21 is lethal."] },
+    stackCall: { _: ["Can anyone answer {card}? I've got nothing.", "Does {card} resolve? Somebody stop that!"] },
+    inResponse: { _: ["Hold on, in response to {card}!", "Not so fast. In response to {card}..."] },
+    gotcha: { _: ["Not so fast. Gotcha!", "Hold on, not this combat."] },
+    respectPlay: { _: ["Walked right into that one. Nice play, {foe}.", "Fair enough. Respect, {foe}."] },
+    gg: { _: ["GG, everybody.", "Good game, all."], greg: ["Good game, everyone. That was fun."], marcus: ["Good game. I learned things."], sam: ["GG! Again! Again!"], luke: ["GG. I totally let that happen."] },
+    monarchTake: { _: ["I'll take that crown, thank you.", "Long live me. I'm the monarch."] },
+    goaded: { _: ["Forced to swing. Blame {foe}, not me!", "Goaded. This one is {foe}'s idea."] },
     archenemy: {
         _: ["{foe} is getting out of hand. Somebody has to deal with that.", "Everybody, look at {foe}'s board.", "{foe} is winning this and we all know it.", "Let's slow {foe} down together."],
         marcus: ["{foe} is the threat. The math is not close."], greg: ["{foe}, nothing personal, but you're the big guy."], sam: ["{foe}! Everyone get {foe}!"],
