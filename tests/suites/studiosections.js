@@ -44,6 +44,14 @@ async function main() {
     await rename('#slideStage .point-box h3', 'Strengths');
     got = await page.evaluate(() => [STATE.slides[STATE.active].title, STATE.slides[STATE.active].headL]);
     ok('a card slide title and column heading too', got.join('|') === 'My own card|Strengths', got);
+    // Downsides have their own box; nobody types the warning sign
+    await page.fill('#edWhy', 'Draws cards\nPairs well');
+    await page.fill('#edDown', 'Needs a creature\nSorcery speed');
+    let d = await page.evaluate(() => ({ why: STATE.slides[STATE.active].why, warns: [...document.querySelectorAll('#slideStage li.warn')].map(x => x.textContent) }));
+    ok('downsides are saved with the list and shown without the emoji', d.why.split('\n').length === 4 && d.warns.join('|') === 'Needs a creature|Sorcery speed', d);
+    await page.evaluate(() => { const s = STATE.slides[STATE.active]; s.why = '\u26A0\uFE0F Old catch\nA strength'; renderEditor(); renderSlide(); });
+    d = await page.evaluate(() => ({ why: edWhy.value, down: edDown.value, order: [...document.querySelectorAll('#slideStage .point-box')].pop().textContent.indexOf('A strength') < [...document.querySelectorAll('#slideStage .point-box')].pop().textContent.indexOf('Old catch') }));
+    ok('an older slide opens with its warnings in the downsides box, shown last', d.why === 'A strength' && d.down === 'Old catch' && d.order, d);
     await page.screenshot({ path: path.join(ROOT, 'tests/.out/rename.png') });
     await page.reload(); await page.waitForSelector('#btnAddSectionSlide');
     await page.evaluate(() => selectSlide(0)); // the intro slide

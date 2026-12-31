@@ -597,7 +597,7 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .point-box ul { list-style: none; display: grid; gap: 0.65cqi; font-size: 1.38cqi; color: #f1f5ff; line-height: 1.35; }
 .point-box li::before { content: "▸ "; color: var(--cyan); font-weight: 800; }
 .point-box li.warn { color: #ffd9a0; }
-.point-box li.warn::before { content: ""; }
+.point-box li.warn::before { content: "\25B2"; color: var(--gold); font-size: 0.7em; }
 .slide-stage.full-col .point-box ul { font-size: 1.78cqi; gap: 1.05cqi; }
 
 /* Bottom Showcase Band (Signature Cards on Commander Slide OR Large-Print Oracle Text on Card Slide!) */
@@ -1388,7 +1388,11 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
           </div>
           <div class="field">
             <label id="lblWhy">Right Box Bullets (one per line)</label>
-            <textarea id="edWhy" rows="4" oninput="updateField('why', this.value)"></textarea>
+            <textarea id="edWhy" rows="4" oninput="updateWhy()"></textarea>
+          </div>
+          <div class="field">
+            <label for="edDown">Downsides (one per line)</label>
+            <textarea id="edDown" rows="3" placeholder="Shown at the bottom of the right box, with a warning marker" oninput="updateWhy()"></textarea>
           </div>
           </div>
         </div>
@@ -2047,9 +2051,9 @@ async function drawVerticalSlide(cv, s) {
       const w = 620, h = w * 88 / 63;
       await pic(s.flipped && s.sc.imgBack ? s.sc.imgBack : s.sc.img, (W - w) / 2, y + 6, w, h); y += h + 80;
     } else y += 80;
-    const points = [s.note, ...(s.good || '').split(/\r?\n/), ...(s.why || '').split(/\r?\n/)].map(p => String(p || '').trim()).filter(Boolean);
+    const points = [s.note, ...(s.good || '').split(/\r?\n/), ...goodFirst((s.why || '').split(/\r?\n/))].map(p => String(p || '').trim()).filter(Boolean);
     x.textAlign = 'left'; x.font = '500 36px Inter, sans-serif';
-    for (const p of points) { if (y > 1640) break; x.fillStyle = '#e8edf9'; y = wrapDraw(x, /^⚠️/.test(p) ? p : '▸ ' + p, 70, y, 940, 48, 3) + 14; }
+    for (const p of points) { if (y > 1640) break; x.fillStyle = isWarn(p) ? '#ffd9a0' : '#e8edf9'; y = wrapDraw(x, isWarn(p) ? '\u25B2 ' + bare(p) : '▸ ' + p, 70, y, 940, 48, 3) + 14; }
     if (s.rating != null) { x.textAlign = 'center'; x.fillStyle = '#e6be6c'; x.font = '800 64px Inter, sans-serif'; x.fillText(`${starText(s.rating)}  ${s.rating} / 5`, W / 2, Math.min(y + 70, 1760)); }
   }
   x.textAlign = 'center'; x.fillStyle = 'rgba(230,190,108,0.85)'; x.font = '700 30px Cinzel, Georgia, serif'; x.fillText('SPELLSLINGERDUELS.APP', W / 2, 1850);
@@ -3796,7 +3800,13 @@ function upgradeOldNotes(s) {
   if (!s || s.kind !== 'card' || !s.sc || s._userEdited || !s.good || (![HEAD_FIT, HEAD_COMBO, HEAD_FLEX].includes(s.headR) && s.good !== cardTextBullets(s.sc.oracle || s.sc.text).join('\n'))) return;
   applyAutoNotes(s, autoAnalyzeCard(s.sc, s.edh, s.cmdName, s.cmdSyn, getStudioDeckCtx()));
 }
-const ptLi = p => /^⚠️/.test(p) ? `<li class="warn">${esc(p)}</li>` : `<li>${esc(p)}</li>`;
+// A downside is stored as a line starting with the warning sign (old slides load as they are), but nobody has to type it:
+// the editor has its own box, and the slide draws its own marker.
+const WARN_RE = /^\s*\u26A0\uFE0F?\s*/;
+const isWarn = p => WARN_RE.test(p), bare = p => String(p).replace(WARN_RE, '');
+const lines_ = v => String(v || '').split(/\r?\n/).filter(l => l.trim());
+const goodFirst = list => [...list.filter(p => !isWarn(p)), ...list.filter(isWarn)];
+const ptLi = p => isWarn(p) ? `<li class="warn">${esc(bare(p))}</li>` : `<li>${esc(p)}</li>`;
 
 function refreshActiveCardNotes() {
   const s = STATE.slides[STATE.active];
@@ -4493,6 +4503,8 @@ function selectSlide(i) { STATE.active = i; arriveOn(STATE.slides[i], 1); saveSt
 function stepSlide(d) { if (!STATE.slides.length || stepInside(d)) return; STATE.active = (STATE.active + d + STATE.slides.length) % STATE.slides.length; arriveOn(STATE.slides[STATE.active], d); saveState(); renderAll(); enrichSlideIfNeeded(STATE.slides[STATE.active]); }
 function moveSlide(i, d, ev) { ev.stopPropagation(); const j = i + d; if (j < 0 || j >= STATE.slides.length) return; const tmp = STATE.slides[i]; STATE.slides[i] = STATE.slides[j]; STATE.slides[j] = tmp; STATE.active = j; saveState(); renderAll(); }
 function removeSlide(i, ev) { if (ev) ev.stopPropagation(); STATE.slides.splice(i, 1); if (STATE.active >= STATE.slides.length) STATE.active = Math.max(0, STATE.slides.length - 1); saveState(); renderAll(); }
+// The two right-hand boxes are saved as one list
+function updateWhy() { updateField('why', [...lines_($('edWhy').value), ...lines_($('edDown').value).map(l => '\u26A0\uFE0F ' + bare(l))].join('\n')); }
 function updateField(k, v) { const s = STATE.slides[STATE.active]; if (!s) return; s[k] = v; if (s.tech && k === 'title') s.tech.kicker = v; if (k === 'good' || k === 'why') { s._userEdited = true; s.spot = false; } saveState(); if (k === 'cardText') return; renderSlide(); renderList(); }
 // ---- The strip under a card's notes (2026-12-29, owner: label the names, allow removing it, or list cards from the deck) ----
 const PAIR_MAX = 4;
@@ -4710,7 +4722,9 @@ function renderEditor() {
   $('edHeadL').value = s.headL || '';
   $('edHeadR').value = s.headR || '';
   $('edGood').value = s.good || '';
-  $('edWhy').value = s.why || '';
+  const right = lines_(s.why);
+  $('edWhy').value = right.filter(l => !isWarn(l)).join('\n');
+  $('edDown').value = right.filter(isWarn).map(bare).join('\n');
   const isImg = s.kind === 'images';
   $('edImagesField').style.display = isImg ? '' : 'none';
   const isSwap = s.kind === 'swap';
@@ -4767,7 +4781,7 @@ function renderSlide() {
   }
   stage.style.setProperty('--glow', colorGlow(s.sc && s.sc.colors));
   const goodPts = (s.good || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-  const whyPts = (s.why || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const whyPts = goodFirst((s.why || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean)); // downsides together, at the bottom
   const roles = (s.roles || '').split(',').map(x => x.trim()).filter(Boolean);
   const headL = s.headL || "✨ Why It's Good";
   const headR = s.headR || '🎯 Why Play It In Your Deck';
@@ -5518,9 +5532,9 @@ async function exportSlidePNG() {
   const bw = hasCard ? 576 : 856;
   const boxes = [
     [(s.headL || "WHY IT'S GOOD").toUpperCase(), (s.good || '').split(/\r?\n/).filter(Boolean), rx],
-    [(s.headR || 'WHY PLAY IT').toUpperCase(), (s.why || '').split(/\r?\n/).filter(Boolean), rx + bw + 28]
+    [(s.headR || 'WHY PLAY IT').toUpperCase(), goodFirst((s.why || '').split(/\r?\n/).filter(Boolean)), rx + bw + 28]
   ];
-  const mark = p => /^⚠️/.test(p) ? p : '▸ ' + p;
+  const mark = p => isWarn(p) ? '\u25B2 ' + bare(p) : '▸ ' + p;
   boxes.forEach(([head, pts, bx]) => {
     ctx.fillStyle = 'rgba(12,17,30,0.88)'; ctx.beginPath(); ctx.roundRect(bx, 310, bw, 610, 18); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2; ctx.stroke();
@@ -5542,7 +5556,7 @@ async function exportSlidePNG() {
     while (size > 16 && height(size) > 500) size--;
     ctx.font = `500 ${size}px Inter, sans-serif`;
     let cy = 416;
-    pts.forEach(p => { cy = wrap(mark(p), bx + 28, cy, bw - 56, Math.round(size * 1.45)) + 18; });
+    pts.forEach(p => { ctx.fillStyle = isWarn(p) ? '#ffd9a0' : '#e8edf9'; cy = wrap(mark(p), bx + 28, cy, bw - 56, Math.round(size * 1.45)) + 18; });
   });
   ctx.fillStyle = 'rgba(230,190,108,0.85)'; ctx.font = '700 22px Cinzel, Georgia, serif';
   ctx.fillText('SPELLSLINGERDUELS.APP', 1530, 1025);
