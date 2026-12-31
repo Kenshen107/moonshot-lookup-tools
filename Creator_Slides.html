@@ -249,7 +249,10 @@ body.hide-right .inspector { overflow: hidden; padding: 0; border: 0; opacity: 0
 .sw-gold .swatch-bar { background: linear-gradient(90deg, #271b08, #926218, #f1cb77); }
 .sw-crimson .swatch-bar { background: linear-gradient(90deg, #2b0a12, #881337, #fb7185); }
 .sw-emerald .swatch-bar { background: linear-gradient(90deg, #072217, #065f46, #34d399); }
-.sp-top { display: flex; gap: 6px; align-items: flex-start; }
+/* The switch stays put while the panel scrolls, so you always see what you are changing */
+.sp-top { display: flex; gap: 6px; align-items: flex-start; position: sticky; top: -12px; z-index: 5; background: var(--panel); margin: -12px -12px 0; padding: 12px 12px 8px; border-bottom: 1px solid var(--border); }
+.sp-for { font-size: 0.78rem; line-height: 1.4; color: #cbd5e1; }
+.sp-for b { color: var(--cyan); }
 .sp-top .bg-scope { flex: 1; margin-bottom: 0; }
 .sp-sec { border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; }
 .sp-sec[open] { padding-bottom: 10px; }
@@ -1454,6 +1457,7 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
         </details>
         <details class="sp-sec" id="spTr">
           <summary>Transition <em id="spTrNow"></em></summary>
+          <div class="sp-for" id="spTrFor" aria-live="polite"></div>
           <div class="pill-row" id="trPills">
             <button type="button" class="tr-pill on" data-tr="fade" onclick="setTransition('fade')">✨ Crossfade</button>
             <button type="button" class="tr-pill" data-tr="push" onclick="setTransition('push')">➡ Slide Push</button>
@@ -5208,6 +5212,9 @@ function syncStyleControls() {
   const sw = document.querySelector(`#themeSwatches [data-theme="${th}"] span`), pick = document.querySelector(`#trPills [data-tr="${tr}"]`);
   say('spBgNow', BACKDROPS.has(th) ? BACKDROPS.get(th).name : sw ? sw.textContent : '');
   say('spTrNow', pick ? pick.textContent : '');
+  const where = one && s ? `slide ${STATE.active + 1}` : 'every slide';
+  const forTr = `Picking for <b>${where}</b>. ${one ? 'It plays as you move onto this slide.' : 'To give one slide its own, choose “This slide only” at the top.'}`;
+  if ($('spTrFor') && $('spTrFor')._h !== forTr) { $('spTrFor')._h = forTr; $('spTrFor').innerHTML = forTr; }
   say('spFxNow', fx === 'theme' ? 'match the background' : "card's colors");
   if (fx === 'theme' || fxModeOf(s) === 'theme') themeTint(themeOf(s)); // ready before the effect plays
 }

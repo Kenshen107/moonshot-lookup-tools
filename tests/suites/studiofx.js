@@ -29,6 +29,16 @@ const art = (label, fill) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xm
     ok('one slide can have its own transition and theme-colored effects', own.here[0] === 'burn' && own.here[1] === '#fb7185' && /Burn/.test(own.here[2]) && /background, transition, effect color/.test(own.here[3]), own);
     ok('the others keep the deck\'s, and "Use the deck\'s" clears all three', own.there[0] === 'push' && own.there[1] === 'card' && own.after.join() === 'push,card,false', own);
     await page.evaluate(() => setTransition('fade'));
+    // By hand, with the panel scrolled to the bottom: the switch stays in view and the section says what is being changed
+    await page.click('#tabStyle'); await page.evaluate(() => document.querySelectorAll('#paneStyle details').forEach(d => d.open = true));
+    await page.evaluate(() => { const b = document.querySelector('.ins-body'); b.scrollTop = b.scrollHeight; });
+    const top = await page.evaluate(() => document.querySelector('.sp-top').getBoundingClientRect().top - document.querySelector('.ins-body').getBoundingClientRect().top);
+    ok('the All slides / This slide switch stays at the top of the panel', Math.abs(top) < 2, top);
+    await page.click('#bgScope [data-sc=slide]'); await page.click('#trPills [data-tr=vortex]'); await wait(1600);
+    const said = await page.evaluate(() => ({ for: spTrFor.textContent, own: STATE.slides[STATE.active].tr, deck: STATE.transition }));
+    ok('picking for one slide says so and leaves the rest', /slide 1\b/.test(said.for) && said.own === 'vortex' && said.deck === 'fade', said);
+    await page.evaluate(() => { clearSlideBg(); setBgScope('all'); document.activeElement.blur(); });
+    await page.click('#tabContent');
     ok('every transition has a button', await page.evaluate(() => [...document.querySelectorAll('#trPills .tr-pill')].map(b => b.dataset.tr).join() === 'fade,push,zoom,deal,portal,wipe,shatter,burn,vortex,storm,tap,none'));
     const stageBox = await page.locator('#slideStage').boundingBox();
     const lay = await page.evaluate(() => { const a = $('slideStage').getBoundingClientRect(), b = document.querySelector('.fx-host').getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.width - b.width, a.height - b.height].map(Math.abs); });
