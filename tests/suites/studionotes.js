@@ -123,6 +123,16 @@ const { launch, formatChecks, printResults, writeOut, ROOT } = require('../lib/h
     for (const [n, re] of [['Sheoldred, the Apocalypse', /Big body: 4\/5/], ['Kalakscion, Hunger Tyrant', /Glass cannon: 7\/2/], ['Charix, the Raging Isle', /Wall: 0\/17/]]) { const w = await full(withPT(n)); if (!re.test(w)) shaped.push([n, w]); }
     for (const n of ['Blood Artist', 'Grizzly Bears', 'Serra Angel']) { const w = await full(withPT(n)); if (/Big body|Glass cannon|Wall:/.test(w)) shaped.push([n, w]); }
     ok('big bodies, glass cannons and walls are labeled, ordinary bodies are not', !shaped.length, shaped);
+    // Gate, payoff, unlock (docs/card-gate-payoff-and-mechanics-spec.md)
+    const both = (name, edh) => page.evaluate(([sc, edh]) => { const r = autoAnalyzeCard(sc, edh, '', null, { themes: [], deckNames: new Set(), cards: [] }); return { good: r.good, why: r.why }; }, [slim(name), edh || null]);
+    const fruit = await both('Fruit of the First Tree', { numDecks: 8220, potentialDecks: 4000000, pct: 0.2 });
+    ok('a death-trigger Aura says what locks it, what unlocks it, and that it fits any creature', /empty-handed/.test(fruit.why) && /sacrifice outlet.*high-toughness/.test(fruit.why) && /opponent's creature/.test(fruit.good), fruit);
+    ok('the deck count and price are not repeated from the stat boxes', !/decks on EDHREC\.|right now\./.test(fruit.why), fruit.why);
+    const gate = async (n, re) => { const r = await both(n); return [n, re.test(r.good + '\n' + r.why), r]; };
+    const hits = [await gate('Kokusho, the Evening Star', /exile and bounce skip it[\s\S]*sacrifice outlet/), await gate("Rishkar's Expertise", /high-power creatures/), await gate('Browbeat', /pick whatever hurts them least/), await gate('Treasure Cruise', /Delve turns your graveyard into mana/), await gate('Phyrexian Arena', /flash enabler/), await gate('Boseiju, Who Endures', /channel ability|straight from your hand/)];
+    ok('each gate and mechanic gets its line', hits.every(h => h[1]), hits.filter(h => !h[1]));
+    const hush = [await gate('Solemn Simulacrum', /exile and bounce skip it|empty-handed/), await gate('Grizzly Bears', /Unlock it with/), await gate('Sol Ring', /Unlock it with/), await gate('Secret Rendezvous', /get a say/)];
+    ok('and stays quiet where it does not apply', hush.every(h => !h[1]), hush.filter(h => h[1]));
     ok('no page errors', !errs.length, errs.slice(0, 3));
     const good = printResults('studionotes', checks); writeOut('studionotes', checks); await h.close(); process.exit(good ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(2); });

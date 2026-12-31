@@ -3665,6 +3665,50 @@ function getStudioDeckCtx() {
   return { cmdSc: dm.cmdSc || null, themes: dm.themes || [], avgMv: dm.avgMv || null, cards, deckNames: new Set(cards.map(c => c.name.toLowerCase())) };
 }
 
+// ---- Gate, payoff, unlock (docs/card-gate-payoff-and-mechanics-spec.md, 2026-12-31) ----
+// What has to happen before the card pays, how that fails, and what makes it happen. Everything here is read from the
+// card's own text; `said` is what the notes already hold, so nothing is told twice.
+function gateNotes(sc, said) {
+  const f = cardNoteFacts(sc), t = f.t, good = [], down = [], unlock = [];
+  const told = re => said.some(x => re.test(x)), D = (re, line) => { if (!told(re)) down.push(line); }, U = (re, line) => { if (!told(re)) unlock.push(line); };
+  const evasive = ['flying', 'trample', 'menace', 'shadow', 'horsemanship', 'fear', 'intimidate', 'skulk'].some(k => f.kw.has(k)) || /(?:^|\n)~ can't be blocked/.test(t);
+  const comesBack = /return (?:~|this card|that card)[^.]*(?:to (?:its owner's |your )?hand|to the battlefield)/.test(t);
+  if (f.aura && /(?:^|\n)when enchanted creature dies,/.test(t)) {
+    if (!/when ~ enters/.test(t) && !comesBack) D(/empty-handed/, 'Nothing happens when you cast it: the creature has to die, so exile, bounce or removing the Aura first leaves you empty-handed.');
+    U(/sacrifice outlet/i, `Unlock it with a sacrifice outlet, so you choose when that creature dies${/where x is (?:its|that creature's) toughness/.test(t) ? ', and a high-toughness creature' : ''}.`);
+    // "Enchant creature" with a reward that says "you": the Aura's controller gets it, whoever owns the creature
+    if (/(?:^|\n)enchant creature(?:\n|$)/.test(t) && /when enchanted creature dies, [^.]*(?:\byou (?:gain|draw|may|create)|under your control)/.test(t))
+      good.push("It says \u201cenchant creature\u201d, not one you control, so it can go on an opponent's creature and still pay you when that creature dies.");
+  } else if (f.creature && /(?:^|\n)when ~ dies, /.test(t) && !/when(?:ever)? ~ (?:enters|attacks|or another)|~ enters or|dies or is put into exile/.test(t)) {
+    D(/exile and bounce|skips? (?:its|the) death/i, 'Its death trigger needs it to die: exile and bounce skip it.');
+    U(/sacrifice outlet/i, 'Unlock it with a sacrifice outlet, so it dies when you want it to.');
+  }
+  if (/whenever ~ deals combat damage to a player/.test(t)) {
+    D(/damage reaches a player|blocker/i, 'It has to connect: blockers, fogs and removal stop the payoff.');
+    if (!evasive) U(/evasion|trample|unblockable|can't be blocked/i, 'Unlock it with evasion or trample, so it gets through.');
+  }
+  if (/unless (?:an|any|target|that) (?:opponent|player)\b|any (?:opponent|player) may (?:have ~|pay|sacrifice|discard)|(?:^|\n)tribute \d/.test(t))
+    D(/opponents? (?:get to )?choose|their choice|they (?:will )?pick/i, 'Your opponents get a say, and they will pick whatever hurts them least.');
+  const big = t.match(/greatest (power|toughness) among/);
+  if (big) {
+    D(/board wipe|needs a big creature|no creature out/i, `It scales with your board: weak right after a board wipe, and removing your biggest creature in response shrinks it.`);
+    U(new RegExp('high-' + big[1], 'i'), `Unlock it with high-${big[1]} creatures, and protect the biggest one at instant speed.`);
+  }
+  const wide = t.match(/for each (?:other )?(creature|artifact|enchantment) you control/);
+  if (wide) {
+    D(/empty board|wide board/i, `It scales with your ${wide[1]} count: big on a full board, poor on an empty one.`);
+    U(/token makers|Treasure/i, wide[1] === 'creature' ? 'Unlock it with token makers.' : wide[1] === 'artifact' ? 'Unlock it with cheap artifacts and Treasure.' : 'Unlock it with a deck full of enchantments.');
+  }
+  if (told(/waits for your next upkeep/i)) U(/flash/i, 'A flash enabler helps: cast it on the end step just before your turn.');
+  // What pays for a discount, and what needs other cards before it does anything
+  if (/(?:^|\n)channel —/i.test(String(sc.oracle || '')) && !told(/channel|from your hand/i)) good.push('Channel lets you use it straight from your hand, so it is rarely stuck there.');
+  if (/(?:^|\n)delve\b/.test(t)) U(/delve turns/i, 'Delve turns your graveyard into mana: better with self-mill and fetch lands, worse against graveyard hate.');
+  if (/(?:^|\n)improvise\b/.test(t)) U(/artifacts? (?:help )?pay|tap your artifacts/i, 'Improvise lets your artifacts help pay, so it gets cheaper the more you have.');
+  if (/\{e\}/.test(t) && !/you get (?:[^.]*)\{e\}/.test(t)) D(/energy/i, "It spends energy but makes none, so it needs other cards to supply it.");
+  if (f.kw.has('splice') || /(?:^|\n)splice onto/.test(t)) D(/splice/i, 'Splice only works while you cast the right kind of spell, so it needs a deck built for that.');
+  return { good, down, unlock };
+}
+
 function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   ctx = ctx || getStudioDeckCtx();
   const cmdSc = ctx.cmdSc || null;
@@ -3729,13 +3773,14 @@ function autoAnalyzeCard(sc, edh, cmdName, synVal, ctx) {
   const modal = !!notes.modal; // ways to combine the modes are the point of these cards, so they get more room
   const D = drawbackNotes({ ...sc, oracle: rawOracle }, edh, !!(activeCmd && typeof synVal === 'number' && synVal >= 0.15), !!(cmdSc && cmdSc.colors && cmdSc.colors.length === 1));
   if (D.verdict) why.splice(0, why.length, ...why.filter(x => !/^💎/.test(x))); // no gem badge beside an honest verdict
-  const lines = why.slice(0, D.down.length > 1 ? 2 : 3);
-  lines.push(...[...D.down.slice(0, 3), ...points.con.slice(0, 2)].map(x => '⚠️ ' + x));
+  const G = gateNotes({ ...sc, oracle: rawOracle }, [...good, ...why, ...D.down, ...points.con, ...notes.fit, ...notes.con]);
+  good.push(...G.good);
+  const lines = why.slice(0, D.down.length + G.down.length > 1 ? 2 : 3);
+  // The gate goes first among the downsides, then what unlocks it
+  lines.push(...[...G.down.slice(0, 2), ...D.down.slice(0, 3), ...points.con.slice(0, 2)].map(x => '⚠️ ' + x), ...G.unlock.slice(0, 2));
   const said = x => D.topics.some(k => NOTE_DOWN_TOPIC[k] && NOTE_DOWN_TOPIC[k].test(x));
   lines.push(...notes.fit.filter(x => !(D.heavy && /^Its power is something|^Give it trample/.test(x))).slice(0, modal ? 4 : lines.length ? 1 : 2));
   lines.push(...notes.con.filter(x => !said(x)).slice(0, Math.max(modal ? 1 : 0, (modal ? 6 : 5) - lines.length)).map(x => '⚠️ ' + x));
-  if (lines.length < 2 && edh && edh.numDecks) lines.push(`In ${edh.numDecks.toLocaleString()} decks on EDHREC.`);
-  if (lines.length < 2 && sc.usd) lines.push(`About $${sc.usd.toFixed(2)} right now.`);
   return { roles: roles.slice(0, 3).join(', '), good: good.join('\n'), why: lines.join('\n'), headL: modal ? HEAD_MODES : read || rate.length ? HEAD_GOOD : HEAD_TEXT, headR: modal ? modeHead(notes.modal) : HEAD_FIT };
 }
 const HEAD_GOOD = "✨ Why It's Good", HEAD_TEXT = '✨ What It Does', HEAD_FIT = '🎯 Best With & Watch Out For';
