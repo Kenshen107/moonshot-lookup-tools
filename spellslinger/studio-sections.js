@@ -251,6 +251,10 @@
       <input class="ss-ed-inp" id="ssTitle" value="${escHtml(s.title || '')}" placeholder="Slide headline">
       <label class="ss-ed-lbl" for="ssNote">Subtitle / Comparison Thesis</label>
       <textarea class="ss-ed-ta" id="ssNote" placeholder="1-2 lines explaining how this category differs...">${escHtml(s.note || '')}</textarea>
+      <div style="display:flex;gap:8px;">
+        <div style="flex:1;"><label class="ss-ed-lbl" for="ssRank">Badge in slide list</label><input class="ss-ed-inp" id="ssRank" value="${escHtml(s.rank || '')}"></div>
+        <div style="flex:1;"><label class="ss-ed-lbl" for="ssGroup">Group in slide list</label><input class="ss-ed-inp" id="ssGroup" value="${escHtml(s.group || '')}"></div>
+      </div>
       <label class="ss-ed-lbl" for="ssBgOvr">${isIntro ? 'Intro' : 'Section'} Art Backdrop</label>
       <select class="ss-ed-sel" id="ssBgOvr">${bgOpts}</select>
       <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
@@ -266,6 +270,8 @@
       s.kicker = document.getElementById('ssKicker').value;
       s.title = document.getElementById('ssTitle').value;
       s.note = document.getElementById('ssNote').value;
+      s.rank = document.getElementById('ssRank').value;
+      s.group = document.getElementById('ssGroup').value;
       s.bgOverride = document.getElementById('ssBgOvr').value;
       s.showFan = document.getElementById('ssFanChk').checked;
       s.isChapter = document.getElementById('ssChapChk').checked;
@@ -273,7 +279,7 @@
       if (typeof renderSlide === 'function') renderSlide();
       if (typeof renderList === 'function') renderList();
     };
-    ['ssKicker', 'ssTitle', 'ssNote'].forEach(id => document.getElementById(id).oninput = sync);
+    ['ssKicker', 'ssTitle', 'ssNote', 'ssRank', 'ssGroup'].forEach(id => document.getElementById(id).oninput = sync);
     ['ssBgOvr', 'ssFanChk', 'ssChapChk'].forEach(id => document.getElementById(id).onchange = sync);
     box.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => {
       const p = presets[Number(b.dataset.pre)];

@@ -77,3 +77,5 @@ Built by another assistant (commit 66e0b77), then audited. Records the tab cropp
 - Not done: no resume of a closed take, no recording of the pop-out window, MP4 only where the browser's recorder supports it (else WebM).
 
 **Intro and section slides have their own editor (2026-12-31, owner: fields should differ by kind of slide):** for `pageStyle` intro/section, `renderEditor` hides Group, Rank, Slide Title Override and Line under the title, and the box from `studio-sections.js` sits under the Active Slide heading. Don't show one value in two boxes. Test: `tests/suites/studiosections.js`.
+
+**Double-click to rename (2026-12-31, owner: "all name fields are editable"):** `nameAt` / `editName` open a small box over a title, badge, subtitle, column heading or group on the slide, and over a title in the slide list; Enter saves, Esc cancels, off while presenting. Add a new slide layout's title class there. Not covered: deck tech slides (drawn on a canvas; edit in the panel) and text that comes from the card. Intro and section slides also have Badge and Group fields in their box.

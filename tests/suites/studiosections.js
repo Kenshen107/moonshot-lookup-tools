@@ -22,8 +22,32 @@ async function main() {
     ok('the intro slide does the same', await shown() === '0001', await shown());
     await page.evaluate(() => { addEndSlide(); });
     ok('a plain page slide has the plain fields back', await shown() === '1110', await shown());
+    // Double-click a name to change it
+    const rename = async (sel, value) => { await page.waitForTimeout(900); await page.locator(sel).first().dblclick(); await page.fill('.name-edit', value); await page.press('.name-edit', 'Enter'); };
+    await page.evaluate(() => selectSlide(0));
+    await rename('#slideStage .ss-sec-title', 'Big Draw Night');
+    await rename('#slideStage .ss-sec-kicker', 'PART ONE');
+    let got = await page.evaluate(() => [STATE.slides[0].title, STATE.slides[0].kicker, document.getElementById('ssTitle').value]);
+    ok('double-clicking the title and badge on an intro slide renames them', got.join('|') === 'Big Draw Night|PART ONE|Big Draw Night', got);
+    await page.fill('#ssRank', 'START');
+    ok('the badge in the slide list can be changed', await page.evaluate(() => document.querySelector('#slideList .slide-item-info strong').textContent.startsWith('START')));
+    await rename('#slideList .slide-item-info strong', 'From the list');
+    ok('a slide can be renamed in the list', await page.evaluate(() => STATE.slides[0].title === 'From the list' && slideStage.textContent.includes('From the list')));
+    await page.evaluate(() => selectSlide(1));
+    await rename('#slideStage .ci-title', 'See you next week');
+    ok('the ending slide title too', await page.evaluate(() => STATE.slides[1].title === 'See you next week'), await page.evaluate(() => STATE.slides[1].title));
+    await page.waitForTimeout(900); await page.locator('#slideStage .ci-title').first().dblclick(); await page.fill('.name-edit', 'nope'); await page.press('.name-edit', 'Escape');
+    ok('Escape leaves the name alone', await page.evaluate(() => STATE.slides[1].title === 'See you next week' && !document.querySelector('.name-edit')));
+    page.on('dialog', d => d.accept(d.defaultValue()));
+    await page.evaluate(() => { addCustomSlide(); selectSlide(STATE.slides.length - 1); });
+    await rename('#slideStage .slide-title', 'My own card');
+    await rename('#slideStage .point-box h3', 'Strengths');
+    got = await page.evaluate(() => [STATE.slides[STATE.active].title, STATE.slides[STATE.active].headL]);
+    ok('a card slide title and column heading too', got.join('|') === 'My own card|Strengths', got);
+    await page.screenshot({ path: path.join(ROOT, 'tests/.out/rename.png') });
     await page.reload(); await page.waitForSelector('#btnAddSectionSlide');
     await page.evaluate(() => selectSlide(0)); // the intro slide
+    await page.waitForTimeout(900);
     ok('the same after reloading', await shown() === '0001', await shown());
     await page.screenshot({ path: path.join(ROOT, 'tests/.out/sections.png') });
     const good = printResults('studiosections', results, errors);

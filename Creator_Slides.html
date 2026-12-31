@@ -540,6 +540,7 @@ body.stage-only .slide-stage { max-width: 100vw; max-height: 100vh; width: min(1
 .slide-stage.spotlight .slide-card-stack { transform: scale(1.13) translateX(2.4cqi); z-index: 12; }
 .slide-stage.spotlight .slide-card-stack:not(.swapped) .slide-card-frame:not(.back), .slide-stage.spotlight .slide-card-stack.swapped .slide-card-frame.back { transform: none; z-index: 2; }
 .slide-stage.spotlight .slide-card-stack:not(.swapped) .slide-card-frame.back, .slide-stage.spotlight .slide-card-stack.swapped .slide-card-frame:not(.back) { transform: translate(10.5%, -12.6%); z-index: 1; box-shadow: 0 2.2cqi 5cqi rgba(0,0,0,0.85), 0 0 0 2px rgba(230,190,108,0.48); }
+.name-edit { position: fixed; z-index: 4000; box-sizing: border-box; min-width: 120px; padding: 2px 8px; border: 2px solid var(--gold); border-radius: 8px; background: #0b1222; color: #fff; resize: none; }
 .slide-rank {
   display: inline-block; padding: 0.3cqi 1.15cqi; border-radius: 999px; font-family: 'Cinzel', serif; font-weight: 800; font-size: 1.45cqi;
   background: linear-gradient(180deg, #f7dc96, #c89235); color: #160f04;
@@ -4592,6 +4593,61 @@ function renderList() {
     </div>`;
   }).join('');
 }
+
+// ---- Double-click a name to change it, on the slide or in the slide list (owner, 2026-12-31) ----
+function nameAt(el, s) {
+  const stage = $('slideStage'), hit = sel => { const e = el.closest(sel); return e && stage.contains(e) ? e : null; };
+  let e;
+  if ((e = hit('.slide-rank'))) return { e, k: 'rank' };
+  if ((e = hit('.ss-sec-title, .slide-title, .vx-big, .ci-title'))) return { e, k: 'title' };
+  if ((e = hit('.ss-sec-kicker'))) return { e, k: 'kicker' };
+  if ((e = hit('.ss-sec-note, .vx-sub, .sw-note'))) return { e, k: 'note', long: true };
+  if ((e = hit('.point-box h3'))) { const i = [...stage.querySelectorAll('.point-box h3')].indexOf(e); return s.kind === 'results' || i > 1 ? null : { e, k: i ? 'headR' : 'headL' }; }
+  if ((e = hit('.slide-kicker span'))) {
+    // the deck's name, or this slide's group; a card name beside it comes from the card
+    if (e.textContent === s.group) return { e, k: 'group' };
+    return e.textContent === STATE.title ? { e, k: 'deck' } : null;
+  }
+  return null;
+}
+function editName(at) {
+  const s = STATE.slides[STATE.active];
+  if (!s || !at || IS_STAGE_ONLY || document.body.classList.contains('presenting')) return;
+  document.querySelectorAll('.name-edit').forEach(x => x.remove());
+  const { e, k, long } = at, r = e.getBoundingClientRect(), css = getComputedStyle(e);
+  const box = document.createElement(long ? 'textarea' : 'input');
+  box.className = 'name-edit';
+  box.setAttribute('aria-label', 'Edit this name');
+  const shown = () => { const c = e.cloneNode(true); c.querySelectorAll('.slide-rank, i, img, [class*="pip"]').forEach(x => x.remove()); return c.textContent.trim(); };
+  const was = k === 'deck' ? STATE.title : s[k] || shown();
+  box.value = was;
+  const size = Math.max(13, Math.min(34, parseFloat(css.fontSize) || 16));
+  Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: Math.max(r.width, 160) + 'px', height: Math.max(r.height, size * (long ? 4 : 1.7)) + 'px', font: `${css.fontWeight} ${size}px ${css.fontFamily}` });
+  document.body.appendChild(box);
+  box.focus(); box.select();
+  let done = false;
+  const close = save => {
+    if (done) return;
+    done = true; box.remove();
+    const v = box.value.trim();
+    if (!save || v === was) return;
+    if (k === 'deck') { STATE.title = v; $('deckTitle').value = v; }
+    else { s[k] = v; if (s.tech && k === 'title') s.tech.kicker = v; }
+    saveState(); renderSlide(); renderList(); renderEditor();
+  };
+  box.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') close(false); else if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); close(true); } });
+  box.addEventListener('blur', () => close(true));
+}
+document.addEventListener('dblclick', ev => {
+  const s = STATE.slides[STATE.active];
+  if (!s || !ev.target.closest) return;
+  if ($('slideStage').contains(ev.target)) editName(nameAt(ev.target, s));
+});
+// The list redraws on the first click, so there is no dblclick there: count the clicks instead
+document.addEventListener('click', ev => {
+  if (ev.detail !== 2 || !ev.target.closest || !ev.target.closest('.slide-item-info strong')) return;
+  setTimeout(() => { const e = document.querySelector('#slideList .slide-item.active .slide-item-info strong'); if (e) editName({ e, k: 'title' }); });
+}, true);
 
 function renderEditor() {
   const s = STATE.slides[STATE.active];
