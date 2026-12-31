@@ -75,3 +75,5 @@ Built by another assistant (commit 66e0b77), then audited. Records the tab cropp
 - The webcam box is one element, re-appended after every stage redraw (MutationObserver), position kept as fractions; `fxGhost` drops it from transition copies.
 - The Studio tab's iframe needs `camera; microphone; display-capture` in `allow`.
 - Not done: no resume of a closed take, no recording of the pop-out window, MP4 only where the browser's recorder supports it (else WebM).
+
+**Intro and section slides have their own editor (2026-12-31, owner: fields should differ by kind of slide):** for `pageStyle` intro/section, `renderEditor` hides Group, Rank, Slide Title Override and Line under the title, and the box from `studio-sections.js` sits under the Active Slide heading. Don't show one value in two boxes. Test: `tests/suites/studiosections.js`.

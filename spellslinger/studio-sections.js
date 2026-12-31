@@ -251,14 +251,16 @@
       <input class="ss-ed-inp" id="ssTitle" value="${escHtml(s.title || '')}" placeholder="Slide headline">
       <label class="ss-ed-lbl" for="ssNote">Subtitle / Comparison Thesis</label>
       <textarea class="ss-ed-ta" id="ssNote" placeholder="1-2 lines explaining how this category differs...">${escHtml(s.note || '')}</textarea>
-      <label class="ss-ed-lbl" for="ssBgOvr">Section Art Backdrop (Show Off Your Art!)</label>
+      <label class="ss-ed-lbl" for="ssBgOvr">${isIntro ? 'Intro' : 'Section'} Art Backdrop</label>
       <select class="ss-ed-sel" id="ssBgOvr">${bgOpts}</select>
       <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
         <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#e2e8f0;cursor:pointer;"><input type="checkbox" id="ssFanChk" ${s.showFan ? 'checked' : ''}> Card fan preview (optional — off avoids spoilers)</label>
         <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#e2e8f0;cursor:pointer;"><input type="checkbox" id="ssChapChk" ${s.isChapter !== false ? 'checked' : ''}> YouTube Chapter start</label>
       </div>
     `;
-    pane.insertBefore(box, pane.firstChild);
+    // Under the "Active Slide" heading, where the fields it stands in for would be
+    const head = document.querySelector('#editPanel > .sec-title');
+    if (head) head.after(box); else pane.prepend(box);
 
     const sync = () => {
       s.kicker = document.getElementById('ssKicker').value;
@@ -357,7 +359,7 @@
     patchStudioHooks();
     if (typeof STATE !== 'undefined' && STATE.slides && STATE.slides.length && typeof renderSlide === 'function') {
       renderSlide();
-      renderSectionInspector();
+      if (typeof renderEditor === 'function') renderEditor();
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

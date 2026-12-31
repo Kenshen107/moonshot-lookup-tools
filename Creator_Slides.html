@@ -1325,11 +1325,11 @@ body.presenting .slide-stage.vertical, body.stage-only .slide-stage.vertical { w
               <button class="btn small rose" onclick="removeSlide(STATE.active)" title="Delete slide">✕</button>
             </div>
           </div>
-          <div class="field-row">
+          <div class="field-row" id="edGroupRow">
             <div class="field"><label>Group / Theme</label><input type="text" id="edGroup" placeholder="e.g. Ramp, Lifegain" oninput="updateField('group', this.value)"></div>
             <div class="field"><label>Rank / Badge</label><input type="text" id="edRank" placeholder="#1" oninput="updateField('rank', this.value)"></div>
           </div>
-          <div class="field"><label>Slide Title Override</label><input type="text" id="edTitle" placeholder="Auto card / section title" oninput="updateField('title', this.value)"></div>
+          <div class="field" id="edTitleField"><label>Slide Title Override</label><input type="text" id="edTitle" placeholder="Auto card / section title" oninput="updateField('title', this.value)"></div>
           <div class="field" id="edImagesField" style="display:none;">
             <label for="edCards">Cards (one per line)</label>
             <textarea id="edCards" rows="10" placeholder="Sol Ring&#10;Cultivate&#10;Point the Way" oninput="updateField('cardText', this.value)"></textarea>
@@ -4615,7 +4615,11 @@ function renderEditor() {
   const isSwap = s.kind === 'swap';
   const isPage = s.kind === 'title' || s.kind === 'end';
   const noText = isImg || isSwap || isPage || s.kind === 'results' || s.kind === 'tier' || !!s.tech;
-  $('edPageField').style.display = isPage ? '' : 'none';
+  // Intro and section slides have their own box (studio-sections.js): don't show the same words twice
+  const own = s.kind === 'title' && (s.pageStyle === 'intro' || s.pageStyle === 'section');
+  $('edGroupRow').style.display = own ? 'none' : '';
+  $('edTitleField').style.display = own ? 'none' : '';
+  $('edPageField').style.display = isPage && !own ? '' : 'none';
   $('edPageNote').value = s.note || '';
   $('edTierField').style.display = s.kind === 'tier' ? '' : 'none';
   $('edTierReveal').checked = !!s.reveal;
