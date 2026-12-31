@@ -4111,6 +4111,9 @@
         #qlBuy.qlb-customer-view .qlb-rate-col,
         #qlBuy.qlb-customer-view .buylist-pct { display: none !important; }
         #qlBuy.qlb-customer-view .qlb-cond-sel:disabled { appearance: none; border-color: transparent; background: transparent; opacity: 1; cursor: default; }
+        .qlb-ocr-note { border: 1px solid var(--color-warning); border-radius: var(--radius-md); padding: 8px 12px; margin: 8px 0; color: var(--text-primary); font-size: 0.9em; }
+        tr.qlb-ocr-check td { box-shadow: inset 0 0 0 1px var(--color-warning); }
+        #qlBuy.qlb-customer-view .qlb-ocr-note { display: none !important; }
         .qlb-cond-was { font-size: 0.72rem; color: var(--color-warning); white-space: nowrap; }
         #qlBuy.qlb-customer-view .qlb-offer-card.credit .qlb-offer-amt { font-size: 2.35rem; }
         .qlb-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; margin: 16px 0 10px; }
@@ -25049,6 +25052,91 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         return lines;
     }
 
+    // Picture reading (2026-12-31, owner: the Quicklist app's printouts stopped carrying text; letters come out as drawn shapes).
+    // Only used when a PDF has no text at all. Tesseract.js runs in the browser (the file is not uploaded), loaded like pdf.js.
+    const QLB_OCR_CDNS = ['https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'];
+    const QLB_OCR_SCALE = 4; // about 290 dpi: every price on the test printouts read correctly (at 220, one "$" came out as a 4)
+    async function qlbOcrWorker() {
+        for (const base of QLB_OCR_CDNS) {
+            try {
+                if (!window.Tesseract) await qlbLoadScript(base + 'tesseract.js@5.1.1/dist/tesseract.min.js');
+                return await window.Tesseract.createWorker('eng', 1, { workerPath: base + 'tesseract.js@5.1.1/dist/worker.min.js', corePath: base + 'tesseract.js-core@5.1.1', langPath: base + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int' });
+            } catch (e) {}
+        }
+        throw new Error('This PDF has no text, only a picture of it, and the picture reader could not be loaded (no internet?). Paste the list in under "paste the printout\'s text" instead.');
+    }
+    // The words of one read line -> the same { cells } shape qlbParseLines takes from a PDF with text.
+    function qlbOcrCells(words, state) {
+        const price = /^\$[\d,]*\.?\d*$/;
+        let w = words.map(v => ({ t: v.text.trim(), x: v.bbox.x0, end: v.bbox.x1, h: v.bbox.y1 - v.bbox.y0, c: v.confidence }))
+            // Specks and table rules come out as lone punctuation
+            .filter(v => v.t && !(/^[^A-Za-z0-9$#&]+$/.test(v.t) && (v.c < 60 || /[_=|~]/.test(v.t))));
+        // A price without its cents is a misread: leave it blank for staff to see, never guess it
+        w.forEach(v => { if (price.test(v.t) && !/\.\d\d$/.test(v.t)) v.t = 'N/A'; });
+        // A "$" read as a digit leaves a bare 410.70: blank it too
+        const n = w.length, money = v => v && (v.t === 'N/A' || /^\$/.test(v.t));
+        w.forEach((v, i) => { if (i >= n - 2 && /^[\d,]+\.\d\d$/.test(v.t)) v.t = 'N/A'; });
+        if (n > 4 && money(w[n - 1]) && money(w[n - 2])) {
+            state.row++;
+            // "Qty  #" sit close together and can read as one number ("11"): the row numbers run 1, 2, 3, which splits them
+            const last = w[n - 3], before = w[n - 4], want = String(state.row);
+            if (/^\d+$/.test(last.t) && /^[A-Z]{2}$/.test(before.t) && last.t.length > want.length && last.t.endsWith(want))
+                w.splice(n - 3, 1, { ...last, t: last.t.slice(0, -want.length) }, { ...last, t: want });
+            else if (/^\d+$/.test(last.t) && /^\d+$/.test(before.t)) state.row = +last.t;
+        }
+        const tall = Math.max(0, ...w.map(v => v.h)); // dashes are short: measure gaps against the line, not the word
+        const cells = [];
+        w.forEach(v => {
+            const prev = cells[cells.length - 1];
+            if (prev && v.x - prev.end < tall * 0.8) { prev.t += ' ' + v.t; prev.end = v.end; }
+            else cells.push({ t: v.t, x: v.x / QLB_OCR_SCALE, end: v.end });
+        });
+        return cells;
+    }
+    async function qlbOcrLines(file) {
+        const lib = await qlbPdfLib();
+        const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+        qlbStatus('This PDF has no text, so it is being read as a picture. The first time takes a little longer…');
+        const worker = await qlbOcrWorker();
+        const lines = [], state = { row: 0 };
+        try {
+            await worker.setParameters({ tessedit_pageseg_mode: '6' });
+            for (let p = 1; p <= pdf.numPages; p++) {
+                qlbStatus(`Reading page ${p} of ${pdf.numPages} as a picture…`);
+                const page = await pdf.getPage(p), view = page.getViewport({ scale: QLB_OCR_SCALE });
+                const cv = document.createElement('canvas');
+                cv.width = Math.ceil(view.width); cv.height = Math.ceil(view.height);
+                const ctx = cv.getContext('2d');
+                ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+                await page.render({ canvasContext: ctx, viewport: view }).promise;
+                const { data } = await worker.recognize(cv);
+                (data.lines || []).forEach(l => {
+                    l.words.forEach(v => { v.text = v.text.replace(/([Ff])oll\b/g, '$1oil'); });
+                    if (!/[A-Za-z0-9]/.test(l.text) || l.confidence < 30) return;
+                    const cells = qlbOcrCells(l.words, state);
+                    if (cells.length) lines.push({ cells });
+                });
+            }
+        } finally { await worker.terminate(); }
+        return lines;
+    }
+    async function qlbReadPdf(file) {
+        const lines = await qlbPdfLines(file);
+        if (lines.some(l => l.cells.length)) return qlbParseLines(lines);
+        const res = qlbParseLines(await qlbOcrLines(file));
+        res.meta.ocr = true;
+        return res;
+    }
+    // Lines of a picture-read list that need a second look: a blank price, or Market and Low far apart (a misread digit)
+    function qlbOcrSuspect(r) { return r.market == null || r.low == null || Math.max(r.market, r.low) > 4 * Math.min(r.market, r.low) + 1; }
+    function qlbOcrNoteHTML() {
+        if (!(QLB.meta || {}).ocr) return '';
+        const read = QLB.rows.filter(r => !r.custom), nums = new Set(read.map(r => r.num)), top = Math.max(0, ...nums);
+        const missing = []; for (let i = 1; i <= top; i++) if (!nums.has(i)) missing.push(i);
+        const odd = read.filter(qlbOcrSuspect).map(r => r.num);
+        return `<p class="qlb-ocr-note">📷 <b>Read from a picture</b> (this PDF has no text). Check every price against the printout, and that it has ${read.length} line${read.length === 1 ? '' : 's'}.${missing.length ? ` <b>Not read: line ${missing.join(', ')}.</b>` : ''}${odd.length ? ` <b>Look closely at line ${odd.join(', ')}.</b>` : ''}</p>`;
+    }
+
     // TCGplayer Category IDs for tcg.moonshotbackend.com Import Log CSV (<categoryId>,<skuId>,<qty>)
     const QLB_CAT_IDS = [
         [/^magic/i, 1], [/yu-?gi-?oh/i, 2], [/pok[eé]mon/i, 3], [/lorcana/i, 71], [/one piece/i, 68],
@@ -25170,7 +25258,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
         if (!file) return;
         qlbStatus('Reading ' + file.name + '…');
         try {
-            if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') qlbApply(qlbParseLines(await qlbPdfLines(file)), file.name);
+            if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') qlbApply(await qlbReadPdf(file), file.name);
             else if (/\.csv$/i.test(file.name) || file.type === 'text/csv') {
                 const txt = await file.text();
                 const impLog = qlbParseImportLog(txt);
@@ -25277,7 +25365,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 ? `<td colspan="2" class="num qlb-each">each $<input type="number" class="qlb-mini qlb-mini-price" min="0" step="0.01" value="${r.price != null ? qlbEsc(r.price) : ''}" aria-label="Value of one ${qlbEsc(r.name)}" onchange="qlbSetCustom(${i}, 'price', this.value)"></td>`
                 : `<td class="num">${pc(r.market, 'market')}</td><td class="num">${pc(r.low, 'low')}</td>`;
             const custOn = document.getElementById('qlBuy')?.classList.contains('qlb-customer-view');
-            return `<tr id="qlbRow-${i}" class="${r.pct != null || r.hotlist ? 'buylist-own-rate' : ''}${r.custom ? ' qlb-custom' : ''}">
+            return `<tr id="qlbRow-${i}" class="${r.pct != null || r.hotlist ? 'buylist-own-rate' : ''}${r.custom ? ' qlb-custom' : ''}${(QLB.meta || {}).ocr && !r.custom && qlbOcrSuspect(r) ? ' qlb-ocr-check' : ''}">
                 <td class="num">${qlbEsc(r.num)}</td><td class="num">${qtyCell}</td>
                 <td class="qlb-name">${qlbEsc(r.name)}${qlbCaseTag(r, i)}${r.slab ? ' <span class="qlb-tag qlb-tag-slab">🔖 graded slab</span>' : r.custom ? ' <span class="qlb-tag">added by hand</span>' : ''}${r.slab && qlbSlabSub(r) ? `<div class="qlb-slab-sub">${qlbEsc(qlbSlabSub(r))}</div>` : ''}</td><td>${qlbEsc(r.set)}</td>
                 <td>${r.slab ? `<span class="qlb-cond slab" title="${qlbEsc(QLB_CONDS[r.cond] || r.cond)}">${qlbEsc(r.cond)}</span>` : r.cond ? `<select class="qlb-cond-sel${r.cond !== 'NM' && r.cond !== 'Sealed' ? ' worn' : ''}" aria-label="Condition for ${qlbEsc(r.name)}" onchange="qlbSetCond(${i}, this.value)"${custOn ? ' disabled' : ''}>${[...new Set(['NM','LP','MP','HP','DMG','Sealed', r.cond])].map(c => `<option value="${c}"${r.cond === c ? ' selected' : ''}>${c}</option>`).join('')}</select>${r.condWas != null && !r.custom ? `<div class="qlb-cond-was">price is for ${qlbEsc(r.condWas)}</div>` : ''}` : ''}</td>
@@ -25330,6 +25418,7 @@ html:not([data-fx="off"]) :is(button, input, select, textarea):disabled { cursor
                 <span class="qlb-chip">Lines <b>${t.lines}</b></span>
                 <span class="qlb-chip">Items <b>${t.cards}</b></span>
             </div>
+            ${qlbOcrNoteHTML()}
             <div class="qlb-bulk-bar">
                 <span>Quick condition triage:</span>
                 <button type="button" class="qlb-bulk-btn" onclick="qlbSetAllCond('NM')">Set all NM</button>
